@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from enum import IntEnum
+from typing import NamedTuple
 
 
 class Direction(IntEnum):
@@ -106,8 +107,22 @@ class PassengerRecord:
 
 
 @dataclass(frozen=True)
+class ElevatorFigures:
+    """One elevator over a run: passengers it carried, and the share of time steps it was idle."""
+
+    name: str
+    carried: int
+    idle_share: float
+
+
+class SlowPassenger(NamedTuple):
+    passenger: str
+    total: int
+
+
+@dataclass(frozen=True)
 class Summary:
-    """The brief's required statistics."""
+    """The end-of-run statistics (assumption D4)."""
 
     passengers: int
     wait_min: int
@@ -117,3 +132,9 @@ class Summary:
     total_max: int
     total_average: float
     left_behind: int  # left-behind events, all passengers together (B8)
+    wait_median: float
+    wait_p95: int
+    total_median: float
+    total_p95: int
+    elevators: tuple[ElevatorFigures, ...]
+    slowest: tuple[SlowPassenger, ...]  # slowest first

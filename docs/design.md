@@ -6,7 +6,7 @@ How the code is split, and why. Rules come from [assumptions.md](assumptions.md)
 
 ```
 elevator/
-  model.py        plain data: Request, Call, Direction, SkippedRow, Event, PassengerRecord, ElevatorView, Summary
+  model.py        plain data: Request, Call, Direction, SkippedRow, Event, PassengerRecord, ElevatorView, Summary, ElevatorFigures, SlowPassenger
   simulation.py   simulate(rows, config, scheduler) -> SimulationResult  (the time-step loop and assignment)
   sweep.py        how one elevator moves in a time step: sweep, stops, boarding, left behind
   schedulers.py   LowestAddedTime, NearestCar, RoundRobin  (one Scheduler interface)
@@ -30,7 +30,7 @@ The scheduler gets the call and a read-only view of each elevator: floor, direct
 ## The other modules (thin on purpose)
 
 - `inputs.py` turns raw rows into valid requests in time order (D8), plus a list of skipped rows with reasons (D2). `simulate` calls it, so it is tested through `simulate`.
-- `reports.py`: the summary numbers (min, max, average, median, 95th percentile, left-behind count, per-elevator figures) come with the `SimulationResult`; `format_summary` and the two log writers only format, and are checked by the command-line test.
+- `reports.py`: the summary numbers (min, max, average, median, 95th percentile, left-behind count, per-elevator figures, slowest passengers) come with the `SimulationResult`; `format_summary` and the two log writers only format, and are checked by the command-line test.
 - `traffic.py` generates morning, evening and lunchtime requests from a seed (D7), so a run can be repeated exactly.
 - `__main__.py` only wires the other modules together with argparse (D1, D5).
 
