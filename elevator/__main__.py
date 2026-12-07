@@ -6,7 +6,7 @@ from pathlib import Path
 
 from elevator.inputs import COLUMNS
 from elevator.reports import format_summary, write_events_log, write_positions_log
-from elevator.schedulers import RoundRobin
+from elevator.schedulers import SCHEDULERS, scheduler_named
 from elevator.simulation import Config, simulate
 
 
@@ -18,6 +18,7 @@ def main(argv: list[str] | None = None) -> None:
     run.add_argument("--elevators", type=int, default=Config.elevators)
     run.add_argument("--floors", type=int, default=Config.floors)
     run.add_argument("--capacity", type=int, default=Config.capacity)
+    run.add_argument("--scheduler", choices=SCHEDULERS, default="round-robin", help="how calls are assigned")
     run.add_argument("--out-dir", type=Path, default=Path("output"), help="where the two logs go")
     args = parser.parse_args(argv)
 
@@ -26,12 +27,13 @@ def main(argv: list[str] | None = None) -> None:
     except ValueError as error:
         parser.error(str(error))
     rows = _read_csv(args.requests, parser)
-    result = simulate(rows, config, RoundRobin())
+    result = simulate(rows, config, scheduler_named(args.scheduler))
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     positions, events = args.out_dir / "positions.csv", args.out_dir / "events.csv"
     write_positions_log(result, positions)
     write_events_log(result, events)
+    print(f"Scheduler: {args.scheduler}")
     print(format_summary(result))
     print(f"Positions log: {positions}")
     print(f"Events log:    {events}")
@@ -39,8 +41,11 @@ def main(argv: list[str] | None = None) -> None:
 
 def _read_csv(path: Path, parser: argparse.ArgumentParser) -> list[list[str]]:
     """The rows after the header. A spreadsheet's byte-order mark and spaces in the header are allowed."""
-    with path.open(newline="", encoding="utf-8-sig") as f:
-        lines = list(csv.reader(f))
+    try:
+        with path.open(newline="", encoding="utf-8-sig") as f:
+            lines = list(csv.reader(f))
+    except (OSError, UnicodeDecodeError, csv.Error) as error:
+        parser.error(f"cannot read {path}: {error}")
     header = [name.strip() for name in lines[0]] if lines else []
     if header != list(COLUMNS):
         parser.error(f"the first line must be the header {','.join(COLUMNS)} (found: {','.join(header)})")
