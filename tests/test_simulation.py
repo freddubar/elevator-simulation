@@ -153,6 +153,12 @@ def test_rows_out_of_time_order_give_the_same_run_as_the_sorted_file_with_ties_i
         ({"time": 0, "id": "zed", "source": 1, "dest": None}, "dest is missing"),
         (row(0, "", 1, 3), "id is missing"),
         ((0, "zed", 1), "expected 4 values (time, id, source, dest), got 3"),
+        ((0, "zed", 1, 3, "extra"), "expected 4 values (time, id, source, dest), got 5"),
+        (None, "expected a row of 4 values (time, id, source, dest)"),
+        (5, "expected a row of 4 values (time, id, source, dest)"),
+        ("0b14", "expected a row of 4 values (time, id, source, dest)"),
+        (row("1_0", "zed", 1, 3), "time is not a whole number: '1_0'"),
+        (row(0, "zed", "\u0663", 4), "source is not a whole number: '\u0663'"),
     ],
 )
 def test_a_bad_row_is_skipped_with_its_reason_and_the_other_rows_run_as_normal(bad_row, reason):

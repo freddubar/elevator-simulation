@@ -4,6 +4,7 @@ import argparse
 import csv
 from pathlib import Path
 
+from elevator.inputs import COLUMNS
 from elevator.reports import format_summary, write_events_log, write_positions_log
 from elevator.schedulers import RoundRobin
 from elevator.simulation import Config, simulate
@@ -24,8 +25,7 @@ def main(argv: list[str] | None = None) -> None:
         config = Config(elevators=args.elevators, floors=args.floors, capacity=args.capacity)
     except ValueError as error:
         parser.error(str(error))
-    with args.requests.open(newline="") as f:
-        rows = list(csv.DictReader(f))
+    rows = _read_csv(args.requests, parser)
     result = simulate(rows, config, RoundRobin())
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -35,6 +35,16 @@ def main(argv: list[str] | None = None) -> None:
     print(format_summary(result))
     print(f"Positions log: {positions}")
     print(f"Events log:    {events}")
+
+
+def _read_csv(path: Path, parser: argparse.ArgumentParser) -> list[list[str]]:
+    """The rows after the header. A spreadsheet's byte-order mark and spaces in the header are allowed."""
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        lines = list(csv.reader(f))
+    header = [name.strip() for name in lines[0]] if lines else []
+    if header != list(COLUMNS):
+        parser.error(f"the first line must be the header {','.join(COLUMNS)} (found: {','.join(header)})")
+    return lines[1:]
 
 
 if __name__ == "__main__":

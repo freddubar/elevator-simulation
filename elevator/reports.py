@@ -36,7 +36,7 @@ def format_summary(result: SimulationResult) -> str:
         ]
     )
     if result.skipped:
-        lines.append(f"Skipped rows: {len(result.skipped)} (counted from the first row after the header)")
+        lines.append(f"Skipped rows: {len(result.skipped)} (numbered in input order, header not counted)")
         for skipped in result.skipped:
             values = ",".join("" if v is None else str(v) for v in skipped.values)
             lines.append(f"  row {skipped.row} ({values}): {skipped.reason}")
