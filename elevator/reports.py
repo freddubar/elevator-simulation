@@ -53,3 +53,23 @@ def format_summary(result: SimulationResult) -> str:
             values = ",".join("" if v is None else str(v) for v in skipped.values)
             lines.append(f"  row {skipped.row} ({values}): {skipped.reason}")
     return "\n".join(lines)
+
+
+def format_comparison(results: list[tuple[str, SimulationResult]]) -> str:
+    """One row per scheduler, all run on the same requests."""
+    header = ("scheduler", "avg wait", "p95 wait", "avg total", "p95 total", "max total", "left behind")
+    rows = [header]
+    for name, result in results:
+        s = result.summary
+        if s is None:
+            rows.append((name, *["-"] * (len(header) - 1)))
+            continue
+        rows.append((
+            name, f"{s.wait_average:.2f}", str(s.wait_p95), f"{s.total_average:.2f}", str(s.total_p95),
+            str(s.total_max), str(s.left_behind),
+        ))
+    widths = [max(len(row[i]) for row in rows) for i in range(len(header))]
+    return "\n".join(
+        "  ".join(cell.ljust(widths[0]) if i == 0 else cell.rjust(widths[i]) for i, cell in enumerate(row))
+        for row in rows
+    )

@@ -1,34 +1,57 @@
-"""Command line: `python -m elevator run requests.csv` (assumptions D1, D5)."""
+"""Command line: `python -m elevator run requests.csv`, `python -m elevator compare` (assumptions D1, D5, D7)."""
 
 import argparse
 import csv
 from pathlib import Path
 
 from elevator.inputs import COLUMNS
-from elevator.reports import format_summary, write_events_log, write_positions_log
+from elevator.reports import format_comparison, format_summary, write_events_log, write_positions_log
 from elevator.schedulers import SCHEDULERS, scheduler_named
 from elevator.simulation import Config, simulate
+from elevator.traffic import PATTERNS, generate
+
+TRAFFIC_DEFAULTS = {"passengers": 300, "duration": 1800, "seed": 1}  # compare's generated traffic (D7)
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m elevator", description=__doc__)
+    building_options = argparse.ArgumentParser(add_help=False)
+    building_options.add_argument("--elevators", type=int, default=Config.elevators)
+    building_options.add_argument("--floors", type=int, default=Config.floors)
+    building_options.add_argument("--capacity", type=int, default=Config.capacity)
     commands = parser.add_subparsers(dest="command", required=True)
-    run = commands.add_parser("run", help="simulate the requests in a CSV file (time,id,source,dest)")
+
+    run = commands.add_parser("run", parents=[building_options], help="simulate the requests in a CSV file (time,id,source,dest)")
     run.add_argument("requests", type=Path)
-    run.add_argument("--elevators", type=int, default=Config.elevators)
-    run.add_argument("--floors", type=int, default=Config.floors)
-    run.add_argument("--capacity", type=int, default=Config.capacity)
     run.add_argument("--scheduler", choices=SCHEDULERS, default="lowest-added-time", help="how calls are assigned")
     run.add_argument("--out-dir", type=Path, default=Path("output"), help="where the two logs go")
-    args = parser.parse_args(argv)
 
+    compare = commands.add_parser(
+        "compare", parents=[building_options],
+        help="run every scheduler on the same requests: a CSV file, or generated traffic (all patterns by default)",
+    )
+    compare.add_argument("requests", type=Path, nargs="?", help="a CSV file; leave out to use generated traffic")
+    compare.add_argument("--pattern", choices=PATTERNS, help="one traffic pattern (default: all three)")
+    compare.add_argument("--passengers", type=int, help=f"default {TRAFFIC_DEFAULTS['passengers']}")
+    compare.add_argument(
+        "--duration", type=int, help=f"time steps over which people call (default {TRAFFIC_DEFAULTS['duration']})"
+    )
+    compare.add_argument("--seed", type=int, help=f"default {TRAFFIC_DEFAULTS['seed']}")
+
+    args = parser.parse_args(argv)
     try:
         config = Config(elevators=args.elevators, floors=args.floors, capacity=args.capacity)
     except ValueError as error:
         parser.error(str(error))
+    if args.command == "run":
+        _run(args, config, parser)
+    else:
+        _compare(args, config, parser)
+
+
+def _run(args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser) -> None:
     rows = _read_csv(args.requests, parser)
     result = simulate(rows, config, scheduler_named(args.scheduler))
-
     args.out_dir.mkdir(parents=True, exist_ok=True)
     positions, events = args.out_dir / "positions.csv", args.out_dir / "events.csv"
     write_positions_log(result, positions)
@@ -37,6 +60,36 @@ def main(argv: list[str] | None = None) -> None:
     print(format_summary(result))
     print(f"Positions log: {positions}")
     print(f"Events log:    {events}")
+
+
+def _compare(args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser) -> None:
+    building_text = f"{config.elevators} elevators, {config.floors} floors, capacity {config.capacity}"
+    traffic = {name: getattr(args, name) for name in ("pattern", *TRAFFIC_DEFAULTS)}
+    if args.requests is not None:
+        if any(value is not None for value in traffic.values()):
+            parser.error("use a CSV file or the traffic options (--pattern, --passengers, --duration, --seed), not both")
+        runs = [(f"Requests: {args.requests} ({building_text})", _read_csv(args.requests, parser))]
+    else:
+        settings = {name: traffic[name] if traffic[name] is not None else default for name, default in TRAFFIC_DEFAULTS.items()}
+        try:
+            runs = [
+                (
+                    f"Traffic: {pattern}, {settings['passengers']} passengers over {settings['duration']} time steps, "
+                    f"seed {settings['seed']} ({building_text})",
+                    generate(pattern, floors=config.floors, **settings),
+                )
+                for pattern in ([args.pattern] if args.pattern else PATTERNS)
+            ]
+        except ValueError as error:
+            parser.error(str(error))
+    for title, rows in runs:
+        results = [(name, simulate(rows, config, scheduler_named(name))) for name in SCHEDULERS]
+        print(title)
+        print(format_comparison(results))
+        skipped = results[0][1].skipped
+        if skipped:
+            print(f"Skipped rows: {len(skipped)} (run it with `python -m elevator run` to see why)")
+        print()
 
 
 def _read_csv(path: Path, parser: argparse.ArgumentParser) -> list[list[str]]:

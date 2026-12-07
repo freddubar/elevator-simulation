@@ -11,8 +11,8 @@ elevator/
   sweep.py        how one elevator moves in a time step: sweep, stops, boarding, left behind
   schedulers.py   LowestAddedTime, NearestCar, RoundRobin  (one Scheduler interface)
   inputs.py       checks raw rows: valid requests in time order + skipped rows (called by simulate)
-  reports.py      write_positions_log, write_events_log, format_summary, compare  (formatting only)
-  traffic.py      generate(pattern, passengers, floors, duration, seed) -> requests
+  reports.py      write_positions_log, write_events_log, format_summary, format_comparison  (formatting only)
+  traffic.py      generate(pattern, passengers, floors, duration, seed) -> request rows
   __main__.py     command line: `run` a CSV file, `compare` schedulers on traffic patterns
 tests/            tests plug in at three places only (see Test points)
 ```
