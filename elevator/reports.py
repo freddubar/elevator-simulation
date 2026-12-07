@@ -42,7 +42,7 @@ def format_summary(result: SimulationResult) -> str:
             f"median {_median_text(s.total_median)}, 95th percentile {s.total_p95}",
             f"Left behind: {s.left_behind} {'time' if s.left_behind == 1 else 'times'}",
             "Elevators:",
-            *(f"  {e.name}: carried {e.carried}, idle {e.idle_share:.0%} of the time" for e in s.elevators),
+            *(f"  {e.name}: carried {e.carried}, idle {e.idle_share:.1%} of the time" for e in s.elevators),
             "Slowest passengers:",
             *(f"  {slow.passenger}: total {slow.total}" for slow in s.slowest),
         ]

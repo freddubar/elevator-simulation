@@ -538,3 +538,12 @@ def test_equally_slow_passengers_are_listed_by_first_call():
     result = run([row(5, "zed", 1, 3), row(0, "amy", 1, 3)], elevators=2)
 
     assert result.summary.slowest == (("amy", 4), ("zed", 4))
+
+
+def test_the_summary_lists_only_the_five_slowest_passengers():
+    # One elevator, seven people at floor 1 going to floors 2-8: they all board at time 1 and arrive
+    # at time 3, 5, 7, ... 15 (one floor and one stop each), so their totals are 3, 5, ..., 15.
+    rows = [row(0, f"p{floor}", 1, floor) for floor in range(2, 9)]
+    result = run(rows)
+
+    assert result.summary.slowest == (("p8", 15), ("p7", 13), ("p6", 11), ("p5", 9), ("p4", 7))

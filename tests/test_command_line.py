@@ -31,7 +31,7 @@ def test_brief_sample_writes_both_logs_and_prints_the_required_summary(tmp_path)
     assert "Wait time:  min 1, max 20, average 7.33, median 1, 95th percentile 20" in done.stdout
     assert "Total time: min 38, max 52, average 43.33, median 40, 95th percentile 52" in done.stdout
     assert "Left behind: 0 times" in done.stdout
-    assert "  E3: carried 1, idle 23% of the time" in done.stdout  # idle steps 0-9 and 50-51: 12 of 52
+    assert "  E3: carried 1, idle 23.1% of the time" in done.stdout  # idle steps 0-9 and 50-51: 12 of 52
     assert "Slowest passengers:\n  passenger1: total 52\n  passenger3: total 40\n  passenger2: total 38" in done.stdout
 
     positions = list(csv.reader((out / "positions.csv").open()))
@@ -117,3 +117,23 @@ def test_the_scheduler_is_chosen_by_name_and_an_unknown_name_is_refused(tmp_path
     unknown = run_with("fastest")
     assert unknown.returncode == 2
     assert "invalid choice: 'fastest'" in unknown.stderr
+
+
+def test_the_summary_shows_a_median_between_two_values_and_idle_shares_without_rounding_to_100(tmp_path):
+    # Round robin: Anna 1 -> 5 (total 6) and Ben 1 -> 2 (total 3): the median total is 4.5.
+    two = tmp_path / "two.csv"
+    two.write_text("time,id,source,dest\n0,anna,1,5\n0,ben,1,2\n")
+    # Cleo calls at 1000 and rides one floor: E1 is idle for 1000 of the run's 1003 steps (99.7%).
+    late = tmp_path / "late.csv"
+    late.write_text("time,id,source,dest\n1000,cleo,1,2\n")
+
+    def summary(path, *options):
+        return subprocess.run(
+            [sys.executable, "-m", "elevator", "run", str(path), *options, "--out-dir", str(tmp_path / path.stem)],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        ).stdout
+
+    assert "Total time: min 3, max 6, average 4.50, median 4.5, 95th percentile 6" in summary(
+        two, "--elevators", "2", "--scheduler", "round-robin"
+    )
+    assert "  E1: carried 1, idle 99.7% of the time" in summary(late, "--elevators", "1")
