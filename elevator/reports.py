@@ -33,6 +33,7 @@ def format_summary(result: SimulationResult) -> str:
             f"Passengers: {s.passengers}",
             f"Wait time:  min {s.wait_min}, max {s.wait_max}, average {s.wait_average:.2f}",
             f"Total time: min {s.total_min}, max {s.total_max}, average {s.total_average:.2f}",
+            f"Left behind: {s.left_behind} times",
         ]
     )
     if result.skipped:

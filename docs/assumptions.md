@@ -31,6 +31,8 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md); the three decisions that too
 | B8 | For a left-behind passenger, wait and total time are counted from their first call. The summary also reports how many times people were left behind. | Fred | The honest figure; counting from the last call would make the system look better than it was. |
 | B9 | When not everyone waiting fits, the people who have waited longest (earliest first call) board first; the rest are left behind (B3). | Fred | With B8, a left-behind passenger moves up the queue each time, so nobody is skipped forever (brief objective 1). |
 | B10 | A full elevator with nobody getting off at a floor passes that floor without stopping; passengers waiting for it there heading its way are left behind at that moment and call again (B7). | Fred | A stop that lets nobody on or off would cost everyone inside 1 unit for nothing. |
+| B11 | Being left behind and calling again both happen at the end of the time step, whether the elevator stopped or passed the floor: the events log shows `left_behind` and the new `assigned` at the same time. Calls made again are assigned before first calls made in that step. | Default | They have waited longer, and one moment for both keeps the log easy to follow. |
+| B12 | An elevator that has just stopped at a floor and leaves it full does not leave the same people behind a second time as it pulls away; anyone assigned to it there waits for it to come back. | Default | Without this, people who called again and got the same elevator would be counted as left behind twice for one missed ride. |
 
 ## Scheduling
 

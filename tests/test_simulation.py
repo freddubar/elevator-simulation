@@ -186,3 +186,82 @@ def test_a_line_of_spaces_counts_as_a_blank_line():
     result = run([row(0, "anna", 1, 5), ["   "], row(0, "zed", 4, 4)])
 
     assert [(s.row, s.reason) for s in result.skipped] == [(3, "origin and destination are the same floor (4)")]
+
+
+def test_a_full_elevator_leaves_the_latest_callers_behind_and_they_call_again():
+    # Capacity 10, twelve people at floor 1 going to 5, all for the one elevator.
+    # The first ten in the file board; p11 and p12 are left behind, call again at once,
+    # and are collected when the elevator comes back.
+    rows = [row(0, f"p{i}", 1, 5) for i in range(1, 13)]
+    result = run(rows, capacity=10)
+
+    assert [result.passengers[f"p{i}"].arrived for i in range(1, 13)] == [6] * 10 + [16, 16]
+    p12 = result.passengers["p12"]
+    assert (p12.boarded, p12.wait, p12.total, p12.times_left_behind) == (11, 11, 16, 1)
+    assert [(e.time, e.kind, e.floor) for e in result.events if e.passenger == "p12"] == [
+        (0, "assigned", 1),
+        (1, "left_behind", 1),
+        (1, "assigned", 1),
+        (11, "boarded", 1),
+        (16, "arrived", 5),
+    ]
+    assert result.summary.left_behind == 2
+
+
+def test_a_full_elevator_with_nobody_getting_off_passes_the_floor_and_the_passenger_calls_again():
+    # Capacity 1. Anna rides 1 -> 10. Ben waits at 5 to go to 8: the full elevator passes floor 5
+    # without stopping, Ben is left behind and calls again in the same time step.
+    result = run([row(0, "anna", 1, 10), row(0, "ben", 5, 8)], capacity=1)
+
+    assert [f[0] for f in result.positions][4:8] == [4, 5, 6, 7]
+    assert [(e.time, e.kind, e.floor) for e in result.events if e.passenger == "ben"] == [
+        (0, "assigned", 5),
+        (6, "left_behind", 5),
+        (6, "assigned", 5),
+        (17, "boarded", 5),
+        (21, "arrived", 8),
+    ]
+    assert (result.passengers["ben"].wait, result.passengers["ben"].total) == (17, 21)
+
+
+def test_people_getting_off_free_room_for_people_getting_on_in_the_same_stop():
+    # Capacity 1: Anna gets off at 3 and Ben gets on there in the same stop.
+    result = run([row(0, "anna", 1, 3), row(0, "ben", 3, 6)], capacity=1)
+
+    ben = result.passengers["ben"]
+    assert (ben.boarded, ben.arrived, ben.times_left_behind) == (4, 8, 0)
+
+
+def test_a_passenger_left_behind_again_and_again_boards_once_they_have_waited_longest():
+    # Capacity 1, one elevator, everyone at floor 1 going to 5. Anna boards first; Ben and Cleo are
+    # left behind; next trip Ben boards and Cleo is left behind again. Eve calls at 12, later than
+    # Cleo's first call, so on the third trip Cleo boards and Eve is the one left behind.
+    rows = [row(0, "anna", 1, 5), row(0, "ben", 1, 5), row(0, "cleo", 1, 5), row(12, "eve", 1, 5)]
+    result = run(rows, capacity=1)
+
+    cleo, eve = result.passengers["cleo"], result.passengers["eve"]
+    assert (cleo.times_left_behind, cleo.boarded, cleo.arrived) == (2, 21, 26)
+    assert (eve.times_left_behind, eve.boarded, eve.arrived) == (1, 31, 36)
+
+
+class RouteScheduler:
+    """Sends each call where the test says: first calls by passenger, calls made again to E2."""
+
+    def __init__(self, first_calls):
+        self.first_calls = first_calls
+
+    def assign(self, call, elevators, now):
+        return self.first_calls.get((call.passenger, call.time), 1)
+
+
+def test_idle_elevator_heads_first_toward_whoever_has_waited_longest_even_if_farther():
+    # Capacity 1. E2 takes Dan 1 -> 10 and is idle at 10 from time 11. E1 carries Anna 1 -> 20 and
+    # passes Ben at floor 12 full, so Ben (first call at 0) calls again at 13 and gets E2. In the
+    # same step Cleo calls from floor 9, nearer to E2, also for E2. Ben has waited longer: E2 goes up.
+    rows = [row(0, "anna", 1, 20), row(0, "ben", 12, 15), row(0, "dan", 1, 10), row(13, "cleo", 9, 1)]
+    scheduler = RouteScheduler({("anna", 0): 0, ("ben", 0): 0, ("dan", 0): 1, ("cleo", 13): 1})
+    result = simulate(rows, Config(elevators=2, capacity=1), scheduler)
+
+    ben, cleo = result.passengers["ben"], result.passengers["cleo"]
+    assert (ben.times_left_behind, ben.elevator, ben.boarded, ben.arrived) == (1, "E2", 16, 20)
+    assert (cleo.boarded, cleo.arrived) == (27, 36)
