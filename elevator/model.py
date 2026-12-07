@@ -45,6 +45,10 @@ class Call:
     origin: int
     destination: int
 
+    @property
+    def direction(self) -> Direction:
+        return Direction.UP if self.destination > self.origin else Direction.DOWN
+
 
 @dataclass(frozen=True)
 class ElevatorView:
@@ -52,10 +56,15 @@ class ElevatorView:
 
     name: str
     floor: int
-    direction: Direction | None
+    direction: Direction | None  # the way it will head in the coming step; None when idle
     capacity: int
     onboard_destinations: tuple[int, ...]
     waiting_calls: tuple[Call, ...]  # each with the passenger's first-call time
+
+    @property
+    def idle(self) -> bool:
+        """Nobody on board and nobody assigned (glossary: Idle)."""
+        return not self.onboard_destinations and not self.waiting_calls
 
 
 @dataclass(frozen=True)

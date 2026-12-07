@@ -3,7 +3,7 @@
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
-from elevator.model import Call, Direction, ElevatorView
+from elevator.model import Call, ElevatorView
 
 
 class Scheduler(Protocol):
@@ -31,18 +31,13 @@ class NearestCar:
         def distance(index: int) -> int:
             return abs(elevators[index].floor - call.origin)
 
-        suitable = [i for i, view in enumerate(elevators) if _idle(view) or _approaching(view, call)]
+        suitable = [i for i, view in enumerate(elevators) if view.idle or _approaching(view, call)]
         return min(suitable or range(len(elevators)), key=distance)
-
-
-def _idle(view: ElevatorView) -> bool:
-    return not view.onboard_destinations and not view.waiting_calls
 
 
 def _approaching(view: ElevatorView, call: Call) -> bool:
     """Heading the passenger's way, with their origin still ahead (or at its floor)."""
-    direction = Direction.UP if call.destination > call.origin else Direction.DOWN
-    return view.direction == direction and (call.origin - view.floor) * direction.value >= 0
+    return view.direction == call.direction and (call.origin - view.floor) * call.direction.value >= 0
 
 
 SCHEDULERS: dict[str, Callable[[], Scheduler]] = {

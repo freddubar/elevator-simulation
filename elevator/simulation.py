@@ -115,7 +115,7 @@ def _view(elevator: _Elevator, config: Config) -> ElevatorView:
     return ElevatorView(
         name=elevator.name,
         floor=elevator.floor,
-        direction=elevator.direction,
+        direction=_next_direction(elevator),  # the way it will head next step (C3, C6)
         capacity=config.capacity,
         onboard_destinations=tuple(request.destination for request in elevator.onboard),
         waiting_calls=tuple(request.call_at(request.time) for request in elevator.waiting),

@@ -326,10 +326,11 @@ def test_calls_made_again_are_assigned_before_first_calls_in_the_same_step():
 
 
 def test_nearest_car_assigns_the_closer_of_two_idle_elevators():
-    # Nearest car: Anna (1 -> 5) gets E1; Ben (1 -> 12) gets E2, since E1 already has Anna to collect.
-    # At time 20, E1 is idle at floor 5 and E2 idle at floor 12. Cleo calls from floor 15:
-    # E1 is 10 floors away, E2 only 3, so she gets E2 (round robin would have given E1).
-    rows = [row(0, "anna", 1, 5), row(0, "ben", 1, 12), row(20, "cleo", 15, 1)]
+    # Nearest car: Anna (1 -> 5) gets E1. At time 3 Ben calls from floor 2 going up; E1 is at floor 3
+    # heading away from him, so he gets idle E2. At time 20, E1 is idle at floor 5 and E2 idle at
+    # floor 12. Cleo calls from floor 15: E1 is 10 floors away, E2 only 3, so she gets E2 (round robin
+    # would have given E1).
+    rows = [row(0, "anna", 1, 5), row(3, "ben", 2, 12), row(20, "cleo", 15, 1)]
     result = simulate(rows, Config(elevators=2), "nearest-car")
 
     assert {p: result.passengers[p].elevator for p in ("anna", "ben", "cleo")} == {
@@ -338,11 +339,23 @@ def test_nearest_car_assigns_the_closer_of_two_idle_elevators():
 
 
 def test_nearest_car_passes_over_a_closer_elevator_heading_away():
-    # Nearest car: Anna (1 -> 20) gets E1; Ben (1 -> 2) gets E2, which is idle at floor 2 from time 3.
-    # At time 5 Cleo calls from floor 4 going down. E1 is closer (floor 5) but heading up, away from
-    # her direction; E2 (floor 2, idle) gets her (round robin would have given E1).
-    rows = [row(0, "anna", 1, 20), row(0, "ben", 1, 2), row(5, "cleo", 4, 1)]
+    # Nearest car: Anna (1 -> 20) gets E1. At time 2 Ben calls from floor 1 (1 -> 2); E1 has left
+    # floor 1, so he gets E2, which is idle at floor 2 from time 5. At time 5 Cleo calls from floor 4
+    # going down. E1 is closer (floor 5) but heading up, away from her direction; E2 (floor 2, idle)
+    # gets her (round robin would have given E1).
+    rows = [row(0, "anna", 1, 20), row(2, "ben", 1, 2), row(5, "cleo", 4, 1)]
     result = simulate(rows, Config(elevators=2), "nearest-car")
 
     assert result.positions[5] == (5, 2)
     assert result.passengers["cleo"].elevator == "E2"
+
+
+def test_nearest_car_counts_an_elevator_just_given_a_call_as_heading_the_way_it_will_go():
+    # Nearest car. Carl (1 -> 20) leaves E1 idle at floor 20; E2 stays idle at floor 1. At time 30
+    # Anna calls from floor 5 going up and gets E2 (4 floors away). In the same step Ben calls from
+    # floor 3 going up: E2 is about to head up past floor 3, so it is suitable and closest (2 floors).
+    rows = [row(0, "carl", 1, 20), row(30, "anna", 5, 10), row(30, "ben", 3, 10)]
+    result = simulate(rows, Config(elevators=2), "nearest-car")
+
+    assert result.passengers["anna"].elevator == "E2"
+    assert result.passengers["ben"].elevator == "E2"
