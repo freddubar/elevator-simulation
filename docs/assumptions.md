@@ -3,6 +3,7 @@
 Every rule the brief leaves open is recorded here, with who settled it and why.
 "Fred" = decided by the project owner. "Default" = chosen during design, open to change.
 Later these feed the README's "Assumptions, simplifications and trade-offs" section.
+Terms are defined in [GLOSSARY.md](../GLOSSARY.md); the three decisions most likely to surprise a reader are explained in [docs/adr/](adr/).
 
 ## Building and time
 
@@ -24,11 +25,12 @@ Later these feed the README's "Assumptions, simplifications and trade-offs" sect
 | B2 | A passenger boards only an elevator that is heading their way (or idle). If their elevator stops on their floor going the other way, they stay and wait for it to come back. | Fred | How real elevators behave. |
 | B3 | If a passenger's elevator arrives full, they are left behind and must call again; the new call is assigned like any new request. | Fred | Real behaviour; keeps capacity a hard limit. Details of the new call: B7, B8. |
 | B4 | Passengers can't change their destination. | Brief | Stated in the brief. |
-| B5 | Wait time = from the passenger's request until the end of the stop where they board. Ride time = from then until the end of the stop at their destination. Total = wait + ride. The boarding stop counts as waiting. | Fred | Until the doors close with them inside, boarding isn't certain: a full car can leave them behind (B3). |
+| B5 | Wait time = from the passenger's request until the end of the stop where they board. Travel time = from then until the end of the stop at their destination. Total = wait + travel (the brief's `total_time = wait_time + travel_time`). The boarding stop counts as waiting. | Fred | Until the doors close with them inside, boarding isn't certain: a full car can leave them behind (B3). |
 | B6 | At a stop, people get off first, then people get on, all within the one stop unit (A4). | Fred | "Doors open, people leave and enter, doors close." Getting off first frees room. |
 | B7 | A passenger left behind calls again in the same time step, and the new call is assigned like any new request (it may go to the same elevator or another one). | Fred | They notice at once that they didn't get on. |
 | B8 | For a left-behind passenger, wait and total time are counted from their first call. The summary also reports how many times people were left behind. | Fred | The honest figure; counting from the last call would make the system look better than it was. |
 | B9 | When not everyone waiting fits, the people who have waited longest (earliest first call) board first; the rest are left behind (B3). | Fred | With B8, a left-behind passenger moves up the queue each time, so nobody is skipped forever (brief objective 1). |
+| B10 | A full elevator with nobody getting off at a floor passes that floor without stopping; passengers waiting for it there heading its way are left behind at that moment and call again (B7). | Fred | A stop that lets nobody on or off would cost everyone inside 1 unit for nothing. |
 
 ## Scheduling
 
@@ -39,6 +41,8 @@ Later these feed the README's "Assumptions, simplifications and trade-offs" sect
 | C3 | Elevators sweep: an elevator keeps going in its direction while it has stops ahead, then turns around. | Default | Standard elevator logic; with B1 and B2 it guarantees every passenger is eventually served. |
 | C4 | An elevator with nobody inside and nobody assigned stays where it is. | Fred | Simplest; no guessing where the next call comes from. |
 | C5 | "Lowest added time" weighs the new passenger's time and the delay to others equally (1:1). | Default | Neutral starting point; the weight is a lever for the fairness vs efficiency bonus. |
+| C6 | When an idle elevator must choose a direction, it heads toward the passenger assigned to it who has waited longest (earliest first call). | Fred | Same rule as boarding (B9); keeps the guarantee that nobody waits forever. |
+| C7 | A scheduler may assign a call to an elevator that is full right now, since people may get off before it reaches the passenger. | Default | Ruling full elevators out would make the scheduler worse in busy periods; the left-behind rule (B3) covers the case where it is still full. |
 
 ## Input and output
 
@@ -51,6 +55,7 @@ Later these feed the README's "Assumptions, simplifications and trade-offs" sect
 | D5 | Number of elevators, floors and capacity are command-line options with defaults of 3 elevators, 60 floors and 10 people. | Default | The brief asks for them to be configurable; defaults cover its sample (floor 51). |
 | D6 | Python 3.11+, standard library only for the simulation; pytest for tests; matplotlib only for optional charts. | Default | Easy for a reviewer to run. |
 | D7 | The algorithms are compared on three generated traffic patterns plus the brief's 3-row sample: morning (about 80% of trips start at floor 1 going up), evening (most trips go down to floor 1) and lunchtime (random floor-to-floor trips). Generation uses a fixed random seed so results can be repeated. | Fred | Shows where "lowest added time" helps most, which is a finding for the presentation. |
+| D8 | Input rows are put in time order before the run; rows with the same time keep their order in the file. The simulation still only sees a request once its time is reached (A6). | Default | The brief doesn't promise the file is sorted. |
 
 ## Improvements for later (README "with more time")
 

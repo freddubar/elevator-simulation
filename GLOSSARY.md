@@ -1,0 +1,131 @@
+# Elevator Simulation
+
+A discrete-time model of a destination-dispatch elevator system: passengers state their origin and destination up front, and a scheduler assigns each one to an elevator. The rules behind these terms are listed in [docs/assumptions.md](docs/assumptions.md).
+
+## Building and time
+
+**Floor**:
+A level of the building, numbered 1 to n; floor 1 is the ground floor.
+_Avoid_: level, storey
+
+**Elevator**:
+One car that carries passengers between floors, identified as E1, E2, …
+_Avoid_: car, lift, cab
+
+**Capacity**:
+The most passengers an elevator can carry at once.
+_Avoid_: max load, size
+
+**Time step**:
+One unit of simulated time; an elevator either moves one floor or makes one stop in it.
+_Avoid_: tick, second, turn
+
+## Passengers
+
+**Passenger**:
+One person, identified by the id on their request, from their first call until they arrive.
+_Avoid_: rider, user, customer
+
+**Request**:
+One row of the input: when a passenger first asks, their id, their origin floor and their destination floor.
+_Avoid_: call (a request makes the first call, but a passenger can make more)
+
+**Call**:
+A passenger asking for an elevator at a given time step; the first call comes from their request, and each time they are left behind they make another.
+_Avoid_: hall call, request (see above)
+
+**Assignment**:
+The elevator a call is given to; it never changes while the passenger waits for it.
+_Avoid_: allocation, dispatch
+
+**Origin** / **Destination**:
+The floor a passenger starts on and the floor they want to reach.
+_Avoid_: source / dest (the input's column names only), pickup / dropoff floor
+
+## Elevator movement
+
+**Move**:
+An elevator going one floor up or down in one time step.
+_Avoid_: travel (reserved for passengers' travel time)
+
+**Stop**:
+One time step an elevator spends at a floor: doors open, passengers get off, passengers get on, doors close.
+_Avoid_: dwell, door cycle
+
+**Direction**:
+Which way an elevator is heading (up or down); an idle elevator has none.
+_Avoid_: heading, state
+
+**Sweep**:
+An elevator's way of serving stops: it keeps its direction while it has stops ahead, then turns around.
+_Avoid_: SCAN, LOOK, elevator algorithm (that name is reserved for the scheduler)
+
+**Idle**:
+An elevator with no passengers on board and none assigned to it; it stays where it is.
+_Avoid_: parked, free, empty (an empty elevator can still have assigned passengers to collect)
+
+## Outcomes for a passenger
+
+**Board**:
+A passenger getting on their assigned elevator during a stop on their origin floor, with the elevator heading their way or idle.
+_Avoid_: pick up, enter
+
+**Arrive**:
+A passenger getting off at their destination during a stop there.
+_Avoid_: drop off, alight, exit
+
+**Left behind**:
+What happens to a passenger whose assigned elevator reaches their floor heading their way with no room for them, whether it stops or passes by; they then make another call.
+_Avoid_: skipped, missed, rejected
+
+**Wait time**:
+From a passenger's first call until the end of the stop where they board; it includes every left-behind episode.
+_Avoid_: queue time, response time
+
+**Travel time**:
+From the end of the boarding stop until the end of the stop where the passenger arrives.
+_Avoid_: ride time, trip time
+
+**Total time**:
+Wait time plus travel time.
+_Avoid_: journey time, end-to-end time
+
+## Scheduling
+
+**Scheduler**:
+The rule that chooses which elevator a call is assigned to.
+_Avoid_: dispatcher, controller, strategy
+
+**Added time**:
+For one elevator, the new passenger's estimated total time plus the delay that serving them would add for everyone already assigned to that elevator.
+_Avoid_: cost, penalty, score
+
+**Lowest added time**:
+The main scheduler: it assigns each call to the elevator with the smallest added time.
+_Avoid_: smart dispatch, optimal
+
+**Nearest car**:
+A comparison scheduler: it assigns each call to the closest elevator that is idle or heading toward the passenger's origin in their direction.
+_Avoid_: closest elevator
+
+**Round robin**:
+A comparison scheduler: it assigns calls to elevators in turn, E1, E2, …, then back to E1.
+_Avoid_: rotation
+
+## Runs and results
+
+**Traffic pattern**:
+A generated set of requests with a typical shape: morning (mostly from floor 1 going up), evening (mostly down to floor 1) or lunchtime (random floor to floor).
+_Avoid_: scenario, workload, load profile
+
+**Positions log**:
+The file with one row per time step giving the floor of every elevator.
+_Avoid_: trace, elevator log
+
+**Events log**:
+The file with one row per thing that happened to a passenger: assigned, boarded, left behind, arrived.
+_Avoid_: passenger log, audit log
+
+**Summary**:
+The statistics printed at the end of a run: wait and total times, left-behind count, skipped rows, per-elevator figures, and the comparison of schedulers.
+_Avoid_: report, results
