@@ -1,6 +1,6 @@
 """Plain data shared by the simulation, the schedulers and the reports. Terms: GLOSSARY.md."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 
 
@@ -21,6 +21,10 @@ class Request:
     @property
     def direction(self) -> Direction:
         return Direction.UP if self.destination > self.origin else Direction.DOWN
+
+    def call_at(self, time: int) -> "Call":
+        """This passenger asking for an elevator at the given time step."""
+        return Call(self.passenger, time, self.origin, self.destination)
 
 
 @dataclass(frozen=True)

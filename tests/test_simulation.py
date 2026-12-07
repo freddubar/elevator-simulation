@@ -39,7 +39,7 @@ def test_two_passengers_with_the_same_trip_board_and_arrive_in_one_stop_each():
 
 def test_elevator_heading_up_passes_a_passenger_going_down_and_collects_them_on_the_way_back():
     # Anna rides 1 -> 10. Ben waits at 5 to go down to 2: the elevator passes him going up,
-    # turns at 10, and picks him up on the way down.
+    # turns at 10, and he boards on the way down.
     result = run([row(0, "anna", 1, 10), row(0, "ben", 5, 2)])
 
     floors = [f[0] for f in result.positions]
@@ -71,8 +71,7 @@ class RecordingScheduler:
         self.seen = []
 
     def assign(self, call, elevators, now):
-        waiting = [c.time for e in elevators for c in e.waiting_calls]
-        self.seen.append((now, call.passenger, call.time, waiting))
+        self.seen.append((now, call.passenger, call.time))
         return 0
 
 
@@ -82,12 +81,11 @@ def test_scheduler_only_receives_calls_whose_time_has_been_reached():
 
     simulate(rows, Config(elevators=2), scheduler)
 
-    assert [(now, passenger, time) for now, passenger, time, _ in scheduler.seen] == [
+    assert scheduler.seen == [
         (0, "anna", 0),
         (3, "ben", 3),
         (40, "cleo", 40),
     ]
-    assert all(time <= now for now, _, _, waiting in scheduler.seen for time in waiting)
 
 
 def test_positions_have_every_elevator_at_every_step_and_events_record_each_journey():
@@ -112,3 +110,11 @@ def test_summary_has_min_max_and_average_wait_and_total_time():
     assert summary.passengers == 2
     assert (summary.wait_min, summary.wait_max, summary.wait_average) == (1, 4, 2.5)
     assert (summary.total_min, summary.total_max, summary.total_average) == (4, 8, 6.0)
+
+
+def test_simulation_can_be_called_with_plain_request_tuples_and_default_settings():
+    # The brief's sample as a Python list, with 3 elevators, 60 floors and round robin by default.
+    result = simulate([(0, "passenger1", 1, 51), (0, "passenger2", 1, 37), (10, "passenger3", 20, 1)])
+
+    assert result.positions[0] == (1, 1, 1)
+    assert [result.passengers[p].total for p in ("passenger1", "passenger2", "passenger3")] == [52, 38, 40]

@@ -10,7 +10,7 @@ def write_positions_log(result: SimulationResult, path: Path) -> None:
     """One row per time step from 0: the floor of every elevator."""
     with path.open("w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["time", *(f"E{i + 1}" for i in range(len(result.positions[0])))])
+        writer.writerow(["time", *result.elevators])
         for time, floors in enumerate(result.positions):
             writer.writerow([time, *floors])
 
