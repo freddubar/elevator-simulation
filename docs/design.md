@@ -6,11 +6,11 @@ How the code is split, and why. Rules come from [assumptions.md](assumptions.md)
 
 ```
 elevator/
-  model.py        plain data: Request, SkippedRow, Event, PassengerRecord, ElevatorView
+  model.py        plain data: Request, Call, Direction, SkippedRow, Event, PassengerRecord, ElevatorView, Summary
   simulation.py   simulate(rows, config, scheduler) -> SimulationResult
   schedulers.py   LowestAddedTime, NearestCar, RoundRobin  (one Scheduler interface)
   inputs.py       checks raw rows: valid requests in time order + skipped rows (called by simulate)
-  reports.py      write_positions_log, write_events_log, summarize, format_summary, compare
+  reports.py      write_positions_log, write_events_log, format_summary, compare  (formatting only)
   traffic.py      generate(pattern, passengers, floors, duration, seed) -> requests
   __main__.py     command line: `run` a CSV file, `compare` schedulers on traffic patterns
 tests/            tests plug in at three places only (see Test points)

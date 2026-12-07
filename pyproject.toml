@@ -1,0 +1,13 @@
+[project]
+name = "elevator-simulation"
+version = "0.1.0"
+description = "Discrete-time simulation of a destination-dispatch elevator system"
+requires-python = ">=3.11"
+dependencies = []  # standard library only (assumption D6)
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
