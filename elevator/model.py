@@ -55,7 +55,7 @@ class ElevatorView:
     direction: Direction | None
     capacity: int
     onboard_destinations: tuple[int, ...]
-    waiting_calls: tuple[Call, ...]
+    waiting_calls: tuple[Call, ...]  # each with the passenger's first-call time
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,7 @@ class Event:
 
     time: int
     passenger: str
-    kind: str  # assigned, boarded, arrived
+    kind: str  # assigned, boarded, left_behind, arrived
     elevator: str
     floor: int
 
@@ -80,6 +80,7 @@ class PassengerRecord:
     elevator: str | None = None
     boarded: int | None = None
     arrived: int | None = None
+    times_left_behind: int = 0
 
     @property
     def wait(self) -> int:
@@ -105,3 +106,4 @@ class Summary:
     total_min: int
     total_max: int
     total_average: float
+    left_behind: int  # left-behind events, all passengers together (B8)

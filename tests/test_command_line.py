@@ -28,6 +28,7 @@ def test_brief_sample_writes_both_logs_and_prints_the_required_summary(tmp_path)
     # Waits 1, 1, 20; totals 52, 38, 40.
     assert "Wait time:  min 1, max 20, average 7.33" in done.stdout
     assert "Total time: min 38, max 52, average 43.33" in done.stdout
+    assert "Left behind: 0 times" in done.stdout
 
     positions = list(csv.reader((out / "positions.csv").open()))
     assert positions[0] == ["time", "E1", "E2", "E3"]
