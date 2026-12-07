@@ -35,7 +35,7 @@ The scheduler gets the call and a read-only view of each elevator: floor, direct
 
 ## Test-first order
 
-1. `simulate` with one elevator and round robin: Anna from floor 1 to floor 5 at time 0 gives wait 1, travel 5, total 6 (ADR 0002). Then the sweep, stops shared by several passengers, direction rules, capacity and left behind, re-calls, idle direction, and the end condition.
+1. `simulate` with one elevator and round robin: Anna from floor 1 to floor 5 at time 0 gives wait 1, travel 5, total 6 (decision 0002). Then the sweep, stops shared by several passengers, direction rules, capacity and left behind, re-calls, idle direction, and the end condition.
 2. `inputs` validation and ordering.
 3. `NearestCar`, then `LowestAddedTime`, each through `assign` with small hand-made views, plus one `simulate` run each.
 4. `summarize`, then the log writers and the command line (one end-to-end run on the brief's sample).

@@ -3,7 +3,7 @@
 Every rule the brief leaves open is recorded here, with who settled it and why.
 "Fred" = decided by the project owner. "Default" = chosen during design, open to change.
 Later these feed the README's "Assumptions, simplifications and trade-offs" section.
-Terms are defined in [GLOSSARY.md](../GLOSSARY.md); the three decisions most likely to surprise a reader are explained in [docs/adr/](adr/).
+Terms are defined in [GLOSSARY.md](../GLOSSARY.md); the three decisions that took real thought are explained at length in [docs/decisions/](decisions/) (0001 and 0002 are rules of the simulated building; 0003 is the one architecture decision).
 
 ## Building and time
 
