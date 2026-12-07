@@ -28,6 +28,15 @@ class Request:
 
 
 @dataclass(frozen=True)
+class SkippedRow:
+    """An input row left out of the run (assumption D2): its number in the input, its values, and why."""
+
+    row: int
+    values: tuple
+    reason: str
+
+
+@dataclass(frozen=True)
 class Call:
     """A passenger asking for an elevator at a given time step."""
 

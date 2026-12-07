@@ -1,9 +1,10 @@
 """The simulation: every time-step rule lives here (docs/assumptions.md, docs/design.md)."""
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from elevator.model import Direction, ElevatorView, Event, PassengerRecord, Request, Summary
+from elevator.inputs import Row, read_requests
+from elevator.model import Direction, ElevatorView, Event, PassengerRecord, Request, SkippedRow, Summary
 from elevator.schedulers import RoundRobin, Scheduler
 
 
@@ -25,6 +26,7 @@ class SimulationResult:
     events: list[Event]
     passengers: dict[str, PassengerRecord]
     summary: Summary | None  # None when there were no passengers
+    skipped: list[SkippedRow]
 
 
 @dataclass
@@ -40,26 +42,12 @@ class _Elevator:
         return not self.onboard and not self.waiting
 
 
-Row = Mapping[str, object] | Sequence[object]
-"""One input row: a mapping with the brief's columns (time, id, source, dest), or those four values in order."""
-
-
-def _parse(rows: Iterable[Row]) -> list[Request]:
-    requests = []
-    for row in rows:
-        time, passenger, source, dest = (
-            (row["time"], row["id"], row["source"], row["dest"]) if isinstance(row, Mapping) else row
-        )
-        requests.append(Request(int(time), str(passenger), int(source), int(dest)))
-    return requests
-
-
 def simulate(
     rows: Iterable[Row], config: Config = Config(), scheduler: Scheduler | None = None
 ) -> SimulationResult:
     """Run the building until every passenger has arrived. Default scheduler: round robin."""
     scheduler = scheduler if scheduler is not None else RoundRobin()
-    requests = _parse(rows)
+    requests, skipped = read_requests(rows, config.floors)
     elevators = [_Elevator(f"E{i + 1}") for i in range(config.elevators)]
     passengers: dict[str, PassengerRecord] = {}
     events: list[Event] = []
@@ -84,7 +72,7 @@ def simulate(
         t += 1
         positions.append(tuple(e.floor for e in elevators))
     names = [e.name for e in elevators]
-    return SimulationResult(names, positions, events, passengers, _summarize(passengers.values()))
+    return SimulationResult(names, positions, events, passengers, _summarize(passengers.values()), skipped)
 
 
 def _summarize(records: Iterable[PassengerRecord]) -> Summary | None:

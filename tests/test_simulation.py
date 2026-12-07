@@ -124,3 +124,49 @@ def test_simulation_can_be_called_with_plain_request_tuples_and_default_settings
 
     assert result.positions[0] == (1, 1, 1)
     assert [result.passengers[p].total for p in ("passenger1", "passenger2", "passenger3")] == [52, 38, 40]
+
+
+def test_rows_out_of_time_order_give_the_same_run_as_the_sorted_file_with_ties_in_file_order():
+    unsorted = [row(5, "anna", 1, 3), row(0, "ben", 2, 4), row(5, "cleo", 6, 1), row(2, "dan", 3, 1)]
+    in_order = [row(0, "ben", 2, 4), row(2, "dan", 3, 1), row(5, "anna", 1, 3), row(5, "cleo", 6, 1)]
+
+    got, expected = run(unsorted, elevators=2), run(in_order, elevators=2)
+
+    assert got.positions == expected.positions
+    assert got.events == expected.events
+    # Round robin: ben E1, dan E2, then anna E1 before cleo E2 (file order kept at time 5).
+    assert [(e.passenger, e.elevator) for e in got.events if e.kind == "assigned"] == [
+        ("ben", "E1"), ("dan", "E2"), ("anna", "E1"), ("cleo", "E2"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "bad_row, reason",
+    [
+        (row(0, "zed", 1, 11), "floor 11 is outside 1..10"),
+        (row(0, "zed", 0, 4), "floor 0 is outside 1..10"),
+        (row(0, "zed", 4, 4), "origin and destination are the same floor (4)"),
+        (row(0, "anna", 2, 3), "id anna is already used by an earlier row"),
+        (row("soon", "zed", 1, 3), "time is not a whole number: 'soon'"),
+        (row(0, "zed", "2.5", 3), "source is not a whole number: '2.5'"),
+        (row(-1, "zed", 1, 3), "time is before 0"),
+        ({"time": 0, "id": "zed", "source": 1, "dest": None}, "dest is missing"),
+        (row(0, "", 1, 3), "id is missing"),
+        ((0, "zed", 1), "expected 4 values (time, id, source, dest), got 3"),
+    ],
+)
+def test_a_bad_row_is_skipped_with_its_reason_and_the_other_rows_run_as_normal(bad_row, reason):
+    result = run([row(0, "anna", 1, 5), bad_row], floors=10)
+
+    assert [(s.row, s.reason) for s in result.skipped] == [(2, reason)]
+    assert list(result.passengers) == ["anna"]
+    assert [f[0] for f in result.positions] == [1, 1, 2, 3, 4, 5, 5]
+
+
+def test_scheduler_sees_calls_from_an_unsorted_file_only_at_their_time():
+    scheduler = RecordingScheduler()
+    rows = [row(7, "cleo", 9, 1), row(0, "anna", 1, 4), row(3, "ben", 2, 6)]
+
+    simulate(rows, Config(elevators=2), scheduler)
+
+    assert scheduler.seen == [(0, "anna", 0), (3, "ben", 3), (7, "cleo", 7)]
