@@ -36,7 +36,8 @@ class _Elevator:
     direction: Direction | None = None
     onboard: list[Request] = field(default_factory=list)
     waiting: list[Request] = field(default_factory=list)
-    just_stopped: bool = False  # the last step was a stop at this floor
+    # Left behind at this floor by this elevator's stop in the last step (B12).
+    just_left_behind: list[Request] = field(default_factory=list)
 
     @property
     def idle(self) -> bool:
@@ -65,7 +66,8 @@ def simulate(
         events.append(Event(t, request.passenger, "assigned", chosen.name, request.origin))
 
     while True:
-        for request in calling_again:  # they have waited longer than anyone calling for the first time
+        # Calls made again come first, longest-waiting first (B11).
+        for request in sorted(calling_again, key=lambda request: request.time):
             assign(request)
         calling_again = []
         while next_request < len(requests) and requests[next_request].time == t:
@@ -123,8 +125,12 @@ def _step(
 ) -> list[Request]:
     """One time step t -> t+1 for one elevator: a stop, a move, or staying put.
 
-    Rules: A3, A4, B2, B3, B6, B9, B10, C3, C4. Returns the passengers left behind, who call again.
+    Rules: A3, A4, B2, B3, B6, B9-B12, C3, C4. Returns the passengers left behind, who call again (B7).
     """
+
+    def log(kind: str, request: Request) -> None:
+        events.append(Event(t + 1, request.passenger, kind, elevator.name, here))
+
     here = elevator.floor
     direction = _next_direction(elevator)
     elevator.direction = direction
@@ -140,26 +146,25 @@ def _step(
         for request in leaving:  # people get off first (B6)
             elevator.onboard.remove(request)
             passengers[request.passenger].arrived = t + 1
-            events.append(Event(t + 1, request.passenger, "arrived", elevator.name, here))
+            log("arrived", request)
         for request in waiting_here[:room]:
             elevator.waiting.remove(request)
             elevator.onboard.append(request)
             passengers[request.passenger].boarded = t + 1
-            events.append(Event(t + 1, request.passenger, "boarded", elevator.name, here))
+            log("boarded", request)
         left_behind = waiting_here[room:]
-        elevator.just_stopped = True
+        elevator.just_left_behind = left_behind
     else:
-        # A full elevator with nobody getting off passes the floor (B10). Those it left behind at
-        # its stop here have already called again, so leaving the floor doesn't leave them behind twice.
-        if not elevator.just_stopped:
-            left_behind = waiting_here
+        # A full elevator with nobody getting off passes the floor (B10). People it left behind at its
+        # stop here in the last step have already called again: they are not left behind twice (B12).
+        left_behind = [r for r in waiting_here if r not in elevator.just_left_behind]
         if direction is not None:
             elevator.floor += direction.value
-        elevator.just_stopped = False
+        elevator.just_left_behind = []
     for request in left_behind:
         elevator.waiting.remove(request)
         passengers[request.passenger].times_left_behind += 1
-        events.append(Event(t + 1, request.passenger, "left_behind", elevator.name, here))
+        log("left_behind", request)
     if elevator.idle:
         elevator.direction = None
     return left_behind

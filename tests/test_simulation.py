@@ -245,13 +245,18 @@ def test_a_passenger_left_behind_again_and_again_boards_once_they_have_waited_lo
 
 
 class RouteScheduler:
-    """Sends each call where the test says: first calls by passenger, calls made again to E2."""
+    """Sends each call to the elevator the test names for (passenger, call time); any other call to E2.
 
-    def __init__(self, first_calls):
-        self.first_calls = first_calls
+    It also remembers the order in which calls reached it.
+    """
+
+    def __init__(self, routes):
+        self.routes = routes
+        self.seen = []
 
     def assign(self, call, elevators, now):
-        return self.first_calls.get((call.passenger, call.time), 1)
+        self.seen.append((now, call.passenger))
+        return self.routes.get((call.passenger, call.time), 1)
 
 
 def test_idle_elevator_heads_first_toward_whoever_has_waited_longest_even_if_farther():
@@ -265,3 +270,31 @@ def test_idle_elevator_heads_first_toward_whoever_has_waited_longest_even_if_far
     ben, cleo = result.passengers["ben"], result.passengers["cleo"]
     assert (ben.times_left_behind, ben.elevator, ben.boarded, ben.arrived) == (1, "E2", 16, 20)
     assert (cleo.boarded, cleo.arrived) == (27, 36)
+
+
+def test_calls_made_again_in_the_same_step_reach_the_scheduler_longest_waiting_first():
+    # Capacity 1. E1 carries Anna and passes Dan (first call 5) at floor 10; E2 carries Ben and
+    # passes Eve (first call 0) at floor 10, in the same step. Eve has waited longer, so her call
+    # is assigned first, although E1 comes before E2.
+    rows = [row(0, "anna", 1, 20), row(0, "ben", 1, 20), row(0, "eve", 10, 15), row(5, "dan", 10, 15)]
+    routes = {("anna", 0): 0, ("ben", 0): 1, ("eve", 0): 1, ("dan", 5): 0}
+    scheduler = RouteScheduler(routes)
+
+    simulate(rows, Config(elevators=2, capacity=1), scheduler)
+
+    assert [seen for seen in scheduler.seen if seen[0] == 11] == [(11, "eve"), (11, "dan")]
+
+
+def test_someone_given_a_full_elevator_as_it_leaves_their_floor_is_left_behind_and_calls_again():
+    # Capacity 1, round robin. Anna boards E1 at floor 1 (time 1). At time 1 Ben calls from floor 1
+    # and is given E1, which leaves full: Ben is left behind, calls again and gets E2.
+    rows = [row(0, "anna", 1, 20), row(0, "xav", 1, 2), row(1, "ben", 1, 10)]
+    result = run(rows, elevators=2, capacity=1)
+
+    ben = result.passengers["ben"]
+    assert (ben.times_left_behind, ben.elevator, ben.boarded) == (1, "E2", 5)
+    assert [(e.time, e.kind, e.elevator) for e in result.events if e.passenger == "ben"][:3] == [
+        (1, "assigned", "E1"),
+        (2, "left_behind", "E1"),
+        (2, "assigned", "E2"),
+    ]
