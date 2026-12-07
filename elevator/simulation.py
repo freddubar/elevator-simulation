@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from elevator.inputs import Row, read_requests
 from elevator.model import Direction, ElevatorView, Event, PassengerRecord, Request, SkippedRow, Summary
-from elevator.schedulers import RoundRobin, Scheduler
+from elevator.schedulers import RoundRobin, Scheduler, scheduler_named
 
 
 @dataclass(frozen=True)
@@ -45,10 +45,16 @@ class _Elevator:
 
 
 def simulate(
-    rows: Iterable[Row], config: Config = Config(), scheduler: Scheduler | None = None
+    rows: Iterable[Row], config: Config = Config(), scheduler: Scheduler | str | None = None
 ) -> SimulationResult:
-    """Run the building until every passenger has arrived. Default scheduler: round robin."""
-    scheduler = scheduler if scheduler is not None else RoundRobin()
+    """Run the building until every passenger has arrived.
+
+    The scheduler is an object with `assign`, or a name such as "nearest-car". Default: round robin.
+    """
+    if scheduler is None:
+        scheduler = RoundRobin()
+    elif isinstance(scheduler, str):
+        scheduler = scheduler_named(scheduler)
     requests, skipped = read_requests(rows, config.floors)
     elevators = [_Elevator(f"E{i + 1}") for i in range(config.elevators)]
     passengers: dict[str, PassengerRecord] = {}

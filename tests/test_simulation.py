@@ -323,3 +323,26 @@ def test_calls_made_again_are_assigned_before_first_calls_in_the_same_step():
         ("ben", "E2"),
         ("cleo", "E1"),
     ]
+
+
+def test_nearest_car_assigns_the_closer_of_two_idle_elevators():
+    # Nearest car: Anna (1 -> 5) gets E1; Ben (1 -> 12) gets E2, since E1 already has Anna to collect.
+    # At time 20, E1 is idle at floor 5 and E2 idle at floor 12. Cleo calls from floor 15:
+    # E1 is 10 floors away, E2 only 3, so she gets E2 (round robin would have given E1).
+    rows = [row(0, "anna", 1, 5), row(0, "ben", 1, 12), row(20, "cleo", 15, 1)]
+    result = simulate(rows, Config(elevators=2), "nearest-car")
+
+    assert {p: result.passengers[p].elevator for p in ("anna", "ben", "cleo")} == {
+        "anna": "E1", "ben": "E2", "cleo": "E2",
+    }
+
+
+def test_nearest_car_passes_over_a_closer_elevator_heading_away():
+    # Nearest car: Anna (1 -> 20) gets E1; Ben (1 -> 2) gets E2, which is idle at floor 2 from time 3.
+    # At time 5 Cleo calls from floor 4 going down. E1 is closer (floor 5) but heading up, away from
+    # her direction; E2 (floor 2, idle) gets her (round robin would have given E1).
+    rows = [row(0, "anna", 1, 20), row(0, "ben", 1, 2), row(5, "cleo", 4, 1)]
+    result = simulate(rows, Config(elevators=2), "nearest-car")
+
+    assert result.positions[5] == (5, 2)
+    assert result.passengers["cleo"].elevator == "E2"

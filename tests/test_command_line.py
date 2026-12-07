@@ -75,3 +75,33 @@ def test_a_file_without_the_brief_header_is_refused_with_a_message(tmp_path):
 
     assert done.returncode == 2
     assert "the first line must be the header time,id,source,dest" in done.stderr
+
+
+def test_a_missing_file_is_refused_with_a_message(tmp_path):
+    done = subprocess.run(
+        [sys.executable, "-m", "elevator", "run", str(tmp_path / "nowhere.csv")],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+
+    assert done.returncode == 2
+    assert "cannot read" in done.stderr and "nowhere.csv" in done.stderr
+
+
+def test_the_scheduler_is_chosen_by_name_and_an_unknown_name_is_refused(tmp_path):
+    requests = tmp_path / "requests.csv"
+    requests.write_text(BRIEF_SAMPLE)
+
+    def run_with(name):
+        return subprocess.run(
+            [sys.executable, "-m", "elevator", "run", str(requests), "--scheduler", name,
+             "--out-dir", str(tmp_path / name)],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+
+    for name in ("round-robin", "nearest-car"):
+        done = run_with(name)
+        assert done.returncode == 0, done.stderr
+        assert f"Scheduler: {name}" in done.stdout
+    unknown = run_with("fastest")
+    assert unknown.returncode == 2
+    assert "invalid choice: 'fastest'" in unknown.stderr
