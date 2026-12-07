@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> None:
     run.add_argument("--elevators", type=int, default=Config.elevators)
     run.add_argument("--floors", type=int, default=Config.floors)
     run.add_argument("--capacity", type=int, default=Config.capacity)
-    run.add_argument("--scheduler", choices=SCHEDULERS, default="round-robin", help="how calls are assigned")
+    run.add_argument("--scheduler", choices=SCHEDULERS, default="lowest-added-time", help="how calls are assigned")
     run.add_argument("--out-dir", type=Path, default=Path("output"), help="where the two logs go")
     args = parser.parse_args(argv)
 

@@ -106,7 +106,7 @@ def test_the_scheduler_is_chosen_by_name_and_an_unknown_name_is_refused(tmp_path
             cwd=ROOT, capture_output=True, text=True,
         )
 
-    for name in ("round-robin", "nearest-car"):
+    for name in ("lowest-added-time", "nearest-car", "round-robin"):
         done = run_with(name)
         assert done.returncode == 0, done.stderr
         assert f"Scheduler: {name}" in done.stdout

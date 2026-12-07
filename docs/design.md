@@ -7,7 +7,8 @@ How the code is split, and why. Rules come from [assumptions.md](assumptions.md)
 ```
 elevator/
   model.py        plain data: Request, Call, Direction, SkippedRow, Event, PassengerRecord, ElevatorView, Summary
-  simulation.py   simulate(rows, config, scheduler) -> SimulationResult
+  simulation.py   simulate(rows, config, scheduler) -> SimulationResult  (the time-step loop and assignment)
+  sweep.py        how one elevator moves in a time step: sweep, stops, boarding, left behind
   schedulers.py   LowestAddedTime, NearestCar, RoundRobin  (one Scheduler interface)
   inputs.py       checks raw rows: valid requests in time order + skipped rows (called by simulate)
   reports.py      write_positions_log, write_events_log, format_summary, compare  (formatting only)
@@ -24,7 +25,7 @@ Every time-step rule lives behind this one function: the moves and stops (A3, A4
 The no-peeking rule (A6) is enforced here by construction. `simulate` holds the full request list, but at time step t it passes the scheduler only the calls made at t, and the scheduler never sees the list.
 
 **2. `Scheduler.assign(call, elevators, now) -> elevator index`: the swappable rule.**
-The scheduler gets the call and a read-only view of each elevator: floor, direction, capacity, destinations of passengers on board, and calls assigned and still waiting. It returns which elevator gets the call. There are three adapters (lowest added time, nearest car, round robin), so this seam is real rather than hypothetical. Round robin keeps its own counter, so schedulers are objects with one method. Lowest added time estimates each elevator's remaining route by replaying the sweep on the view, once with the new call and once without, and adds up the difference for everyone (C1, C5). This estimate is private to `schedulers.py`.
+The scheduler gets the call and a read-only view of each elevator: floor, direction, capacity, destinations of passengers on board, and calls assigned and still waiting. It returns which elevator gets the call. There are three adapters (lowest added time, nearest car, round robin), so this seam is real rather than hypothetical. Round robin keeps its own counter, so schedulers are objects with one method. Lowest added time estimates each elevator's remaining route by replaying the sweep on the view, once with the new call and once without, and adds up the difference for everyone (C1, C5). This estimate is private to `schedulers.py`, and it replays the route with `sweep.py`, the same movement rules the simulation uses, so the estimate can never follow different rules from the run.
 
 ## The other modules (thin on purpose)
 

@@ -391,5 +391,38 @@ def test_nearest_car_does_not_count_an_empty_elevator_on_its_way_to_someone_as_i
 
 
 def test_an_unknown_scheduler_name_is_refused_with_the_known_names():
-    with pytest.raises(ValueError, match="unknown scheduler 'fastest'; choose one of: round-robin, nearest-car"):
+    with pytest.raises(ValueError, match="unknown scheduler 'fastest'; choose one of: lowest-added-time, nearest-car, round-robin"):
         simulate([row(0, "anna", 1, 5)], Config(), "fastest")
+
+
+def test_lowest_added_time_prefers_an_idle_elevator_over_a_closer_one_heading_away():
+    # Lowest added time. Anna (1 -> 30) gets E1; Bob (1 -> 5) gets E2, because riding with Anna would
+    # add a stop to her trip. At time 18 E1 is at floor 18 heading up to 30 with Anna on board, and
+    # E2 is idle at floor 5. Cleo calls from floor 20 going down to 1: E1 would collect her only after
+    # going to 30 and back (arrival 62); E2 comes up from 5 (arrival 54). She gets E2.
+    rows = [row(0, "anna", 1, 30), row(0, "bob", 1, 5), row(18, "cleo", 20, 1)]
+    result = simulate(rows, Config(elevators=2), "lowest-added-time")
+
+    assert result.positions[18] == (18, 5)
+    assert result.passengers["bob"].elevator == "E2"
+    cleo = result.passengers["cleo"]
+    assert (cleo.elevator, cleo.arrived) == ("E2", 54)
+
+
+def test_lowest_added_time_spares_a_crowded_elevator_two_extra_stops():
+    # Lowest added time. Eight people ride E1 from floor 1 to 30. At time 5 (E1 at floor 5 going up)
+    # Dan calls from floor 7 to 9. E1 is closer and heading his way, but its two extra stops would
+    # delay all eight by 2 (added 6 + 16 = 22); idle E2 from floor 1 takes him in 10. He gets E2.
+    rows = [row(0, f"p{i}", 1, 30) for i in range(1, 9)] + [row(5, "dan", 7, 9)]
+    result = simulate(rows, Config(elevators=2), "lowest-added-time")
+
+    assert {result.passengers[f"p{i}"].elevator for i in range(1, 9)} == {"E1"}
+    dan = result.passengers["dan"]
+    assert (dan.elevator, dan.arrived) == ("E2", 15)
+    assert simulate(rows, Config(elevators=2), "nearest-car").passengers["dan"].elevator == "E1"
+
+
+def test_lowest_added_time_is_the_default_scheduler():
+    rows = [row(0, f"p{i}", 1, 30) for i in range(1, 9)] + [row(5, "dan", 7, 9)]
+
+    assert simulate(rows, Config(elevators=2)).passengers["dan"].elevator == "E2"
