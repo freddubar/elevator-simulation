@@ -26,12 +26,18 @@ def write_events_log(result: SimulationResult, path: Path) -> None:
 
 def format_summary(result: SimulationResult) -> str:
     s = result.summary
-    if s is None:
-        return "No passengers."
-    return "\n".join(
-        [
+    lines = (
+        ["No passengers."]
+        if s is None
+        else [
             f"Passengers: {s.passengers}",
             f"Wait time:  min {s.wait_min}, max {s.wait_max}, average {s.wait_average:.2f}",
             f"Total time: min {s.total_min}, max {s.total_max}, average {s.total_average:.2f}",
         ]
     )
+    if result.skipped:
+        lines.append(f"Skipped rows: {len(result.skipped)} (numbered in input order, header not counted)")
+        for skipped in result.skipped:
+            values = ",".join("" if v is None else str(v) for v in skipped.values)
+            lines.append(f"  row {skipped.row} ({values}): {skipped.reason}")
+    return "\n".join(lines)

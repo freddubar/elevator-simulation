@@ -39,3 +39,38 @@ def test_brief_sample_writes_both_logs_and_prints_the_required_summary(tmp_path)
     assert events[0] == ["time", "passenger", "event", "elevator", "floor"]
     assert ["30", "passenger3", "boarded", "E3", "20"] in events
     assert sorted(e[2] for e in events[1:]) == ["arrived"] * 3 + ["assigned"] * 3 + ["boarded"] * 3
+
+
+def test_a_messy_file_runs_its_good_rows_and_lists_bad_rows_by_their_place_after_the_header(tmp_path):
+    # Saved by a spreadsheet: byte-order mark, spaces in the header, a blank line, an extra value.
+    requests = tmp_path / "requests.csv"
+    requests.write_text(
+        "\ufefftime, id, source, dest\n"
+        "0,passenger1,1,51\n"
+        "\n"
+        "0,passenger2,1,37,extra\n"
+        "0,passenger2,1,37\n"
+        "10,passenger3,20,1\n",
+        encoding="utf-8",
+    )
+
+    done = subprocess.run(
+        [sys.executable, "-m", "elevator", "run", str(requests), "--out-dir", str(tmp_path / "out")],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    )
+
+    assert "Total time: min 38, max 52, average 43.33" in done.stdout  # same as the clean sample
+    assert "  row 3 (0,passenger2,1,37,extra): expected 4 values (time, id, source, dest), got 5" in done.stdout
+
+
+def test_a_file_without_the_brief_header_is_refused_with_a_message(tmp_path):
+    requests = tmp_path / "requests.csv"
+    requests.write_text("time,id,source\n0,passenger1,1\n")
+
+    done = subprocess.run(
+        [sys.executable, "-m", "elevator", "run", str(requests), "--out-dir", str(tmp_path / "out")],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+
+    assert done.returncode == 2
+    assert "the first line must be the header time,id,source,dest" in done.stderr
