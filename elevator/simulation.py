@@ -9,9 +9,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from elevator.inputs import Row, read_requests
-from elevator.model import ElevatorFigures, ElevatorView, Event, PassengerRecord, Request, SkippedRow, Summary
+from elevator.model import ElevatorFigures, ElevatorView, SlowPassenger, Event, PassengerRecord, Request, SkippedRow, Summary
 from elevator.schedulers import LowestAddedTime, Scheduler, scheduler_named
 from elevator.sweep import ElevatorState, next_direction, step
+
+SLOWEST_SHOWN = 5  # how many of the slowest passengers the summary lists (D4)
 
 
 @dataclass(frozen=True)
@@ -87,9 +89,6 @@ def simulate(
     return SimulationResult(names, positions, events, passengers, summary, skipped)
 
 
-SLOWEST_SHOWN = 5
-
-
 def _summarize(
     records: Iterable[PassengerRecord], names: list[str], idle_steps: list[int], steps: int
 ) -> Summary | None:
@@ -98,7 +97,8 @@ def _summarize(
         return None
     waits = [r.wait for r in records]
     totals = [r.total for r in records]
-    slowest = sorted(records, key=lambda r: r.total, reverse=True)[:SLOWEST_SHOWN]  # ties: input order
+    # Slowest first; equal totals in order of first call (records are kept in that order).
+    slowest = sorted(records, key=lambda r: r.total, reverse=True)[:SLOWEST_SHOWN]
     return Summary(
         passengers=len(records),
         wait_min=min(waits),
@@ -113,10 +113,10 @@ def _summarize(
         total_median=statistics.median(totals),
         total_p95=_percentile_95(totals),
         elevators=tuple(
-            ElevatorFigures(name, sum(r.elevator == name for r in records), idle / steps if steps else 0.0)
+            ElevatorFigures(name, sum(r.elevator == name for r in records), idle / steps)  # steps > 0: someone rode
             for name, idle in zip(names, idle_steps)
         ),
-        slowest=tuple((r.passenger, r.total) for r in slowest),
+        slowest=tuple(SlowPassenger(r.passenger, r.total) for r in slowest),
     )
 
 

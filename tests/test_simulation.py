@@ -530,3 +530,11 @@ def test_summary_lists_the_slowest_passengers_with_their_total_times():
     result = run(rows, elevators=3)
 
     assert result.summary.slowest == (("passenger1", 52), ("passenger3", 40), ("passenger2", 38))
+
+
+def test_equally_slow_passengers_are_listed_by_first_call():
+    # Round robin, 2 elevators. Zed (time 5) comes before Amy (time 0) in the file; both ride 1 -> 3
+    # in an elevator of their own, so both have total time 4. Amy called first, so she is listed first.
+    result = run([row(5, "zed", 1, 3), row(0, "amy", 1, 3)], elevators=2)
+
+    assert result.summary.slowest == (("amy", 4), ("zed", 4))

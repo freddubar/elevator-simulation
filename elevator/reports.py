@@ -24,9 +24,9 @@ def write_events_log(result: SimulationResult, path: Path) -> None:
             writer.writerow([e.time, e.passenger, e.kind, e.elevator, e.floor])
 
 
-def _number(value: float) -> str:
-    """A whole number without decimals; otherwise one decimal (a median can fall between two values)."""
-    return f"{value:g}" if float(value).is_integer() else f"{value:.1f}"
+def _median_text(value: float) -> str:
+    """A median: a whole number without decimals, otherwise one decimal (it can fall between two values)."""
+    return str(int(value)) if float(value).is_integer() else f"{value:.1f}"
 
 
 def format_summary(result: SimulationResult) -> str:
@@ -37,14 +37,14 @@ def format_summary(result: SimulationResult) -> str:
         else [
             f"Passengers: {s.passengers}",
             f"Wait time:  min {s.wait_min}, max {s.wait_max}, average {s.wait_average:.2f}, "
-            f"median {_number(s.wait_median)}, 95th percentile {s.wait_p95}",
+            f"median {_median_text(s.wait_median)}, 95th percentile {s.wait_p95}",
             f"Total time: min {s.total_min}, max {s.total_max}, average {s.total_average:.2f}, "
-            f"median {_number(s.total_median)}, 95th percentile {s.total_p95}",
+            f"median {_median_text(s.total_median)}, 95th percentile {s.total_p95}",
             f"Left behind: {s.left_behind} {'time' if s.left_behind == 1 else 'times'}",
             "Elevators:",
             *(f"  {e.name}: carried {e.carried}, idle {e.idle_share:.0%} of the time" for e in s.elevators),
             "Slowest passengers:",
-            *(f"  {passenger}: total {total}" for passenger, total in s.slowest),
+            *(f"  {slow.passenger}: total {slow.total}" for slow in s.slowest),
         ]
     )
     if result.skipped:

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from enum import IntEnum
+from typing import NamedTuple
 
 
 class Direction(IntEnum):
@@ -114,6 +115,11 @@ class ElevatorFigures:
     idle_share: float
 
 
+class SlowPassenger(NamedTuple):
+    passenger: str
+    total: int
+
+
 @dataclass(frozen=True)
 class Summary:
     """The end-of-run statistics (assumption D4)."""
@@ -131,4 +137,4 @@ class Summary:
     total_median: float
     total_p95: int
     elevators: tuple[ElevatorFigures, ...]
-    slowest: tuple[tuple[str, int], ...]  # (passenger, total time), slowest first
+    slowest: tuple[SlowPassenger, ...]  # slowest first
