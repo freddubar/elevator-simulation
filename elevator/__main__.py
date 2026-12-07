@@ -44,7 +44,7 @@ def _read_csv(path: Path, parser: argparse.ArgumentParser) -> list[list[str]]:
     try:
         with path.open(newline="", encoding="utf-8-sig") as f:
             lines = list(csv.reader(f))
-    except (OSError, UnicodeDecodeError) as error:
+    except (OSError, UnicodeDecodeError, csv.Error) as error:
         parser.error(f"cannot read {path}: {error}")
     header = [name.strip() for name in lines[0]] if lines else []
     if header != list(COLUMNS):

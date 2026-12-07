@@ -77,7 +77,7 @@ def test_a_file_without_the_brief_header_is_refused_with_a_message(tmp_path):
     assert "the first line must be the header time,id,source,dest" in done.stderr
 
 
-def test_a_missing_file_is_refused_with_a_message(tmp_path):
+def test_a_missing_or_unreadable_file_is_refused_with_a_message(tmp_path):
     done = subprocess.run(
         [sys.executable, "-m", "elevator", "run", str(tmp_path / "nowhere.csv")],
         cwd=ROOT, capture_output=True, text=True,
@@ -85,6 +85,14 @@ def test_a_missing_file_is_refused_with_a_message(tmp_path):
 
     assert done.returncode == 2
     assert "cannot read" in done.stderr and "nowhere.csv" in done.stderr
+
+    too_long = tmp_path / "too_long.csv"
+    too_long.write_text("time,id,source,dest\n0," + "x" * 200_000 + ",1,5\n")
+    done = subprocess.run(
+        [sys.executable, "-m", "elevator", "run", str(too_long)], cwd=ROOT, capture_output=True, text=True
+    )
+    assert done.returncode == 2
+    assert "cannot read" in done.stderr
 
 
 def test_the_scheduler_is_chosen_by_name_and_an_unknown_name_is_refused(tmp_path):

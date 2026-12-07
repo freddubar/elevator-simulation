@@ -359,3 +359,37 @@ def test_nearest_car_counts_an_elevator_just_given_a_call_as_heading_the_way_it_
 
     assert result.passengers["anna"].elevator == "E2"
     assert result.passengers["ben"].elevator == "E2"
+
+
+def test_nearest_car_falls_back_to_the_closest_elevator_when_none_is_suitable():
+    # Nearest car. Anna (1 -> 20) gets E1; Bob calls from floor 1 at time 2, after E1 has left, and
+    # gets E2. At time 5 E1 is at floor 5 and E2 at floor 3, both heading up. Cleo calls from floor 2
+    # going down: neither is suitable, so she gets the closest, E2 (1 floor away against 3).
+    rows = [row(0, "anna", 1, 20), row(2, "bob", 1, 15), row(5, "cleo", 2, 1)]
+    result = simulate(rows, Config(elevators=2), "nearest-car")
+
+    assert result.positions[5] == (5, 3)
+    assert result.passengers["cleo"].elevator == "E2"
+
+
+def test_nearest_car_counts_an_elevator_at_the_passengers_floor_heading_their_way():
+    # Nearest car. E1 collects Anna at floor 5 and heads down; E2 takes Bob 1 -> 3 and is idle there.
+    # At time 5 Cleo calls from floor 5 going down: E1 is right there heading her way, so she gets E1.
+    rows = [row(0, "anna", 5, 1), row(1, "bob", 1, 3), row(5, "cleo", 5, 2)]
+    result = simulate(rows, Config(elevators=2), "nearest-car")
+
+    assert result.passengers["cleo"].elevator == "E1"
+
+
+def test_nearest_car_does_not_count_an_empty_elevator_on_its_way_to_someone_as_idle():
+    # Nearest car. E1 is empty but heading up to collect Anna at floor 10. At time 2 it is at floor 3
+    # when Cleo calls from there going down: E1 is not idle and not heading her way, so she gets E2.
+    rows = [row(0, "anna", 10, 20), row(2, "cleo", 3, 1)]
+    result = simulate(rows, Config(elevators=2), "nearest-car")
+
+    assert result.passengers["cleo"].elevator == "E2"
+
+
+def test_an_unknown_scheduler_name_is_refused_with_the_known_names():
+    with pytest.raises(ValueError, match="unknown scheduler 'fastest'; choose one of: round-robin, nearest-car"):
+        simulate([row(0, "anna", 1, 5)], Config(), "fastest")
