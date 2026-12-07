@@ -1,2 +1,146 @@
-# elevator-simulation
-Discrete-time simulation of a destination-dispatch elevator system (take-home project)
+# Elevator simulation
+
+A discrete-time simulation of a **destination-dispatch** elevator system: each passenger gives their origin and destination when they call, is assigned one elevator straight away, and the building is simulated one time step at a time until everyone has arrived. Three schedulers can be compared on the same requests; the main one, **lowest added time**, gives the lowest waits and totals on every traffic pattern tried.
+
+## How to run it
+
+Python 3.11 or later; the simulation uses the standard library only. Check with `python3 --version`; if it is older (macOS ships 3.9), install a newer one (for example `brew install python@3.11`) and use `python3.11` in place of `python3` below.
+
+```sh
+git clone https://github.com/freddubar/elevator-simulation.git
+cd elevator-simulation
+python3 -m elevator run examples/brief_sample.csv
+```
+
+`examples/brief_sample.csv` holds the brief's three requests (`time,id,source,dest`). The run prints the summary and writes the two logs to `output/`:
+
+```text
+Scheduler: lowest-added-time
+Passengers: 3
+Wait time:  min 1, max 20, average 7.33, median 1, 95th percentile 20
+Total time: min 38, max 52, average 43.33, median 40, 95th percentile 52
+Left behind: 0 times
+Elevators:
+  E1: carried 1, idle 0.0% of the time
+  E2: carried 1, idle 26.9% of the time
+  E3: carried 1, idle 23.1% of the time
+Slowest passengers:
+  passenger1: total 52
+  passenger3: total 40
+  passenger2: total 38
+```
+
+- `output/positions.csv`: one row per time step from 0, with every elevator's floor (`time,E1,E2,E3`), as the brief asks.
+- `output/events.csv`: one row per thing that happened to a passenger (`assigned`, `boarded`, `left_behind`, `arrived`), so any journey can be checked by hand.
+
+Options for `run`:
+
+| Option | Default | |
+|---|---|---|
+| `--elevators N` | 3 | number of elevators |
+| `--floors N` | 60 | floors 1 to N; floor 1 is the ground floor |
+| `--capacity N` | 10 | most passengers in one elevator |
+| `--scheduler NAME` | `lowest-added-time` | or `nearest-car`, `round-robin` |
+| `--out-dir DIR` | `output` | where the two logs go |
+
+### Compare the schedulers
+
+```sh
+python3 -m elevator compare                          # morning, evening and lunchtime traffic
+python3 -m elevator compare --pattern morning --passengers 500 --seed 2
+python3 -m elevator compare examples/brief_sample.csv  # or any CSV file
+```
+
+Each table runs all three schedulers on exactly the same requests. Generated traffic is repeatable: the same seed always gives the same requests.
+
+### From Python
+
+```python
+from elevator.simulation import Config, simulate
+
+result = simulate([(0, "passenger1", 1, 51), (0, "passenger2", 1, 37), (10, "passenger3", 20, 1)])
+print(result.summary.total_average)     # 43.33...
+print(result.positions[:3])             # [(1, 1, 1), (1, 1, 1), (2, 2, 1)]
+
+rows = [{"time": 0, "id": "anna", "source": 1, "dest": 20}, {"time": 3, "id": "ben", "source": 12, "dest": 2}]
+result = simulate(rows, Config(elevators=4, floors=30, capacity=8), "nearest-car")
+print(result.passengers["ben"].total)    # 23
+```
+
+Rows can be tuples or dicts with the brief's columns. The result holds the positions, the events, one record per passenger, the skipped rows and the summary.
+
+### Tests
+
+```sh
+python3 -m pip install pytest
+python3 -m pytest          # 82 tests, about 5 seconds
+```
+
+## How it works
+
+Every time step: calls made at that step are assigned (no scheduler ever sees a later request), then each elevator either **moves** one floor, **stops** (doors open, people get off, people get on, doors close: one time step in all), or stays put when idle. Elevators **sweep**: they keep their direction while they have stops ahead, then turn. A passenger boards only an elevator heading their way. When an elevator is full, whoever doesn't fit is **left behind** and calls again at once; their wait still counts from their first call.
+
+Wait time runs from the first call to the end of the stop where the passenger boards; travel time from then to the end of the stop where they arrive; total time is the sum. The brief's anchor: one elevator, a passenger from floor 1 to floor 5 at time 0 waits 1 and travels 5 (total 6).
+
+The schedulers:
+
+- **Lowest added time** (default): for each elevator, replay its route with and without the new passenger, using the simulation's own movement rules, and pick the elevator where the new passenger's total time plus the delay to everyone already assigned is smallest (weighted 1:1).
+- **Nearest car**: the closest elevator that is idle or already heading toward the passenger in their direction.
+- **Round robin**: E1, E2, E3, E1, ...
+
+Code layout ([docs/design.md](docs/design.md)): `simulation.py` (the time-step loop), `sweep.py` (how one elevator moves in a step), `schedulers.py`, `inputs.py` (checking input rows), `reports.py` (summary text and logs), `traffic.py` (generated traffic), `__main__.py` (the command line).
+
+## Results
+
+`python3 -m elevator compare` with its defaults (300 passengers over 1,800 time steps, 3 elevators, 60 floors, capacity 10, seed 1):
+
+| Traffic | Scheduler | Avg wait | 95th pct wait | Avg total | 95th pct total | Max total | Left behind |
+|---|---|---|---|---|---|---|---|
+| Morning | **lowest added time** | **26.15** | **58** | **58.64** | **106** | **138** | 0 |
+| | nearest car | 45.65 | 117 | 77.86 | 158 | 193 | 1 |
+| | round robin | 53.90 | 110 | 85.59 | 152 | 173 | 0 |
+| Evening | **lowest added time** | **27.55** | **68** | **57.85** | **115** | **181** | 0 |
+| | nearest car | 43.87 | 116 | 74.69 | 164 | 183 | 7 |
+| | round robin | 57.80 | 110 | 88.40 | 148 | 184 | 0 |
+| Lunchtime | **lowest added time** | **25.78** | **65** | **48.28** | **95** | **133** | 0 |
+| | nearest car | 40.25 | 113 | 62.94 | 146 | 196 | 0 |
+| | round robin | 54.70 | 116 | 77.13 | 145 | 167 | 0 |
+
+Reading:
+
+- Lowest added time cuts the average total time by about a quarter against nearest car and about a third against round robin, on every pattern, and its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
+- Nearest car often looks good on paper but sends a passenger to a close elevator that will only reach them after a long detour, and it piles people onto one elevator (the only scheduler that leaves people behind here).
+- Round robin ignores where elevators are, so its average is worst, but it spreads load evenly and its worst cases are similar to nearest car's.
+- Fairness against efficiency: lowest added time weighs the new passenger's time and the delay to others 1:1. Weighting others more would protect people already waiting; weighting the new passenger more would favour them. The 95th percentile and the slowest passengers in each summary are where to watch the fairness side.
+
+## Assumptions, simplifications and trade-offs
+
+Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (38 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md) and the three decisions that took real thought in [docs/decisions/](docs/decisions/). The ones that shape the results most:
+
+- **A stop costs one time step** (doors open, people off, people on, doors close), and the boarding stop counts as waiting ([decision 0002](docs/decisions/0002-stop-costs-one-time-step.md)). Without it every scheduler would look alike.
+- **Floors 1 to n; every elevator starts at floor 1**; moving one floor takes one time step.
+- **Fixed assignment**: a waiting passenger is never moved to another elevator. If their elevator arrives full they are left behind and call again, and the new call can go to any elevator ([decision 0001](docs/decisions/0001-fixed-assignment-and-recall.md)).
+- **Boarding order**: when not everyone fits, those who first called earliest board first; people get off before people get on.
+- **Idle elevators stay where they are**, and head first toward whoever has waited longest (among callers at the same moment, the nearest).
+- **Bad input rows** (unknown floor, same origin and destination, repeated id, not a whole number, missing value) are skipped and listed with their reason; rows out of time order are run in time order.
+- **Lowest added time's estimate** replays each elevator's route with the simulation's own rules and counts capacity, but it cannot know which elevator a left-behind passenger's next call will get; it assumes the same one ([decision 0003](docs/decisions/0003-lowest-added-time-scheduler.md), rule C9).
+
+Known limits, also in the assumptions file:
+
+- **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take about 30 s (round robin: under 1 s). Normal loads run in well under a second.
+- **A passenger further along can be passed by a full elevator a few times** while newcomers on floors it reaches first take the last seat. Example: with one 1-seat elevator, a passenger waiting at floor 5 from time 0 boards at 65 while newcomers at floor 3 keep boarding first. Everyone is still served once new callers stop.
+
+## With more time
+
+- **Idle positioning**: learn from past calls where people usually call from, and park idle elevators there.
+- **A faster estimate** for lowest added time (jump between stops with a cheaper queue estimate), so heavy overload runs as fast as normal loads.
+- **Keep a seat** for someone further along who called earlier, so nobody can be passed over repeatedly.
+- **Reassignment before pickup**: lower waits, but people walking to one door would be sent to another; worth measuring against fixed assignment.
+- **Express elevators and zones**: elevators that skip floors, or serve only part of the building.
+- **The fairness weight** in lowest added time as an option, with a table showing what each weight does to the average and the 95th percentile.
+
+## Time spent
+
+About 2 hours of my own time on 7 December 2026: about 1½ hours settling every rule and the design, and about 30 minutes answering questions while the code was built and reviewed.
+
+I built it with an AI coding assistant (Claude Code): I settled every rule and design decision, and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours.
