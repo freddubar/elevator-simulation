@@ -7,7 +7,8 @@ How the code is split, and why. Rules come from [assumptions.md](assumptions.md)
 ```
 elevator/
   model.py        plain data: Request, Call, Direction, SkippedRow, Event, PassengerRecord, ElevatorView, Summary
-  simulation.py   simulate(rows, config, scheduler) -> SimulationResult
+  simulation.py   simulate(rows, config, scheduler) -> SimulationResult  (the time-step loop and assignment)
+  sweep.py        how one elevator moves in a time step: sweep, stops, boarding, left behind
   schedulers.py   LowestAddedTime, NearestCar, RoundRobin  (one Scheduler interface)
   inputs.py       checks raw rows: valid requests in time order + skipped rows (called by simulate)
   reports.py      write_positions_log, write_events_log, format_summary, compare  (formatting only)
@@ -19,12 +20,12 @@ tests/            tests plug in at three places only (see Test points)
 ## The two seams that matter
 
 **1. `simulate(rows, config, scheduler) -> SimulationResult`: the deep module.**
-Every time-step rule lives behind this one function: the moves and stops (A3, A4), the sweep (C3), boarding in order of first call (B9), left behind and calling again (B3, B7, B10), the direction an idle elevator picks (C6), and the end of the run (A5). The result holds the floor of every elevator at every time step, every event, and one record per passenger (first call, boarding, arrival, times left behind). Tests give it a handful of requests and check the result, so each rule is tested through the same small interface the command line uses. Keeping all the rules in one place means a rule change touches one file.
+Every time-step rule lives behind this one function (the loop and assignment in `simulation.py`, how each elevator moves in `sweep.py`): the moves and stops (A3, A4), the sweep (C3), boarding in order of first call (B9), left behind and calling again (B3, B7, B10), the direction an idle elevator picks (C6), and the end of the run (A5). The result holds the floor of every elevator at every time step, every event, and one record per passenger (first call, boarding, arrival, times left behind). Tests give it a handful of requests and check the result, so each rule is tested through the same small interface the command line uses. Keeping the rules behind one function means a rule change touches the simulation's own files, never the tests or the command line.
 
 The no-peeking rule (A6) is enforced here by construction. `simulate` holds the full request list, but at time step t it passes the scheduler only the calls made at t, and the scheduler never sees the list.
 
 **2. `Scheduler.assign(call, elevators, now) -> elevator index`: the swappable rule.**
-The scheduler gets the call and a read-only view of each elevator: floor, direction, capacity, destinations of passengers on board, and calls assigned and still waiting. It returns which elevator gets the call. There are three adapters (lowest added time, nearest car, round robin), so this seam is real rather than hypothetical. Round robin keeps its own counter, so schedulers are objects with one method. Lowest added time estimates each elevator's remaining route by replaying the sweep on the view, once with the new call and once without, and adds up the difference for everyone (C1, C5). This estimate is private to `schedulers.py`.
+The scheduler gets the call and a read-only view of each elevator: floor, direction, capacity, destinations of passengers on board, and calls assigned and still waiting. It returns which elevator gets the call. There are three adapters (lowest added time, nearest car, round robin), so this seam is real rather than hypothetical. Round robin keeps its own counter, so schedulers are objects with one method. Lowest added time estimates each elevator's remaining route by replaying the sweep on the view, once with the new call and once without, and adds up the difference for everyone (C1, C5). This estimate is private to `schedulers.py`, and it replays the route with `sweep.py`, the same movement rules the simulation uses, so the estimate follows the same rules as the run, except where it has to guess (assumption C9).
 
 ## The other modules (thin on purpose)
 

@@ -1,9 +1,11 @@
 """Schedulers: each assigns a call to one elevator. Interface: assign(call, elevators, now) -> index."""
 
 from collections.abc import Callable, Sequence
+from itertools import count
 from typing import Protocol
 
-from elevator.model import Call, ElevatorView
+from elevator.model import Call, ElevatorView, PassengerRecord, Request
+from elevator.sweep import ElevatorState, Waiting, skip_to_next_target, step
 
 
 class Scheduler(Protocol):
@@ -40,9 +42,63 @@ def _approaching(view: ElevatorView, call: Call) -> bool:
     return view.direction == call.direction and (call.origin - view.floor) * call.direction.value >= 0
 
 
+class LowestAddedTime:
+    """Assigns each call to the elevator with the smallest added time (C1, C5, C9, decision 0003).
+
+    Added time = the new passenger's estimated total time plus the delay their stops add for everyone
+    already assigned to that elevator, weighted 1:1. Both come out of one sum: replay the elevator's
+    route with and without the new call, and compare the sum of everyone's arrival times. Ties go to
+    the lower number (E1 first).
+    """
+
+    def __init__(self) -> None:
+        self._without: dict[ElevatorView, int] = {}  # each elevator's sum without a new call, this step
+        self._now: int | None = None
+
+    def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
+        if now != self._now:
+            self._without, self._now = {}, now
+        added = []
+        for view in elevators:
+            if view not in self._without:
+                self._without[view] = _arrival_sum(view, now)
+            added.append(_arrival_sum(view, now, call) - self._without[view])
+        return min(range(len(elevators)), key=added.__getitem__)
+
+
+def _arrival_sum(view: ElevatorView, now: int, extra: Call | None = None) -> int:
+    """Sum of the arrival times of everyone on board or assigned (plus `extra`), replaying the route.
+
+    The replay uses the simulation's own movement rules (sweep.py) and the elevator's capacity. It
+    can't know whether someone left behind would be given another elevator, so it assumes they wait
+    for this one's next visit (C9).
+    """
+    calls = [*view.waiting_calls, *([extra] if extra else [])]
+    waiting = [Request(c.time, c.passenger, c.origin, c.destination) for c in calls]
+    taken = {request.passenger for request in waiting}
+    stand_ins = (f"on board {i}" for i in count())
+    onboard = [
+        Request(now, next(name for name in stand_ins if name not in taken), view.floor, destination)
+        for destination in view.onboard_destinations
+    ]
+    state = ElevatorState(view.name, view.floor, view.last_direction, onboard, Waiting(waiting))
+    records = {r.passenger: PassengerRecord(r.passenger, r.origin, r.destination, r.time) for r in (*onboard, *waiting)}
+    t = now
+    while not state.idle:
+        skipped = skip_to_next_target(state)
+        if skipped:
+            t += skipped
+            continue
+        for request in step(state, t, view.capacity, records, []):
+            state.waiting.append(request)
+        t += 1
+    return sum(record.arrived for record in records.values())
+
+
 SCHEDULERS: dict[str, Callable[[], Scheduler]] = {
-    "round-robin": RoundRobin,
+    "lowest-added-time": LowestAddedTime,
     "nearest-car": NearestCar,
+    "round-robin": RoundRobin,
 }
 
 

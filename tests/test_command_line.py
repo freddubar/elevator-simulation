@@ -24,8 +24,10 @@ def test_brief_sample_writes_both_logs_and_prints_the_required_summary(tmp_path)
         cwd=ROOT, capture_output=True, text=True, check=True,
     )
 
-    # Round robin: passenger1 -> E1, passenger2 -> E2, passenger3 -> E3 (idle at floor 1 until time 10).
+    # Default scheduler, lowest added time: passenger1 -> E1, passenger2 -> E2 (riding with passenger1
+    # would add a stop to their trip), passenger3 -> E3 (idle at floor 1 until time 10).
     # Waits 1, 1, 20; totals 52, 38, 40.
+    assert "Scheduler: lowest-added-time" in done.stdout
     assert "Wait time:  min 1, max 20, average 7.33" in done.stdout
     assert "Total time: min 38, max 52, average 43.33" in done.stdout
     assert "Left behind: 0 times" in done.stdout
@@ -106,7 +108,7 @@ def test_the_scheduler_is_chosen_by_name_and_an_unknown_name_is_refused(tmp_path
             cwd=ROOT, capture_output=True, text=True,
         )
 
-    for name in ("round-robin", "nearest-car"):
+    for name in ("lowest-added-time", "nearest-car", "round-robin"):
         done = run_with(name)
         assert done.returncode == 0, done.stderr
         assert f"Scheduler: {name}" in done.stdout
