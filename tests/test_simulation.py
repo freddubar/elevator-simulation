@@ -298,3 +298,28 @@ def test_someone_given_a_full_elevator_as_it_leaves_their_floor_is_left_behind_a
         (2, "left_behind", "E1"),
         (2, "assigned", "E2"),
     ]
+
+
+def test_at_a_stop_the_passenger_who_called_first_boards_even_if_assigned_later():
+    # Capacity 1. E1 carries Anna and passes Ben (first call 0) at floor 5; Ben calls again at 6 and
+    # gets E2, which is already on its way to Cleo (first call 3) at the same floor. Only one fits:
+    # Ben called first, so he boards and Cleo is left behind.
+    rows = [row(0, "anna", 1, 20), row(0, "ben", 5, 8), row(3, "cleo", 5, 9)]
+    scheduler = RouteScheduler({("anna", 0): 0, ("ben", 0): 0})
+    result = simulate(rows, Config(elevators=2, capacity=1), scheduler)
+
+    ben, cleo = result.passengers["ben"], result.passengers["cleo"]
+    assert (ben.boarded, ben.arrived) == (8, 12)
+    assert (cleo.times_left_behind, cleo.boarded, cleo.arrived) == (1, 16, 21)
+
+
+def test_calls_made_again_are_assigned_before_first_calls_in_the_same_step():
+    # Round robin, capacity 1. At time 1 Ben (left behind by E1) calls again and Cleo calls for
+    # the first time: Ben is assigned first, so he gets E2 and Cleo gets E1.
+    rows = [row(0, "anna", 1, 5), row(0, "bob", 2, 9), row(0, "ben", 1, 5), row(1, "cleo", 1, 7)]
+    result = run(rows, elevators=2, capacity=1)
+
+    assert [(e.passenger, e.elevator) for e in result.events if e.kind == "assigned" and e.time == 1] == [
+        ("ben", "E2"),
+        ("cleo", "E1"),
+    ]
