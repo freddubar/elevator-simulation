@@ -13,6 +13,10 @@ class Config:
     floors: int = 60
     capacity: int = 10
 
+    def __post_init__(self) -> None:
+        if self.elevators < 1 or self.floors < 2 or self.capacity < 1:
+            raise ValueError("need at least 1 elevator, 2 floors and a capacity of 1")
+
 
 @dataclass
 class SimulationResult:
@@ -141,10 +145,14 @@ def _next_direction(elevator: _Elevator) -> Direction | None:
     if elevator.idle:
         return None
     if elevator.direction is None:
-        longest = min(elevator.waiting, key=lambda request: request.time)  # waited longest (C6)
-        if longest.origin == elevator.floor:
-            return longest.direction
-        return Direction.UP if longest.origin > elevator.floor else Direction.DOWN
+        # Waited longest first; among equal waits, the nearest; then file order (C6).
+        first = min(
+            elevator.waiting,
+            key=lambda request: (request.time, abs(request.origin - elevator.floor)),
+        )
+        if first.origin == elevator.floor:
+            return first.direction
+        return Direction.UP if first.origin > elevator.floor else Direction.DOWN
     for direction in (elevator.direction, _opposite(elevator.direction)):
         if _has_stop_ahead(elevator, direction):
             return direction

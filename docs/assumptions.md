@@ -15,7 +15,7 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md); the three decisions that too
 | A4 | Stopping at a floor takes 1 time unit, covering the whole sequence: doors open, people get off and on, doors close. Everyone getting off or on at that floor does so within that one unit. | Fred | Extra stops slow everyone down, which gives the scheduler a real trade-off. |
 | A5 | The simulation ticks one time unit at a time from time 0 and ends once every passenger has arrived and no requests remain. | Default | The brief requires unit ticks; ending when the work is done is the natural stop. |
 | A6 | Within a time step, requests made at time t are seen and assigned at t, before any elevator moves during t→t+1. The simulation never reads requests with a time later than the current step. | Default | The brief forbids peeking ahead. |
-| A7 | If a request at time t comes from the floor where its assigned elevator already is, and the elevator is idle or heading the passenger's way, the elevator stops during t→t+1 to board them. | Default | Follows from A4 and A6; e.g. Anna asking at floor 1 at time 0 boards at time 1. |
+| A7 | If a request at time t comes from the floor where its assigned elevator already is, and the elevator is idle or heading the passenger's way, the elevator stops during t→t+1 to board them. If several passengers are assigned to an idle elevator, C6 decides whom it serves first. | Default | Follows from A4 and A6; e.g. Anna asking at floor 1 at time 0 boards at time 1. |
 
 ## Passengers and assignment
 
@@ -41,7 +41,7 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md); the three decisions that too
 | C3 | Elevators sweep: an elevator keeps going in its direction while it has stops ahead, then turns around. | Default | Standard elevator logic; with B1 and B2 it guarantees every passenger is eventually served. |
 | C4 | An elevator with nobody inside and nobody assigned stays where it is. | Fred | Simplest; no guessing where the next call comes from. |
 | C5 | "Lowest added time" weighs the new passenger's time and the delay to others equally (1:1). | Default | Neutral starting point; the weight is a lever for the fairness vs efficiency bonus. |
-| C6 | When an idle elevator must choose a direction, it heads toward the passenger assigned to it who has waited longest (earliest first call). Passengers who first called in the same time step count in file order. | Fred (tie rule: Default) | Same rule as boarding (B9); keeps the guarantee that nobody waits forever. File order is the only fair tie-break that needs no extra data. |
+| C6 | When an idle elevator must choose a direction, it heads toward the passenger assigned to it who has waited longest (earliest first call). Among passengers who first called in the same time step, it heads to the nearest first (so someone at its floor boards at once, see A7); at equal distance, file order. | Fred | Same rule as boarding (B9); keeps the guarantee that nobody waits forever. Same-step tie (Fred, after review of #2): nobody has waited longer, so serving the nearest first lowers the average total time, like a real elevator opening for the person at its door; the price is a longer wait for the other caller. |
 | C7 | A scheduler may assign a call to an elevator that is full right now, since people may get off before it reaches the passenger. | Default | Ruling full elevators out would make the scheduler worse in busy periods; the left-behind rule (B3) covers the case where it is still full. |
 
 ## Input and output

@@ -1,5 +1,7 @@
 """Tests through the simulation function: rows and settings in, positions, events and times out."""
 
+import pytest
+
 from elevator.schedulers import RoundRobin
 from elevator.simulation import Config, simulate
 
@@ -51,17 +53,21 @@ def test_elevator_heading_up_passes_a_passenger_going_down_and_collects_them_on_
     assert result.passengers["anna"].arrived == 11
 
 
-def test_idle_elevator_heads_first_toward_the_passenger_who_called_first():
-    # After Anna's trip the elevator is idle at floor 10. At time 12 Ben (floor 5, going down)
-    # calls, then Cleo (floor 12, going up) in the same step. Cleo is nearer, but Ben called first.
-    result = run([row(0, "anna", 1, 10), row(12, "ben", 5, 1), row(12, "cleo", 12, 20)])
+def test_idle_elevator_serves_the_nearest_of_passengers_who_called_in_the_same_step():
+    # After Anna's trip the elevator is idle at floor 5. At time 8 Ben (floor 10, going down to 1)
+    # and Cleo (floor 5, going down to 2) call in the same step; Ben is first in the file.
+    # Cleo is at the elevator's floor, so she boards at once; then it goes up for Ben.
+    result = run([row(0, "anna", 1, 5), row(8, "ben", 10, 1), row(8, "cleo", 5, 2)])
 
-    floors = [f[0] for f in result.positions]
-    assert floors[11:14] == [10, 10, 9]
     ben, cleo = result.passengers["ben"], result.passengers["cleo"]
-    assert (ben.boarded, ben.arrived) == (18, 23)
-    assert (cleo.boarded, cleo.arrived) == (35, 44)
-    assert (cleo.wait, cleo.total) == (23, 32)
+    assert (cleo.boarded, cleo.arrived, cleo.total) == (9, 13, 5)
+    assert (ben.boarded, ben.arrived, ben.total) == (22, 32, 24)
+
+
+def test_settings_must_have_at_least_one_elevator_two_floors_and_room_for_one():
+    for bad in (dict(elevators=0), dict(floors=1), dict(capacity=0)):
+        with pytest.raises(ValueError):
+            Config(**bad)
 
 
 class RecordingScheduler:

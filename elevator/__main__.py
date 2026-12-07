@@ -20,9 +20,12 @@ def main(argv: list[str] | None = None) -> None:
     run.add_argument("--out-dir", type=Path, default=Path("output"), help="where the two logs go")
     args = parser.parse_args(argv)
 
+    try:
+        config = Config(elevators=args.elevators, floors=args.floors, capacity=args.capacity)
+    except ValueError as error:
+        parser.error(str(error))
     with args.requests.open(newline="") as f:
         rows = list(csv.DictReader(f))
-    config = Config(elevators=args.elevators, floors=args.floors, capacity=args.capacity)
     result = simulate(rows, config, RoundRobin())
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
