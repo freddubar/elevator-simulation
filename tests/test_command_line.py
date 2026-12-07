@@ -1,6 +1,7 @@
 """The command line, once: the brief's sample with default settings."""
 
 import csv
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -151,6 +152,9 @@ def test_compare_runs_every_scheduler_on_the_same_requests(tmp_path):
     # A generated pattern: each row matches running that scheduler on the same generated requests.
     out = compare("--pattern", "morning", "--passengers", "40", "--duration", "300", "--seed", "3")
     assert "Traffic: morning, 40 passengers over 300 time steps, seed 3" in out
+    assert re.split(r"\s{2,}", out.splitlines()[1]) == [
+        "scheduler", "avg wait", "p95 wait", "avg total", "p95 total", "max total", "left behind",
+    ]
     requests = generate("morning", passengers=40, floors=60, duration=300, seed=3)
     for name in ("lowest-added-time", "nearest-car", "round-robin"):
         s = simulate(requests, Config(), name).summary
@@ -185,6 +189,17 @@ def test_compare_on_a_file_says_how_many_rows_were_skipped_and_refuses_traffic_o
     )
     assert done.returncode == 0, done.stderr
     assert "Skipped rows: 2 (run it with `python -m elevator run` to see why)" in done.stdout
+
+    all_bad = tmp_path / "all_bad.csv"
+    all_bad.write_text("time,id,source,dest\n0,bad,5,5\n")
+    done = subprocess.run(
+        [sys.executable, "-m", "elevator", "compare", str(all_bad)], cwd=ROOT, capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr
+    assert next(line for line in done.stdout.splitlines() if line.startswith("round-robin")).split() == [
+        "round-robin", "-", "-", "-", "-", "-", "-",
+    ]
+    assert "Skipped rows: 1" in done.stdout
 
     mixed = subprocess.run(
         [sys.executable, "-m", "elevator", "compare", str(requests_file), "--pattern", "morning"],

@@ -5,11 +5,12 @@ import pytest
 from elevator.traffic import generate
 
 
-def test_the_same_seed_gives_the_same_requests_and_another_seed_differs():
-    first = generate("lunchtime", passengers=200, floors=60, duration=1800, seed=7)
+@pytest.mark.parametrize("pattern", ["morning", "evening", "lunchtime"])
+def test_the_same_seed_gives_the_same_requests_and_another_seed_differs(pattern):
+    first = generate(pattern, passengers=200, floors=60, duration=1800, seed=7)
 
-    assert generate("lunchtime", passengers=200, floors=60, duration=1800, seed=7) == first
-    assert generate("lunchtime", passengers=200, floors=60, duration=1800, seed=8) != first
+    assert generate(pattern, passengers=200, floors=60, duration=1800, seed=7) == first
+    assert generate(pattern, passengers=200, floors=60, duration=1800, seed=8) != first
 
 
 @pytest.mark.parametrize("pattern", ["morning", "evening", "lunchtime"])
@@ -43,6 +44,7 @@ def test_lunchtime_trips_go_from_any_floor_to_any_floor():
     assert sum(origin == 1 for _, _, origin, _ in requests) / len(requests) < 0.05
     assert sum(destination == 1 for _, _, _, destination in requests) / len(requests) < 0.05
     assert len({origin for _, _, origin, _ in requests}) == 60
+    assert len({destination for _, _, _, destination in requests}) == 60
 
 
 def test_an_unknown_pattern_is_refused():
