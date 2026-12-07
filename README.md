@@ -28,10 +28,12 @@ Slowest passengers:
   passenger1: total 52
   passenger3: total 40
   passenger2: total 38
+Positions log: output/positions.csv
+Events log:    output/events.csv
 ```
 
 - `output/positions.csv`: one row per time step from 0, with every elevator's floor (`time,E1,E2,E3`), as the brief asks.
-- `output/events.csv`: one row per thing that happened to a passenger (`assigned`, `boarded`, `left_behind`, `arrived`), so any journey can be checked by hand.
+- `output/events.csv`: one row per thing that happened to a passenger (`assigned`, `boarded`, `left_behind`, `arrived`), so any passenger's trip can be checked by hand.
 
 Options for `run`:
 
@@ -67,18 +69,18 @@ result = simulate(rows, Config(elevators=4, floors=30, capacity=8), "nearest-car
 print(result.passengers["ben"].total)    # 23
 ```
 
-Rows can be tuples or dicts with the brief's columns. The result holds the positions, the events, one record per passenger, the skipped rows and the summary.
+Rows can be tuples or dicts with the brief's columns. The result holds the elevator names, the positions, the events, one record per passenger, the summary and the skipped rows.
 
 ### Tests
 
 ```sh
 python3 -m pip install pytest
-python3 -m pytest          # 82 tests, about 5 seconds
+python3 -m pytest          # 82 tests, a few seconds
 ```
 
 ## How it works
 
-Every time step: calls made at that step are assigned (no scheduler ever sees a later request), then each elevator either **moves** one floor, **stops** (doors open, people get off, people get on, doors close: one time step in all), or stays put when idle. Elevators **sweep**: they keep their direction while they have stops ahead, then turn. A passenger boards only an elevator heading their way. When an elevator is full, whoever doesn't fit is **left behind** and calls again at once; their wait still counts from their first call.
+Every time step: calls made at that step are assigned (no scheduler ever sees a later request), then each elevator either **moves** one floor, **stops** (doors open, people get off, people get on, doors close: one time step in all), or stays put when idle. Elevators **sweep**: they keep their direction while they have stops ahead, then turn. A passenger boards only an elevator heading their way, or an idle one. When an elevator is full, whoever doesn't fit is **left behind** and calls again at once; their wait still counts from their first call.
 
 Wait time runs from the first call to the end of the stop where the passenger boards; travel time from then to the end of the stop where they arrive; total time is the sum. The brief's anchor: one elevator, a passenger from floor 1 to floor 5 at time 0 waits 1 and travels 5 (total 6).
 
@@ -88,7 +90,7 @@ The schedulers:
 - **Nearest car**: the closest elevator that is idle or already heading toward the passenger in their direction.
 - **Round robin**: E1, E2, E3, E1, ...
 
-Code layout ([docs/design.md](docs/design.md)): `simulation.py` (the time-step loop), `sweep.py` (how one elevator moves in a step), `schedulers.py`, `inputs.py` (checking input rows), `reports.py` (summary text and logs), `traffic.py` (generated traffic), `__main__.py` (the command line).
+Code layout ([docs/design.md](docs/design.md)): `model.py` (plain data), `simulation.py` (the time-step loop), `sweep.py` (how one elevator moves in a step), `schedulers.py`, `inputs.py` (checking input rows), `reports.py` (summary text and logs), `traffic.py` (generated traffic), `__main__.py` (the command line).
 
 ## Results
 
@@ -109,8 +111,8 @@ Code layout ([docs/design.md](docs/design.md)): `simulation.py` (the time-step l
 Reading:
 
 - Lowest added time cuts the average total time by about a quarter against nearest car and about a third against round robin, on every pattern, and its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
-- Nearest car often looks good on paper but sends a passenger to a close elevator that will only reach them after a long detour, and it piles people onto one elevator (the only scheduler that leaves people behind here).
-- Round robin ignores where elevators are, so its average is worst, but it spreads load evenly and its worst cases are similar to nearest car's.
+- Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone; it is also the only scheduler here that leaves people behind.
+- Round robin ignores where elevators are, so its average is worst, but it shares passengers out evenly and its worst cases are similar to nearest car's.
 - Fairness against efficiency: lowest added time weighs the new passenger's time and the delay to others 1:1. Weighting others more would protect people already waiting; weighting the new passenger more would favour them. The 95th percentile and the slowest passengers in each summary are where to watch the fairness side.
 
 ## Assumptions, simplifications and trade-offs
@@ -128,13 +130,14 @@ Every rule the brief leaves open is written down in [docs/assumptions.md](docs/a
 Known limits, also in the assumptions file:
 
 - **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take about 30 s (round robin: under 1 s). Normal loads run in well under a second.
-- **A passenger further along can be passed by a full elevator a few times** while newcomers on floors it reaches first take the last seat. Example: with one 1-seat elevator, a passenger waiting at floor 5 from time 0 boards at 65 while newcomers at floor 3 keep boarding first. Everyone is still served once new callers stop.
+- **A passenger further along can be passed by a full elevator a few times** while newcomers on floors it reaches first fill it. Example: with one elevator of capacity 1, a passenger waiting at floor 5 from time 0 boards at 65 while newcomers at floor 3 keep boarding first. Everyone is still served once new callers stop.
+- **No upper limit on a request's time.** The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
 
 ## With more time
 
-- **Idle positioning**: learn from past calls where people usually call from, and park idle elevators there.
+- **Idle positioning**: learn from past calls where people usually call from, and send idle elevators to wait there.
 - **A faster estimate** for lowest added time (jump between stops with a cheaper queue estimate), so heavy overload runs as fast as normal loads.
-- **Keep a seat** for someone further along who called earlier, so nobody can be passed over repeatedly.
+- **Keep room** for someone further along who called earlier, so nobody can be passed over repeatedly.
 - **Reassignment before pickup**: lower waits, but people walking to one door would be sent to another; worth measuring against fixed assignment.
 - **Express elevators and zones**: elevators that skip floors, or serve only part of the building.
 - **The fairness weight** in lowest added time as an option, with a table showing what each weight does to the average and the 95th percentile.
