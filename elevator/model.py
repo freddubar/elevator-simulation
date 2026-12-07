@@ -1,10 +1,10 @@
 """Plain data shared by the simulation, the schedulers and the reports. Terms: GLOSSARY.md."""
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import IntEnum
 
 
-class Direction(Enum):
+class Direction(IntEnum):
     UP = 1
     DOWN = -1
 
@@ -57,6 +57,7 @@ class ElevatorView:
     name: str
     floor: int
     direction: Direction | None  # the way it will head in the coming step; None when idle
+    last_direction: Direction | None  # the way it was heading in the last step; None if it was idle
     capacity: int
     onboard_destinations: tuple[int, ...]
     waiting_calls: tuple[Call, ...]  # each with the passenger's first-call time

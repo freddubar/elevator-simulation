@@ -4,18 +4,59 @@ Used by the simulation, and by lowest added time to replay an elevator's route (
 Rules: docs/assumptions.md.
 """
 
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 
 from elevator.model import Direction, Event, PassengerRecord, Request
 
 
+class Waiting:
+    """The passengers assigned to an elevator and not yet on board, in the order they were assigned.
+
+    They are also grouped by origin floor, so a time step only looks at the people on its own floor:
+    that keeps long queues fast, which matters for lowest added time's replays.
+    """
+
+    def __init__(self, requests: Iterable[Request] = ()) -> None:
+        self._in_order: dict[Request, None] = {}
+        self._by_floor: dict[int, list[Request]] = {}
+        for request in requests:
+            self.append(request)
+
+    def append(self, request: Request) -> None:
+        self._in_order[request] = None
+        self._by_floor.setdefault(request.origin, []).append(request)
+
+    def remove(self, request: Request) -> None:
+        del self._in_order[request]
+        here = self._by_floor[request.origin]
+        here.remove(request)
+        if not here:
+            del self._by_floor[request.origin]
+
+    def at(self, floor: int) -> list[Request]:
+        """Those waiting at this floor, in the order they were assigned."""
+        return self._by_floor.get(floor, [])
+
+    def floors(self) -> Iterable[int]:
+        return self._by_floor.keys()
+
+    def __iter__(self) -> Iterator[Request]:
+        return iter(list(self._in_order))
+
+    def __len__(self) -> int:
+        return len(self._in_order)
+
+
 @dataclass
 class ElevatorState:
+    """One elevator during a run: where it is, which way it was heading, who is on board or waiting."""
+
     name: str
     floor: int = 1
     direction: Direction | None = None
     onboard: list[Request] = field(default_factory=list)
-    waiting: list[Request] = field(default_factory=list)
+    waiting: Waiting = field(default_factory=Waiting)
     # Left behind at this floor by this elevator's stop in the last step (B12).
     just_left_behind: list[Request] = field(default_factory=list)
 
@@ -45,7 +86,7 @@ def step(
     leaving = [request for request in elevator.onboard if request.destination == here]
     # Those waiting here and going its way, longest-waiting first (B9).
     waiting_here = sorted(
-        (r for r in elevator.waiting if r.origin == here and r.direction == direction),
+        (r for r in elevator.waiting.at(here) if r.direction == direction),
         key=lambda request: request.time,
     )
     room = capacity - len(elevator.onboard) + len(leaving)
@@ -98,13 +139,36 @@ def next_direction(elevator: ElevatorState) -> Direction | None:
 
 
 def _has_stop_ahead(elevator: ElevatorState, direction: Direction) -> bool:
-    here, step = elevator.floor, direction.value
+    here, sign = elevator.floor, int(direction)
     return (
-        any((request.destination - here) * step > 0 for request in elevator.onboard)
-        or any((request.origin - here) * step > 0 for request in elevator.waiting)
-        or any(r.origin == here and r.direction == direction for r in elevator.waiting)
+        any((request.destination - here) * sign > 0 for request in elevator.onboard)
+        or any((floor - here) * sign > 0 for floor in elevator.waiting.floors())
+        or any(r.direction == direction for r in elevator.waiting.at(here))
     )
 
 
 def _opposite(direction: Direction) -> Direction:
     return Direction.DOWN if direction is Direction.UP else Direction.UP
+
+
+def skip_to_next_target(elevator: ElevatorState) -> int:
+    """Move straight to the next floor where someone gets off or waits, if nothing can happen before.
+
+    Returns the number of floors (= time steps) skipped; 0 when something may happen at this floor.
+    The result is the same as calling `step` once per floor, only faster.
+    """
+    here = elevator.floor
+    targets = {r.destination for r in elevator.onboard} | set(elevator.waiting.floors())
+    if here in targets:
+        return 0
+    direction = next_direction(elevator)
+    if direction is None:
+        return 0
+    if direction is Direction.UP:
+        nearest = min((floor for floor in targets if floor > here), default=None)
+    else:
+        nearest = max((floor for floor in targets if floor < here), default=None)
+    if nearest is None:
+        return 0
+    elevator.floor, elevator.direction, elevator.just_left_behind = nearest, direction, []
+    return abs(nearest - here)

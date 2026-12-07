@@ -426,3 +426,75 @@ def test_lowest_added_time_is_the_default_scheduler():
     rows = [row(0, f"p{i}", 1, 30) for i in range(1, 9)] + [row(5, "dan", 7, 9)]
 
     assert simulate(rows, Config(elevators=2)).passengers["dan"].elevator == "E2"
+
+
+def test_a_passengers_id_never_changes_which_elevator_lowest_added_time_picks():
+    # Found by a random search in review: the estimate gave people on board stand-in ids, and a
+    # passenger whose id matched one of them was assigned differently. Ids must not matter.
+    rows = [row(7, "x0", 7, 2), row(13, "x1", 2, 9), row(3, "x2", 1, 10), row(1, "x3", 4, 11), row(1, "x4", 10, 7)]
+    renamed = [row(13, "on board 0", 2, 9) if r["id"] == "x1" else r for r in rows]
+
+    def elevators(rows):
+        result = simulate(rows, Config(elevators=2, floors=12), "lowest-added-time")
+        return [result.passengers[r["id"]].elevator for r in rows]
+
+    assert elevators(renamed) == elevators(rows)
+
+
+class FixedScheduler:
+    """Sends each named passenger to a given elevator, and every other call to `rest`."""
+
+    def __init__(self, routes, rest):
+        self.routes, self.rest = routes, rest
+
+    def assign(self, call, elevators, now):
+        return self.routes.get(call.passenger, self.rest)
+
+
+def test_lowest_added_time_picks_the_elevator_that_really_adds_least_when_nothing_else_happens():
+    # Found by a random search in review. The earlier calls go where lowest added time sent them; the
+    # last call (x2 at time 10) comes after everyone else, and there is room for all. Running the
+    # building with x2 on each elevator in turn shows which one really gives the smallest sum of
+    # arrival times; lowest added time must pick that one.
+    rows = [row(0, "x0", 4, 9), row(1, "x1", 10, 9), row(4, "x3", 16, 18), row(7, "x4", 16, 11), row(10, "x2", 15, 4)]
+    config = Config(elevators=2, floors=20, capacity=100)
+    routes = {"x0": 0, "x1": 1, "x3": 0, "x4": 0}
+
+    def arrival_sum(last):
+        result = simulate(rows, config, FixedScheduler(routes, last))
+        return sum(p.arrived for p in result.passengers.values())
+
+    assert [arrival_sum(0), arrival_sum(1)] == [114, 115]
+    result = simulate(rows, config, "lowest-added-time")
+    assert {p: result.passengers[p].elevator for p in routes} == {"x0": "E1", "x1": "E2", "x3": "E1", "x4": "E1"}
+    assert result.passengers["x2"].elevator == "E1"
+
+
+def test_lowest_added_time_counts_capacity_so_nobody_is_sent_to_an_elevator_that_must_leave_them():
+    # Capacity 1. Anna gets E1 and Bob gets E2, both waiting at floor 1. Cleo calls from floor 1 too:
+    # either elevator will leave her behind and come back for her. E1 goes to 10 and back (she would
+    # arrive at 41), E2 only to 5 and back, so she gets E2 and arrives at 31.
+    rows = [row(0, "anna", 1, 10), row(0, "bob", 1, 5), row(0, "cleo", 1, 20)]
+    result = simulate(rows, Config(elevators=2, capacity=1), "lowest-added-time")
+
+    cleo = result.passengers["cleo"]
+    assert [(e.time, e.kind, e.elevator) for e in result.events if e.passenger == "cleo"][0] == (0, "assigned", "E2")
+    assert (cleo.elevator, cleo.arrived) == ("E2", 31)
+
+
+def test_an_overloaded_building_still_finishes_quickly_with_lowest_added_time():
+    # 600 people in 400 time steps for 3 elevators: far more than they can carry, so queues grow long.
+    # Every run must still end within the 10-second limit set in conftest.py (about 7 s on the
+    # owner's Mac; the first version took 12 s).
+    import random
+
+    rng = random.Random(6)
+    rows = []
+    for i in range(600):
+        origin = rng.randint(1, 60)
+        dest = rng.choice([f for f in range(1, 61) if f != origin])
+        rows.append(row(rng.randint(0, 400), f"p{i}", origin, dest))
+
+    result = simulate(rows, Config(), "lowest-added-time")
+
+    assert result.summary.passengers == 600
