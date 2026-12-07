@@ -127,16 +127,17 @@ def test_simulation_can_be_called_with_plain_request_tuples_and_default_settings
 
 
 def test_rows_out_of_time_order_give_the_same_run_as_the_sorted_file_with_ties_in_file_order():
-    unsorted = [row(5, "anna", 1, 3), row(0, "ben", 2, 4), row(5, "cleo", 6, 1), row(2, "dan", 3, 1)]
-    in_order = [row(0, "ben", 2, 4), row(2, "dan", 3, 1), row(5, "anna", 1, 3), row(5, "cleo", 6, 1)]
+    # At time 5, zoe (floor 6) comes before anna (floor 1) in the file: neither name nor floor order.
+    unsorted = [row(5, "zoe", 6, 1), row(0, "ben", 2, 4), row(5, "anna", 1, 3), row(2, "dan", 3, 1)]
+    in_order = [row(0, "ben", 2, 4), row(2, "dan", 3, 1), row(5, "zoe", 6, 1), row(5, "anna", 1, 3)]
 
     got, expected = run(unsorted, elevators=2), run(in_order, elevators=2)
 
     assert got.positions == expected.positions
     assert got.events == expected.events
-    # Round robin: ben E1, dan E2, then anna E1 before cleo E2 (file order kept at time 5).
+    # Round robin: ben E1, dan E2, then zoe E1 before anna E2 (file order kept at time 5).
     assert [(e.passenger, e.elevator) for e in got.events if e.kind == "assigned"] == [
-        ("ben", "E1"), ("dan", "E2"), ("anna", "E1"), ("cleo", "E2"),
+        ("ben", "E1"), ("dan", "E2"), ("zoe", "E1"), ("anna", "E2"),
     ]
 
 
@@ -159,6 +160,9 @@ def test_rows_out_of_time_order_give_the_same_run_as_the_sorted_file_with_ties_i
         ("0b14", "expected a row of 4 values (time, id, source, dest)"),
         (row("1_0", "zed", 1, 3), "time is not a whole number: '1_0'"),
         (row(0, "zed", "\u0663", 4), "source is not a whole number: '\u0663'"),
+        (row(0, "zed", "1" * 5000, 3), "source is too large"),
+        (b"", "expected a row of 4 values (time, id, source, dest)"),
+        ({"time": 0, "id": "zed", "source": 1, "dest": 3, None: ["x"]}, "expected 4 values (time, id, source, dest), got 5"),
     ],
 )
 def test_a_bad_row_is_skipped_with_its_reason_and_the_other_rows_run_as_normal(bad_row, reason):
@@ -176,3 +180,9 @@ def test_scheduler_sees_calls_from_an_unsorted_file_only_at_their_time():
     simulate(rows, Config(elevators=2), scheduler)
 
     assert scheduler.seen == [(0, "anna", 0), (3, "ben", 3), (7, "cleo", 7)]
+
+
+def test_a_line_of_spaces_counts_as_a_blank_line():
+    result = run([row(0, "anna", 1, 5), ["   "], row(0, "zed", 4, 4)])
+
+    assert [(s.row, s.reason) for s in result.skipped] == [(3, "origin and destination are the same floor (4)")]

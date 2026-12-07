@@ -23,13 +23,14 @@ class _BadRow(Exception):
 def read_requests(rows: Iterable[Row], floors: int) -> tuple[list[Request], list[SkippedRow]]:
     """Valid requests sorted by time (ties keep input order), and every skipped row with its reason.
 
-    Rows are numbered in input order from 1. An empty row (a blank line) is ignored but still counted.
+    Rows are numbered in input order from 1. A blank line (no value, or one made of spaces) is ignored
+    but still counted.
     """
     requests: list[Request] = []
     skipped: list[SkippedRow] = []
     used_ids: set[str] = set()
     for number, row in enumerate(rows, start=1):
-        if isinstance(row, Sequence) and not isinstance(row, str) and len(row) == 0:
+        if _is_list(row) and len(row) <= 1 and not any(_text(value) for value in row):
             continue
         try:
             request = _check(_values(row), floors, used_ids)
@@ -41,10 +42,17 @@ def read_requests(rows: Iterable[Row], floors: int) -> tuple[list[Request], list
     return sorted(requests, key=lambda request: request.time), skipped
 
 
+def _is_list(row: object) -> bool:
+    return isinstance(row, Sequence) and not isinstance(row, (str, bytes))
+
+
 def _values(row: object) -> tuple:
     if isinstance(row, Mapping):
+        extra = row.get(None) or []  # csv.DictReader puts values beyond the header under None
+        if extra:
+            raise _BadRow(f"expected {len(COLUMNS)} values ({', '.join(COLUMNS)}), got {len(COLUMNS) + len(extra)}")
         return tuple(row.get(column) for column in COLUMNS)
-    if isinstance(row, Sequence) and not isinstance(row, (str, bytes)):
+    if _is_list(row):
         if len(row) != len(COLUMNS):
             raise _BadRow(f"expected {len(COLUMNS)} values ({', '.join(COLUMNS)}), got {len(row)}")
         return tuple(row)
@@ -55,7 +63,7 @@ def _shown(row: object) -> tuple:
     """The row's values as given, for the summary."""
     if isinstance(row, Mapping):
         return tuple(row.get(column) for column in COLUMNS)
-    if isinstance(row, Sequence) and not isinstance(row, (str, bytes)):
+    if _is_list(row):
         return tuple(row)
     return (row,)
 
@@ -89,5 +97,8 @@ def _whole(column: str, value: object) -> int:
     if isinstance(value, int) and not isinstance(value, bool):
         return value
     if isinstance(value, str) and _WHOLE_NUMBER.fullmatch(value.strip()):
-        return int(value)
+        try:
+            return int(value)
+        except ValueError:  # Python refuses to read numbers of more than 4,300 digits
+            raise _BadRow(f"{column} is too large") from None
     raise _BadRow(f"{column} is not a whole number: {value!r}")
