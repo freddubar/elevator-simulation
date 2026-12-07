@@ -2,6 +2,14 @@
 
 Python discrete-time simulation of a destination-dispatch elevator system (job-interview take-home). The brief is `docs/brief.md`, kept on the owner's machine only (excluded from git).
 
+## Running the tests
+
+The system `python3` here is 3.9; the project needs 3.11: `python3.11 -m venv .venv && .venv/bin/pip install pytest && .venv/bin/pytest -q`. GitHub runs the same tests on every push and pull request (`.github/workflows/tests.yml`).
+
+## Coding standards
+
+`CODING_STANDARDS.md`: the rules reviewers enforce.
+
 ## Agent skills
 
 ### Issue tracker
