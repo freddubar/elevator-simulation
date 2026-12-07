@@ -498,3 +498,35 @@ def test_an_overloaded_building_still_finishes_quickly_with_lowest_added_time():
     result = simulate(rows, Config(), "lowest-added-time")
 
     assert result.summary.passengers == 400
+
+
+def test_summary_has_median_and_95th_percentile_of_wait_and_total_time():
+    # Capacity 1, everyone at floor 1 going to 5 (the "left behind again and again" case):
+    # waits Anna 1, Ben 11, Cleo 21, Eve 19 -> sorted 1, 11, 19, 21: median (11 + 19) / 2 = 15,
+    # 95th percentile = the 4th of 4 values (nearest rank) = 21.
+    # totals Anna 6, Ben 16, Cleo 26, Eve 24 -> sorted 6, 16, 24, 26: median 20, 95th percentile 26.
+    rows = [row(0, "anna", 1, 5), row(0, "ben", 1, 5), row(0, "cleo", 1, 5), row(12, "eve", 1, 5)]
+    result = run(rows, capacity=1)
+
+    s = result.summary
+    assert (s.wait_median, s.wait_p95, s.total_median, s.total_p95) == (15, 21, 20, 26)
+    assert s.left_behind == 4 == sum(1 for e in result.events if e.kind == "left_behind")
+
+
+def test_summary_has_passengers_carried_and_idle_share_for_each_elevator():
+    # Round robin: Anna (1 -> 5) on E1, busy for all 6 time steps. Ben calls at 3 (1 -> 2) and gets
+    # E2, which was idle for steps 0, 1 and 2: 3 of the run's 6 steps.
+    result = run([row(0, "anna", 1, 5), row(3, "ben", 1, 2)], elevators=2)
+
+    assert [(e.name, e.carried, e.idle_share) for e in result.summary.elevators] == [
+        ("E1", 1, 0.0),
+        ("E2", 1, 0.5),
+    ]
+
+
+def test_summary_lists_the_slowest_passengers_with_their_total_times():
+    # The brief's sample: totals 52, 38, 40.
+    rows = [row(0, "passenger1", 1, 51), row(0, "passenger2", 1, 37), row(10, "passenger3", 20, 1)]
+    result = run(rows, elevators=3)
+
+    assert result.summary.slowest == (("passenger1", 52), ("passenger3", 40), ("passenger2", 38))

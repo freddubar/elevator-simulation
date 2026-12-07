@@ -106,8 +106,17 @@ class PassengerRecord:
 
 
 @dataclass(frozen=True)
+class ElevatorFigures:
+    """One elevator over a run: passengers it carried, and the share of time steps it was idle."""
+
+    name: str
+    carried: int
+    idle_share: float
+
+
+@dataclass(frozen=True)
 class Summary:
-    """The brief's required statistics."""
+    """The end-of-run statistics (assumption D4)."""
 
     passengers: int
     wait_min: int
@@ -117,3 +126,9 @@ class Summary:
     total_max: int
     total_average: float
     left_behind: int  # left-behind events, all passengers together (B8)
+    wait_median: float
+    wait_p95: int
+    total_median: float
+    total_p95: int
+    elevators: tuple[ElevatorFigures, ...]
+    slowest: tuple[tuple[str, int], ...]  # (passenger, total time), slowest first

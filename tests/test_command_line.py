@@ -28,9 +28,11 @@ def test_brief_sample_writes_both_logs_and_prints_the_required_summary(tmp_path)
     # would add a stop to their trip), passenger3 -> E3 (idle at floor 1 until time 10).
     # Waits 1, 1, 20; totals 52, 38, 40.
     assert "Scheduler: lowest-added-time" in done.stdout
-    assert "Wait time:  min 1, max 20, average 7.33" in done.stdout
-    assert "Total time: min 38, max 52, average 43.33" in done.stdout
+    assert "Wait time:  min 1, max 20, average 7.33, median 1, 95th percentile 20" in done.stdout
+    assert "Total time: min 38, max 52, average 43.33, median 40, 95th percentile 52" in done.stdout
     assert "Left behind: 0 times" in done.stdout
+    assert "  E3: carried 1, idle 23% of the time" in done.stdout  # idle steps 0-9 and 50-51: 12 of 52
+    assert "Slowest passengers:\n  passenger1: total 52\n  passenger3: total 40\n  passenger2: total 38" in done.stdout
 
     positions = list(csv.reader((out / "positions.csv").open()))
     assert positions[0] == ["time", "E1", "E2", "E3"]

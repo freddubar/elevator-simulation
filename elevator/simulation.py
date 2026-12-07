@@ -3,11 +3,13 @@
 How each elevator moves within a step lives in sweep.py.
 """
 
+import math
+import statistics
 from collections.abc import Iterable
 from dataclasses import dataclass
 
 from elevator.inputs import Row, read_requests
-from elevator.model import ElevatorView, Event, PassengerRecord, Request, SkippedRow, Summary
+from elevator.model import ElevatorFigures, ElevatorView, Event, PassengerRecord, Request, SkippedRow, Summary
 from elevator.schedulers import LowestAddedTime, Scheduler, scheduler_named
 from elevator.sweep import ElevatorState, next_direction, step
 
@@ -51,6 +53,7 @@ def simulate(
     positions = [tuple(e.floor for e in elevators)]
     next_request = 0
     calling_again: list[Request] = []  # left behind during the last step (B7)
+    idle_steps = [0] * config.elevators
     t = 0
 
     def assign(request: Request) -> None:
@@ -74,20 +77,28 @@ def simulate(
             assign(request)
         if next_request == len(requests) and all(e.idle for e in elevators):
             break
-        for elevator in elevators:
+        for i, elevator in enumerate(elevators):
+            idle_steps[i] += elevator.idle
             calling_again += step(elevator, t, config.capacity, passengers, events)
         t += 1
         positions.append(tuple(e.floor for e in elevators))
     names = [e.name for e in elevators]
-    return SimulationResult(names, positions, events, passengers, _summarize(passengers.values()), skipped)
+    summary = _summarize(passengers.values(), names, idle_steps, steps=t)
+    return SimulationResult(names, positions, events, passengers, summary, skipped)
 
 
-def _summarize(records: Iterable[PassengerRecord]) -> Summary | None:
+SLOWEST_SHOWN = 5
+
+
+def _summarize(
+    records: Iterable[PassengerRecord], names: list[str], idle_steps: list[int], steps: int
+) -> Summary | None:
     records = list(records)
     if not records:
         return None
     waits = [r.wait for r in records]
     totals = [r.total for r in records]
+    slowest = sorted(records, key=lambda r: r.total, reverse=True)[:SLOWEST_SHOWN]  # ties: input order
     return Summary(
         passengers=len(records),
         wait_min=min(waits),
@@ -97,7 +108,22 @@ def _summarize(records: Iterable[PassengerRecord]) -> Summary | None:
         total_max=max(totals),
         total_average=sum(totals) / len(totals),
         left_behind=sum(r.times_left_behind for r in records),
+        wait_median=statistics.median(waits),
+        wait_p95=_percentile_95(waits),
+        total_median=statistics.median(totals),
+        total_p95=_percentile_95(totals),
+        elevators=tuple(
+            ElevatorFigures(name, sum(r.elevator == name for r in records), idle / steps if steps else 0.0)
+            for name, idle in zip(names, idle_steps)
+        ),
+        slowest=tuple((r.passenger, r.total) for r in slowest),
     )
+
+
+def _percentile_95(values: list[int]) -> int:
+    """Nearest rank: the smallest value with at least 95% of the values at or below it."""
+    ordered = sorted(values)
+    return ordered[math.ceil(0.95 * len(ordered)) - 1]
 
 
 def _view(elevator: ElevatorState, config: Config) -> ElevatorView:
