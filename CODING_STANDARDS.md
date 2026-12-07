@@ -4,8 +4,8 @@ Read at review (the Standards axis of `code-review`). Judgement calls only; anyt
 
 ## Every rule has a test that goes red without it
 
-For each rule in `docs/assumptions.md` that the change adds or touches, name the test that fails when that rule's line of code is broken (removed, reversed, or a constant changed). A rule with no such test is a finding, even when the code is right: in five of seven tickets an independent review broke a rule's code and every test stayed green (boarding by first call, nearest car's fallback, the five-slowest cap, the seed for each traffic pattern).
+For each rule in `docs/assumptions.md` that the change adds or touches, name the test that fails when that rule's line of code is broken (removed, reversed, or a constant changed). A rule with no such test is a finding, even when the code is right: in five of seven tickets an independent review broke a rule's code and every test stayed green (boarding by first call, calls made again going first, nearest car's fallback, the five-slowest cap, the seed for each traffic pattern).
 
 ## `docs/assumptions.md` says what the code does
 
-Each rule line the change adds or touches states what the code does, checked by running one example: the order ties come out in, the exact output format, the defaults. Four tickets shipped a line that said otherwise ("ties in input order" for code that sorts by first call; ids "p001" for code that pads to the passenger count).
+Each rule line the change adds or touches states what the code does, checked by running one example: the order ties come out in, the exact output format, the defaults. On four tickets a line reached review saying otherwise ("ties in input order" for code that sorts by first call; ids "p001" for code that pads to the passenger count).
