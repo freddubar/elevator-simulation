@@ -137,3 +137,40 @@ def test_the_summary_shows_a_median_between_two_values_and_idle_shares_without_r
         two, "--elevators", "2", "--scheduler", "round-robin"
     )
     assert "  E1: carried 1, idle 99.7% of the time" in summary(late, "--elevators", "1")
+
+
+def test_compare_runs_every_scheduler_on_the_same_requests(tmp_path):
+    from elevator.simulation import Config, simulate
+    from elevator.traffic import generate
+
+    def compare(*args):
+        return subprocess.run(
+            [sys.executable, "-m", "elevator", "compare", *args], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout
+
+    # A generated pattern: each row matches running that scheduler on the same generated requests.
+    out = compare("--pattern", "morning", "--passengers", "40", "--duration", "300", "--seed", "3")
+    assert "Traffic: morning, 40 passengers over 300 time steps, seed 3" in out
+    requests = generate("morning", passengers=40, floors=60, duration=300, seed=3)
+    for name in ("lowest-added-time", "nearest-car", "round-robin"):
+        s = simulate(requests, Config(), name).summary
+        line = next(line for line in out.splitlines() if line.startswith(name))
+        assert line.split()[1:] == [
+            f"{s.wait_average:.2f}", str(s.wait_p95), f"{s.total_average:.2f}", str(s.total_p95),
+            str(s.total_max), str(s.left_behind),
+        ]
+
+    # A CSV file: the brief's sample.
+    requests_file = tmp_path / "requests.csv"
+    requests_file.write_text(BRIEF_SAMPLE)
+    out = compare(str(requests_file))
+    assert f"Requests: {requests_file}" in out
+    assert next(line for line in out.splitlines() if line.startswith("lowest-added-time")).split()[1:] == [
+        "7.33", "20", "43.33", "52", "52", "0",
+    ]
+
+    # No input: all three patterns, one table each.
+    out = compare("--passengers", "20", "--duration", "200")
+    assert [line.split(",")[0] for line in out.splitlines() if line.startswith("Traffic:")] == [
+        "Traffic: morning", "Traffic: evening", "Traffic: lunchtime",
+    ]
