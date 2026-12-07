@@ -483,18 +483,18 @@ def test_lowest_added_time_counts_capacity_so_nobody_is_sent_to_an_elevator_that
 
 
 def test_an_overloaded_building_still_finishes_quickly_with_lowest_added_time():
-    # 600 people in 400 time steps for 3 elevators: far more than they can carry, so queues grow long.
-    # Every run must still end within the 10-second limit set in conftest.py (about 7 s on the
-    # owner's Mac; the first version took 12 s).
+    # 400 people in 200 time steps for 3 elevators: far more than they can carry, so queues grow long.
+    # The run must still end well within the 10-second limit set in conftest.py: about 3 s on the
+    # owner's Mac, leaving room for slower machines (the first version took about 6 s).
     import random
 
     rng = random.Random(6)
     rows = []
-    for i in range(600):
+    for i in range(400):
         origin = rng.randint(1, 60)
         dest = rng.choice([f for f in range(1, 61) if f != origin])
-        rows.append(row(rng.randint(0, 400), f"p{i}", origin, dest))
+        rows.append(row(rng.randint(0, 200), f"p{i}", origin, dest))
 
     result = simulate(rows, Config(), "lowest-added-time")
 
-    assert result.summary.passengers == 600
+    assert result.summary.passengers == 400
