@@ -174,3 +174,21 @@ def test_compare_runs_every_scheduler_on_the_same_requests(tmp_path):
     assert [line.split(",")[0] for line in out.splitlines() if line.startswith("Traffic:")] == [
         "Traffic: morning", "Traffic: evening", "Traffic: lunchtime",
     ]
+
+
+def test_compare_on_a_file_says_how_many_rows_were_skipped_and_refuses_traffic_options(tmp_path):
+    requests_file = tmp_path / "requests.csv"
+    requests_file.write_text(BRIEF_SAMPLE + "0,bad,5,5\n0,passenger1,2,3\n")
+
+    done = subprocess.run(
+        [sys.executable, "-m", "elevator", "compare", str(requests_file)], cwd=ROOT, capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr
+    assert "Skipped rows: 2 (run it with `python -m elevator run` to see why)" in done.stdout
+
+    mixed = subprocess.run(
+        [sys.executable, "-m", "elevator", "compare", str(requests_file), "--pattern", "morning"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    assert mixed.returncode == 2
+    assert "use a CSV file or the traffic options (--pattern, --passengers, --duration, --seed), not both" in mixed.stderr

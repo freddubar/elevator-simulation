@@ -11,22 +11,30 @@ def generate(pattern: str, passengers: int, floors: int, duration: int, seed: in
 
     morning: about 80% of trips start at floor 1 and go up; evening: about 80% go down to floor 1;
     lunchtime: every trip goes from a random floor to another. The rest are random floor-to-floor
-    trips. The same arguments always give the same requests.
+    trips. Call times are drawn at random across the period. Ids are p1, p2, ... in time order,
+    zero-padded to the width of the passenger count (p001 to p300 for 300). The same arguments always
+    give the same requests.
     """
     if pattern not in PATTERNS:
         raise ValueError(f"unknown traffic pattern {pattern!r}; choose one of: {', '.join(PATTERNS)}")
-    rng = random.Random(seed)
+    for name, value, least in (("passengers", passengers, 1), ("duration", duration, 1), ("floors", floors, 2)):
+        if value < least:
+            raise ValueError(f"{name} must be at least {least}")
+    rng = random.Random(f"{pattern}:{seed}")  # each pattern its own draws: morning and evening are independent
     trips = []
     for _ in range(passengers):
         typical = pattern != "lunchtime" and rng.random() < TYPICAL_SHARE
         if typical and pattern == "morning":
-            origin, dest = 1, rng.randint(2, floors)
+            origin, destination = 1, rng.randint(2, floors)
         elif typical:  # evening
-            origin, dest = rng.randint(2, floors), 1
+            origin, destination = rng.randint(2, floors), 1
         else:
             origin = rng.randint(1, floors)
-            dest = rng.choice([floor for floor in range(1, floors + 1) if floor != origin])
-        trips.append((rng.randrange(duration), origin, dest))
+            destination = rng.choice([floor for floor in range(1, floors + 1) if floor != origin])
+        trips.append((rng.randrange(duration), origin, destination))
     trips.sort(key=lambda trip: trip[0])
     width = len(str(passengers))
-    return [(time, f"p{i:0{width}d}", origin, dest) for i, (time, origin, dest) in enumerate(trips, start=1)]
+    return [
+        (time, f"p{i:0{width}d}", origin, destination)
+        for i, (time, origin, destination) in enumerate(trips, start=1)
+    ]
