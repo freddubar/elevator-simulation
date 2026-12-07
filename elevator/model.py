@@ -1,0 +1,94 @@
+"""Plain data shared by the simulation, the schedulers and the reports. Terms: GLOSSARY.md."""
+
+from dataclasses import dataclass, field
+from enum import Enum
+
+
+class Direction(Enum):
+    UP = 1
+    DOWN = -1
+
+
+@dataclass(frozen=True)
+class Request:
+    """One valid input row: when a passenger first asks, their id, origin and destination."""
+
+    time: int
+    passenger: str
+    origin: int
+    destination: int
+
+    @property
+    def direction(self) -> Direction:
+        return Direction.UP if self.destination > self.origin else Direction.DOWN
+
+
+@dataclass(frozen=True)
+class Call:
+    """A passenger asking for an elevator at a given time step."""
+
+    passenger: str
+    time: int
+    origin: int
+    destination: int
+
+
+@dataclass(frozen=True)
+class ElevatorView:
+    """What a scheduler may see of one elevator: read-only, nothing about future calls."""
+
+    name: str
+    floor: int
+    direction: Direction | None
+    capacity: int
+    onboard_destinations: tuple[int, ...]
+    waiting_calls: tuple[Call, ...]
+
+
+@dataclass(frozen=True)
+class Event:
+    """One row of the events log."""
+
+    time: int
+    passenger: str
+    kind: str  # assigned, boarded, arrived
+    elevator: str
+    floor: int
+
+
+@dataclass
+class PassengerRecord:
+    """One passenger's journey; times follow assumption B5."""
+
+    passenger: str
+    origin: int
+    destination: int
+    first_call: int
+    elevator: str | None = None
+    boarded: int | None = None
+    arrived: int | None = None
+
+    @property
+    def wait(self) -> int:
+        return self.boarded - self.first_call
+
+    @property
+    def travel(self) -> int:
+        return self.arrived - self.boarded
+
+    @property
+    def total(self) -> int:
+        return self.wait + self.travel
+
+
+@dataclass(frozen=True)
+class Summary:
+    """The brief's required statistics."""
+
+    passengers: int
+    wait_min: int
+    wait_max: int
+    wait_average: float
+    total_min: int
+    total_max: int
+    total_average: float
