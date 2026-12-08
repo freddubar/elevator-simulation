@@ -225,17 +225,23 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 
 The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait (only 1 passenger in 20 waits longer).
 
-Lowest added time makes that trade-off at every call: it gives the new passenger the elevator where their own total time, plus the fairness weight times the delay their stops add for people already assigned to it, is smallest. Weight 0 ignores that delay; 1 (the default) counts it as much as the new passenger's own time; 8 counts it eight times.
-
-The cost lowest added time gives each elevator, for each new call:
+Lowest added time makes that trade-off at every call. For each elevator it works out
 
 ```
 added time = the new passenger's own time + weight × the delay to the people already in that elevator
 ```
 
+and gives the call to the elevator with the lowest added time. Weight 0 ignores the delay to others; 1 (the default) counts it as much as the new passenger's own time; 8 counts it eight times.
+
 This is a choice made one call at a time, not an optimisation of the day: the scheduler never sees the average total time or the 95th percentile wait. At weight 1, the added time is exactly how much the call adds to everyone's total time, counting only people who have already called, so it is the efficiency goal applied one call at a time. Fairness is not in the formula; the weight only shifts the delay between the new passenger (below 1) and the people already assigned (above 1). The experiment below tries 7 weights and measures both goals at each.
 
-Example: E1 would get the new passenger there 10 time steps sooner than E2, but its extra stop would delay the people already assigned to E1 by 12 time steps in all, and E2 would delay nobody. At weight 0 or 0.5 the new passenger gets E1 (0 or 6 extra, against 10); at weight 1 they get E2 (12 against 10).
+Example: in E1 the new passenger would arrive in 20 time steps, but E1's extra stops would delay the people already in it by 12 time steps in all; in E2 they would arrive in 30, and E2 has nobody to delay.
+
+| Weight | E1 | E2 | The call goes to |
+|---|---|---|---|
+| 0 | 20 + 0 × 12 = 20 | 30 + 0 × 0 = 30 | E1 |
+| 0.5 | 20 + 0.5 × 12 = 26 | 30 + 0.5 × 0 = 30 | E1 |
+| 1 (default) | 20 + 1 × 12 = 32 | 30 + 1 × 0 = 30 | E2 |
 
 The experiment: `python3 -m elevator experiment weights` runs lowest added time at weights 0, 0.25, 0.5, 1, 2, 4 and 8 on the same 10 random traffics per traffic pattern (300 passengers over 1,800 time steps, 3 elevators, 60 floors, capacity 10). Each figure is the average over the 10 runs. `python3 -m elevator charts` draws the chart from the same runs.
 
