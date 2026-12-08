@@ -118,9 +118,9 @@ function draw(b, clock) {
   // A white ring pops at each floor where someone made their first call: it starts as that step starts playing
   // and grows and fades over about a second, or two steps when a step lasts longer than half a second (E9).
   const life = Math.max(stepsPerSecond(), 2);  // in steps
-  for (let s = Math.ceil(t); s >= 0 && t - (s - 1) < life; s--) {
-    if (s > b.run.steps.length - 1) continue;
-    const age = (t - (s - 1)) / life;
+  for (let s = Math.ceil(clock); s >= 0 && clock - (s - 1) < life; s--) {  // the page's clock: rings keep fading
+    if (s > b.run.steps.length - 1) continue;                               // after this building's run is over
+    const age = (clock - (s - 1)) / life;
     for (const floor of b.run.steps[s].calls) {
       ctx.strokeStyle = `rgba(255,255,255,${(1 - age).toFixed(2)})`; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(left + 12, yOf(floor), 4 + 12 * age, 0, 2 * Math.PI); ctx.stroke();

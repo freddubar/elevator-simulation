@@ -266,8 +266,10 @@ def test_every_building_of_a_set_flashes_the_same_floors_at_the_same_steps(tmp_p
 
 
 def test_the_waiting_charts_of_a_set_share_the_largest_number_waiting_in_any_of_its_buildings(tmp_path):
-    _, page = compare_page(tmp_path, "--pattern", "lunchtime")  # 300 people over 1,800 steps, seed 1
-    [lunchtime] = page_data(page)["sets"]
+    _, page = compare_page(tmp_path)  # morning, evening, lunchtime: 300 people over 1,800 steps, seed 1
+    sets = page_data(page)["sets"]
+    assert [s["waiting_peak"] for s in sets] == [21, 21, 18]  # each set its own scale, not the page's
+    lunchtime = sets[2]
 
     # Most waiting at once: 12 (lowest added time), 15 (nearest car), 18 (round robin); at most 10 ride at once.
     assert [max(picture["counters"][0] for picture in run["steps"]) for run in lunchtime["runs"]] == [12, 15, 18]
