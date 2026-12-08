@@ -1,4 +1,4 @@
-"""The animation page: a finished run replayed in the browser (assumptions E1-E10).
+"""The animation page: a finished run replayed in the browser (assumptions E1-E12).
 
 Python works out what every time step looks like; the page only draws it. The page is one HTML file with
 its drawing code and the step pictures embedded as JSON, so it opens offline with nothing installed.
@@ -29,7 +29,8 @@ WORDS = {
 RUN_LEGEND = (
     "Circle: an elevator, with the number of people inside; its ring fills as it fills up and turns red when "
     "full; a white halo means its doors are open. Dot: people waiting, by the door of the elevator they were "
-    "given; bigger and redder means more people. White flash: someone has just called."
+    "given; bigger and redder means more people. White flash: someone has just called. Red flash: someone was left "
+    "behind by a full elevator."
 )
 
 COMPARE_LEGEND = "The three buildings get exactly the same people, calling at the same moments. " + RUN_LEGEND
@@ -48,7 +49,8 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
     """Each step's picture, kept short because a compare page holds thousands of steps per run:
     elevators [floor, people on board, doors open 0/1, direction -1/0/1], waiting [elevator index, floor, people],
     counters [waiting, in the elevators, arrived, average wait so far or None], events [passenger, line],
-    calls [floors where someone made their first call: each flashes]. Each run also holds every passenger's
+    calls [floors where someone made their first call: each flashes white], left [[elevator index, floor] where
+    someone was left behind by a full elevator: each flashes red]. Each run also holds every passenger's
     trip for the Follow box: [origin, destination, [[step called, elevator index], ...], step boarded, step arrived].
     """
     data = {
@@ -100,6 +102,7 @@ def _run_data(name: str, result: SimulationResult) -> dict:
         doors_open = [0] * len(names)
         lines = []
         calls: set[int] = set()
+        left: set[tuple[int, int]] = set()
         for event in events_by_time.get(t, []):
             i, p, floor = index[event.elevator], event.passenger, event.floor
             if event.kind == "assigned":
@@ -111,6 +114,7 @@ def _run_data(name: str, result: SimulationResult) -> dict:
                 lines.append([p, f"{p} called {'again ' if again else ''}at floor {floor}, given {event.elevator}"])
             elif event.kind == "left_behind":
                 waiting.pop(p, None)
+                left.add((i, floor))  # a red flash beside that elevator's door (E12)
                 lines.append([p, f"{p} left behind at floor {floor}: {event.elevator} was full"])
             elif event.kind == "boarded":
                 waiting.pop(p, None)
@@ -137,6 +141,7 @@ def _run_data(name: str, result: SimulationResult) -> dict:
             "counters": [len(waiting), sum(on_board), arrived, round(wait_sum / boarded, 1) if boarded else None],
             "events": lines,
             "calls": sorted(calls),
+            "left": [list(place) for place in sorted(left)],
         })
     trips = {
         p: [record.origin, record.destination, [], record.boarded, record.arrived]

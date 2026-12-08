@@ -120,6 +120,7 @@ function draw(b, clock) {
   const fh = (H - top - bottom) / floors, yOf = f => top + (floors - f + 0.5) * fh;
   const lane = (W - left) / b.run.names.length, shaftX = i => left + lane * (i + 0.6);
   const R = Math.max(10, Math.min(16, lane * 0.16));
+  const doorX = (i, r) => shaftX(i) - R - 8 - r;  // centre of a dot of radius r beside elevator i's door
   // Between steps s and s+1 the elevator moves from its floor at s to its floor at s+1, and what happens during
   // that time (doors open for a stop, people getting on) is logged at s+1, so it is drawn from step s+1.
   const base = Math.floor(t), frac = t - base, from = stepOf(b.run, base), to = stepOf(b.run, base + 1);
@@ -153,8 +154,8 @@ function draw(b, clock) {
   });
   const place = followedPlace(b.run, frac > 0 ? base + 1 : base);
   for (const [i, floor, n] of now.waiting) {  // waiting people, by the door of their elevator (E2)
-    const x = shaftX(i), r = Math.min(dotRadius(n, fh * 0.55), lane * 0.24);
-    const cx = x - R - 8 - r, cy = yOf(floor);
+    const r = Math.min(dotRadius(n, fh * 0.55), lane * 0.24);
+    const cx = doorX(i, r), cy = yOf(floor);
     ctx.fillStyle = crowdColour(n); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill(); ctx.shadowBlur = 0;
     ctx.fillStyle = "#10141c"; ctx.textAlign = "center"; ctx.font = `700 ${Math.max(8, Math.min(12, r))}px sans-serif`;
@@ -166,6 +167,16 @@ function draw(b, clock) {
       ctx.lineWidth = 1;
     }
   }
+  for (let s = Math.ceil(clock); s >= 0 && clock - (s - 1) < life; s--) {  // left behind by a full elevator:
+    if (s > b.run.steps.length - 1) continue;                               // red, by its door, over the dots (E12)
+    const age = (clock - (s - 1)) / life;
+    for (const [i, floor] of b.run.steps[s].left) {
+      const r = Math.min(dotRadius(1, fh * 0.55), lane * 0.24), door = doorX(i, r);
+      ctx.strokeStyle = `rgba(255,92,92,${(1 - age).toFixed(2)})`; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(door, yOf(floor), r + 3 + 12 * age, 0, 2 * Math.PI); ctx.stroke();
+    }
+  }
+  ctx.lineWidth = 1;
   now.elevators.forEach(([, load, open, nextDir], i) => {
     const x = shaftX(i), fromFloor = from.elevators[i][0], toFloor = to.elevators[i][0];
     const y = yOf(fromFloor + (toFloor - fromFloor) * frac), full = load >= DATA.capacity;
