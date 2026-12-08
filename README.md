@@ -205,7 +205,8 @@ What "vs best" means: each scheduler's average total time divided by the best po
 Reading:
 
 - Lowest added time has the lowest average in all 30 runs. Even its highest run beats the other schedulers' lowest run on every pattern, so the lead is not the luck of one traffic.
-- With 3 elevators shared by 300 people, a trip under lowest added time takes about twice as long as with a private elevator; under nearest car 2.5 to 2.7 times, under round robin about 2.9 times. Against nearest car it cuts the average by 16–28%, against round robin by 29–32%.
+- Compared with a private elevator (the "vs best" column), the average trip takes about twice as long under lowest added time, 2.5 to 2.7 times as long under nearest car, and about 2.9 times as long under round robin.
+- Lowest added time's average trip is 16 to 28% shorter than nearest car's, depending on the traffic (16% in the evening, 28% in the morning), and 29 to 32% shorter than round robin's. In the morning, for example, the average trip takes 58.69 steps under lowest added time, 82.02 under nearest car and 86.48 under round robin.
 - Its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
 - Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone.
 - Round robin ignores where elevators are, so its average is worst, but it shares passengers out evenly and its worst cases are similar to nearest car's.
