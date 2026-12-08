@@ -159,7 +159,7 @@ python3 -m elevator charts --seeds 20               # average across 20 reproduc
 python3 -m elevator charts --out-dir /tmp/my-charts # choose another output directory
 ```
 
-The fairness weight chart shows average total time and the mean of each run's 95th percentile wait at each weight from 0 to 8, one line per traffic pattern. The morning, evening and lunchtime load charts show P50, P95 and P99 wait as passenger counts rise, with one line per scheduler: solid for 3 elevators, dashed for 5 elevators (`python -m elevator experiment load --elevators 5`). Percentile values are the **average of per-run percentiles**, not percentiles pooled across passengers. The code that draws them uses only the standard library; they are linked below so they display in the repo.
+The fairness weight chart shows average total time and the mean of each run's 95th percentile wait at each weight from 0 to 8, one line per traffic pattern. The morning, evening and lunchtime load charts show P50, P95 and P99 wait as passenger counts rise, with one line per scheduler, 3 elevators on the left and 5 elevators on the right (`python -m elevator experiment load --elevators 5`), each row's two panels on the same scale. Percentile values are the **average of per-run percentiles**, not percentiles pooled across passengers. The code that draws them uses only the standard library; they are linked below so they display in the repo.
 
 ### From Python
 
@@ -256,14 +256,20 @@ The experiment: `python3 -m elevator experiment weights` runs lowest added time 
 
 `python3 -m elevator experiment elevators`: every scheduler with 1 to 6 elevators on the same 10 traffics per pattern (300 passengers over 1,800 time steps, 60 floors, capacity 10). Average total time over the 10 runs:
 
-| Elevators | Morning: lowest added time | nearest car | round robin | Evening: lowest added time | nearest car | round robin | Lunchtime: lowest added time | nearest car | round robin |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | 584.38 | 584.38 | 584.38 | 483.99 | 483.99 | 483.99 | 367.55 | 367.55 | 367.55 |
-| 2 | 78.10 | 107.03 | 97.71 | 76.09 | 96.73 | 99.82 | 76.46 | 104.52 | 98.92 |
-| 3 | **58.69** | 82.02 | 86.48 | **60.95** | 72.75 | 85.92 | **59.84** | 78.23 | 87.22 |
-| 4 | 54.60 | 73.76 | 82.86 | 53.41 | 63.37 | 81.58 | 54.92 | 68.53 | 82.23 |
-| 5 | 53.40 | 66.11 | 78.85 | 50.99 | 58.92 | 77.00 | 52.31 | 61.96 | 79.48 |
-| 6 | 52.60 | 60.56 | 75.22 | 49.87 | 55.95 | 73.56 | 51.76 | 58.63 | 75.70 |
+<table>
+<thead>
+<tr><th rowspan="2">Elevators</th><th colspan="3">Morning</th><th colspan="3">Evening</th><th colspan="3">Lunchtime</th></tr>
+<tr><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">1</td><td align="right">584.38</td><td align="right">584.38</td><td align="right">584.38</td><td align="right">483.99</td><td align="right">483.99</td><td align="right">483.99</td><td align="right">367.55</td><td align="right">367.55</td><td align="right">367.55</td></tr>
+<tr><td align="right">2</td><td align="right">78.10</td><td align="right">107.03</td><td align="right">97.71</td><td align="right">76.09</td><td align="right">96.73</td><td align="right">99.82</td><td align="right">76.46</td><td align="right">104.52</td><td align="right">98.92</td></tr>
+<tr><td align="right"><b>3 (default)</b></td><td align="right">58.69</td><td align="right">82.02</td><td align="right">86.48</td><td align="right">60.95</td><td align="right">72.75</td><td align="right">85.92</td><td align="right">59.84</td><td align="right">78.23</td><td align="right">87.22</td></tr>
+<tr><td align="right">4</td><td align="right">54.60</td><td align="right">73.76</td><td align="right">82.86</td><td align="right">53.41</td><td align="right">63.37</td><td align="right">81.58</td><td align="right">54.92</td><td align="right">68.53</td><td align="right">82.23</td></tr>
+<tr><td align="right">5</td><td align="right">53.40</td><td align="right">66.11</td><td align="right">78.85</td><td align="right">50.99</td><td align="right">58.92</td><td align="right">77.00</td><td align="right">52.31</td><td align="right">61.96</td><td align="right">79.48</td></tr>
+<tr><td align="right">6</td><td align="right">52.60</td><td align="right">60.56</td><td align="right">75.22</td><td align="right">49.87</td><td align="right">55.95</td><td align="right">73.56</td><td align="right">51.76</td><td align="right">58.63</td><td align="right">75.70</td></tr>
+</tbody>
+</table>
 
 Reading:
 
@@ -279,28 +285,31 @@ Reading:
 
 ![Lunchtime traffic wait percentiles by passenger load and scheduler, with 3 and 5 elevators](docs/figures/wait-by-load-lunchtime.svg)
 
-Two more elevators (`python3 -m elevator experiment load --elevators 5`) keep every scheduler's P95 wait under 150 time steps up to 600 passengers, where 3 elevators reach 679; lowest added time's stays between 49 and 59 in all three patterns.
+`python3 -m elevator experiment load`: every scheduler with 100 to 600 passengers over the same 1,800 time steps, 10 traffics per load and pattern, 60 floors, capacity 10; `--elevators 5` gives the right-hand panels.
 
-`python3 -m elevator experiment load`: every scheduler in the default building (3 elevators, 60 floors, capacity 10) with 100 to 600 passengers over the same 1,800 time steps, 10 traffics per load and pattern. The **breaking point** is the first load whose 95th percentile wait (averaged over the runs) is more than twice its value at 100 passengers. 95th percentile wait:
+The breaking point is where the lines bend sharply upward: more people call than the elevators can carry, and the long waits run away.
 
-| Passengers | Morning: lowest added time | nearest car | round robin | Evening: lowest added time | nearest car | round robin | Lunchtime: lowest added time | nearest car | round robin |
-|---|---|---|---|---|---|---|---|---|---|
-| 100 | 52.4 | 87.2 | 86.7 | 58.3 | 77.3 | 87.4 | 55.2 | 89.9 | 87.0 |
-| 200 | 53.6 | 112.2 | 104.4 | 66.8 | 103.9 | 102.7 | 60.6 | 108.9 | 105.5 |
-| 300 | 58.2 | 118.7 | 111.3 | 73.7 | 114.7 | 109.8 | 63.3 | 117.7 | 109.2 |
-| 400 | 75.3 | 163.1 | 116.1 | 82.1 | 132.9 | 117.8 | 72.4 | 134.1 | 114.9 |
-| 500 | 93.0 | **330.2** | 131.2 | 86.3 | **240.7** | 158.8 | 92.6 | **257.1** | 133.2 |
-| 600 | **228.7** | 655.7 | **278.5** | 96.6 | 628.2 | **679.0** | **152.7** | 485.3 | **287.0** |
-| Breaking point | 600 | 500 | 600 | none | 500 | 600 | 600 | 500 | 600 |
-
-Bold: the breaking point. The command also prints the median and 99th percentile wait at each load.
-
-Reading:
-
-- Nearest car breaks first in every pattern (at 500 passengers): it looks only at distance, not at how many calls an elevator already has.
-- With 3 elevators the morning rush runs away between 500 and 600 people for the other two: the 95th percentile wait goes from 93 to 229 under lowest added time and from 131 to 279 under round robin; lunchtime does the same (93 to 153 under lowest added time, 133 to 287 under round robin). Lowest added time still has the lowest 95th percentile wait at every load and in every pattern.
-- A breaking point compares a scheduler with itself in a quiet building, so it is not a ranking: lowest added time never doubles in evening traffic (58.3 with 100 passengers, 96.6 with 600), and where it does double, at 600, it still has the lowest 95th percentile wait of the three at that load.
+- **3 elevators bend, 5 do not.** With 3 elevators (left), the 95th percentile wait bends upward from about 400 passengers under nearest car, and from about 500 under round robin and, in morning and lunchtime traffic, lowest added time (morning: 93 time steps at 500 passengers, 229 at 600). With 5 elevators (right), every scheduler's 95th percentile wait stays under 150 time steps up to 600 passengers, and lowest added time's between 49 and 59.
+- **Lowest added time bends least.** It has the lowest 95th percentile wait at every load in every pattern, and in evening traffic it barely bends even with 3 elevators (58 with 100 passengers, 97 with 600).
+- **Nearest car bends first**: it looks only at distance, not at how many calls an elevator already has.
 - The loads stop at 600 because lowest added time slows sharply beyond that (one of the known limits under [Assumptions](#assumptions-simplifications-and-trade-offs)); at 600 a run takes about 1 second.
+
+95th percentile wait with 3 elevators, the left-hand panels' figures (the command also prints the median and 99th percentile):
+
+<table>
+<thead>
+<tr><th rowspan="2">Passengers</th><th colspan="3">Morning</th><th colspan="3">Evening</th><th colspan="3">Lunchtime</th></tr>
+<tr><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">100</td><td align="right">52.4</td><td align="right">87.2</td><td align="right">86.7</td><td align="right">58.3</td><td align="right">77.3</td><td align="right">87.4</td><td align="right">55.2</td><td align="right">89.9</td><td align="right">87.0</td></tr>
+<tr><td align="right">200</td><td align="right">53.6</td><td align="right">112.2</td><td align="right">104.4</td><td align="right">66.8</td><td align="right">103.9</td><td align="right">102.7</td><td align="right">60.6</td><td align="right">108.9</td><td align="right">105.5</td></tr>
+<tr><td align="right">300</td><td align="right">58.2</td><td align="right">118.7</td><td align="right">111.3</td><td align="right">73.7</td><td align="right">114.7</td><td align="right">109.8</td><td align="right">63.3</td><td align="right">117.7</td><td align="right">109.2</td></tr>
+<tr><td align="right">400</td><td align="right">75.3</td><td align="right">163.1</td><td align="right">116.1</td><td align="right">82.1</td><td align="right">132.9</td><td align="right">117.8</td><td align="right">72.4</td><td align="right">134.1</td><td align="right">114.9</td></tr>
+<tr><td align="right">500</td><td align="right">93.0</td><td align="right">330.2</td><td align="right">131.2</td><td align="right">86.3</td><td align="right">240.7</td><td align="right">158.8</td><td align="right">92.6</td><td align="right">257.1</td><td align="right">133.2</td></tr>
+<tr><td align="right">600</td><td align="right">228.7</td><td align="right">655.7</td><td align="right">278.5</td><td align="right">96.6</td><td align="right">628.2</td><td align="right">679.0</td><td align="right">152.7</td><td align="right">485.3</td><td align="right">287.0</td></tr>
+</tbody>
+</table>
 
 ### The animation
 
