@@ -54,3 +54,23 @@ def test_the_fairness_weight_table_sits_under_its_chart_and_shades_its_own_figur
                 if column < 2:  # the chart's two panels: average total time, 95th percentile wait
                     figure = ("average total", "mean per-run P95 wait")[column]
                     assert f"{pattern}, weight {weight.strip('*').split()[0]}: {figure} {value}<" in chart
+
+
+def test_the_readme_shows_the_brief_first_and_next_steps_last():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert re.findall(r"^## (.+)$", readme, re.M) == [
+        "What the brief asked, and where it's answered", "Assumptions, simplifications and trade-offs", "How it works",
+        "How the results are checked", "How to run it", "Results", "Bonus", "Time spent", "Next steps"]
+    bonus = readme.split("\n## Bonus\n")[1].split("\n## ")[0]
+    assert re.findall(r"^### (.+)$", bonus, re.M) == [
+        "Other schedulers", "Fairness vs efficiency: the fairness weight", "Elevators needed", "Breaking point",
+        "The animation"]
+
+
+def test_every_link_inside_the_readme_leads_to_a_heading():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    anchors = {re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+               for heading in re.findall(r"^#+ (.+)$", readme, re.M)}  # GitHub's rule for a heading's link
+    links = re.findall(r"\]\(#([^)]+)\)", readme)
+    assert len(links) >= 30
+    assert [link for link in links if link not in anchors] == []
