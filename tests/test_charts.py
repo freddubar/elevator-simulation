@@ -1,4 +1,4 @@
-"""The charts, written through the command line (test point 6, assumption F9).
+"""The charts, written through the command line (test point 6, display rule F9 in docs/display-rules.md).
 
 Every point is checked against the `experiment` command's own table for the same runs: its value,
 its colour (the legend's colour for the line it names), and its place on the axes.

@@ -32,7 +32,7 @@ Every point of the brief, ✅ where it is delivered and ❌ where it is not, wit
 
 ## Assumptions, simplifications and trade-offs
 
-Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (57 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md) and the decisions that took real thought in [docs/decisions/](docs/decisions/). The ones that shape the results most:
+Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (44 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md) and the decisions that took real thought in [docs/decisions/](docs/decisions/). The ones that shape the results most:
 
 - **A stop costs one time step** (doors open, people off, people on, doors close), and the boarding stop counts as waiting ([decision 0002](docs/decisions/0002-stop-costs-one-time-step.md)). Without it every scheduler would look alike.
 - **Floors 1 to n; every elevator starts at floor 1**; moving one floor takes one time step.

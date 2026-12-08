@@ -1,4 +1,4 @@
-"""The animation page: a finished run replayed in the browser (assumptions E1-E12).
+"""The animation page: a finished run replayed in the browser (display rules E1-E12, docs/display-rules.md).
 
 Python works out what every time step looks like; the page only draws it. The page is one HTML file with
 its drawing code and the step pictures embedded as JSON, so it opens offline with nothing installed.

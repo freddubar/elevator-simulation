@@ -1,6 +1,6 @@
 # Code layout
 
-How the code is split, and why. Rules come from [assumptions.md](assumptions.md), words from [GLOSSARY.md](../GLOSSARY.md).
+How the code is split, and why. Rules come from [assumptions.md](assumptions.md) (how the pages and charts look: [display-rules.md](display-rules.md)), words from [GLOSSARY.md](../GLOSSARY.md).
 
 ## Modules
 

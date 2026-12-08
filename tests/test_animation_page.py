@@ -1,4 +1,4 @@
-"""The animation page, through the command line: what the page will draw at chosen steps (assumptions E1-E12).
+"""The animation page, through the command line: what the page will draw at chosen steps (display rules E1-E12, docs/display-rules.md).
 
 Each test runs `python -m elevator run` on a small file and reads the step pictures embedded in the page.
 """
