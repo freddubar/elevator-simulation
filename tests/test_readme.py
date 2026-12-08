@@ -75,3 +75,17 @@ def test_every_link_inside_the_readme_leads_to_a_heading():
     links = re.findall(r"\]\(#([^)]+)\)", readme)
     assert len(links) >= 30  # the brief table alone has more; fewer means the link pattern stopped matching
     assert [link for link in links if link not in anchors] == []
+
+
+def test_every_cited_rule_is_in_the_file_its_citation_names():
+    # "assumption D7" must be a row of docs/assumptions.md, "display rule E11" of docs/display-rules.md: on #49 a
+    # comment still sent the animation rules E1-E5 to docs/assumptions.md after they moved.
+    homes = {kind: set(re.findall(r"^\| ([A-Z]\d+) \|", (ROOT / "docs" / name).read_text(encoding="utf-8"), re.M))
+             for kind, name in (("assumption", "assumptions.md"), ("display rule", "display-rules.md"))}
+    tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    wrong = [(path, kind, rule)
+             for path in tracked if path.endswith((".py", ".md", ".html", ".yml", ".toml", ".gitignore"))
+             for kind, ids in re.findall(r"\b(assumption|display rule)s? ((?:[A-Z]\d+(?:[-–][A-Z]?\d+)?(?:,? and |, )?)+)",
+                                         (ROOT / path).read_text(encoding="utf-8"))
+             for rule in re.findall(r"[A-Z]\d+", ids) if rule not in homes[kind]]
+    assert wrong == []
