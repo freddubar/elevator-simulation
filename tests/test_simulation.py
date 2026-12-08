@@ -584,7 +584,7 @@ def test_the_weight_decides_whether_the_delay_to_others_counts():
 
 @pytest.mark.parametrize(
     "pattern, totals, waits",
-    [("morning", 17592, 7845), ("evening", 17356, 8266), ("lunchtime", 14485, 7733)],
+    [("morning", 17592, 7845), ("evening", 17356, 8266), ("lunchtime", 17119, 7899)],
 )
 def test_weight_1_gives_exactly_the_results_from_before_the_weight_existed(pattern, totals, waits):
     # The sums of every passenger's total and wait time on the README's traffic (300 passengers over

@@ -38,13 +38,14 @@ def test_evening_trips_mostly_go_down_to_floor_1():
     assert 0.75 <= share <= 0.85
 
 
-def test_lunchtime_trips_go_from_any_floor_to_any_floor():
+def test_lunchtime_trips_mostly_go_down_to_floor_1_in_the_first_half_and_up_from_it_in_the_second():
     requests = generate("lunchtime", passengers=1000, floors=60, duration=1800, seed=1)
+    first_half = [(origin, destination) for time, _, origin, destination in requests if time < 900]
+    second_half = [(origin, destination) for time, _, origin, destination in requests if time >= 900]
 
-    assert sum(origin == 1 for _, _, origin, _ in requests) / len(requests) < 0.05
-    assert sum(destination == 1 for _, _, _, destination in requests) / len(requests) < 0.05
-    assert len({origin for _, _, origin, _ in requests}) == 60
-    assert len({destination for _, _, _, destination in requests}) == 60
+    assert 0.75 <= sum(destination == 1 for _, destination in first_half) / len(first_half) <= 0.85
+    assert 0.75 <= sum(origin == 1 for origin, _ in second_half) / len(second_half) <= 0.85
+    assert 0.45 <= len(first_half) / len(requests) <= 0.55
 
 
 def test_an_unknown_pattern_is_refused():
