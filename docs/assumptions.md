@@ -3,7 +3,7 @@
 Every rule the brief leaves open is recorded here, with who settled it and why.
 "Fred" = decided by the project owner. "Default" = chosen during design, open to change.
 Later these feed the README's "Assumptions, simplifications and trade-offs" section.
-Terms are defined in [GLOSSARY.md](../GLOSSARY.md); the four decisions that took real thought are explained at length in [docs/decisions/](decisions/) (0001 and 0002 are rules of the simulated building; 0003 is the one architecture decision; 0004 keeps the charts with the code).
+Terms are defined in [GLOSSARY.md](../GLOSSARY.md).
 
 How the animation pages and the README's charts look (rules E1–E12 and F9) is in [display-rules.md](display-rules.md).
 
@@ -14,7 +14,7 @@ How the animation pages and the README's charts look (rules E1–E12 and F9) is 
 | A1 | Floors are numbered 1 to n; floor 1 is the ground floor. | Fred | Matches the brief's sample rows (floors 1, 20, 37, 51). |
 | A2 | At time 0 every elevator is at floor 1. | Fred | A building at the start of the day; easy to check by hand. |
 | A3 | Moving one floor takes 1 time unit. | Brief | Stated in the brief. |
-| A4 | Stopping at a floor takes 1 time unit, covering the whole sequence: doors open, people get off and on, doors close. Everyone getting off or on at that floor does so within that one unit. | Fred | Extra stops slow everyone down, which gives the scheduler a real trade-off. |
+| A4 | Stopping at a floor takes 1 time unit, covering the whole sequence: doors open, people get off and on, doors close. Everyone getting off or on at that floor does so within that one unit. | Fred | Extra stops slow everyone down, which gives the scheduler a real trade-off. Without it extra stops would be free and every scheduler would look alike. |
 | A5 | The simulation ticks one time unit at a time from time 0 and ends once every passenger has arrived and no requests remain. | Default | The brief requires unit ticks; ending when the work is done is the natural stop. |
 | A6 | Within a time step, requests made at time t are seen and assigned at t, before any elevator moves during t→t+1. The simulation never reads requests with a time later than the current step. | Default | The brief forbids peeking ahead. |
 | A7 | If a request at time t comes from the floor where its assigned elevator already is, and the elevator is idle or heading the passenger's way, the elevator stops during t→t+1 to board them. If several passengers are assigned to an idle elevator, C6 decides whom it serves first. | Default | Follows from A4 and A6; e.g. Anna asking at floor 1 at time 0 boards at time 1. |
@@ -23,9 +23,9 @@ How the animation pages and the README's charts look (rules E1–E12 and F9) is 
 
 | # | Assumption | Settled by | Why |
 |---|---|---|---|
-| B1 | A passenger is assigned to one elevator the moment they make a request, and the system never moves them to another elevator while they wait. | Fred | Closest to real destination dispatch ("take elevator C" on the screen). |
+| B1 | A passenger is assigned to one elevator the moment they make a request, and the system never moves them to another elevator while they wait. | Fred | Closest to real destination dispatch ("take elevator C" on the screen). Moving waiting passengers to a better elevator was turned down: it would cut waits, but the screen would send people to the wrong door. |
 | B2 | A passenger boards only an elevator that is heading their way (or idle). If their elevator stops on their floor going the other way, they stay and wait for it to come back. | Fred | How real elevators behave. |
-| B3 | If a passenger's elevator arrives full, they are left behind and must call again; the new call is assigned like any new request. | Fred | Real behaviour; keeps capacity a hard limit. Details of the new call: B7, B8. |
+| B3 | If a passenger's elevator arrives full, they are left behind and must call again; the new call is assigned like any new request. | Fred | Real behaviour; keeps capacity a hard limit. Planning so nobody is ever left behind was turned down as too much route planning for the 4–6 hour budget. Details of the new call: B7, B8. |
 | B4 | Passengers can't change their destination. | Brief | Stated in the brief. |
 | B5 | Wait time = from the passenger's request until the end of the stop where they board. Travel time = from then until the end of the stop at their destination. Total = wait + travel (the brief's `total_time = wait_time + travel_time`). The boarding stop counts as waiting. | Fred | Until the doors close with them inside, boarding isn't certain: a full car can leave them behind (B3). |
 | B6 | At a stop, people get off first, then people get on, all within the one stop unit (A4). | Fred | "Doors open, people leave and enter, doors close." Getting off first frees room. |
@@ -40,7 +40,7 @@ How the animation pages and the README's charts look (rules E1–E12 and F9) is 
 
 | # | Assumption | Settled by | Why |
 |---|---|---|---|
-| C1 | Main algorithm: "lowest added time". For each elevator, estimate the new passenger's total time plus the extra delay their stop causes to people already assigned to that elevator, and pick the smallest. | Fred | Beats "nearest car" when the nearest car is heading away. |
+| C1 | Main algorithm: "lowest added time". For each elevator, estimate the new passenger's total time plus the extra delay their stop causes to people already assigned to that elevator, and pick the smallest. | Fred | Beats "nearest car" when the nearest car is heading away: nearest car can take a passenger two floors away on a 20-floor detour. |
 | C2 | For comparison, also build "nearest car" and "round robin" and run all three on the same input. | Fred | The brief's bonus; gives numbers for the presentation. |
 | C3 | Elevators sweep: an elevator keeps going in its direction while it has stops ahead, then turns around. | Default | Standard elevator logic; with B1 and B2 it guarantees every passenger is eventually served. |
 | C4 | An elevator with nobody inside and nobody assigned stays where it is. | Fred | Simplest; no guessing where the next call comes from. |
