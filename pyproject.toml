@@ -8,6 +8,9 @@ dependencies = []  # standard library only (assumption D6)
 [project.optional-dependencies]
 test = ["pytest"]
 
+[tool.setuptools]
+packages = ["elevator"]  # only the code: run and compare write output/ and site/ beside it
+
 [tool.setuptools.package-data]
 elevator = ["animation_page.html"]  # the animation page's template
 
