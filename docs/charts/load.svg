@@ -1,0 +1,526 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1280" viewBox="0 0 1320 1280" role="img" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Breaking point: waits as the number of passengers grows</title>
+<style>text{font-size:12px;} .bg{fill:#ffffff;} .title{font-size:16px;font-weight:600;fill:#191919;} .text{fill:#191919;} .muted{fill:#666666;} .axis{stroke:#8a8a8a;stroke-width:1;} .grid{stroke:#e6e6e6;stroke-width:1;} polyline{fill:none;stroke-width:2;} line[class^=s]{stroke-width:2;} circle{stroke:#ffffff;stroke-width:1.5;} circle.ring{fill:none !important;stroke-width:2;} .point-label{font-size:11px;fill:#444444;}.s0{stroke:#257de0;} circle.s0{fill:#257de0;}.s1{stroke:#f47230;} circle.s1{fill:#f47230;}.s2{stroke:#00b894;} circle.s2{fill:#00b894;}@media (prefers-color-scheme: dark){.bg{fill:#191919;} .title,.text{fill:#efefef;} .muted{fill:#9c9c9c;} .axis{stroke:#777777;} .grid{stroke:#2e2e2e;} circle{stroke:#191919;} .point-label{fill:#cfcfcf;}.s0{stroke:#338ced;} circle.s0{fill:#338ced;}.s1{stroke:#e76624;} circle.s1{fill:#e76624;}.s2{stroke:#00a888;} circle.s2{fill:#00a888;}}</style>
+<rect class="bg" width="1320" height="1280"/>
+<text class="title" x="16" y="26">Breaking point: waits as the number of passengers grows</text>
+<text class="muted" x="16" y="48">Average over the runs. 100 to 600 passengers over 1800 time steps, seeds 1-10 (3 elevators, 60 floors, capacity 10)</text>
+<g class="legend"><line class="s0" x1="16" y1="64" x2="38" y2="64"/><circle class="s0" cx="27" cy="64" r="4"/><text class="text" x="44" y="68">lowest-added-time</text></g>
+<g class="legend"><line class="s1" x1="179" y1="64" x2="201" y2="64"/><circle class="s1" cx="190" cy="64" r="4"/><text class="text" x="207" y="68">nearest-car</text></g>
+<g class="legend"><line class="s2" x1="300" y1="64" x2="322" y2="64"/><circle class="s2" cx="311" cy="64" r="4"/><text class="text" x="328" y="68">round-robin</text></g>
+<g class="panel" data-title="morning: median wait">
+<text class="text" x="64" y="98" font-weight="600">morning: median wait</text>
+<line class="grid" x1="64" y1="428.0" x2="416" y2="428.0"/>
+<text class="muted" x="56" y="432.0" text-anchor="end">0</text>
+<line class="grid" x1="64" y1="328.0" x2="416" y2="328.0"/>
+<text class="muted" x="56" y="332.0" text-anchor="end">50</text>
+<line class="grid" x1="64" y1="228.0" x2="416" y2="228.0"/>
+<text class="muted" x="56" y="232.0" text-anchor="end">100</text>
+<line class="grid" x1="64" y1="128.0" x2="416" y2="128.0"/>
+<text class="muted" x="56" y="132.0" text-anchor="end">150</text>
+<line class="axis" x1="64.0" y1="428" x2="64.0" y2="433"/>
+<text class="muted" x="64.0" y="446" text-anchor="middle">100</text>
+<line class="axis" x1="134.4" y1="428" x2="134.4" y2="433"/>
+<text class="muted" x="134.4" y="446" text-anchor="middle">200</text>
+<line class="axis" x1="204.8" y1="428" x2="204.8" y2="433"/>
+<text class="muted" x="204.8" y="446" text-anchor="middle">300</text>
+<line class="axis" x1="275.2" y1="428" x2="275.2" y2="433"/>
+<text class="muted" x="275.2" y="446" text-anchor="middle">400</text>
+<line class="axis" x1="345.6" y1="428" x2="345.6" y2="433"/>
+<text class="muted" x="345.6" y="446" text-anchor="middle">500</text>
+<line class="axis" x1="416.0" y1="428" x2="416.0" y2="433"/>
+<text class="muted" x="416.0" y="446" text-anchor="middle">600</text>
+<line class="axis" x1="64" y1="428" x2="416" y2="428"/>
+<line class="axis" x1="64" y1="128" x2="64" y2="428"/>
+<text class="text" x="240.0" y="468" text-anchor="middle">Passengers</text>
+<text class="text" x="16" y="278.0" text-anchor="middle" transform="rotate(-90 16 278.0)">Wait (time steps)</text>
+<g class="series" data-name="lowest-added-time">
+<polyline class="s0" points="64.0,384.5 134.4,384.8 204.8,378.7 275.2,363.6 345.6,336.7 416.0,166.8"/>
+<circle class="s0" cx="64.0" cy="384.5" r="4.5" data-x="100" data-y="21.75" data-label=""><title>lowest-added-time: 100, 21.75</title></circle>
+<circle class="s0" cx="134.4" cy="384.8" r="4.5" data-x="200" data-y="21.6" data-label=""><title>lowest-added-time: 200, 21.6</title></circle>
+<circle class="s0" cx="204.8" cy="378.7" r="4.5" data-x="300" data-y="24.65" data-label=""><title>lowest-added-time: 300, 24.65</title></circle>
+<circle class="s0" cx="275.2" cy="363.6" r="4.5" data-x="400" data-y="32.2" data-label=""><title>lowest-added-time: 400, 32.2</title></circle>
+<circle class="s0" cx="345.6" cy="336.7" r="4.5" data-x="500" data-y="45.65" data-label=""><title>lowest-added-time: 500, 45.65</title></circle>
+<circle class="s0" cx="416.0" cy="166.8" r="4.5" data-x="600" data-y="130.6" data-label=""><title>lowest-added-time: 600, 130.6</title></circle>
+</g>
+<g class="series" data-name="nearest-car">
+<polyline class="s1" points="64.0,382.8 134.4,367.1 204.8,356.0 275.2,303.3 345.6,213.8 416.0,138.8"/>
+<circle class="s1" cx="64.0" cy="382.8" r="4.5" data-x="100" data-y="22.6" data-label=""><title>nearest-car: 100, 22.6</title></circle>
+<circle class="s1" cx="134.4" cy="367.1" r="4.5" data-x="200" data-y="30.45" data-label=""><title>nearest-car: 200, 30.45</title></circle>
+<circle class="s1" cx="204.8" cy="356.0" r="4.5" data-x="300" data-y="36" data-label=""><title>nearest-car: 300, 36</title></circle>
+<circle class="s1" cx="275.2" cy="303.3" r="4.5" data-x="400" data-y="62.35" data-label=""><title>nearest-car: 400, 62.35</title></circle>
+<circle class="s1" cx="345.6" cy="213.8" r="4.5" data-x="500" data-y="107.1" data-label=""><title>nearest-car: 500, 107.1</title></circle>
+<circle class="s1" cx="416.0" cy="138.8" r="4.5" data-x="600" data-y="144.6" data-label=""><title>nearest-car: 600, 144.6</title></circle>
+</g>
+<g class="series" data-name="round-robin">
+<polyline class="s2" points="64.0,361.1 134.4,329.0 204.8,319.6 275.2,309.4 345.6,288.3 416.0,137.7"/>
+<circle class="s2" cx="64.0" cy="361.1" r="4.5" data-x="100" data-y="33.45" data-label=""><title>round-robin: 100, 33.45</title></circle>
+<circle class="s2" cx="134.4" cy="329.0" r="4.5" data-x="200" data-y="49.5" data-label=""><title>round-robin: 200, 49.5</title></circle>
+<circle class="s2" cx="204.8" cy="319.6" r="4.5" data-x="300" data-y="54.2" data-label=""><title>round-robin: 300, 54.2</title></circle>
+<circle class="s2" cx="275.2" cy="309.4" r="4.5" data-x="400" data-y="59.3" data-label=""><title>round-robin: 400, 59.3</title></circle>
+<circle class="s2" cx="345.6" cy="288.3" r="4.5" data-x="500" data-y="69.85" data-label=""><title>round-robin: 500, 69.85</title></circle>
+<circle class="s2" cx="416.0" cy="137.7" r="4.5" data-x="600" data-y="145.15" data-label=""><title>round-robin: 600, 145.15</title></circle>
+</g>
+</g>
+<g class="panel" data-title="morning: 95th percentile wait">
+<text class="text" x="504" y="98" font-weight="600">morning: 95th percentile wait</text>
+<line class="grid" x1="504" y1="428.0" x2="856" y2="428.0"/>
+<text class="muted" x="496" y="432.0" text-anchor="end">0</text>
+<line class="grid" x1="504" y1="353.0" x2="856" y2="353.0"/>
+<text class="muted" x="496" y="357.0" text-anchor="end">200</text>
+<line class="grid" x1="504" y1="278.0" x2="856" y2="278.0"/>
+<text class="muted" x="496" y="282.0" text-anchor="end">400</text>
+<line class="grid" x1="504" y1="203.0" x2="856" y2="203.0"/>
+<text class="muted" x="496" y="207.0" text-anchor="end">600</text>
+<line class="grid" x1="504" y1="128.0" x2="856" y2="128.0"/>
+<text class="muted" x="496" y="132.0" text-anchor="end">800</text>
+<line class="axis" x1="504.0" y1="428" x2="504.0" y2="433"/>
+<text class="muted" x="504.0" y="446" text-anchor="middle">100</text>
+<line class="axis" x1="574.4" y1="428" x2="574.4" y2="433"/>
+<text class="muted" x="574.4" y="446" text-anchor="middle">200</text>
+<line class="axis" x1="644.8" y1="428" x2="644.8" y2="433"/>
+<text class="muted" x="644.8" y="446" text-anchor="middle">300</text>
+<line class="axis" x1="715.2" y1="428" x2="715.2" y2="433"/>
+<text class="muted" x="715.2" y="446" text-anchor="middle">400</text>
+<line class="axis" x1="785.6" y1="428" x2="785.6" y2="433"/>
+<text class="muted" x="785.6" y="446" text-anchor="middle">500</text>
+<line class="axis" x1="856.0" y1="428" x2="856.0" y2="433"/>
+<text class="muted" x="856.0" y="446" text-anchor="middle">600</text>
+<line class="axis" x1="504" y1="428" x2="856" y2="428"/>
+<line class="axis" x1="504" y1="128" x2="504" y2="428"/>
+<text class="text" x="680.0" y="468" text-anchor="middle">Passengers</text>
+<text class="text" x="456" y="278.0" text-anchor="middle" transform="rotate(-90 456 278.0)">Wait (time steps)</text>
+<g class="series" data-name="lowest-added-time">
+<polyline class="s0" points="504.0,408.4 574.4,407.9 644.8,406.2 715.2,399.8 785.6,393.1 856.0,342.2"/>
+<circle class="s0" cx="504.0" cy="408.4" r="4.5" data-x="100" data-y="52.4" data-label=""><title>lowest-added-time: 100, 52.4</title></circle>
+<circle class="s0" cx="574.4" cy="407.9" r="4.5" data-x="200" data-y="53.6" data-label=""><title>lowest-added-time: 200, 53.6</title></circle>
+<circle class="s0" cx="644.8" cy="406.2" r="4.5" data-x="300" data-y="58.2" data-label=""><title>lowest-added-time: 300, 58.2</title></circle>
+<circle class="s0" cx="715.2" cy="399.8" r="4.5" data-x="400" data-y="75.3" data-label=""><title>lowest-added-time: 400, 75.3</title></circle>
+<circle class="s0" cx="785.6" cy="393.1" r="4.5" data-x="500" data-y="93" data-label=""><title>lowest-added-time: 500, 93</title></circle>
+<circle class="s0" cx="856.0" cy="342.2" r="4.5" data-x="600" data-y="228.7" data-label="breaking point"><title>lowest-added-time, breaking point: 600, 228.7</title></circle>
+</g>
+<g class="series" data-name="nearest-car">
+<polyline class="s1" points="504.0,395.3 574.4,385.9 644.8,383.5 715.2,366.8 785.6,304.2 856.0,182.1"/>
+<circle class="s1" cx="504.0" cy="395.3" r="4.5" data-x="100" data-y="87.2" data-label=""><title>nearest-car: 100, 87.2</title></circle>
+<circle class="s1" cx="574.4" cy="385.9" r="4.5" data-x="200" data-y="112.2" data-label=""><title>nearest-car: 200, 112.2</title></circle>
+<circle class="s1" cx="644.8" cy="383.5" r="4.5" data-x="300" data-y="118.7" data-label=""><title>nearest-car: 300, 118.7</title></circle>
+<circle class="s1" cx="715.2" cy="366.8" r="4.5" data-x="400" data-y="163.1" data-label=""><title>nearest-car: 400, 163.1</title></circle>
+<circle class="s1" cx="785.6" cy="304.2" r="4.5" data-x="500" data-y="330.2" data-label="breaking point"><title>nearest-car, breaking point: 500, 330.2</title></circle>
+<circle class="s1" cx="856.0" cy="182.1" r="4.5" data-x="600" data-y="655.7" data-label=""><title>nearest-car: 600, 655.7</title></circle>
+</g>
+<g class="series" data-name="round-robin">
+<polyline class="s2" points="504.0,395.5 574.4,388.9 644.8,386.3 715.2,384.5 785.6,378.8 856.0,323.6"/>
+<circle class="s2" cx="504.0" cy="395.5" r="4.5" data-x="100" data-y="86.7" data-label=""><title>round-robin: 100, 86.7</title></circle>
+<circle class="s2" cx="574.4" cy="388.9" r="4.5" data-x="200" data-y="104.4" data-label=""><title>round-robin: 200, 104.4</title></circle>
+<circle class="s2" cx="644.8" cy="386.3" r="4.5" data-x="300" data-y="111.3" data-label=""><title>round-robin: 300, 111.3</title></circle>
+<circle class="s2" cx="715.2" cy="384.5" r="4.5" data-x="400" data-y="116.1" data-label=""><title>round-robin: 400, 116.1</title></circle>
+<circle class="s2" cx="785.6" cy="378.8" r="4.5" data-x="500" data-y="131.2" data-label=""><title>round-robin: 500, 131.2</title></circle>
+<circle class="s2" cx="856.0" cy="323.6" r="4.5" data-x="600" data-y="278.5" data-label="breaking point"><title>round-robin, breaking point: 600, 278.5</title></circle>
+</g>
+<circle class="ring s0" cx="856.0" cy="342.2" r="9"/>
+<text class="point-label" x="758.0" y="336.2">breaking point</text>
+<circle class="ring s1" cx="785.6" cy="304.2" r="9"/>
+<text class="point-label" x="687.6" y="298.2">breaking point</text>
+<circle class="ring s2" cx="856.0" cy="323.6" r="9"/>
+<text class="point-label" x="758.0" y="317.6">breaking point</text>
+</g>
+<g class="panel" data-title="morning: 99th percentile wait">
+<text class="text" x="944" y="98" font-weight="600">morning: 99th percentile wait</text>
+<line class="grid" x1="944" y1="428.0" x2="1296" y2="428.0"/>
+<text class="muted" x="936" y="432.0" text-anchor="end">0</text>
+<line class="grid" x1="944" y1="353.0" x2="1296" y2="353.0"/>
+<text class="muted" x="936" y="357.0" text-anchor="end">200</text>
+<line class="grid" x1="944" y1="278.0" x2="1296" y2="278.0"/>
+<text class="muted" x="936" y="282.0" text-anchor="end">400</text>
+<line class="grid" x1="944" y1="203.0" x2="1296" y2="203.0"/>
+<text class="muted" x="936" y="207.0" text-anchor="end">600</text>
+<line class="grid" x1="944" y1="128.0" x2="1296" y2="128.0"/>
+<text class="muted" x="936" y="132.0" text-anchor="end">800</text>
+<line class="axis" x1="944.0" y1="428" x2="944.0" y2="433"/>
+<text class="muted" x="944.0" y="446" text-anchor="middle">100</text>
+<line class="axis" x1="1014.4" y1="428" x2="1014.4" y2="433"/>
+<text class="muted" x="1014.4" y="446" text-anchor="middle">200</text>
+<line class="axis" x1="1084.8" y1="428" x2="1084.8" y2="433"/>
+<text class="muted" x="1084.8" y="446" text-anchor="middle">300</text>
+<line class="axis" x1="1155.2" y1="428" x2="1155.2" y2="433"/>
+<text class="muted" x="1155.2" y="446" text-anchor="middle">400</text>
+<line class="axis" x1="1225.6" y1="428" x2="1225.6" y2="433"/>
+<text class="muted" x="1225.6" y="446" text-anchor="middle">500</text>
+<line class="axis" x1="1296.0" y1="428" x2="1296.0" y2="433"/>
+<text class="muted" x="1296.0" y="446" text-anchor="middle">600</text>
+<line class="axis" x1="944" y1="428" x2="1296" y2="428"/>
+<line class="axis" x1="944" y1="128" x2="944" y2="428"/>
+<text class="text" x="1120.0" y="468" text-anchor="middle">Passengers</text>
+<text class="text" x="896" y="278.0" text-anchor="middle" transform="rotate(-90 896 278.0)">Wait (time steps)</text>
+<g class="series" data-name="lowest-added-time">
+<polyline class="s0" points="944.0,406.1 1014.4,405.3 1084.8,401.7 1155.2,392.6 1225.6,385.7 1296.0,335.2"/>
+<circle class="s0" cx="944.0" cy="406.1" r="4.5" data-x="100" data-y="58.4" data-label=""><title>lowest-added-time: 100, 58.4</title></circle>
+<circle class="s0" cx="1014.4" cy="405.3" r="4.5" data-x="200" data-y="60.5" data-label=""><title>lowest-added-time: 200, 60.5</title></circle>
+<circle class="s0" cx="1084.8" cy="401.7" r="4.5" data-x="300" data-y="70.2" data-label=""><title>lowest-added-time: 300, 70.2</title></circle>
+<circle class="s0" cx="1155.2" cy="392.6" r="4.5" data-x="400" data-y="94.5" data-label=""><title>lowest-added-time: 400, 94.5</title></circle>
+<circle class="s0" cx="1225.6" cy="385.7" r="4.5" data-x="500" data-y="112.9" data-label=""><title>lowest-added-time: 500, 112.9</title></circle>
+<circle class="s0" cx="1296.0" cy="335.2" r="4.5" data-x="600" data-y="247.4" data-label=""><title>lowest-added-time: 600, 247.4</title></circle>
+</g>
+<g class="series" data-name="nearest-car">
+<polyline class="s1" points="944.0,389.7 1014.4,383.1 1084.8,378.6 1155.2,342.4 1225.6,284.8 1296.0,148.5"/>
+<circle class="s1" cx="944.0" cy="389.7" r="4.5" data-x="100" data-y="102.2" data-label=""><title>nearest-car: 100, 102.2</title></circle>
+<circle class="s1" cx="1014.4" cy="383.1" r="4.5" data-x="200" data-y="119.7" data-label=""><title>nearest-car: 200, 119.7</title></circle>
+<circle class="s1" cx="1084.8" cy="378.6" r="4.5" data-x="300" data-y="131.7" data-label=""><title>nearest-car: 300, 131.7</title></circle>
+<circle class="s1" cx="1155.2" cy="342.4" r="4.5" data-x="400" data-y="228.4" data-label=""><title>nearest-car: 400, 228.4</title></circle>
+<circle class="s1" cx="1225.6" cy="284.8" r="4.5" data-x="500" data-y="382" data-label=""><title>nearest-car: 500, 382</title></circle>
+<circle class="s1" cx="1296.0" cy="148.5" r="4.5" data-x="600" data-y="745.2" data-label=""><title>nearest-car: 600, 745.2</title></circle>
+</g>
+<g class="series" data-name="round-robin">
+<polyline class="s2" points="944.0,389.9 1014.4,384.6 1084.8,383.2 1155.2,381.0 1225.6,366.9 1296.0,299.9"/>
+<circle class="s2" cx="944.0" cy="389.9" r="4.5" data-x="100" data-y="101.5" data-label=""><title>round-robin: 100, 101.5</title></circle>
+<circle class="s2" cx="1014.4" cy="384.6" r="4.5" data-x="200" data-y="115.8" data-label=""><title>round-robin: 200, 115.8</title></circle>
+<circle class="s2" cx="1084.8" cy="383.2" r="4.5" data-x="300" data-y="119.5" data-label=""><title>round-robin: 300, 119.5</title></circle>
+<circle class="s2" cx="1155.2" cy="381.0" r="4.5" data-x="400" data-y="125.4" data-label=""><title>round-robin: 400, 125.4</title></circle>
+<circle class="s2" cx="1225.6" cy="366.9" r="4.5" data-x="500" data-y="162.9" data-label=""><title>round-robin: 500, 162.9</title></circle>
+<circle class="s2" cx="1296.0" cy="299.9" r="4.5" data-x="600" data-y="341.5" data-label=""><title>round-robin: 600, 341.5</title></circle>
+</g>
+</g>
+<g class="panel" data-title="evening: median wait">
+<text class="text" x="64" y="498" font-weight="600">evening: median wait</text>
+<line class="grid" x1="64" y1="828.0" x2="416" y2="828.0"/>
+<text class="muted" x="56" y="832.0" text-anchor="end">0</text>
+<line class="grid" x1="64" y1="753.0" x2="416" y2="753.0"/>
+<text class="muted" x="56" y="757.0" text-anchor="end">20</text>
+<line class="grid" x1="64" y1="678.0" x2="416" y2="678.0"/>
+<text class="muted" x="56" y="682.0" text-anchor="end">40</text>
+<line class="grid" x1="64" y1="603.0" x2="416" y2="603.0"/>
+<text class="muted" x="56" y="607.0" text-anchor="end">60</text>
+<line class="grid" x1="64" y1="528.0" x2="416" y2="528.0"/>
+<text class="muted" x="56" y="532.0" text-anchor="end">80</text>
+<line class="axis" x1="64.0" y1="828" x2="64.0" y2="833"/>
+<text class="muted" x="64.0" y="846" text-anchor="middle">100</text>
+<line class="axis" x1="134.4" y1="828" x2="134.4" y2="833"/>
+<text class="muted" x="134.4" y="846" text-anchor="middle">200</text>
+<line class="axis" x1="204.8" y1="828" x2="204.8" y2="833"/>
+<text class="muted" x="204.8" y="846" text-anchor="middle">300</text>
+<line class="axis" x1="275.2" y1="828" x2="275.2" y2="833"/>
+<text class="muted" x="275.2" y="846" text-anchor="middle">400</text>
+<line class="axis" x1="345.6" y1="828" x2="345.6" y2="833"/>
+<text class="muted" x="345.6" y="846" text-anchor="middle">500</text>
+<line class="axis" x1="416.0" y1="828" x2="416.0" y2="833"/>
+<text class="muted" x="416.0" y="846" text-anchor="middle">600</text>
+<line class="axis" x1="64" y1="828" x2="416" y2="828"/>
+<line class="axis" x1="64" y1="528" x2="64" y2="828"/>
+<text class="text" x="240.0" y="868" text-anchor="middle">Passengers</text>
+<text class="text" x="16" y="678.0" text-anchor="middle" transform="rotate(-90 16 678.0)">Wait (time steps)</text>
+<g class="series" data-name="lowest-added-time">
+<polyline class="s0" points="64.0,749.1 134.4,741.9 204.8,732.9 275.2,719.6 345.6,707.8 416.0,685.5"/>
+<circle class="s0" cx="64.0" cy="749.1" r="4.5" data-x="100" data-y="21.05" data-label=""><title>lowest-added-time: 100, 21.05</title></circle>
+<circle class="s0" cx="134.4" cy="741.9" r="4.5" data-x="200" data-y="22.95" data-label=""><title>lowest-added-time: 200, 22.95</title></circle>
+<circle class="s0" cx="204.8" cy="732.9" r="4.5" data-x="300" data-y="25.35" data-label=""><title>lowest-added-time: 300, 25.35</title></circle>
+<circle class="s0" cx="275.2" cy="719.6" r="4.5" data-x="400" data-y="28.9" data-label=""><title>lowest-added-time: 400, 28.9</title></circle>
+<circle class="s0" cx="345.6" cy="707.8" r="4.5" data-x="500" data-y="32.05" data-label=""><title>lowest-added-time: 500, 32.05</title></circle>
+<circle class="s0" cx="416.0" cy="685.5" r="4.5" data-x="600" data-y="38" data-label=""><title>lowest-added-time: 600, 38</title></circle>
+</g>
+<g class="series" data-name="nearest-car">
+<polyline class="s1" points="64.0,738.9 134.4,728.1 204.8,719.8 275.2,707.4 345.6,678.8 416.0,631.9"/>
+<circle class="s1" cx="64.0" cy="738.9" r="4.5" data-x="100" data-y="23.75" data-label=""><title>nearest-car: 100, 23.75</title></circle>
+<circle class="s1" cx="134.4" cy="728.1" r="4.5" data-x="200" data-y="26.65" data-label=""><title>nearest-car: 200, 26.65</title></circle>
+<circle class="s1" cx="204.8" cy="719.8" r="4.5" data-x="300" data-y="28.85" data-label=""><title>nearest-car: 300, 28.85</title></circle>
+<circle class="s1" cx="275.2" cy="707.4" r="4.5" data-x="400" data-y="32.15" data-label=""><title>nearest-car: 400, 32.15</title></circle>
+<circle class="s1" cx="345.6" cy="678.8" r="4.5" data-x="500" data-y="39.8" data-label=""><title>nearest-car: 500, 39.8</title></circle>
+<circle class="s1" cx="416.0" cy="631.9" r="4.5" data-x="600" data-y="52.3" data-label=""><title>nearest-car: 600, 52.3</title></circle>
+</g>
+<g class="series" data-name="round-robin">
+<polyline class="s2" points="64.0,695.1 134.4,647.2 204.8,629.6 275.2,609.2 345.6,578.1 416.0,534.6"/>
+<circle class="s2" cx="64.0" cy="695.1" r="4.5" data-x="100" data-y="35.45" data-label=""><title>round-robin: 100, 35.45</title></circle>
+<circle class="s2" cx="134.4" cy="647.2" r="4.5" data-x="200" data-y="48.2" data-label=""><title>round-robin: 200, 48.2</title></circle>
+<circle class="s2" cx="204.8" cy="629.6" r="4.5" data-x="300" data-y="52.9" data-label=""><title>round-robin: 300, 52.9</title></circle>
+<circle class="s2" cx="275.2" cy="609.2" r="4.5" data-x="400" data-y="58.35" data-label=""><title>round-robin: 400, 58.35</title></circle>
+<circle class="s2" cx="345.6" cy="578.1" r="4.5" data-x="500" data-y="66.65" data-label=""><title>round-robin: 500, 66.65</title></circle>
+<circle class="s2" cx="416.0" cy="534.6" r="4.5" data-x="600" data-y="78.25" data-label=""><title>round-robin: 600, 78.25</title></circle>
+</g>
+</g>
+<g class="panel" data-title="evening: 95th percentile wait">
+<text class="text" x="504" y="498" font-weight="600">evening: 95th percentile wait</text>
+<line class="grid" x1="504" y1="828.0" x2="856" y2="828.0"/>
+<text class="muted" x="496" y="832.0" text-anchor="end">0</text>
+<line class="grid" x1="504" y1="753.0" x2="856" y2="753.0"/>
+<text class="muted" x="496" y="757.0" text-anchor="end">200</text>
+<line class="grid" x1="504" y1="678.0" x2="856" y2="678.0"/>
+<text class="muted" x="496" y="682.0" text-anchor="end">400</text>
+<line class="grid" x1="504" y1="603.0" x2="856" y2="603.0"/>
+<text class="muted" x="496" y="607.0" text-anchor="end">600</text>
+<line class="grid" x1="504" y1="528.0" x2="856" y2="528.0"/>
+<text class="muted" x="496" y="532.0" text-anchor="end">800</text>
+<line class="axis" x1="504.0" y1="828" x2="504.0" y2="833"/>
+<text class="muted" x="504.0" y="846" text-anchor="middle">100</text>
+<line class="axis" x1="574.4" y1="828" x2="574.4" y2="833"/>
+<text class="muted" x="574.4" y="846" text-anchor="middle">200</text>
+<line class="axis" x1="644.8" y1="828" x2="644.8" y2="833"/>
+<text class="muted" x="644.8" y="846" text-anchor="middle">300</text>
+<line class="axis" x1="715.2" y1="828" x2="715.2" y2="833"/>
+<text class="muted" x="715.2" y="846" text-anchor="middle">400</text>
+<line class="axis" x1="785.6" y1="828" x2="785.6" y2="833"/>
+<text class="muted" x="785.6" y="846" text-anchor="middle">500</text>
+<line class="axis" x1="856.0" y1="828" x2="856.0" y2="833"/>
+<text class="muted" x="856.0" y="846" text-anchor="middle">600</text>
+<line class="axis" x1="504" y1="828" x2="856" y2="828"/>
+<line class="axis" x1="504" y1="528" x2="504" y2="828"/>
+<text class="text" x="680.0" y="868" text-anchor="middle">Passengers</text>
+<text class="text" x="456" y="678.0" text-anchor="middle" transform="rotate(-90 456 678.0)">Wait (time steps)</text>
+<g class="series" data-name="lowest-added-time">
+<polyline class="s0" points="504.0,806.1 574.4,803.0 644.8,800.4 715.2,797.2 785.6,795.6 856.0,791.8"/>
+<circle class="s0" cx="504.0" cy="806.1" r="4.5" data-x="100" data-y="58.3" data-label=""><title>lowest-added-time: 100, 58.3</title></circle>
+<circle class="s0" cx="574.4" cy="803.0" r="4.5" data-x="200" data-y="66.8" data-label=""><title>lowest-added-time: 200, 66.8</title></circle>
+<circle class="s0" cx="644.8" cy="800.4" r="4.5" data-x="300" data-y="73.7" data-label=""><title>lowest-added-time: 300, 73.7</title></circle>
+<circle class="s0" cx="715.2" cy="797.2" r="4.5" data-x="400" data-y="82.1" data-label=""><title>lowest-added-time: 400, 82.1</title></circle>
+<circle class="s0" cx="785.6" cy="795.6" r="4.5" data-x="500" data-y="86.3" data-label=""><title>lowest-added-time: 500, 86.3</title></circle>
+<circle class="s0" cx="856.0" cy="791.8" r="4.5" data-x="600" data-y="96.6" data-label=""><title>lowest-added-time: 600, 96.6</title></circle>
+</g>
+<g class="series" data-name="nearest-car">
+<polyline class="s1" points="504.0,799.0 574.4,789.0 644.8,785.0 715.2,778.2 785.6,737.7 856.0,592.4"/>
+<circle class="s1" cx="504.0" cy="799.0" r="4.5" data-x="100" data-y="77.3" data-label=""><title>nearest-car: 100, 77.3</title></circle>
+<circle class="s1" cx="574.4" cy="789.0" r="4.5" data-x="200" data-y="103.9" data-label=""><title>nearest-car: 200, 103.9</title></circle>
+<circle class="s1" cx="644.8" cy="785.0" r="4.5" data-x="300" data-y="114.7" data-label=""><title>nearest-car: 300, 114.7</title></circle>
+<circle class="s1" cx="715.2" cy="778.2" r="4.5" data-x="400" data-y="132.9" data-label=""><title>nearest-car: 400, 132.9</title></circle>
+<circle class="s1" cx="785.6" cy="737.7" r="4.5" data-x="500" data-y="240.7" data-label="breaking point"><title>nearest-car, breaking point: 500, 240.7</title></circle>
+<circle class="s1" cx="856.0" cy="592.4" r="4.5" data-x="600" data-y="628.2" data-label=""><title>nearest-car: 600, 628.2</title></circle>
+</g>
+<g class="series" data-name="round-robin">
+<polyline class="s2" points="504.0,795.2 574.4,789.5 644.8,786.8 715.2,783.8 785.6,768.5 856.0,573.4"/>
+<circle class="s2" cx="504.0" cy="795.2" r="4.5" data-x="100" data-y="87.4" data-label=""><title>round-robin: 100, 87.4</title></circle>
+<circle class="s2" cx="574.4" cy="789.5" r="4.5" data-x="200" data-y="102.7" data-label=""><title>round-robin: 200, 102.7</title></circle>
+<circle class="s2" cx="644.8" cy="786.8" r="4.5" data-x="300" data-y="109.8" data-label=""><title>round-robin: 300, 109.8</title></circle>
+<circle class="s2" cx="715.2" cy="783.8" r="4.5" data-x="400" data-y="117.8" data-label=""><title>round-robin: 400, 117.8</title></circle>
+<circle class="s2" cx="785.6" cy="768.5" r="4.5" data-x="500" data-y="158.8" data-label=""><title>round-robin: 500, 158.8</title></circle>
+<circle class="s2" cx="856.0" cy="573.4" r="4.5" data-x="600" data-y="679" data-label="breaking point"><title>round-robin, breaking point: 600, 679</title></circle>
+</g>
+<circle class="ring s1" cx="785.6" cy="737.7" r="9"/>
+<text class="point-label" x="687.6" y="731.7">breaking point</text>
+<circle class="ring s2" cx="856.0" cy="573.4" r="9"/>
+<text class="point-label" x="758.0" y="567.4">breaking point</text>
+</g>
+<g class="panel" data-title="evening: 99th percentile wait">
+<text class="text" x="944" y="498" font-weight="600">evening: 99th percentile wait</text>
+<line class="grid" x1="944" y1="828.0" x2="1296" y2="828.0"/>
+<text class="muted" x="936" y="832.0" text-anchor="end">0</text>
+<line class="grid" x1="944" y1="768.0" x2="1296" y2="768.0"/>
+<text class="muted" x="936" y="772.0" text-anchor="end">250</text>
+<line class="grid" x1="944" y1="708.0" x2="1296" y2="708.0"/>
+<text class="muted" x="936" y="712.0" text-anchor="end">500</text>
+<line class="grid" x1="944" y1="648.0" x2="1296" y2="648.0"/>
+<text class="muted" x="936" y="652.0" text-anchor="end">750</text>
+<line class="grid" x1="944" y1="588.0" x2="1296" y2="588.0"/>
+<text class="muted" x="936" y="592.0" text-anchor="end">1,000</text>
+<line class="grid" x1="944" y1="528.0" x2="1296" y2="528.0"/>
+<text class="muted" x="936" y="532.0" text-anchor="end">1,250</text>
+<line class="axis" x1="944.0" y1="828" x2="944.0" y2="833"/>
+<text class="muted" x="944.0" y="846" text-anchor="middle">100</text>
+<line class="axis" x1="1014.4" y1="828" x2="1014.4" y2="833"/>
+<text class="muted" x="1014.4" y="846" text-anchor="middle">200</text>
+<line class="axis" x1="1084.8" y1="828" x2="1084.8" y2="833"/>
+<text class="muted" x="1084.8" y="846" text-anchor="middle">300</text>
+<line class="axis" x1="1155.2" y1="828" x2="1155.2" y2="833"/>
+<text class="muted" x="1155.2" y="846" text-anchor="middle">400</text>
+<line class="axis" x1="1225.6" y1="828" x2="1225.6" y2="833"/>
+<text class="muted" x="1225.6" y="846" text-anchor="middle">500</text>
+<line class="axis" x1="1296.0" y1="828" x2="1296.0" y2="833"/>
+<text class="muted" x="1296.0" y="846" text-anchor="middle">600</text>
+<line class="axis" x1="944" y1="828" x2="1296" y2="828"/>
+<line class="axis" x1="944" y1="528" x2="944" y2="828"/>
+<text class="text" x="1120.0" y="868" text-anchor="middle">Passengers</text>
+<text class="text" x="896" y="678.0" text-anchor="middle" transform="rotate(-90 896 678.0)">Wait (time steps)</text>
+<g class="series" data-name="lowest-added-time">
+<polyline class="s0" points="944.0,812.0 1014.4,807.6 1084.8,805.8 1155.2,803.4 1225.6,801.7 1296.0,796.2"/>
+<circle class="s0" cx="944.0" cy="812.0" r="4.5" data-x="100" data-y="66.6" data-label=""><title>lowest-added-time: 100, 66.6</title></circle>
+<circle class="s0" cx="1014.4" cy="807.6" r="4.5" data-x="200" data-y="84.8" data-label=""><title>lowest-added-time: 200, 84.8</title></circle>
+<circle class="s0" cx="1084.8" cy="805.8" r="4.5" data-x="300" data-y="92.3" data-label=""><title>lowest-added-time: 300, 92.3</title></circle>
+<circle class="s0" cx="1155.2" cy="803.4" r="4.5" data-x="400" data-y="102.7" data-label=""><title>lowest-added-time: 400, 102.7</title></circle>
+<circle class="s0" cx="1225.6" cy="801.7" r="4.5" data-x="500" data-y="109.5" data-label=""><title>lowest-added-time: 500, 109.5</title></circle>
+<circle class="s0" cx="1296.0" cy="796.2" r="4.5" data-x="600" data-y="132.5" data-label=""><title>lowest-added-time: 600, 132.5</title></circle>
+</g>
+<g class="series" data-name="nearest-car">
+<polyline class="s1" points="944.0,805.2 1014.4,799.8 1084.8,797.3 1155.2,777.8 1225.6,694.5 1296.0,575.4"/>
+<circle class="s1" cx="944.0" cy="805.2" r="4.5" data-x="100" data-y="95.2" data-label=""><title>nearest-car: 100, 95.2</title></circle>
+<circle class="s1" cx="1014.4" cy="799.8" r="4.5" data-x="200" data-y="117.3" data-label=""><title>nearest-car: 200, 117.3</title></circle>
+<circle class="s1" cx="1084.8" cy="797.3" r="4.5" data-x="300" data-y="128.1" data-label=""><title>nearest-car: 300, 128.1</title></circle>
+<circle class="s1" cx="1155.2" cy="777.8" r="4.5" data-x="400" data-y="209.3" data-label=""><title>nearest-car: 400, 209.3</title></circle>
+<circle class="s1" cx="1225.6" cy="694.5" r="4.5" data-x="500" data-y="556.2" data-label=""><title>nearest-car: 500, 556.2</title></circle>
+<circle class="s1" cx="1296.0" cy="575.4" r="4.5" data-x="600" data-y="1052.4" data-label=""><title>nearest-car: 600, 1052.4</title></circle>
+</g>
+<g class="series" data-name="round-robin">
+<polyline class="s2" points="944.0,803.1 1014.4,800.6 1084.8,799.0 1155.2,793.8 1225.6,751.3 1296.0,541.8"/>
+<circle class="s2" cx="944.0" cy="803.1" r="4.5" data-x="100" data-y="103.6" data-label=""><title>round-robin: 100, 103.6</title></circle>
+<circle class="s2" cx="1014.4" cy="800.6" r="4.5" data-x="200" data-y="114" data-label=""><title>round-robin: 200, 114</title></circle>
+<circle class="s2" cx="1084.8" cy="799.0" r="4.5" data-x="300" data-y="121" data-label=""><title>round-robin: 300, 121</title></circle>
+<circle class="s2" cx="1155.2" cy="793.8" r="4.5" data-x="400" data-y="142.5" data-label=""><title>round-robin: 400, 142.5</title></circle>
+<circle class="s2" cx="1225.6" cy="751.3" r="4.5" data-x="500" data-y="319.7" data-label=""><title>round-robin: 500, 319.7</title></circle>
+<circle class="s2" cx="1296.0" cy="541.8" r="4.5" data-x="600" data-y="1192.4" data-label=""><title>round-robin: 600, 1192.4</title></circle>
+</g>
+</g>
+<g class="panel" data-title="lunchtime: median wait">
+<text class="text" x="64" y="898" font-weight="600">lunchtime: median wait</text>
+<line class="grid" x1="64" y1="1228.0" x2="416" y2="1228.0"/>
+<text class="muted" x="56" y="1232.0" text-anchor="end">0</text>
+<line class="grid" x1="64" y1="1153.0" x2="416" y2="1153.0"/>
+<text class="muted" x="56" y="1157.0" text-anchor="end">20</text>
+<line class="grid" x1="64" y1="1078.0" x2="416" y2="1078.0"/>
+<text class="muted" x="56" y="1082.0" text-anchor="end">40</text>
+<line class="grid" x1="64" y1="1003.0" x2="416" y2="1003.0"/>
+<text class="muted" x="56" y="1007.0" text-anchor="end">60</text>
+<line class="grid" x1="64" y1="928.0" x2="416" y2="928.0"/>
+<text class="muted" x="56" y="932.0" text-anchor="end">80</text>
+<line class="axis" x1="64.0" y1="1228" x2="64.0" y2="1233"/>
+<text class="muted" x="64.0" y="1246" text-anchor="middle">100</text>
+<line class="axis" x1="134.4" y1="1228" x2="134.4" y2="1233"/>
+<text class="muted" x="134.4" y="1246" text-anchor="middle">200</text>
+<line class="axis" x1="204.8" y1="1228" x2="204.8" y2="1233"/>
+<text class="muted" x="204.8" y="1246" text-anchor="middle">300</text>
+<line class="axis" x1="275.2" y1="1228" x2="275.2" y2="1233"/>
+<text class="muted" x="275.2" y="1246" text-anchor="middle">400</text>
+<line class="axis" x1="345.6" y1="1228" x2="345.6" y2="1233"/>
+<text class="muted" x="345.6" y="1246" text-anchor="middle">500</text>
+<line class="axis" x1="416.0" y1="1228" x2="416.0" y2="1233"/>
+<text class="muted" x="416.0" y="1246" text-anchor="middle">600</text>
+<line class="axis" x1="64" y1="1228" x2="416" y2="1228"/>
+<line class="axis" x1="64" y1="928" x2="64" y2="1228"/>
+<text class="text" x="240.0" y="1268" text-anchor="middle">Passengers</text>
+<text class="text" x="16" y="1078.0" text-anchor="middle" transform="rotate(-90 16 1078.0)">Wait (time steps)</text>
+<g class="series" data-name="lowest-added-time">
+<polyline class="s0" points="64.0,1179.6 134.4,1159.9 204.8,1142.7 275.2,1132.8 345.6,1113.1 416.0,1104.4"/>
+<circle class="s0" cx="64.0" cy="1179.6" r="4.5" data-x="100" data-y="12.9" data-label=""><title>lowest-added-time: 100, 12.9</title></circle>
+<circle class="s0" cx="134.4" cy="1159.9" r="4.5" data-x="200" data-y="18.15" data-label=""><title>lowest-added-time: 200, 18.15</title></circle>
+<circle class="s0" cx="204.8" cy="1142.7" r="4.5" data-x="300" data-y="22.75" data-label=""><title>lowest-added-time: 300, 22.75</title></circle>
+<circle class="s0" cx="275.2" cy="1132.8" r="4.5" data-x="400" data-y="25.4" data-label=""><title>lowest-added-time: 400, 25.4</title></circle>
+<circle class="s0" cx="345.6" cy="1113.1" r="4.5" data-x="500" data-y="30.65" data-label=""><title>lowest-added-time: 500, 30.65</title></circle>
+<circle class="s0" cx="416.0" cy="1104.4" r="4.5" data-x="600" data-y="32.95" data-label=""><title>lowest-added-time: 600, 32.95</title></circle>
+</g>
+<g class="series" data-name="nearest-car">
+<polyline class="s1" points="64.0,1176.4 134.4,1148.7 204.8,1123.8 275.2,1111.2 345.6,1100.3 416.0,1082.5"/>
+<circle class="s1" cx="64.0" cy="1176.4" r="4.5" data-x="100" data-y="13.75" data-label=""><title>nearest-car: 100, 13.75</title></circle>
+<circle class="s1" cx="134.4" cy="1148.7" r="4.5" data-x="200" data-y="21.15" data-label=""><title>nearest-car: 200, 21.15</title></circle>
+<circle class="s1" cx="204.8" cy="1123.8" r="4.5" data-x="300" data-y="27.8" data-label=""><title>nearest-car: 300, 27.8</title></circle>
+<circle class="s1" cx="275.2" cy="1111.2" r="4.5" data-x="400" data-y="31.15" data-label=""><title>nearest-car: 400, 31.15</title></circle>
+<circle class="s1" cx="345.6" cy="1100.3" r="4.5" data-x="500" data-y="34.05" data-label=""><title>nearest-car: 500, 34.05</title></circle>
+<circle class="s1" cx="416.0" cy="1082.5" r="4.5" data-x="600" data-y="38.8" data-label=""><title>nearest-car: 600, 38.8</title></circle>
+</g>
+<g class="series" data-name="round-robin">
+<polyline class="s2" points="64.0,1132.9 134.4,1069.9 204.8,1021.0 275.2,1006.6 345.6,984.2 416.0,967.2"/>
+<circle class="s2" cx="64.0" cy="1132.9" r="4.5" data-x="100" data-y="25.35" data-label=""><title>round-robin: 100, 25.35</title></circle>
+<circle class="s2" cx="134.4" cy="1069.9" r="4.5" data-x="200" data-y="42.15" data-label=""><title>round-robin: 200, 42.15</title></circle>
+<circle class="s2" cx="204.8" cy="1021.0" r="4.5" data-x="300" data-y="55.2" data-label=""><title>round-robin: 300, 55.2</title></circle>
+<circle class="s2" cx="275.2" cy="1006.6" r="4.5" data-x="400" data-y="59.05" data-label=""><title>round-robin: 400, 59.05</title></circle>
+<circle class="s2" cx="345.6" cy="984.2" r="4.5" data-x="500" data-y="65" data-label=""><title>round-robin: 500, 65</title></circle>
+<circle class="s2" cx="416.0" cy="967.2" r="4.5" data-x="600" data-y="69.55" data-label=""><title>round-robin: 600, 69.55</title></circle>
+</g>
+</g>
+<g class="panel" data-title="lunchtime: 95th percentile wait">
+<text class="text" x="504" y="898" font-weight="600">lunchtime: 95th percentile wait</text>
+<line class="grid" x1="504" y1="1228.0" x2="856" y2="1228.0"/>
+<text class="muted" x="496" y="1232.0" text-anchor="end">0</text>
+<line class="grid" x1="504" y1="1128.0" x2="856" y2="1128.0"/>
+<text class="muted" x="496" y="1132.0" text-anchor="end">50</text>
+<line class="grid" x1="504" y1="1028.0" x2="856" y2="1028.0"/>
+<text class="muted" x="496" y="1032.0" text-anchor="end">100</text>
+<line class="grid" x1="504" y1="928.0" x2="856" y2="928.0"/>
+<text class="muted" x="496" y="932.0" text-anchor="end">150</text>
+<line class="axis" x1="504.0" y1="1228" x2="504.0" y2="1233"/>
+<text class="muted" x="504.0" y="1246" text-anchor="middle">100</text>
+<line class="axis" x1="574.4" y1="1228" x2="574.4" y2="1233"/>
+<text class="muted" x="574.4" y="1246" text-anchor="middle">200</text>
+<line class="axis" x1="644.8" y1="1228" x2="644.8" y2="1233"/>
+<text class="muted" x="644.8" y="1246" text-anchor="middle">300</text>
+<line class="axis" x1="715.2" y1="1228" x2="715.2" y2="1233"/>
+<text class="muted" x="715.2" y="1246" text-anchor="middle">400</text>
+<line class="axis" x1="785.6" y1="1228" x2="785.6" y2="1233"/>
+<text class="muted" x="785.6" y="1246" text-anchor="middle">500</text>
+<line class="axis" x1="856.0" y1="1228" x2="856.0" y2="1233"/>
+<text class="muted" x="856.0" y="1246" text-anchor="middle">600</text>
+<line class="axis" x1="504" y1="1228" x2="856" y2="1228"/>
+<line class="axis" x1="504" y1="928" x2="504" y2="1228"/>
+<text class="text" x="680.0" y="1268" text-anchor="middle">Passengers</text>
+<text class="text" x="456" y="1078.0" text-anchor="middle" transform="rotate(-90 456 1078.0)">Wait (time steps)</text>
+<g class="series" data-name="lowest-added-time">
+<polyline class="s0" points="504.0,1150.4 574.4,1125.6 644.8,1102.6 715.2,1093.0 785.6,1074.6 856.0,1059.8"/>
+<circle class="s0" cx="504.0" cy="1150.4" r="4.5" data-x="100" data-y="38.8" data-label=""><title>lowest-added-time: 100, 38.8</title></circle>
+<circle class="s0" cx="574.4" cy="1125.6" r="4.5" data-x="200" data-y="51.2" data-label=""><title>lowest-added-time: 200, 51.2</title></circle>
+<circle class="s0" cx="644.8" cy="1102.6" r="4.5" data-x="300" data-y="62.7" data-label=""><title>lowest-added-time: 300, 62.7</title></circle>
+<circle class="s0" cx="715.2" cy="1093.0" r="4.5" data-x="400" data-y="67.5" data-label=""><title>lowest-added-time: 400, 67.5</title></circle>
+<circle class="s0" cx="785.6" cy="1074.6" r="4.5" data-x="500" data-y="76.7" data-label=""><title>lowest-added-time: 500, 76.7</title></circle>
+<circle class="s0" cx="856.0" cy="1059.8" r="4.5" data-x="600" data-y="84.1" data-label="breaking point"><title>lowest-added-time, breaking point: 600, 84.1</title></circle>
+</g>
+<g class="series" data-name="nearest-car">
+<polyline class="s1" points="504.0,1109.2 574.4,1029.4 644.8,999.2 715.2,977.6 785.6,963.0 856.0,947.6"/>
+<circle class="s1" cx="504.0" cy="1109.2" r="4.5" data-x="100" data-y="59.4" data-label=""><title>nearest-car: 100, 59.4</title></circle>
+<circle class="s1" cx="574.4" cy="1029.4" r="4.5" data-x="200" data-y="99.3" data-label=""><title>nearest-car: 200, 99.3</title></circle>
+<circle class="s1" cx="644.8" cy="999.2" r="4.5" data-x="300" data-y="114.4" data-label=""><title>nearest-car: 300, 114.4</title></circle>
+<circle class="s1" cx="715.2" cy="977.6" r="4.5" data-x="400" data-y="125.2" data-label="breaking point"><title>nearest-car, breaking point: 400, 125.2</title></circle>
+<circle class="s1" cx="785.6" cy="963.0" r="4.5" data-x="500" data-y="132.5" data-label=""><title>nearest-car: 500, 132.5</title></circle>
+<circle class="s1" cx="856.0" cy="947.6" r="4.5" data-x="600" data-y="140.2" data-label=""><title>nearest-car: 600, 140.2</title></circle>
+</g>
+<g class="series" data-name="round-robin">
+<polyline class="s2" points="504.0,1083.6 574.4,1030.8 644.8,1007.0 715.2,992.4 785.6,980.4 856.0,964.4"/>
+<circle class="s2" cx="504.0" cy="1083.6" r="4.5" data-x="100" data-y="72.2" data-label=""><title>round-robin: 100, 72.2</title></circle>
+<circle class="s2" cx="574.4" cy="1030.8" r="4.5" data-x="200" data-y="98.6" data-label=""><title>round-robin: 200, 98.6</title></circle>
+<circle class="s2" cx="644.8" cy="1007.0" r="4.5" data-x="300" data-y="110.5" data-label=""><title>round-robin: 300, 110.5</title></circle>
+<circle class="s2" cx="715.2" cy="992.4" r="4.5" data-x="400" data-y="117.8" data-label=""><title>round-robin: 400, 117.8</title></circle>
+<circle class="s2" cx="785.6" cy="980.4" r="4.5" data-x="500" data-y="123.8" data-label=""><title>round-robin: 500, 123.8</title></circle>
+<circle class="s2" cx="856.0" cy="964.4" r="4.5" data-x="600" data-y="131.8" data-label=""><title>round-robin: 600, 131.8</title></circle>
+</g>
+<circle class="ring s0" cx="856.0" cy="1059.8" r="9"/>
+<text class="point-label" x="758.0" y="1053.8">breaking point</text>
+<circle class="ring s1" cx="715.2" cy="977.6" r="9"/>
+<text class="point-label" x="617.2" y="971.6">breaking point</text>
+</g>
+<g class="panel" data-title="lunchtime: 99th percentile wait">
+<text class="text" x="944" y="898" font-weight="600">lunchtime: 99th percentile wait</text>
+<line class="grid" x1="944" y1="1228.0" x2="1296" y2="1228.0"/>
+<text class="muted" x="936" y="1232.0" text-anchor="end">0</text>
+<line class="grid" x1="944" y1="1153.0" x2="1296" y2="1153.0"/>
+<text class="muted" x="936" y="1157.0" text-anchor="end">50</text>
+<line class="grid" x1="944" y1="1078.0" x2="1296" y2="1078.0"/>
+<text class="muted" x="936" y="1082.0" text-anchor="end">100</text>
+<line class="grid" x1="944" y1="1003.0" x2="1296" y2="1003.0"/>
+<text class="muted" x="936" y="1007.0" text-anchor="end">150</text>
+<line class="grid" x1="944" y1="928.0" x2="1296" y2="928.0"/>
+<text class="muted" x="936" y="932.0" text-anchor="end">200</text>
+<line class="axis" x1="944.0" y1="1228" x2="944.0" y2="1233"/>
+<text class="muted" x="944.0" y="1246" text-anchor="middle">100</text>
+<line class="axis" x1="1014.4" y1="1228" x2="1014.4" y2="1233"/>
+<text class="muted" x="1014.4" y="1246" text-anchor="middle">200</text>
+<line class="axis" x1="1084.8" y1="1228" x2="1084.8" y2="1233"/>
+<text class="muted" x="1084.8" y="1246" text-anchor="middle">300</text>
+<line class="axis" x1="1155.2" y1="1228" x2="1155.2" y2="1233"/>
+<text class="muted" x="1155.2" y="1246" text-anchor="middle">400</text>
+<line class="axis" x1="1225.6" y1="1228" x2="1225.6" y2="1233"/>
+<text class="muted" x="1225.6" y="1246" text-anchor="middle">500</text>
+<line class="axis" x1="1296.0" y1="1228" x2="1296.0" y2="1233"/>
+<text class="muted" x="1296.0" y="1246" text-anchor="middle">600</text>
+<line class="axis" x1="944" y1="1228" x2="1296" y2="1228"/>
+<line class="axis" x1="944" y1="928" x2="944" y2="1228"/>
+<text class="text" x="1120.0" y="1268" text-anchor="middle">Passengers</text>
+<text class="text" x="896" y="1078.0" text-anchor="middle" transform="rotate(-90 896 1078.0)">Wait (time steps)</text>
+<g class="series" data-name="lowest-added-time">
+<polyline class="s0" points="944.0,1152.7 1014.4,1126.0 1084.8,1106.5 1155.2,1093.5 1225.6,1084.9 1296.0,1071.5"/>
+<circle class="s0" cx="944.0" cy="1152.7" r="4.5" data-x="100" data-y="50.2" data-label=""><title>lowest-added-time: 100, 50.2</title></circle>
+<circle class="s0" cx="1014.4" cy="1126.0" r="4.5" data-x="200" data-y="68" data-label=""><title>lowest-added-time: 200, 68</title></circle>
+<circle class="s0" cx="1084.8" cy="1106.5" r="4.5" data-x="300" data-y="81" data-label=""><title>lowest-added-time: 300, 81</title></circle>
+<circle class="s0" cx="1155.2" cy="1093.5" r="4.5" data-x="400" data-y="89.7" data-label=""><title>lowest-added-time: 400, 89.7</title></circle>
+<circle class="s0" cx="1225.6" cy="1084.9" r="4.5" data-x="500" data-y="95.4" data-label=""><title>lowest-added-time: 500, 95.4</title></circle>
+<circle class="s0" cx="1296.0" cy="1071.5" r="4.5" data-x="600" data-y="104.3" data-label=""><title>lowest-added-time: 600, 104.3</title></circle>
+</g>
+<g class="series" data-name="nearest-car">
+<polyline class="s1" points="944.0,1093.3 1014.4,1059.4 1084.8,1038.1 1155.2,1022.2 1225.6,1007.4 1296.0,981.9"/>
+<circle class="s1" cx="944.0" cy="1093.3" r="4.5" data-x="100" data-y="89.8" data-label=""><title>nearest-car: 100, 89.8</title></circle>
+<circle class="s1" cx="1014.4" cy="1059.4" r="4.5" data-x="200" data-y="112.4" data-label=""><title>nearest-car: 200, 112.4</title></circle>
+<circle class="s1" cx="1084.8" cy="1038.1" r="4.5" data-x="300" data-y="126.6" data-label=""><title>nearest-car: 300, 126.6</title></circle>
+<circle class="s1" cx="1155.2" cy="1022.2" r="4.5" data-x="400" data-y="137.2" data-label=""><title>nearest-car: 400, 137.2</title></circle>
+<circle class="s1" cx="1225.6" cy="1007.4" r="4.5" data-x="500" data-y="147.1" data-label=""><title>nearest-car: 500, 147.1</title></circle>
+<circle class="s1" cx="1296.0" cy="981.9" r="4.5" data-x="600" data-y="164.1" data-label=""><title>nearest-car: 600, 164.1</title></circle>
+</g>
+<g class="series" data-name="round-robin">
+<polyline class="s2" points="944.0,1092.4 1014.4,1060.9 1084.8,1044.1 1155.2,1035.2 1225.6,1025.5 1296.0,1015.6"/>
+<circle class="s2" cx="944.0" cy="1092.4" r="4.5" data-x="100" data-y="90.4" data-label=""><title>round-robin: 100, 90.4</title></circle>
+<circle class="s2" cx="1014.4" cy="1060.9" r="4.5" data-x="200" data-y="111.4" data-label=""><title>round-robin: 200, 111.4</title></circle>
+<circle class="s2" cx="1084.8" cy="1044.1" r="4.5" data-x="300" data-y="122.6" data-label=""><title>round-robin: 300, 122.6</title></circle>
+<circle class="s2" cx="1155.2" cy="1035.2" r="4.5" data-x="400" data-y="128.5" data-label=""><title>round-robin: 400, 128.5</title></circle>
+<circle class="s2" cx="1225.6" cy="1025.5" r="4.5" data-x="500" data-y="135" data-label=""><title>round-robin: 500, 135</title></circle>
+<circle class="s2" cx="1296.0" cy="1015.6" r="4.5" data-x="600" data-y="141.6" data-label=""><title>round-robin: 600, 141.6</title></circle>
+</g>
+</g>
+</svg>

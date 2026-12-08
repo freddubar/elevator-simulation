@@ -135,3 +135,152 @@ def test_the_experiments_default_to_300_passengers():
     help_text = " ".join(done.stdout.split())
 
     assert "--passengers PASSENGERS people per traffic (default: 300)" in help_text
+SCHEDULER_NAMES = ["lowest-added-time", "nearest-car", "round-robin"]
+
+
+def tables(out, title_start):
+    """Every table under the line starting with `title_start`, by the line naming it (the line before its header)."""
+    lines = out.splitlines()
+    i = next(i for i, line in enumerate(lines) if line.startswith(title_start)) + 1
+    found = {}
+    while i < len(lines) and lines[i].strip():
+        name, i = lines[i], i + 2  # the table's name, then its header
+        rows = []
+        while i < len(lines) and lines[i].strip() and not lines[i].endswith(":"):
+            rows.append(lines[i].split())
+            i += 1
+        found[name] = rows
+    return found
+
+
+def chart_points(path):
+    """Each panel's title -> each line's name -> its points' attributes."""
+    svg = ET.parse(path).getroot()
+    return {
+        panel.get("data-title"): {
+            group.get("data-name"): [point.attrib for point in group.iter(f"{SVG}circle")]
+            for group in panel.iter(f"{SVG}g") if group.get("class") == "series"
+        }
+        for panel in svg.iter(f"{SVG}g") if panel.get("class") == "panel"
+    }
+
+
+def test_the_elevators_experiment_runs_every_scheduler_with_1_to_6_elevators_on_each_seeds_requests(tmp_path):
+    done = experiment(
+        "elevators", "--pattern", "evening", "--seeds", "2", "--passengers", "40", "--duration", "150",
+        "--floors", "15", "--out-dir", str(tmp_path),
+    )
+    assert done.returncode == 0, done.stderr
+
+    found = tables(done.stdout, "Traffic: evening, 40 passengers over 150 time steps, seeds 1-2 (1-6 elevators, 15 floors, capacity 10)")
+    assert list(found) == ["Average total time:", "95th percentile wait:"]
+    expected = {}
+    for count in range(1, 7):
+        for name in SCHEDULER_NAMES:
+            summaries = [simulate(generate("evening", 40, 15, 150, seed), Config(elevators=count, floors=15), name).summary
+                         for seed in (1, 2)]
+            expected[count, name] = (sum(s.total_average for s in summaries) / 2, sum(s.wait_p95 for s in summaries) / 2)
+    assert found["Average total time:"] == [
+        [str(count), *(f"{expected[count, name][0]:.2f}" for name in SCHEDULER_NAMES)] for count in range(1, 7)
+    ]
+    assert found["95th percentile wait:"] == [
+        [str(count), *(f"{expected[count, name][1]:.1f}" for name in SCHEDULER_NAMES)] for count in range(1, 7)
+    ]
+
+    # The chart: average total time against the number of elevators, one line per scheduler. The y axis
+    # covers the values from 2 elevators up; a higher value (1 elevator, overloaded) sits on the top edge.
+    chart = tmp_path / "elevators.svg"
+    assert f"Chart: {chart}" in done.stdout
+    panels = chart_points(chart)
+    assert list(panels) == ["evening"]
+    assert list(panels["evening"]) == SCHEDULER_NAMES
+    cap = max(expected[count, name][0] for count in range(2, 7) for name in SCHEDULER_NAMES)
+    tops = set()
+    for name, points in panels["evening"].items():
+        assert [(float(p["data-x"]), float(p["data-y"])) for p in points] == [
+            (count, pytest.approx(expected[count, name][0], abs=1e-3)) for count in range(1, 7)
+        ]
+        for p in points:
+            if p.get("data-off-scale"):
+                assert float(p["data-y"]) > cap
+                tops.add(p["cy"])
+            else:
+                assert float(p["data-y"]) <= cap or p["data-x"] == "1"
+    assert expected[1, "round-robin"][0] > cap  # here 1 elevator is off the scale...
+    grid = [float(line.get("y1")) for line in ET.parse(chart).getroot().iter(f"{SVG}line") if line.get("class") == "grid"]
+    assert {float(cy) for cy in tops} == {min(grid)}  # ...and sits on the top edge of the plot
+
+
+def test_the_load_experiment_raises_the_passengers_and_marks_each_schedulers_breaking_point(tmp_path):
+    done = experiment(
+        "load", "--pattern", "lunchtime", "--seeds", "2", "--loads", "10,40,80,120", "--duration", "60",
+        "--floors", "10", "--elevators", "2", "--out-dir", str(tmp_path),
+    )
+    assert done.returncode == 0, done.stderr
+
+    title = "Traffic: lunchtime, 10 to 120 passengers over 60 time steps, seeds 1-2 (2 elevators, 10 floors, capacity 10)"
+    found = tables(done.stdout, title)
+    assert list(found) == [f"{name}:" for name in SCHEDULER_NAMES]
+    breaking, waits = {}, {}
+    for name in SCHEDULER_NAMES:
+        rows = []
+        for load in (10, 40, 80, 120):
+            summaries = [simulate(generate("lunchtime", load, 10, 60, seed), Config(elevators=2, floors=10), name).summary
+                         for seed in (1, 2)]
+            figures = [sum(getattr(s, f) for s in summaries) / 2 for f in ("wait_median", "wait_p95", "wait_p99")]
+            rows.append([str(load), *(f"{value:.1f}" for value in figures)])
+            waits[name, load] = figures
+        assert [row[:4] for row in found[f"{name}:"]] == rows
+        p95 = [float(row[2]) for row in rows]
+        breaking[name] = next((load for load, value in zip((10, 40, 80, 120), p95) if value > 2 * p95[0]), None)
+        marked = [row[0] for row in found[f"{name}:"] if row[4:] == ["<-", "breaking", "point"]]
+        assert marked == ([str(breaking[name])] if breaking[name] else [])
+    assert any(breaking.values())  # this traffic really breaks at least one scheduler
+    summary_line = next(line for line in done.stdout.splitlines() if line.startswith("Breaking point"))
+    assert summary_line == (
+        "Breaking point (first load whose 95th percentile wait is more than twice its value at 10 passengers): "
+        + ", ".join(f"{name} {breaking[name] or 'none'}" for name in SCHEDULER_NAMES)
+    )
+
+    # The chart: one panel per wait figure, passengers across, one line per scheduler; the breaking
+    # point is labelled on the 95th percentile panel.
+    panels = chart_points(tmp_path / "load.svg")
+    assert list(panels) == ["lunchtime: median wait", "lunchtime: 95th percentile wait", "lunchtime: 99th percentile wait"]
+    for figure, (title, points) in enumerate(panels.items()):
+        assert list(points) == SCHEDULER_NAMES
+        for name, line in points.items():
+            assert [(float(p["data-x"]), float(p["data-y"])) for p in line] == [
+                (load, pytest.approx(waits[name, load][figure], abs=1e-3)) for load in (10, 40, 80, 120)
+            ]
+    for name in SCHEDULER_NAMES:
+        labels = [p["data-label"] for p in panels["lunchtime: 95th percentile wait"][name]]
+        assert labels == ["breaking point" if load == breaking[name] else "" for load in (10, 40, 80, 120)]
+
+
+def test_capacity_experiments_refuse_the_setting_they_vary(tmp_path):
+    refused = experiment("elevators", "--elevators", "4", "--out-dir", str(tmp_path))
+    assert refused.returncode == 2 and "experiment elevators tries 1 to 6 elevators: leave out --elevators" in refused.stderr
+    refused = experiment("load", "--passengers", "50", "--out-dir", str(tmp_path))
+    assert refused.returncode == 2 and "experiment load sets the passengers with --loads: leave out --passengers" in refused.stderr
+    for bad in ("100,0", "0,100", "200,100", "100,100", "100,x", ""):
+        refused = experiment("load", "--loads", bad, "--out-dir", str(tmp_path))
+        assert refused.returncode == 2, bad
+        assert "--loads must be whole numbers of passengers, 1 or more, in rising order" in refused.stderr, bad
+    refused = experiment("weights", "--loads", "10,20", "--out-dir", str(tmp_path))
+    assert refused.returncode == 2 and "--loads is for experiment load only" in refused.stderr
+
+
+@pytest.mark.parametrize(
+    "series, expected",
+    [
+        ([(100, 50), (200, 90), (300, 101), (400, 300)], 300),  # 101 > 2 x 50
+        ([(100, 50), (200, 100), (300, 100.5)], 300),  # exactly twice is not more than twice
+        ([(100, 50), (200, 120), (300, 80)], 200),  # the first, even if a later load comes back down
+        ([(100, 50), (200, 99), (300, 100)], None),  # never more than twice: none
+        ([(100, 0), (200, 0.5)], 200),  # anything above 0 is more than twice 0
+    ],
+)
+def test_the_breaking_point_is_the_first_load_whose_95th_percentile_wait_more_than_doubles(series, expected):
+    from elevator.experiments import breaking_point
+
+    assert breaking_point(series) == expected

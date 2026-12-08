@@ -60,6 +60,8 @@ class LowestAddedTime:
         self._now: int | None = None
 
     def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
+        if len(elevators) == 1:
+            return 0  # the only choice: no estimate needed (an overloaded single elevator made it slow)
         if now != self._now:
             self._without, self._now = {}, now
         added = []

@@ -1,4 +1,4 @@
-"""Experiments over many runs: what one setting changes, on the same requests (assumptions F1-F3).
+"""Experiments over many runs: what one setting changes, on the same requests (assumptions F1-F8).
 
 Works out the numbers only; reports.py formats the tables and charts.py draws the charts.
 """
@@ -8,11 +8,13 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 
 from elevator.model import Summary
-from elevator.schedulers import scheduler_named
+from elevator.schedulers import SCHEDULERS, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import generate
 
 WEIGHTS = (0, 0.25, 0.5, 1, 2, 4, 8)  # the fairness weights tried (F2)
+ELEVATOR_COUNTS = (1, 2, 3, 4, 5, 6)  # the buildings tried by the elevators experiment (F5)
+LOADS = (100, 200, 300, 400, 500, 600)  # passengers tried by the load experiment by default (F6)
 
 
 @dataclass(frozen=True)
@@ -47,11 +49,56 @@ class _Run:
     weight: float | None = None  # lowest added time's weight; None for the scheduler's default
 
 
-def weights(traffics: Sequence[Traffic], config: Config) -> list[list[tuple[float, Figures]]]:
-    """For each traffic, lowest added time at each weight in WEIGHTS, in that order (F2)."""
+# One scheduler's figures at each value of the setting tried: [(value, figures), ...] in the order tried.
+Line = list[tuple[float, Figures]]
+
+
+def weights(traffics: Sequence[Traffic], config: Config) -> list[Line]:
+    """For each traffic, lowest added time at each weight in WEIGHTS (F2)."""
     settings = [[_Run(traffic, 0, config, "lowest-added-time", weight) for weight in WEIGHTS] for traffic in traffics]
-    figures = _figures_for(settings)
-    return [list(zip(WEIGHTS, row)) for row in figures]
+    return [list(zip(WEIGHTS, row)) for row in _figures_for(settings)]
+
+
+def elevators(traffics: Sequence[Traffic], config: Config) -> list[dict[str, Line]]:
+    """For each traffic and scheduler, its figures with each number of elevators in ELEVATOR_COUNTS (F5).
+
+    `config` gives the floors and capacity; its number of elevators is not used.
+    """
+    settings = [
+        [_Run(traffic, 0, replace(config, elevators=count), name) for name in SCHEDULERS for count in ELEVATOR_COUNTS]
+        for traffic in traffics
+    ]
+    return [_by_scheduler(ELEVATOR_COUNTS, row) for row in _figures_for(settings)]
+
+
+def load(traffics: Sequence[Traffic], loads: Sequence[int], config: Config) -> list[dict[str, Line]]:
+    """For each traffic and scheduler, its figures with each number of passengers in `loads` (F6).
+
+    Each traffic gives the pattern, the period and the seeds; its number of passengers is not used.
+    """
+    settings = [
+        [_Run(replace(traffic, passengers=passengers), 0, config, name) for name in SCHEDULERS for passengers in loads]
+        for traffic in traffics
+    ]
+    return [_by_scheduler(loads, row) for row in _figures_for(settings)]
+
+
+def breaking_point(line: Sequence[tuple[float, float]]) -> float | None:
+    """The first load whose 95th percentile wait is more than twice its value at the lightest (first) load;
+    None if there is none (F7). `line` holds (load, 95th percentile wait) in rising order of load."""
+    lightest = line[0][1]
+    return next((load for load, p95 in line if p95 > 2 * lightest), None)
+
+
+def breaking_points(lines: dict[str, Line]) -> dict[str, float | None]:
+    """Each scheduler's breaking point from its figures over the loads (F7)."""
+    return {name: breaking_point([(load, f.wait_p95) for load, f in line]) for name, line in lines.items()}
+
+
+def _by_scheduler(values: Sequence[float], figures: list[Figures]) -> dict[str, Line]:
+    """Figures listed scheduler by scheduler, each over `values`, as {scheduler: [(value, figures), ...]}."""
+    count = len(values)
+    return {name: list(zip(values, figures[i * count:(i + 1) * count])) for i, name in enumerate(SCHEDULERS)}
 
 
 def _figures_for(settings: list[list[_Run]]) -> list[list[Figures]]:

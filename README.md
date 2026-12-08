@@ -70,7 +70,10 @@ Every `run` also writes `output/animation.html`, and every `compare` writes `out
 ### Experiments
 
 ```sh
-python3 -m elevator experiment weights                 # lowest added time at weights 0 to 8, about 8 seconds
+python3 -m elevator experiment weights                 # lowest added time at weights 0 to 8, about 10 seconds
+python3 -m elevator experiment elevators               # every scheduler with 1 to 6 elevators, about 13 seconds
+python3 -m elevator experiment load                    # every scheduler with 100 to 600 passengers, about 25 seconds
+python3 -m elevator experiment load --loads 50,100,150 --elevators 2 --pattern morning
 ```
 
 Runs each setting on the same 10 random traffics per pattern (`--seeds`, `--pattern`, `--passengers`, `--duration` and the building options change them), prints a table per pattern with each figure averaged over the runs, and writes a chart (SVG) to `output/experiments/` (`--out-dir`). The runs are shared out over the computer's cores.
@@ -166,6 +169,52 @@ Reading:
 - Ignoring the delay to others (weight 0) costs everyone in evening and lunchtime traffic: against weight 1, the evening average rises by 4 time steps and the worst wait by 24. Each newcomer then joins whichever elevator is fastest for them, however many people already riding it they hold up.
 - Counting the delay too heavily costs everyone too: at weights 4 and 8 the average and the 95th and 99th percentile waits are higher than at weight 1 on all three patterns. Newcomers are then sent to far-away idle elevators to spare a few riders one stop.
 - Between weights 0.5 and 2 the average moves by under 2 time steps on every pattern, while the waits move more. The default 1 is within 1.2 time steps of the best average in every pattern, but not always near the best wait figure (lunchtime worst wait: 109.1 at weight 1, 92.8 at weight 2); in the morning it has the lowest worst wait (82.2, against 107.4 at weight 0) for about 0.5 time steps more average than the best. So 1 stays the default; 2 would be the choice if the worst waits at lunchtime mattered most (92.8 against 109.1, for 1.2 time steps more average).
+
+### Elevators needed
+
+`python3 -m elevator experiment elevators`: every scheduler with 1 to 6 elevators on the same 10 traffics per pattern (300 passengers over 1,800 time steps, 60 floors, capacity 10). Average total time over the 10 runs:
+
+| Elevators | Morning: lowest added time | nearest car | round robin | Evening: lowest added time | nearest car | round robin | Lunchtime: lowest added time | nearest car | round robin |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 584.38 | 584.38 | 584.38 | 483.99 | 483.99 | 483.99 | 110.82 | 110.82 | 110.82 |
+| 2 | 78.10 | 107.03 | 97.71 | 76.09 | 96.73 | 99.82 | 68.72 | 79.50 | 86.79 |
+| 3 | **58.69** | 82.02 | 86.48 | **60.95** | 72.75 | 85.92 | **49.69** | 65.03 | 79.73 |
+| 4 | 54.60 | 73.76 | 82.86 | 53.41 | 63.37 | 81.58 | 40.14 | 53.46 | 73.32 |
+| 5 | 53.40 | 66.11 | 78.85 | 50.99 | 58.92 | 77.00 | 35.73 | 45.18 | 66.70 |
+| 6 | 52.60 | 60.56 | 75.22 | 49.87 | 55.95 | 73.56 | 32.83 | 38.72 | 60.45 |
+
+![Average total time by number of elevators, one panel per traffic pattern, one line per scheduler](docs/charts/elevators.svg)
+
+Reading:
+
+- In morning traffic, lowest added time with 3 elevators (58.69) beats nearest car with 5 (66.11) and round robin with 5 (78.85), and both of them even with 6 (60.56 and 75.22): the same service with at least three elevators fewer.
+- In every pattern, lowest added time with 3 elevators beats nearest car with 4 and round robin with 6. In evening and lunchtime traffic nearest car with 5 elevators overtakes it.
+- With 1 elevator every scheduler gives the same result (every call must go to it), and 300 people are far too many for it: the chart shows that point on its top edge. The step from 1 to 2 elevators is the biggest gain; beyond 3, each extra elevator helps lowest added time less and less (morning: 58.69, 54.60, 53.40, 52.60).
+
+### Breaking point
+
+`python3 -m elevator experiment load`: every scheduler in the default building (3 elevators, 60 floors, capacity 10) with 100 to 600 passengers over the same 1,800 time steps, 10 traffics per load and pattern. The **breaking point** is the first load whose 95th percentile wait (averaged over the runs) is more than twice its value at 100 passengers. 95th percentile wait:
+
+| Passengers | Morning: lowest added time | nearest car | round robin | Evening: lowest added time | nearest car | round robin | Lunchtime: lowest added time | nearest car | round robin |
+|---|---|---|---|---|---|---|---|---|---|
+| 100 | 52.4 | 87.2 | 86.7 | 58.3 | 77.3 | 87.4 | 38.8 | 59.4 | 72.2 |
+| 200 | 53.6 | 112.2 | 104.4 | 66.8 | 103.9 | 102.7 | 51.2 | 99.3 | 98.6 |
+| 300 | 58.2 | 118.7 | 111.3 | 73.7 | 114.7 | 109.8 | 62.7 | 114.4 | 110.5 |
+| 400 | 75.3 | 163.1 | 116.1 | 82.1 | 132.9 | 117.8 | 67.5 | **125.2** | 117.8 |
+| 500 | 93.0 | **330.2** | 131.2 | 86.3 | **240.7** | 158.8 | 76.7 | 132.5 | 123.8 |
+| 600 | **228.7** | 655.7 | **278.5** | 96.6 | 628.2 | **679.0** | **84.1** | 140.2 | 131.8 |
+| Breaking point | 600 | 500 | 600 | none | 500 | 600 | 600 | 400 | none |
+
+Bold: the breaking point. The command also prints the median and 99th percentile wait at each load; the chart shows all three:
+
+![Median, 95th and 99th percentile wait by number of passengers, a row per traffic pattern, one line per scheduler, breaking points ringed](docs/charts/load.svg)
+
+Reading:
+
+- Nearest car breaks first in every pattern (400 or 500 passengers): it looks only at distance, not at how many calls an elevator already has.
+- With 3 elevators the morning rush runs away between 500 and 600 people for the other two: the 95th percentile wait goes from 93 to 229 under lowest added time and from 131 to 279 under round robin. Lowest added time still has the lowest 95th percentile wait at every load and in every pattern.
+- A breaking point compares a scheduler with itself in a quiet building. Round robin never doubles at lunchtime because it is already slow when quiet (72.2); lowest added time doubles at 600 (84.1), still well under round robin's 131.8 at that load.
+- The loads stop at 600 because lowest added time slows sharply beyond that (the known limit below); at 600 a run takes about 1 second.
 
 ## Assumptions, simplifications and trade-offs
 

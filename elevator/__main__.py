@@ -10,7 +10,8 @@ from elevator.charts import write_chart
 from elevator.comparison import across_runs
 from elevator.inputs import COLUMNS
 from elevator.reports import (
-    format_comparison, format_seed_comparison, format_summary, format_weights, traffic_text, weights_chart, write_events_log, write_positions_log,
+    elevators_chart, format_comparison, format_elevators, format_load, format_seed_comparison, format_summary,
+    format_weights, load_chart, traffic_text, weights_chart, write_events_log, write_positions_log,
 )
 from elevator.schedulers import SCHEDULERS, LowestAddedTime, scheduler_named
 from elevator.simulation import Config, simulate
@@ -56,14 +57,23 @@ def main(argv: list[str] | None = None) -> None:
     )
 
     experiment = commands.add_parser(
-        "experiment", parents=[building_options],
-        help="run one setting at several values over many generated traffics; prints tables and writes a chart",
+        "experiment", help="run one setting at several values over many generated traffics; prints tables and writes a chart"
     )
-    experiment.add_argument("name", choices=EXPERIMENTS, help="weights: lowest added time's fairness weight")
+    experiment.add_argument(
+        "name", choices=EXPERIMENTS,
+        help="weights: lowest added time's fairness weight; elevators: 1 to 6 elevators; load: more and more passengers",
+    )
+    experiment.add_argument("--elevators", type=int, help=f"default {Config.elevators} (not with elevators)")
+    experiment.add_argument("--floors", type=int, default=Config.floors)
+    experiment.add_argument("--capacity", type=int, default=Config.capacity)
     experiment.add_argument("--pattern", choices=PATTERNS, help="one traffic pattern (default: all three)")
     experiment.add_argument("--seeds", type=int, default=10, help="traffics per setting, seeds 1 to N (default: %(default)s)")
     experiment.add_argument(
-        "--passengers", type=int, default=TRAFFIC_DEFAULTS["passengers"], help="people per traffic (default: %(default)s)"
+        "--passengers", type=int, help=f"people per traffic (default: {TRAFFIC_DEFAULTS['passengers']}); not with load"
+    )
+    experiment.add_argument(
+        "--loads", type=_loads,
+        help=f"load only: passengers to try, comma-separated (default: {','.join(map(str, experiments.LOADS))})",
     )
     experiment.add_argument(
         "--duration", type=int, default=TRAFFIC_DEFAULTS["duration"],
@@ -74,6 +84,8 @@ def main(argv: list[str] | None = None) -> None:
     )
 
     args = parser.parse_args(argv)
+    if args.command == "experiment":
+        _experiment_defaults(args, parser)
     try:
         config = Config(elevators=args.elevators, floors=args.floors, capacity=args.capacity)
     except ValueError as error:
@@ -175,7 +187,34 @@ def _compare_seeds(
         print()
 
 
-EXPERIMENTS = ("weights",)
+EXPERIMENTS = ("weights", "elevators", "load")
+
+
+def _loads(text: str) -> tuple[int, ...]:
+    """--loads: passenger counts such as `100,200,300`."""
+    try:
+        loads = tuple(int(value) for value in text.split(","))
+    except ValueError:
+        loads = ()
+    if not loads or loads[0] < 1 or any(b <= a for a, b in zip(loads, loads[1:])):
+        raise argparse.ArgumentTypeError("--loads must be whole numbers of passengers, 1 or more, in rising order")
+    return loads
+
+
+def _experiment_defaults(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """Refuses the option for the setting an experiment varies itself, and fills in the other defaults (F5, F6)."""
+    if args.name == "elevators" and args.elevators is not None:
+        parser.error("experiment elevators tries 1 to 6 elevators: leave out --elevators")
+    if args.name == "load" and args.passengers is not None:
+        parser.error("experiment load sets the passengers with --loads: leave out --passengers")
+    if args.name != "load" and args.loads is not None:
+        parser.error("--loads is for experiment load only")
+    if args.elevators is None:
+        args.elevators = Config.elevators
+    if args.passengers is None:
+        args.passengers = TRAFFIC_DEFAULTS["passengers"]
+    if args.loads is None:
+        args.loads = experiments.LOADS
 
 
 def _experiment(args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser) -> None:
@@ -183,21 +222,36 @@ def _experiment(args: argparse.Namespace, config: Config, parser: argparse.Argum
         parser.error("--seeds must be at least 1")
     patterns = [args.pattern] if args.pattern else list(PATTERNS)
     traffics = [experiments.Traffic(pattern, args.passengers, args.duration, args.seeds) for pattern in patterns]
+    passengers = args.loads if args.name == "load" else (args.passengers,)
     try:
         for traffic in traffics:  # refuse impossible settings before anything runs
-            generate(traffic.pattern, traffic.passengers, config.floors, traffic.duration, seed=1)
+            generate(traffic.pattern, passengers[0], config.floors, traffic.duration, seed=1)
     except ValueError as error:
         parser.error(str(error))
-    text = traffic_text(traffics[0], config)
-    results = experiments.weights(traffics, config)
-    print("Lowest added time at each fairness weight (0: only the new passenger's own time counts; 1: the default).")
+    text = traffic_text(args.name, traffics[0], config, args.loads)
+    if args.name == "weights":
+        results = experiments.weights(traffics, config)
+        print("Lowest added time at each fairness weight (0: only the new passenger's own time counts; 1: the default).")
+        tables = [format_weights(points) for points in results]
+        chart = weights_chart(patterns, results, text)
+    elif args.name == "elevators":
+        results = experiments.elevators(traffics, config)
+        print("Every scheduler with 1 to 6 elevators.")
+        tables = [format_elevators(lines) for lines in results]
+        chart = elevators_chart(patterns, results, text)
+    else:
+        results = experiments.load(traffics, args.loads, config)
+        breaking = [experiments.breaking_points(lines) for lines in results]
+        print(f"Every scheduler with {', '.join(map(str, args.loads))} passengers over the same period.")
+        tables = [format_load(lines, points) for lines, points in zip(results, breaking)]
+        chart = load_chart(patterns, results, breaking, text)
     print("Each figure is the average over the runs.\n")
-    for traffic, points in zip(traffics, results):
-        print(f"Traffic: {traffic.pattern}, {text}")
-        print(format_weights(points))
+    for pattern, table in zip(patterns, tables):
+        print(f"Traffic: {pattern}, {text}")
+        print(table)
         print()
     path = args.out_dir / f"{args.name}.svg"
-    write_chart(path, weights_chart(patterns, results, text))
+    write_chart(path, chart)
     print(f"Chart: {path}")
 
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="498" viewBox="0 0 680 498" role="img" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
 <title>Fairness weight: average total time against worst wait</title>
-<style>text{font-size:12px;} .bg{fill:#ffffff;} .title{font-size:16px;font-weight:600;fill:#191919;} .text{fill:#191919;} .muted{fill:#666666;} .axis{stroke:#8a8a8a;stroke-width:1;} .grid{stroke:#e6e6e6;stroke-width:1;} polyline{fill:none;stroke-width:2;} line[class^=s]{stroke-width:2;} circle{stroke:#ffffff;stroke-width:1.5;} .point-label{font-size:11px;fill:#444444;}.s0{stroke:#257de0;} circle.s0{fill:#257de0;}.s1{stroke:#f47230;} circle.s1{fill:#f47230;}.s2{stroke:#00b894;} circle.s2{fill:#00b894;}@media (prefers-color-scheme: dark){.bg{fill:#191919;} .title,.text{fill:#efefef;} .muted{fill:#9c9c9c;} .axis{stroke:#777777;} .grid{stroke:#2e2e2e;} circle{stroke:#191919;} .point-label{fill:#cfcfcf;}.s0{stroke:#338ced;} circle.s0{fill:#338ced;}.s1{stroke:#e76624;} circle.s1{fill:#e76624;}.s2{stroke:#00a888;} circle.s2{fill:#00a888;}}</style>
+<style>text{font-size:12px;} .bg{fill:#ffffff;} .title{font-size:16px;font-weight:600;fill:#191919;} .text{fill:#191919;} .muted{fill:#666666;} .axis{stroke:#8a8a8a;stroke-width:1;} .grid{stroke:#e6e6e6;stroke-width:1;} polyline{fill:none;stroke-width:2;} line[class^=s]{stroke-width:2;} circle{stroke:#ffffff;stroke-width:1.5;} circle.ring{fill:none !important;stroke-width:2;} .point-label{font-size:11px;fill:#444444;}.s0{stroke:#257de0;} circle.s0{fill:#257de0;}.s1{stroke:#f47230;} circle.s1{fill:#f47230;}.s2{stroke:#00b894;} circle.s2{fill:#00b894;}@media (prefers-color-scheme: dark){.bg{fill:#191919;} .title,.text{fill:#efefef;} .muted{fill:#9c9c9c;} .axis{stroke:#777777;} .grid{stroke:#2e2e2e;} circle{stroke:#191919;} .point-label{fill:#cfcfcf;}.s0{stroke:#338ced;} circle.s0{fill:#338ced;}.s1{stroke:#e76624;} circle.s1{fill:#e76624;}.s2{stroke:#00a888;} circle.s2{fill:#00a888;}}</style>
 <rect class="bg" width="680" height="498"/>
 <text class="title" x="16" y="26">Fairness weight: average total time against worst wait</text>
 <text class="muted" x="16" y="48">Each point: lowest added time at one weight (labelled); average over the runs.</text>
@@ -12,12 +12,12 @@
 <text class="text" x="64" y="116" font-weight="600">Lowest added time, one point per weight</text>
 <line class="grid" x1="64" y1="446.0" x2="656" y2="446.0"/>
 <text class="muted" x="56" y="450.0" text-anchor="end">80</text>
-<line class="grid" x1="64" y1="341.3" x2="656" y2="341.3"/>
-<text class="muted" x="56" y="345.3" text-anchor="end">100</text>
-<line class="grid" x1="64" y1="236.7" x2="656" y2="236.7"/>
-<text class="muted" x="56" y="240.7" text-anchor="end">120</text>
-<line class="grid" x1="64" y1="132.0" x2="656" y2="132.0"/>
-<text class="muted" x="56" y="136.0" text-anchor="end">140</text>
+<line class="grid" x1="64" y1="346.0" x2="656" y2="346.0"/>
+<text class="muted" x="56" y="350.0" text-anchor="end">100</text>
+<line class="grid" x1="64" y1="246.0" x2="656" y2="246.0"/>
+<text class="muted" x="56" y="250.0" text-anchor="end">120</text>
+<line class="grid" x1="64" y1="146.0" x2="656" y2="146.0"/>
+<text class="muted" x="56" y="150.0" text-anchor="end">140</text>
 <line class="axis" x1="64.0" y1="446" x2="64.0" y2="451"/>
 <text class="muted" x="64.0" y="464" text-anchor="middle">45</text>
 <line class="axis" x1="182.4" y1="446" x2="182.4" y2="451"/>
@@ -31,59 +31,59 @@
 <line class="axis" x1="656.0" y1="446" x2="656.0" y2="451"/>
 <text class="muted" x="656.0" y="464" text-anchor="middle">70</text>
 <line class="axis" x1="64" y1="446" x2="656" y2="446"/>
-<line class="axis" x1="64" y1="132" x2="64" y2="446"/>
+<line class="axis" x1="64" y1="146" x2="64" y2="446"/>
 <text class="text" x="360.0" y="486" text-anchor="middle">Average total time (time steps)</text>
-<text class="text" x="16" y="289.0" text-anchor="middle" transform="rotate(-90 16 289.0)">Worst wait (time steps)</text>
+<text class="text" x="16" y="296.0" text-anchor="middle" transform="rotate(-90 16 296.0)">Worst wait (time steps)</text>
 <g class="series" data-name="morning">
-<polyline class="s0" points="376.7,302.6 375.2,365.9 382.8,427.7 388.2,434.5 398.9,361.7 488.1,308.4 612.0,304.2"/>
-<circle class="s0" cx="376.7" cy="302.6" r="4.5" data-x="58.2067" data-y="107.4" data-label="0"><title>morning, 0: 58.2067, 107.4</title></circle>
-<circle class="s0" cx="375.2" cy="365.9" r="4.5" data-x="58.1413" data-y="95.3" data-label="0.25"><title>morning, 0.25: 58.1413, 95.3</title></circle>
-<circle class="s0" cx="382.8" cy="427.7" r="4.5" data-x="58.4613" data-y="83.5" data-label="0.5"><title>morning, 0.5: 58.4613, 83.5</title></circle>
-<circle class="s0" cx="388.2" cy="434.5" r="4.5" data-x="58.6917" data-y="82.2" data-label="1"><title>morning, 1: 58.6917, 82.2</title></circle>
-<circle class="s0" cx="398.9" cy="361.7" r="4.5" data-x="59.1437" data-y="96.1" data-label="2"><title>morning, 2: 59.1437, 96.1</title></circle>
-<circle class="s0" cx="488.1" cy="308.4" r="4.5" data-x="62.9093" data-y="106.3" data-label="4"><title>morning, 4: 62.9093, 106.3</title></circle>
-<circle class="s0" cx="612.0" cy="304.2" r="4.5" data-x="68.14" data-y="107.1" data-label="8"><title>morning, 8: 68.14, 107.1</title></circle>
+<polyline class="s0" points="376.7,309.0 375.2,369.5 382.8,428.5 388.2,435.0 398.9,365.5 488.1,314.5 612.0,310.5"/>
+<circle class="s0" cx="376.7" cy="309.0" r="4.5" data-x="58.2067" data-y="107.4" data-label="0"><title>morning, 0: 58.2067, 107.4</title></circle>
+<circle class="s0" cx="375.2" cy="369.5" r="4.5" data-x="58.1413" data-y="95.3" data-label="0.25"><title>morning, 0.25: 58.1413, 95.3</title></circle>
+<circle class="s0" cx="382.8" cy="428.5" r="4.5" data-x="58.4613" data-y="83.5" data-label="0.5"><title>morning, 0.5: 58.4613, 83.5</title></circle>
+<circle class="s0" cx="388.2" cy="435.0" r="4.5" data-x="58.6917" data-y="82.2" data-label="1"><title>morning, 1: 58.6917, 82.2</title></circle>
+<circle class="s0" cx="398.9" cy="365.5" r="4.5" data-x="59.1437" data-y="96.1" data-label="2"><title>morning, 2: 59.1437, 96.1</title></circle>
+<circle class="s0" cx="488.1" cy="314.5" r="4.5" data-x="62.9093" data-y="106.3" data-label="4"><title>morning, 4: 62.9093, 106.3</title></circle>
+<circle class="s0" cx="612.0" cy="310.5" r="4.5" data-x="68.14" data-y="107.1" data-label="8"><title>morning, 8: 68.14, 107.1</title></circle>
 </g>
 <g class="series" data-name="evening">
-<polyline class="s1" points="537.5,143.5 435.7,261.8 413.7,250.8 441.7,269.6 459.3,304.2 525.9,272.8 638.2,257.1"/>
-<circle class="s1" cx="537.5" cy="143.5" r="4.5" data-x="64.9957" data-y="137.8" data-label="0"><title>evening, 0: 64.9957, 137.8</title></circle>
-<circle class="s1" cx="435.7" cy="261.8" r="4.5" data-x="60.6987" data-y="115.2" data-label="0.25"><title>evening, 0.25: 60.6987, 115.2</title></circle>
-<circle class="s1" cx="413.7" cy="250.8" r="4.5" data-x="59.7697" data-y="117.3" data-label="0.5"><title>evening, 0.5: 59.7697, 117.3</title></circle>
-<circle class="s1" cx="441.7" cy="269.6" r="4.5" data-x="60.9487" data-y="113.7" data-label="1"><title>evening, 1: 60.9487, 113.7</title></circle>
-<circle class="s1" cx="459.3" cy="304.2" r="4.5" data-x="61.6953" data-y="107.1" data-label="2"><title>evening, 2: 61.6953, 107.1</title></circle>
-<circle class="s1" cx="525.9" cy="272.8" r="4.5" data-x="64.5063" data-y="113.1" data-label="4"><title>evening, 4: 64.5063, 113.1</title></circle>
-<circle class="s1" cx="638.2" cy="257.1" r="4.5" data-x="69.2473" data-y="116.1" data-label="8"><title>evening, 8: 69.2473, 116.1</title></circle>
+<polyline class="s1" points="537.5,157.0 435.7,270.0 413.7,259.5 441.7,277.5 459.3,310.5 525.9,280.5 638.2,265.5"/>
+<circle class="s1" cx="537.5" cy="157.0" r="4.5" data-x="64.9957" data-y="137.8" data-label="0"><title>evening, 0: 64.9957, 137.8</title></circle>
+<circle class="s1" cx="435.7" cy="270.0" r="4.5" data-x="60.6987" data-y="115.2" data-label="0.25"><title>evening, 0.25: 60.6987, 115.2</title></circle>
+<circle class="s1" cx="413.7" cy="259.5" r="4.5" data-x="59.7697" data-y="117.3" data-label="0.5"><title>evening, 0.5: 59.7697, 117.3</title></circle>
+<circle class="s1" cx="441.7" cy="277.5" r="4.5" data-x="60.9487" data-y="113.7" data-label="1"><title>evening, 1: 60.9487, 113.7</title></circle>
+<circle class="s1" cx="459.3" cy="310.5" r="4.5" data-x="61.6953" data-y="107.1" data-label="2"><title>evening, 2: 61.6953, 107.1</title></circle>
+<circle class="s1" cx="525.9" cy="280.5" r="4.5" data-x="64.5063" data-y="113.1" data-label="4"><title>evening, 4: 64.5063, 113.1</title></circle>
+<circle class="s1" cx="638.2" cy="265.5" r="4.5" data-x="69.2473" data-y="116.1" data-label="8"><title>evening, 8: 69.2473, 116.1</title></circle>
 </g>
 <g class="series" data-name="lunchtime">
-<polyline class="s2" points="289.6,224.1 225.7,263.4 198.5,290.0 175.0,293.7 202.4,379.0 301.6,329.3 440.7,300.0"/>
-<circle class="s2" cx="289.6" cy="224.1" r="4.5" data-x="54.526" data-y="122.4" data-label="0"><title>lunchtime, 0: 54.526, 122.4</title></circle>
-<circle class="s2" cx="225.7" cy="263.4" r="4.5" data-x="51.8303" data-y="114.9" data-label="0.25"><title>lunchtime, 0.25: 51.8303, 114.9</title></circle>
-<circle class="s2" cx="198.5" cy="290.0" r="4.5" data-x="50.6803" data-y="109.8" data-label="0.5"><title>lunchtime, 0.5: 50.6803, 109.8</title></circle>
-<circle class="s2" cx="175.0" cy="293.7" r="4.5" data-x="49.6883" data-y="109.1" data-label="1"><title>lunchtime, 1: 49.6883, 109.1</title></circle>
-<circle class="s2" cx="202.4" cy="379.0" r="4.5" data-x="50.846" data-y="92.8" data-label="2"><title>lunchtime, 2: 50.846, 92.8</title></circle>
-<circle class="s2" cx="301.6" cy="329.3" r="4.5" data-x="55.0343" data-y="102.3" data-label="4"><title>lunchtime, 4: 55.0343, 102.3</title></circle>
-<circle class="s2" cx="440.7" cy="300.0" r="4.5" data-x="60.9077" data-y="107.9" data-label="8"><title>lunchtime, 8: 60.9077, 107.9</title></circle>
+<polyline class="s2" points="289.6,234.0 225.7,271.5 198.5,297.0 175.0,300.5 202.4,382.0 301.6,334.5 440.7,306.5"/>
+<circle class="s2" cx="289.6" cy="234.0" r="4.5" data-x="54.526" data-y="122.4" data-label="0"><title>lunchtime, 0: 54.526, 122.4</title></circle>
+<circle class="s2" cx="225.7" cy="271.5" r="4.5" data-x="51.8303" data-y="114.9" data-label="0.25"><title>lunchtime, 0.25: 51.8303, 114.9</title></circle>
+<circle class="s2" cx="198.5" cy="297.0" r="4.5" data-x="50.6803" data-y="109.8" data-label="0.5"><title>lunchtime, 0.5: 50.6803, 109.8</title></circle>
+<circle class="s2" cx="175.0" cy="300.5" r="4.5" data-x="49.6883" data-y="109.1" data-label="1"><title>lunchtime, 1: 49.6883, 109.1</title></circle>
+<circle class="s2" cx="202.4" cy="382.0" r="4.5" data-x="50.846" data-y="92.8" data-label="2"><title>lunchtime, 2: 50.846, 92.8</title></circle>
+<circle class="s2" cx="301.6" cy="334.5" r="4.5" data-x="55.0343" data-y="102.3" data-label="4"><title>lunchtime, 4: 55.0343, 102.3</title></circle>
+<circle class="s2" cx="440.7" cy="306.5" r="4.5" data-x="60.9077" data-y="107.9" data-label="8"><title>lunchtime, 8: 60.9077, 107.9</title></circle>
 </g>
-<text class="point-label" x="383.7" y="296.6">0</text>
-<text class="point-label" x="382.2" y="378.9">0.25</text>
-<text class="point-label" x="389.8" y="421.7">0.5</text>
-<text class="point-label" x="395.2" y="447.5">1</text>
-<text class="point-label" x="405.9" y="355.7">2</text>
-<text class="point-label" x="495.1" y="302.4">4</text>
-<text class="point-label" x="619.0" y="298.2">8</text>
-<text class="point-label" x="544.5" y="137.5">0</text>
-<text class="point-label" x="442.7" y="255.8">0.25</text>
-<text class="point-label" x="420.7" y="244.8">0.5</text>
-<text class="point-label" x="448.7" y="282.6">1</text>
-<text class="point-label" x="466.3" y="298.2">2</text>
-<text class="point-label" x="532.9" y="266.8">4</text>
-<text class="point-label" x="645.2" y="251.1">8</text>
-<text class="point-label" x="296.6" y="218.1">0</text>
-<text class="point-label" x="232.7" y="257.4">0.25</text>
-<text class="point-label" x="205.5" y="284.0">0.5</text>
-<text class="point-label" x="182.0" y="287.7">1</text>
-<text class="point-label" x="209.4" y="373.0">2</text>
-<text class="point-label" x="308.6" y="323.3">4</text>
-<text class="point-label" x="447.7" y="294.0">8</text>
+<text class="point-label" x="383.7" y="303.0">0</text>
+<text class="point-label" x="342.2" y="363.5">0.25</text>
+<text class="point-label" x="389.8" y="422.5">0.5</text>
+<text class="point-label" x="400.2" y="439.0">1</text>
+<text class="point-label" x="405.9" y="359.5">2</text>
+<text class="point-label" x="495.1" y="308.5">4</text>
+<text class="point-label" x="619.0" y="304.5">8</text>
+<text class="point-label" x="544.5" y="151.0">0</text>
+<text class="point-label" x="442.7" y="264.0">0.25</text>
+<text class="point-label" x="420.7" y="253.5">0.5</text>
+<text class="point-label" x="448.7" y="290.5">1</text>
+<text class="point-label" x="466.3" y="304.5">2</text>
+<text class="point-label" x="532.9" y="274.5">4</text>
+<text class="point-label" x="645.2" y="259.5">8</text>
+<text class="point-label" x="296.6" y="228.0">0</text>
+<text class="point-label" x="232.7" y="265.5">0.25</text>
+<text class="point-label" x="205.5" y="291.0">0.5</text>
+<text class="point-label" x="182.0" y="294.5">1</text>
+<text class="point-label" x="209.4" y="376.0">2</text>
+<text class="point-label" x="308.6" y="328.5">4</text>
+<text class="point-label" x="427.2" y="300.5">8</text>
 </g>
 </svg>

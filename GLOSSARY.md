@@ -142,6 +142,10 @@ _Avoid_: efficiency, score
 Running one setting (such as the fairness weight) at several values on the same generated traffics and averaging each value's figures over the runs; printed as a table and drawn as a chart.
 _Avoid_: benchmark, sweep (reserved for how an elevator serves its stops), study
 
+**Breaking point**:
+For one scheduler in a building, the first number of passengers (over the same period) at which the 95th percentile wait is more than twice its value at the lightest load tried.
+_Avoid_: saturation, capacity (reserved for an elevator's most passengers)
+
 **Summary**:
 The statistics printed at the end of a run: wait and total times, left-behind count, skipped rows, per-elevator figures, and the comparison of schedulers.
 _Avoid_: report, results
