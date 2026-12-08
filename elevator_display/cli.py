@@ -1,4 +1,4 @@
-"""Command line: `python -m elevator run requests.csv`, `compare`, `experiment` (assumptions D1, D5, D7, F1, F2, F5-F7)."""
+"""Command line: `python -m elevator run requests.csv`, `compare`, `experiment`, `charts` (D1, D5, D7, F1, F2, F5-F8)."""
 
 import argparse
 import csv
@@ -15,6 +15,7 @@ from elevator.traffic import PATTERNS, generate
 from elevator_display import experiments
 from elevator_display.animation import COMPARE_LEGEND, RUN_LEGEND, PageSet, write_animation_page
 from elevator_display.comparison import across_runs
+from elevator_display.charts import write_interview_charts
 
 TRAFFIC_DEFAULTS = {"passengers": 300, "duration": 1800, "seed": 1}  # compare's generated traffic (D7)
 
@@ -79,7 +80,14 @@ def main(argv: list[str] | None = None) -> None:
         help="time steps over which people call (default: %(default)s)",
     )
 
+    charts = commands.add_parser("charts", help="write reproducible SVG charts for interview presentations")
+    charts.add_argument("--seeds", type=int, default=10, help="traffics per pattern, seeds 1 to N (default: %(default)s)")
+    charts.add_argument("--out-dir", type=Path, default=Path("docs/figures"), help="where the SVG charts go")
+
     args = parser.parse_args(argv)
+    if args.command == "charts":
+        _charts(args, parser)
+        return
     if args.command == "experiment":
         _experiment_defaults(args, parser)
     try:
@@ -93,6 +101,13 @@ def main(argv: list[str] | None = None) -> None:
         _compare(args, config, parser)
     else:
         _experiment(args, config, parser)
+
+
+def _charts(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    if args.seeds < 1:
+        parser.error("--seeds must be at least 1")
+    for path in write_interview_charts(args.out_dir, args.seeds):
+        print(f"Chart: {path}")
 
 
 def _run(args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser) -> None:

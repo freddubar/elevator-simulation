@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="830" viewBox="0 0 960 830" role="img" aria-labelledby="title description">
+<title id="title">Wait percentiles as traffic load grows — lunchtime traffic</title>
+<desc id="description">Three schedulers, 10 seeds per load; lines show the mean of each run&#x27;s percentile.</desc>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#182230">
+<text x="480.00" y="36.00" font-size="21" font-weight="bold" text-anchor="middle" fill="#182230">Wait percentiles as traffic load grows — Lunchtime traffic</text>
+<text x="480.00" y="62.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#596579">3 elevators · 60 floors · capacity 10 · mean per-run percentiles across 10 seeded runs</text>
+<text x="104.00" y="88.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P50 wait</text>
+<line x1="104.00" y1="290.00" x2="894.00" y2="290.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="294.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
+<line x1="104.00" y1="242.50" x2="894.00" y2="242.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="246.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">24</text>
+<line x1="104.00" y1="195.00" x2="894.00" y2="195.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="199.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">48</text>
+<line x1="104.00" y1="147.50" x2="894.00" y2="147.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="151.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">72</text>
+<line x1="104.00" y1="100.00" x2="894.00" y2="100.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="104.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">96</text>
+<line x1="104.00" y1="100.00" x2="104.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="104.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
+<line x1="262.00" y1="100.00" x2="262.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="262.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
+<line x1="420.00" y1="100.00" x2="420.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="420.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
+<line x1="578.00" y1="100.00" x2="578.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="578.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
+<line x1="736.00" y1="100.00" x2="736.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="736.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
+<line x1="894.00" y1="100.00" x2="894.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="894.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
+<line x1="104.00" y1="290.00" x2="894.00" y2="290.00" stroke="#697586" stroke-width="1.2"/>
+<line x1="104.00" y1="100.00" x2="104.00" y2="290.00" stroke="#697586" stroke-width="1.2"/>
+<polyline points="104.00,248.79 262.00,247.31 420.00,241.10 578.00,230.55 736.00,213.49 894.00,185.49" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="104.00" cy="248.79" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="100 passengers: mean per-run P50 wait 20.9"><title>100 passengers: mean per-run P50 wait 20.9</title></circle>
+<circle cx="262.00" cy="247.31" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="200 passengers: mean per-run P50 wait 21.6"><title>200 passengers: mean per-run P50 wait 21.6</title></circle>
+<circle cx="420.00" cy="241.10" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="300 passengers: mean per-run P50 wait 24.8"><title>300 passengers: mean per-run P50 wait 24.8</title></circle>
+<circle cx="578.00" cy="230.55" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="400 passengers: mean per-run P50 wait 30.1"><title>400 passengers: mean per-run P50 wait 30.1</title></circle>
+<circle cx="736.00" cy="213.49" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="500 passengers: mean per-run P50 wait 38.8"><title>500 passengers: mean per-run P50 wait 38.8</title></circle>
+<circle cx="894.00" cy="185.49" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="600 passengers: mean per-run P50 wait 53.0"><title>600 passengers: mean per-run P50 wait 53.0</title></circle>
+<polyline points="104.00,240.51 262.00,238.83 420.00,229.76 578.00,218.22 736.00,171.88 894.00,119.83" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="104.00" cy="240.51" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="100 passengers: mean per-run P50 wait 25.1"><title>100 passengers: mean per-run P50 wait 25.1</title></circle>
+<circle cx="262.00" cy="238.83" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="200 passengers: mean per-run P50 wait 25.9"><title>200 passengers: mean per-run P50 wait 25.9</title></circle>
+<circle cx="420.00" cy="229.76" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="300 passengers: mean per-run P50 wait 30.6"><title>300 passengers: mean per-run P50 wait 30.6</title></circle>
+<circle cx="578.00" cy="218.22" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="400 passengers: mean per-run P50 wait 36.4"><title>400 passengers: mean per-run P50 wait 36.4</title></circle>
+<circle cx="736.00" cy="171.88" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="500 passengers: mean per-run P50 wait 59.9"><title>500 passengers: mean per-run P50 wait 59.9</title></circle>
+<circle cx="894.00" cy="119.83" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="600 passengers: mean per-run P50 wait 86.3"><title>600 passengers: mean per-run P50 wait 86.3</title></circle>
+<polyline points="104.00,220.89 262.00,195.64 420.00,183.42 578.00,175.43 736.00,155.22 894.00,110.75" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="104.00" cy="220.89" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="100 passengers: mean per-run P50 wait 35.0"><title>100 passengers: mean per-run P50 wait 35.0</title></circle>
+<circle cx="262.00" cy="195.64" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="200 passengers: mean per-run P50 wait 47.9"><title>200 passengers: mean per-run P50 wait 47.9</title></circle>
+<circle cx="420.00" cy="183.42" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="300 passengers: mean per-run P50 wait 54.0"><title>300 passengers: mean per-run P50 wait 54.0</title></circle>
+<circle cx="578.00" cy="175.43" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="400 passengers: mean per-run P50 wait 58.1"><title>400 passengers: mean per-run P50 wait 58.1</title></circle>
+<circle cx="736.00" cy="155.22" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="500 passengers: mean per-run P50 wait 68.3"><title>500 passengers: mean per-run P50 wait 68.3</title></circle>
+<circle cx="894.00" cy="110.75" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="600 passengers: mean per-run P50 wait 90.9"><title>600 passengers: mean per-run P50 wait 90.9</title></circle>
+<text x="499.00" y="317.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
+<text x="104.00" y="320.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P95 wait</text>
+<line x1="104.00" y1="522.00" x2="894.00" y2="522.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="526.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
+<line x1="104.00" y1="474.50" x2="894.00" y2="474.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="478.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">129</text>
+<line x1="104.00" y1="427.00" x2="894.00" y2="427.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="431.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">257</text>
+<line x1="104.00" y1="379.50" x2="894.00" y2="379.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="383.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">386</text>
+<line x1="104.00" y1="332.00" x2="894.00" y2="332.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="336.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">514</text>
+<line x1="104.00" y1="332.00" x2="104.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="104.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
+<line x1="262.00" y1="332.00" x2="262.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="262.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
+<line x1="420.00" y1="332.00" x2="420.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="420.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
+<line x1="578.00" y1="332.00" x2="578.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="578.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
+<line x1="736.00" y1="332.00" x2="736.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="736.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
+<line x1="894.00" y1="332.00" x2="894.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="894.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
+<line x1="104.00" y1="522.00" x2="894.00" y2="522.00" stroke="#697586" stroke-width="1.2"/>
+<line x1="104.00" y1="332.00" x2="104.00" y2="522.00" stroke="#697586" stroke-width="1.2"/>
+<polyline points="104.00,501.61 262.00,499.62 420.00,498.62 578.00,495.26 736.00,487.80 894.00,465.60" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="104.00" cy="501.61" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="100 passengers: mean per-run P95 wait 55.2"><title>100 passengers: mean per-run P95 wait 55.2</title></circle>
+<circle cx="262.00" cy="499.62" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="200 passengers: mean per-run P95 wait 60.6"><title>200 passengers: mean per-run P95 wait 60.6</title></circle>
+<circle cx="420.00" cy="498.62" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="300 passengers: mean per-run P95 wait 63.3"><title>300 passengers: mean per-run P95 wait 63.3</title></circle>
+<circle cx="578.00" cy="495.26" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="400 passengers: mean per-run P95 wait 72.4"><title>400 passengers: mean per-run P95 wait 72.4</title></circle>
+<circle cx="736.00" cy="487.80" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="500 passengers: mean per-run P95 wait 92.6"><title>500 passengers: mean per-run P95 wait 92.6</title></circle>
+<circle cx="894.00" cy="465.60" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="600 passengers: mean per-run P95 wait 152.7"><title>600 passengers: mean per-run P95 wait 152.7</title></circle>
+<polyline points="104.00,488.80 262.00,481.78 420.00,478.53 578.00,472.47 736.00,427.04 894.00,342.75" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="104.00" cy="488.80" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="100 passengers: mean per-run P95 wait 89.9"><title>100 passengers: mean per-run P95 wait 89.9</title></circle>
+<circle cx="262.00" cy="481.78" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="200 passengers: mean per-run P95 wait 108.9"><title>200 passengers: mean per-run P95 wait 108.9</title></circle>
+<circle cx="420.00" cy="478.53" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="300 passengers: mean per-run P95 wait 117.7"><title>300 passengers: mean per-run P95 wait 117.7</title></circle>
+<circle cx="578.00" cy="472.47" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="400 passengers: mean per-run P95 wait 134.1"><title>400 passengers: mean per-run P95 wait 134.1</title></circle>
+<circle cx="736.00" cy="427.04" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="500 passengers: mean per-run P95 wait 257.1"><title>500 passengers: mean per-run P95 wait 257.1</title></circle>
+<circle cx="894.00" cy="342.75" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="600 passengers: mean per-run P95 wait 485.3"><title>600 passengers: mean per-run P95 wait 485.3</title></circle>
+<polyline points="104.00,489.87 262.00,483.03 420.00,481.67 578.00,479.56 736.00,472.80 894.00,416.00" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="104.00" cy="489.87" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="100 passengers: mean per-run P95 wait 87.0"><title>100 passengers: mean per-run P95 wait 87.0</title></circle>
+<circle cx="262.00" cy="483.03" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="200 passengers: mean per-run P95 wait 105.5"><title>200 passengers: mean per-run P95 wait 105.5</title></circle>
+<circle cx="420.00" cy="481.67" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="300 passengers: mean per-run P95 wait 109.2"><title>300 passengers: mean per-run P95 wait 109.2</title></circle>
+<circle cx="578.00" cy="479.56" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="400 passengers: mean per-run P95 wait 114.9"><title>400 passengers: mean per-run P95 wait 114.9</title></circle>
+<circle cx="736.00" cy="472.80" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="500 passengers: mean per-run P95 wait 133.2"><title>500 passengers: mean per-run P95 wait 133.2</title></circle>
+<circle cx="894.00" cy="416.00" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="600 passengers: mean per-run P95 wait 287.0"><title>600 passengers: mean per-run P95 wait 287.0</title></circle>
+<text x="499.00" y="549.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
+<text x="104.00" y="552.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P99 wait</text>
+<line x1="104.00" y1="754.00" x2="894.00" y2="754.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="758.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
+<line x1="104.00" y1="706.50" x2="894.00" y2="706.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="710.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">192</text>
+<line x1="104.00" y1="659.00" x2="894.00" y2="659.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="663.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">384</text>
+<line x1="104.00" y1="611.50" x2="894.00" y2="611.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="615.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">577</text>
+<line x1="104.00" y1="564.00" x2="894.00" y2="564.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="568.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">769</text>
+<line x1="104.00" y1="564.00" x2="104.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="104.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
+<line x1="262.00" y1="564.00" x2="262.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="262.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
+<line x1="420.00" y1="564.00" x2="420.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="420.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
+<line x1="578.00" y1="564.00" x2="578.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="578.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
+<line x1="736.00" y1="564.00" x2="736.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="736.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
+<line x1="894.00" y1="564.00" x2="894.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="894.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
+<line x1="104.00" y1="754.00" x2="894.00" y2="754.00" stroke="#697586" stroke-width="1.2"/>
+<line x1="104.00" y1="564.00" x2="104.00" y2="754.00" stroke="#697586" stroke-width="1.2"/>
+<polyline points="104.00,738.23 262.00,735.07 420.00,733.36 578.00,730.30 736.00,725.63 894.00,710.60" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="104.00" cy="738.23" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="100 passengers: mean per-run P99 wait 63.8"><title>100 passengers: mean per-run P99 wait 63.8</title></circle>
+<circle cx="262.00" cy="735.07" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="200 passengers: mean per-run P99 wait 76.6"><title>200 passengers: mean per-run P99 wait 76.6</title></circle>
+<circle cx="420.00" cy="733.36" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="300 passengers: mean per-run P99 wait 83.5"><title>300 passengers: mean per-run P99 wait 83.5</title></circle>
+<circle cx="578.00" cy="730.30" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="400 passengers: mean per-run P99 wait 95.9"><title>400 passengers: mean per-run P99 wait 95.9</title></circle>
+<circle cx="736.00" cy="725.63" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="500 passengers: mean per-run P99 wait 114.8"><title>500 passengers: mean per-run P99 wait 114.8</title></circle>
+<circle cx="894.00" cy="710.60" r="4.5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="600 passengers: mean per-run P99 wait 175.6"><title>600 passengers: mean per-run P99 wait 175.6</title></circle>
+<polyline points="104.00,727.36 262.00,724.84 420.00,720.29 578.00,698.54 736.00,654.11 894.00,574.75" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="104.00" cy="727.36" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="100 passengers: mean per-run P99 wait 107.8"><title>100 passengers: mean per-run P99 wait 107.8</title></circle>
+<circle cx="262.00" cy="724.84" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="200 passengers: mean per-run P99 wait 118.0"><title>200 passengers: mean per-run P99 wait 118.0</title></circle>
+<circle cx="420.00" cy="720.29" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="300 passengers: mean per-run P99 wait 136.4"><title>300 passengers: mean per-run P99 wait 136.4</title></circle>
+<circle cx="578.00" cy="698.54" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="400 passengers: mean per-run P99 wait 224.4"><title>400 passengers: mean per-run P99 wait 224.4</title></circle>
+<circle cx="736.00" cy="654.11" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="500 passengers: mean per-run P99 wait 404.2"><title>500 passengers: mean per-run P99 wait 404.2</title></circle>
+<circle cx="894.00" cy="574.75" r="4.5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="600 passengers: mean per-run P99 wait 725.3"><title>600 passengers: mean per-run P99 wait 725.3</title></circle>
+<polyline points="104.00,728.64 262.00,725.63 420.00,724.52 578.00,722.94 736.00,700.72 894.00,610.29" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="104.00" cy="728.64" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="100 passengers: mean per-run P99 wait 102.6"><title>100 passengers: mean per-run P99 wait 102.6</title></circle>
+<circle cx="262.00" cy="725.63" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="200 passengers: mean per-run P99 wait 114.8"><title>200 passengers: mean per-run P99 wait 114.8</title></circle>
+<circle cx="420.00" cy="724.52" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="300 passengers: mean per-run P99 wait 119.3"><title>300 passengers: mean per-run P99 wait 119.3</title></circle>
+<circle cx="578.00" cy="722.94" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="400 passengers: mean per-run P99 wait 125.7"><title>400 passengers: mean per-run P99 wait 125.7</title></circle>
+<circle cx="736.00" cy="700.72" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="500 passengers: mean per-run P99 wait 215.6"><title>500 passengers: mean per-run P99 wait 215.6</title></circle>
+<circle cx="894.00" cy="610.29" r="4.5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="600 passengers: mean per-run P99 wait 581.5"><title>600 passengers: mean per-run P99 wait 581.5</title></circle>
+<text x="499.00" y="781.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
+<text x="25.00" y="427.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#182230" transform="rotate(-90 25.00 427.00)">Mean per-run percentile wait (time steps)</text>
+<line x1="104.00" y1="812.00" x2="132.00" y2="812.00" stroke="#1677b8" stroke-width="3"/>
+<text x="141.00" y="817.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Lowest added time</text>
+<line x1="339.00" y1="812.00" x2="367.00" y2="812.00" stroke="#c45132" stroke-width="3"/>
+<text x="376.00" y="817.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Nearest car</text>
+<line x1="574.00" y1="812.00" x2="602.00" y2="812.00" stroke="#16846b" stroke-width="3"/>
+<text x="611.00" y="817.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Round robin</text>
+</g>
+</svg>
