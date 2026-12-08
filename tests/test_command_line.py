@@ -216,29 +216,36 @@ def test_compare_over_many_seeds_summarises_each_scheduler_across_the_runs():
     from elevator.simulation import Config, simulate
     from elevator.traffic import generate
 
+    # Evening, 20 passengers over 150 steps, seeds 1-4: for every scheduler the lowest and the highest
+    # run are seeds 2 and 3, never the first or last, so the columns must really be the min and max.
     out = subprocess.run(
-        [sys.executable, "-m", "elevator", "compare", "--pattern", "evening", "--passengers", "30",
-         "--duration", "200", "--seeds", "3"],
+        [sys.executable, "-m", "elevator", "compare", "--pattern", "evening", "--passengers", "20",
+         "--duration", "150", "--seeds", "4"],
         cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout
 
-    assert "Traffic: evening, 30 passengers over 200 time steps, seeds 1-3" in out
+    assert "Traffic: evening, 20 passengers over 150 time steps, seeds 1-4" in out
     assert re.split(r"\s{2,}", out.splitlines()[1]) == [
         "scheduler", "avg total", "lowest run", "highest run", "vs best", "avg p95 total", "best in",
     ]
-    runs = [{name: simulate(generate("evening", 30, 60, 200, seed), Config(), name).summary
-             for name in ("lowest-added-time", "nearest-car", "round-robin")} for seed in (1, 2, 3)]
-    ideal = sum(run["round-robin"].best_possible_average for run in runs) / 3
-    for name in ("lowest-added-time", "nearest-car", "round-robin"):
+    names = ("lowest-added-time", "nearest-car", "round-robin")
+    runs = [{name: simulate(generate("evening", 20, 60, 150, seed), Config(), name).summary for name in names}
+            for seed in (1, 2, 3, 4)]
+    best_possible = sum(run["round-robin"].best_possible_average for run in runs) / 4
+    for name in names:
         averages = [run[name].total_average for run in runs]
+        assert 0 < averages.index(min(averages)) < 3 and 0 < averages.index(max(averages)) < 3
         best_in = sum(run[name].total_average == min(s.total_average for s in run.values()) for run in runs)
         line = next(line for line in out.splitlines() if line.startswith(name))
         assert line.split()[1:] == [
-            f"{sum(averages) / 3:.2f}", f"{min(averages):.2f}", f"{max(averages):.2f}",
-            f"{sum(averages) / 3 / ideal:.2f}x", f"{sum(run[name].total_p95 for run in runs) / 3:.1f}",
-            str(best_in), "of", "3",
+            f"{sum(averages) / 4:.2f}", f"{min(averages):.2f}", f"{max(averages):.2f}",
+            f"{sum(averages) / 4 / best_possible:.2f}x", f"{sum(run[name].total_p95 for run in runs) / 4:.1f}",
+            str(best_in), "of", "4",
         ]
-    assert f"Best possible average total: {ideal:.2f} (each passenger with their own elevator; average of the 3 runs)" in out
+    assert (
+        f"Best possible average total: {best_possible:.2f} (each passenger with their own elevator; average of the 4 runs)"
+        in out
+    )
 
 
 def test_compare_over_many_seeds_starts_at_the_chosen_seed_counts_ties_and_checks_its_options(tmp_path):

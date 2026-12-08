@@ -123,5 +123,13 @@ def test_every_run_keeps_the_rules_that_must_always_hold(name):
         assert all(records[slow.passenger].total == slow.total for slow in s.slowest), case
         assert s.best_possible_average == pytest.approx(statistics.mean(abs(d - o) + 2 for _, _, o, d in rows)), case
 
-        # No scheduler sees a call before its time, or a waiting call from the future.
-        assert all(call.time == now and all(t <= now for t in waiting) for now, call, waiting in scheduler.shown), case
+        # No scheduler sees a call before its request's time, or a waiting call from the future; each
+        # passenger's first call reaches it exactly at their request's time.
+        request_time = {passenger: time for time, passenger, _, _ in rows}
+        assert all(now >= request_time[call.passenger] and all(t <= now for t in waiting)
+                   for now, call, waiting in scheduler.shown), case
+        first_shown = {}
+        for now, call, _ in scheduler.shown:
+            first_shown.setdefault(call.passenger, now)
+        assert first_shown == request_time, case
+        assert all(r.first_call == request_time[p] for p, r in records.items()), case
