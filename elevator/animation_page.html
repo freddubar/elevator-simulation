@@ -30,7 +30,11 @@
   .chart span { color: #9aa6b8; font-size: 11px; }
   .chart canvas { height: 44px; }
   .events { color: #9aa6b8; font-size: 12px; font-variant-numeric: tabular-nums; min-height: 8.4em; }
-  .events div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .events div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .events div:hover { color: #fff; }
+  .follow-line { color: #fff; font-size: 12px; min-height: 1.4em; }
+  .follow-line:empty { display: none; }
+  .controls input[list] { width: 120px; font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 4px 8px; }
   .events .step { opacity: .6; margin-right: 8px; }
 </style>
 </head>
@@ -46,6 +50,8 @@
       <option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select></label>
     <span class="clock" id="clock"></span>
     <input type="range" id="slider" min="0" value="0" step="1" aria-label="Time step">
+    <label>Follow: <input id="follow" list="passengers" autocomplete="off" aria-label="Follow one person"></label>
+    <datalist id="passengers"></datalist>
     <span class="end" id="end"></span>
   </div>
 </header>
@@ -80,13 +86,17 @@ function showSet(s) {
     const chartLabel = document.createElement("span"); chartLabel.textContent = "People waiting";
     const chartCanvas = document.createElement("canvas"); chart.append(chartLabel, chartCanvas);
     const events = document.createElement("div"); events.className = "events";
-    el.append(h2, canvas, counters, chart, events);
+    const followLine = document.createElement("div"); followLine.className = "follow-line";
+    el.append(h2, canvas, counters, followLine, chart, events);
     $("stage").append(el);
-    return { run, canvas, counters, chartCanvas, events };
+    return { run, canvas, counters, followLine, chartCanvas, events };
   });
   lastStep = Math.max(...s.runs.map(r => r.steps.length - 1));
   $("slider").max = lastStep;
   t = Math.min(t, lastStep); shown = -1;
+  $("passengers").replaceChildren(...Object.keys(s.runs[0].trips).map(p => {
+    const option = document.createElement("option"); option.value = p; return option;
+  }));
 }
 
 // ---------- drawing ----------
@@ -141,6 +151,7 @@ function draw(b, clock) {
     ctx.fillStyle = "#8995a8"; ctx.textAlign = "center"; ctx.font = "600 11px sans-serif";
     ctx.fillText(name, x, H - 8);
   });
+  const place = followedPlace(b.run, frac > 0 ? base + 1 : base);
   for (const [i, floor, n] of now.waiting) {  // waiting people, by the door of their elevator (E2)
     const x = shaftX(i), r = Math.min(dotRadius(n, fh * 0.55), lane * 0.24);
     const cx = x - R - 8 - r, cy = yOf(floor);
@@ -148,6 +159,11 @@ function draw(b, clock) {
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill(); ctx.shadowBlur = 0;
     ctx.fillStyle = "#10141c"; ctx.textAlign = "center"; ctx.font = `700 ${Math.max(8, Math.min(12, r))}px sans-serif`;
     ctx.fillText(n, cx, cy + 3.5);
+    if (place && place.waiting === i && place.floor === floor) {  // the person being followed waits here (E10)
+      ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, 2 * Math.PI); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.font = "600 11px sans-serif"; ctx.fillText(followed, cx - r - 8, cy + 4);
+      ctx.lineWidth = 1;
+    }
   }
   now.elevators.forEach(([, load, open, nextDir], i) => {
     const x = shaftX(i), fromFloor = from.elevators[i][0], toFloor = to.elevators[i][0];
@@ -157,6 +173,11 @@ function draw(b, clock) {
     ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff18"; ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * Math.PI); ctx.stroke();
     ctx.strokeStyle = colour; ctx.beginPath();
     ctx.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, load / DATA.capacity)); ctx.stroke();
+    if (place && place.riding === i) {  // the person being followed is in this elevator (E10)
+      ctx.setLineDash([3, 3]); ctx.lineWidth = 2; ctx.strokeStyle = "#fff";
+      ctx.beginPath(); ctx.arc(x, y, R + 10, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.font = "600 11px sans-serif"; ctx.fillText(followed, x + R + 14, y + 4);
+    }
     if (open && !ended) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; ctx.beginPath(); ctx.arc(x, y, R + 5, 0, 2 * Math.PI); ctx.stroke(); }
     ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "700 12px sans-serif"; ctx.fillText(load, x, y + 4);
     const dir = frac > 0 && toFloor !== fromFloor ? Math.sign(toFloor - fromFloor) : nextDir;  // while moving, the way it is going
@@ -198,15 +219,49 @@ function counterText(b, step) {
   }));
 }
 
+// ---------- following one person (E10) ----------
+let followed = null;
+function setFollowed(p) {  // an id from the run, or nobody (an unknown or empty box stops following)
+  followed = p && set.runs[0].trips[p] ? p : null;
+  shown = -1;
+}
+$("follow").addEventListener("input", () => setFollowed($("follow").value.trim()));
+
+function tripAt(run, step) {  // the followed person's part of the trip at this step, or null
+  const trip = followed && run.trips[followed];
+  if (!trip) return null;
+  const [origin, destination, calls, boarded, arrived] = trip;
+  const called = calls[0][0], given = calls.filter(([s]) => s <= step).pop();
+  const part = step < called ? "before" : step < boarded ? "waiting" : step < arrived ? "riding" : "arrived";
+  const elevator = run.names[(part === "waiting" ? given : calls[calls.length - 1])[1]];
+  return { part, origin, destination, called, boarded, arrived, elevator, index: run.names.indexOf(elevator) };
+}
+function followedPlace(run, step) {
+  const at = tripAt(run, Math.min(step, run.steps.length - 1));
+  if (!at) return null;
+  if (at.part === "waiting") return { waiting: at.index, floor: at.origin };
+  if (at.part === "riding") return { riding: at.index };
+  return null;
+}
+function followText(b, step) {
+  const at = tripAt(b.run, Math.min(step, b.run.steps.length - 1));
+  if (!at) { b.followLine.textContent = ""; return; }
+  const values = { p: followed, called: at.called, origin: at.origin, destination: at.destination, elevator: at.elevator,
+                   boarded: at.boarded, arrived: at.arrived, wait: at.boarded - at.called, total: at.arrived - at.called };
+  b.followLine.textContent = WORDS.follow[at.part].replace(/\{(\w+)\}/g, (_, key) => values[key]);
+}
+
 function eventLines(b, step) {
   const lines = [];
   for (let s = Math.min(step, b.run.steps.length - 1); s >= 0 && lines.length < WORDS.event_lines; s--) {
     const here = b.run.steps[s].events;
-    for (let k = here.length - 1; k >= 0 && lines.length < WORDS.event_lines; k--) lines.push([s, here[k][1]]);
+    for (let k = here.length - 1; k >= 0 && lines.length < WORDS.event_lines; k--) lines.push([s, ...here[k]]);
   }
-  b.events.replaceChildren(...lines.map(([s, text]) => {
+  b.events.replaceChildren(...lines.map(([s, p, text]) => {
     const div = document.createElement("div"), num = document.createElement("span");
-    num.className = "step"; num.textContent = s; div.append(num, text); return div;
+    num.className = "step"; num.textContent = s; div.append(num, text);
+    div.title = `Follow ${p}`; div.onclick = () => { $("follow").value = p; setFollowed(p); };  // follow that person
+    return div;
   }));
 }
 
@@ -216,7 +271,7 @@ function render() {
   const step = Math.ceil(t);  // the step being played: during s-1 -> s, step s
   for (const b of buildings) draw(b, t);
   if (step !== shown) {
-    for (const b of buildings) { counterText(b, step); drawChart(b, step); eventLines(b, step); }
+    for (const b of buildings) { counterText(b, step); followText(b, step); drawChart(b, step); eventLines(b, step); }
     $("clock").textContent = `Time ${step} / ${lastStep}`;
     $("slider").value = step;
     $("end").textContent = step >= lastStep ? WORDS.end.replace("{step}", lastStep) : "";
@@ -251,6 +306,7 @@ if (DATA.sets.length > 1) {  // compare: a switch between the traffic patterns (
 const start = new URLSearchParams(location.search);  // ?t=STEP opens paused at that step, ?set=N on set N (from 0)
 set = DATA.sets[Math.min(DATA.sets.length - 1, Math.max(0, Math.floor(Number(start.get("set")) || 0)))];
 showSet(set);
+if (start.has("follow")) { $("follow").value = start.get("follow"); setFollowed(start.get("follow")); }  // ?follow=ID
 if (start.has("t")) t = Math.min(lastStep, Math.max(0, Number(start.get("t")) || 0)); else setPlaying(true);
 requestAnimationFrame(frame);
 </script>

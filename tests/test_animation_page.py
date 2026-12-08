@@ -1,4 +1,4 @@
-"""The animation page, through the command line: what the page will draw at chosen steps (assumptions E1-E9).
+"""The animation page, through the command line: what the page will draw at chosen steps (assumptions E1-E10).
 
 Each test runs `python -m elevator run` on a small file and reads the step pictures embedded in the page.
 """
@@ -123,7 +123,9 @@ def test_the_counters_end_line_and_number_of_latest_events_use_the_approved_word
     _, page = run_page(tmp_path, BRIEF_SAMPLE)
 
     # The page shows e.g. "Waiting 21   In elevators 0   Arrived 52 of 300   Average wait so far 40.2".
-    assert page_data(page)["words"] == {
+    words = page_data(page)["words"]
+    del words["follow"]  # checked in the follow-line test below
+    assert words == {
         "counters": ["Waiting", "In elevators", "Arrived", "Average wait so far"],
         "arrived": "{arrived} of {total}",
         "end": "Everyone has arrived (step {step}).",
@@ -274,3 +276,33 @@ def test_the_waiting_charts_of_a_set_share_the_largest_number_waiting_in_any_of_
     # Most waiting at once: 12 (lowest added time), 15 (nearest car), 18 (round robin); at most 10 ride at once.
     assert [max(picture["counters"][0] for picture in run["steps"]) for run in lunchtime["runs"]] == [12, 15, 18]
     assert lunchtime["waiting_peak"] == 18
+
+
+def test_each_run_holds_every_passengers_trip_for_the_follow_box(tmp_path):
+    # [origin, destination, [[step called, elevator index], ...], step boarded, step arrived]
+    _, page = run_page(tmp_path, BRIEF_SAMPLE)
+    trips = only_run(page_data(page))["trips"]
+    assert trips["passenger3"] == [20, 1, [[10, 2]], 30, 50]  # given E3 at step 10, on at 30, off at 50
+    assert set(trips) == {"passenger1", "passenger2", "passenger3"}
+
+    # Cara is left behind by E1 at step 1 and calls again, given E2 (see the left-behind dot test above); E2,
+    # full with Ben, pulls away at step 2 and leaves her behind too (B10), so her next call goes to E1.
+    _, page = run_page(
+        tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,1,6\n0,cara,1,7\n",
+        "--elevators", "2", "--capacity", "1", "--scheduler", "round-robin",
+    )
+    cara = only_run(page_data(page))["trips"]["cara"]
+    assert cara[:3] == [1, 7, [[0, 0], [1, 1], [2, 0]]]
+
+
+def test_the_follow_line_uses_the_approved_wording_for_each_part_of_the_trip(tmp_path):
+    _, page = run_page(tmp_path, BRIEF_SAMPLE)
+
+    # Filled in on the page, e.g. "p193: called at 398, got on E2 at 412, riding to floor 40".
+    assert page_data(page)["words"]["follow"] == {
+        "before": "{p}: calls at step {called} from floor {origin}, going to floor {destination}",
+        "waiting": "{p}: called at {called} from floor {origin}, waiting for {elevator}",
+        "riding": "{p}: called at {called}, got on {elevator} at {boarded}, riding to floor {destination}",
+        "arrived": "{p}: called at {called}, got on {elevator} at {boarded}, got off at floor {destination} at "
+        "{arrived}. Waited {wait}, total {total}",
+    }
