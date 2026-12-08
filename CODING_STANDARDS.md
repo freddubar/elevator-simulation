@@ -12,4 +12,4 @@ Each rule line the change adds or touches states what the code does, checked by 
 
 ## Prefer deleting to adding
 
-Code that only displays or summarises results stays out of `elevator/`; the engine stays within 800 lines (`tests/test_size.py`). The owner: "If it goes wild as we refine the behavior it will be impossible to defend it." When a change needs room, look first for something to remove.
+Code that only displays results, or summarises them beyond the summary statistics the result carries (`simulation._summarize`, which the brief asks for), stays out of `elevator/`; the engine stays within 800 lines (`tests/test_size.py`). The owner: "If it goes wild as we refine the behavior it will be impossible to defend it." When a change needs room, look first for something to remove.

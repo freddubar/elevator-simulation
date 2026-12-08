@@ -98,7 +98,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 138 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 139 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 ## How it works
@@ -113,14 +113,14 @@ The schedulers:
 - **Nearest car**: the closest elevator that is idle or already heading toward the passenger in their direction.
 - **Round robin**: E1, E2, E3, E1, ...
 
-Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 728 lines of Python in all, kept within 800 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); the seventh, `__main__.py`, is two lines that hand the command line over. `elevator_display/` holds everything that only displays or summarises results: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs) and the animation pages. The engine imports nothing from it.
+Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 728 lines of Python in all, kept within 800 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); the seventh, `__main__.py`, is two lines that hand the command line over. `elevator_display/` holds everything that only displays or summarises results: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs) and the animation pages. The engine imports nothing from it, apart from that two-line hand-over.
 
 ## How the results are checked
 
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers) under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step; no elevator carries more than its capacity; people board at their origin and get off at their destination with the elevator there; once on board, a passenger only moves toward their destination; nobody is faster than a private elevator; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 138 tests on every push and pull request.
+- **On every change**: GitHub runs all 139 tests on every push and pull request.
 
 ## Results
 
@@ -164,8 +164,8 @@ Lowest added time weighs the new passenger's own time against the delay their st
 
 Reading:
 
-- Ignoring the delay to others (weight 0) costs everyone in evening and lunchtime traffic: against weight 1, the evening average rises by 4 time steps and the worst wait by 24. Each newcomer then joins whichever elevator is fastest for them, however many people already riding it they hold up.
-- Counting the delay too heavily costs too: at weights 4 and 8 the average and the 95th and 99th percentile waits are higher than at weight 1 on all three patterns. The worst wait is not always higher (lunchtime: 102.3 and 107.9, against 109.1 at weight 1).
+- Ignoring the delay to others (weight 0) is worse on every figure in evening and lunchtime traffic: against weight 1, the evening average rises by 4 time steps and the worst wait by 24.
+- Counting the delay too heavily is worse too: at weights 4 and 8 the average and the 95th and 99th percentile waits are higher than at weight 1 on all three patterns. The worst wait is not always higher (evening: 113.1 at weight 4, against 113.7 at weight 1; lunchtime: 102.3 and 107.9, against 109.1).
 - Between weights 0.5 and 2 the average moves by under 2 time steps on every pattern, while the waits move more. The default 1 is within 1.2 time steps of the best average in every pattern, but not always near the best wait figure (lunchtime worst wait: 109.1 at weight 1, 92.8 at weight 2); in the morning it has the lowest worst wait (82.2, against 107.4 at weight 0) for about 0.5 time steps more average than the best. So 1 stays the default; 2 would be the choice if the worst waits at lunchtime mattered most (92.8 against 109.1, for 1.2 time steps more average).
 
 ### Elevators needed

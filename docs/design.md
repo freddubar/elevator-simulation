@@ -4,7 +4,7 @@ How the code is split, and why. Rules come from [assumptions.md](assumptions.md)
 
 ## Modules
 
-Two packages. `elevator/` is the rules engine: everything that decides what happens in the building, kept within 800 lines (`tests/test_size.py`), so the whole simulation can be read in one sitting. `elevator_display/` holds everything that only displays or summarises results; the engine imports nothing from it.
+Two packages. `elevator/` is the rules engine: everything that decides what happens in the building, kept within 800 lines (`tests/test_size.py`), so the whole simulation can be read in one sitting. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics; the engine imports nothing from it, apart from `__main__.py`'s two-line hand-over to the command line.
 
 ```
 elevator/                 the engine: read these six rule files to understand the simulation (728 lines with __main__.py)
