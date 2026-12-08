@@ -247,33 +247,7 @@ The experiment: `python3 -m elevator experiment weights` runs lowest added time 
 
 ![Average total time and 95th percentile wait at each fairness weight, one line per traffic pattern](docs/figures/weight-tradeoff.svg)
 
-| Traffic | Weight | Avg total | p95 wait | p99 wait | worst wait |
-|---|---|---|---|---|---|
-| Morning | 0 | 58.21 🟩 | 57.5 🟩 | 77.8 🟨 | 107.4 🟥 |
-|  | 0.25 | **58.14** 🟩 | **57.1** 🟩 | 72.9 🟩 | 95.3 🟧 |
-|  | 0.5 | 58.46 🟩 | 57.5 🟩 | **69.9** 🟩 | 83.5 🟩 |
-|  | **1 (default)** | 58.69 🟩 | 58.2 🟩 | 70.2 🟩 | **82.2** 🟩 |
-|  | 2 | 59.14 🟩 | 60.1 🟩 | 74.2 🟩 | 96.1 🟧 |
-|  | 4 | 62.91 🟨 | 71.0 🟧 | 87.0 🟧 | 106.3 🟥 |
-|  | 8 | 68.14 🟥 | 82.3 🟥 | 96.2 🟥 | 107.1 🟥 |
-| Evening | 0 | 65.00 🟧 | 91.2 🟥 | 112.4 🟥 | 137.8 🟥 |
-|  | 0.25 | 60.70 🟩 | 76.4 🟨 | 102.1 🟨 | 115.2 🟨 |
-|  | 0.5 | **59.77** 🟩 | **71.1** 🟩 | 95.0 🟩 | 117.3 🟨 |
-|  | **1 (default)** | 60.95 🟩 | 73.7 🟩 | **92.3** 🟩 | 113.7 🟩 |
-|  | 2 | 61.70 🟩 | 74.3 🟩 | 93.4 🟩 | **107.1** 🟩 |
-|  | 4 | 64.51 🟧 | 80.2 🟨 | 98.1 🟨 | 113.1 🟩 |
-|  | 8 | 69.25 🟥 | 85.3 🟧 | 101.8 🟨 | 116.1 🟨 |
-| Lunchtime | 0 | 61.69 🟨 | 75.0 🟧 | 108.0 🟥 | 135.5 🟥 |
-|  | 0.25 | **59.20** 🟩 | 64.0 🟩 | 92.8 🟨 | 112.2 🟨 |
-|  | 0.5 | 60.48 🟩 | 66.7 🟩 | 89.1 🟩 | 108.3 🟨 |
-|  | **1 (default)** | 59.84 🟩 | **63.3** 🟩 | **83.5** 🟩 | **98.4** 🟩 |
-|  | 2 | 60.63 🟩 | 65.8 🟩 | 86.3 🟩 | 108.0 🟨 |
-|  | 4 | 63.88 🟧 | 75.6 🟧 | 95.2 🟨 | 111.6 🟨 |
-|  | 8 | 67.58 🟥 | 80.5 🟥 | 95.6 🟨 | 106.6 🟩 |
-
-Each column is shaded within its traffic pattern, from its best figure 🟩 through 🟨 and 🟧 to its worst 🟥; the best is in bold. Worst wait is the average of each run's longest wait.
-
-- **A middle weight is best on both.** On all three traffic patterns, every column's best figure is at a weight from 0.25 to 2, and in that range the average total time moves by less than 2 time steps.
+- **A middle weight is best on both.** On all three traffic patterns, the lowest average total time and the lowest 95th percentile wait are both at a weight from 0.25 to 2, and in that range the average total time moves by less than 2 time steps.
 - **Ignoring the delay to others makes the long waits longer in evening and lunchtime traffic.** At weight 0 the evening 95th percentile wait is 91 time steps, against 74 at weight 1.
 - **Counting it too heavily slows everyone.** At weight 8 the morning average total time is 68 time steps, against 59 at weight 1.
 - **So 1 stays the default:** its average total time is within 1.2 time steps of the best on every pattern.
