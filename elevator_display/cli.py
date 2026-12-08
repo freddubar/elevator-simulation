@@ -4,7 +4,6 @@ import argparse
 import csv
 from pathlib import Path
 
-from elevator.animation import COMPARE_LEGEND, RUN_LEGEND, PageSet, write_animation_page
 from elevator.inputs import COLUMNS
 from elevator_display.reports import (
     format_comparison, format_elevators, format_load, format_seed_comparison, format_summary, format_weights,
@@ -14,6 +13,7 @@ from elevator.schedulers import SCHEDULERS, LowestAddedTime, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import PATTERNS, generate
 from elevator_display import experiments
+from elevator_display.animation import COMPARE_LEGEND, RUN_LEGEND, PageSet, write_animation_page
 from elevator_display.comparison import across_runs
 
 TRAFFIC_DEFAULTS = {"passengers": 300, "duration": 1800, "seed": 1}  # compare's generated traffic (D7)

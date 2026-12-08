@@ -66,7 +66,7 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
     # Every "<" is written as its JSON escape (backslash, u003c: the same string once read), so text such as
     # "</script>" or "<!--" in a passenger id cannot end or hide the script element that holds the data.
     embedded = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
-    template = files("elevator").joinpath("animation_page.html").read_text(encoding="utf-8")
+    template = files("elevator_display").joinpath("animation_page.html").read_text(encoding="utf-8")
     path.write_text(template.replace("/*RUN-DATA*/", embedded), encoding="utf-8")
 
 

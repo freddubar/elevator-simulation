@@ -7,14 +7,13 @@ How the code is split, and why. Rules come from [assumptions.md](assumptions.md)
 Two packages. `elevator/` is the rules engine: everything that decides what happens in the building, kept within 800 lines (`tests/test_size.py`), so the whole simulation can be read in one sitting. `elevator_display/` holds everything that only displays or summarises results; the engine imports nothing from it.
 
 ```
-elevator/                 the engine: read these six files to understand the simulation
+elevator/                 the engine: read these six rule files to understand the simulation (728 lines with __main__.py)
   model.py        plain data: Request, Call, Direction, SkippedRow, Event, PassengerRecord, ElevatorView, Summary, ElevatorFigures, SlowPassenger
   inputs.py       checks raw rows: valid requests in time order + skipped rows (called by simulate)
   sweep.py        how one elevator moves in a time step: sweep, stops, boarding, left behind
   simulation.py   simulate(rows, config, scheduler) -> SimulationResult  (the time-step loop and assignment)
   schedulers.py   LowestAddedTime, NearestCar, RoundRobin  (one Scheduler interface)
   traffic.py      generate(pattern, passengers, floors, duration, seed) -> request rows
-  animation.py    write_animation_page: each time step's picture of a run, embedded in animation_page.html  (display only; moving to elevator_display/)
   __main__.py     two lines: hands `python -m elevator ...` to elevator_display.cli
 elevator_display/         display and summaries
   cli.py          command line: `run` a CSV file, `compare` schedulers on traffic patterns, `experiment` with a setting
@@ -22,6 +21,7 @@ elevator_display/         display and summaries
   comparison.py   across_runs(results per seed) -> each scheduler's figures over several runs
   experiments.py  weights / elevators / load(traffics, ...) -> each setting's figures averaged over the seeds' runs;
                   breaking_point(line) -> the first load whose 95th percentile wait more than doubles
+  animation.py    write_animation_page: each time step's picture of a run, embedded in animation_page.html
 tests/            tests plug in at four places only (see Test points)
 ```
 
@@ -58,6 +58,6 @@ Agreed with Fred on 2026-12-07: tests plug in at these places only, so the insid
 2. The command line: the brief's 3-row sample writes both logs and prints the summary; plus one test for each thing only the command line does (reading a messy or broken file, choosing the scheduler by name).
 3. `traffic.generate`: same seed gives the same requests; each pattern has its shape.
 4. The animation page in headless Chrome (`tests/test_animation_in_browser.py`), written through the command line: only what the browser does (playing, the follow line, no page errors). Skipped where Chrome is missing; GitHub's test machines have it. These tests are marked `browser` and get 120 seconds instead of 10.
-5. `experiments.breaking_point` (added with #29; a session default, which the owner can overrule): the breaking-point rule (F7) on hand-made series. Through the command line it could only be checked on whatever series a run happens to give, never on the edge cases (exactly twice, a dip after the first break, no break).
+5. `elevator_display.experiments.breaking_point` (added with #29; a session default, which the owner can overrule): the breaking-point rule (F7) on hand-made series. Through the command line it could only be checked on whatever series a run happens to give, never on the edge cases (exactly twice, a dip after the first break, no break).
 
 Schedulers are not tested directly through `assign`, because such tests depend on the elevator view's shape and would need rewriting whenever it changes.
