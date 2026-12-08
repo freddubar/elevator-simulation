@@ -48,7 +48,7 @@ Options for `run`:
 | `--floors N` | 60 | floors 1 to N; floor 1 is the ground floor |
 | `--capacity N` | 10 | most passengers in one elevator |
 | `--scheduler NAME` | `lowest-added-time` | or `nearest-car`, `round-robin` |
-| `--out-dir DIR` | `output` | where the two logs go |
+| `--out-dir DIR` | `output` | where the two logs and the animation page go |
 
 ### Compare the schedulers
 

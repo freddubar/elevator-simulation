@@ -170,7 +170,9 @@ conda-meta/
 .ropeproject
 
 # mkdocs/Zensical documentation
-/site
+/site/*
+# site/slides/ holds slides for the online site (assumption E11)
+!/site/slides/
 
 # mypy
 .mypy_cache/

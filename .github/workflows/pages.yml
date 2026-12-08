@@ -32,6 +32,7 @@ jobs:
           mkdir -p _site
           cp build-site/compare.html _site/index.html
           if [ -d site/slides ]; then cp -r site/slides _site/slides; fi
+          test "$(wc -c < _site/index.html)" -gt 100000  # never publish an empty or cut-off page
           ls -la _site
       - uses: actions/upload-pages-artifact@v3
         with:
