@@ -65,7 +65,7 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md); the three decisions that too
 
 ## Animation
 
-The animation pages replay a finished run; they change nothing in the simulation. What E1-E5, E8-E10 and E12 put on the page (files, titles, legend, sets, who waits where, doors, direction, counters, event lines, where calls and left-behind people flash, the charts' shared scale, each passenger's trip, the follow-line wording) is worked out in Python and tested through the command line (`tests/test_animation_page.py`). How it is drawn (dot sizes and colours, "–", E6, E7, E8's switch, clock and finished buildings, E9's ring and chart drawing, E10's box, rings and filling in the follow line) is in the page itself and checked by playing it in Chrome.
+The animation pages replay a finished run; they change nothing in the simulation. What E1-E5, E8-E10 and E12 put on the page (files, titles, legend, sets, who waits where, doors, direction, counters, event lines, where calls and left-behind people flash, the charts' shared scale, each passenger's trip, the follow-line wording) is worked out in Python and tested through the command line (`tests/test_animation_page.py`). How it is drawn (dot sizes and colours, "–", E6, E7, E8's switch, clock and finished buildings, E9's ring and chart drawing, E10's box, rings and filling in the follow line, E12's red ring) is in the page itself and checked by playing it in Chrome.
 
 | # | Assumption | Settled by | Why |
 |---|---|---|---|
