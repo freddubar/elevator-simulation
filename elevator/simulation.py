@@ -73,12 +73,15 @@ def simulate(
     idle_steps = [0] * config.elevators
     t = 0
 
+    def able(request: Request) -> list[int]:  # the elevators that stop at both floors of the ride (G2)
+        return [i for i, floors in enumerate(stops) if request.origin in floors and request.destination in floors]
+
     def assign(request: Request) -> None:
-        if not any(request.origin in floors and request.destination in floors for floors in stops):
-            request = Request(request.time, request.passenger, request.origin, config.sky_lobby)  # change there (G2)
-        able = [i for i, floors in enumerate(stops) if request.origin in floors and request.destination in floors]
+        if not able(request):  # no elevator stops at both floors: ride to the sky lobby and change there (G2)
+            request = Request(request.time, request.passenger, request.origin, config.sky_lobby)
+        offered = able(request)
         call = request.call_at(t)
-        chosen = elevators[able[scheduler.assign(call, [_view(elevators[i], config) for i in able], t)]]
+        chosen = elevators[offered[scheduler.assign(call, [_view(elevators[i], config) for i in offered], t)]]
         chosen.waiting.append(request)
         passengers[request.passenger].elevator = chosen.name
         events.append(Event(t, request.passenger, "assigned", chosen.name, request.origin))

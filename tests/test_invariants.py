@@ -19,7 +19,7 @@ from elevator.traffic import generate
 BUILDINGS = 150
 
 
-def random_building(seed):
+def random_building(seed, sky_lobby=False):
     rng = random.Random(seed)
     config = Config(elevators=rng.randint(1, 4), floors=rng.randint(2, 15), capacity=rng.randint(1, 4))
     rows = []
@@ -27,7 +27,7 @@ def random_building(seed):
         origin = rng.randint(1, config.floors)
         destination = rng.choice([f for f in range(1, config.floors + 1) if f != origin])
         rows.append((rng.randint(0, 30), f"p{i}", origin, destination))
-    if config.elevators >= 3 and config.floors >= 3 and rng.random() < 0.5:  # drawn last: other buildings unchanged
+    if sky_lobby and config.elevators >= 3 and config.floors >= 3:  # drawn last: the same building, with a sky lobby
         config = replace(config, sky_lobby=rng.randint(2, config.floors - 1))
     return config, rows
 
@@ -76,11 +76,14 @@ SCHEDULER_MAKERS = {
 
 @pytest.mark.parametrize("name", list(SCHEDULER_MAKERS))
 def test_every_run_keeps_the_rules_that_must_always_hold(name):
-    for seed in range(BUILDINGS):
-        config, rows = random_building(seed)
+    # Every building once as drawn, then again with a sky lobby where it has 3 elevators and 3 floors or more.
+    for seed, sky_lobby in [(seed, False) for seed in range(BUILDINGS)] + [(seed, True) for seed in range(BUILDINGS)]:
+        config, rows = random_building(seed, sky_lobby)
+        if sky_lobby and config.sky_lobby is None:
+            continue
         scheduler = Watching(SCHEDULER_MAKERS[name])
         result = simulate(rows, config, scheduler)
-        case = f"{name}, building seed {seed}"
+        case = f"{name}, building seed {seed}{', with a sky lobby' if sky_lobby else ''}"
         records = result.passengers
         positions = result.positions
         end = len(positions) - 1

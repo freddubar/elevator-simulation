@@ -115,3 +115,46 @@ def test_someone_changing_keeps_their_first_call_time_and_boards_before_a_later_
     anna, fay = result.passengers["anna"], result.passengers["fay"]
     assert (anna.changed, anna.boarded_again) == (31, 48)
     assert fay.times_left_behind == 1
+
+
+@pytest.mark.parametrize(
+    "trip, events",
+    [
+        # Hal, 10 -> 45: low E2 up to 30, high E3 on to 45.
+        ((0, "hal", 10, 45), [(0, "assigned", "E2", 10), (10, "boarded", "E2", 10), (31, "changed", "E2", 30),
+                               (31, "assigned", "E3", 30), (32, "boarded", "E3", 30), (48, "arrived", "E3", 45)]),
+        # Ida, 45 -> 1: high E3 (from 30) up to fetch her and down to 30, then low E2 (round robin's turn) to 1.
+        ((0, "ida", 45, 1), [(0, "assigned", "E3", 45), (16, "boarded", "E3", 45), (32, "changed", "E3", 30),
+                              (32, "assigned", "E2", 30), (62, "boarded", "E2", 30), (92, "arrived", "E2", 1)]),
+    ],
+)
+def test_trips_across_the_sky_lobby_change_there_in_either_direction(trip, events):
+    result = run([trip])
+
+    assert [(e.time, e.kind, e.elevator, e.floor) for e in result.events] == events
+
+
+def test_someone_left_behind_while_changing_calls_again_and_still_arrives():
+    # Capacity 1. Anna (express E1) and Ben (low E2) both reach 30 at step 31 and call for high E3. Anna's call
+    # comes first, so she boards; Ben is left behind, calls again, and E3 collects him on its way back from 45.
+    result = simulate(
+        [row(0, "anna", 1, 45), row(0, "ben", 1, 45)], Config(elevators=3, floors=60, capacity=1, sky_lobby=30), RoundRobin()
+    )
+
+    ben = result.passengers["ben"]
+    assert [(e.time, e.kind) for e in result.events if e.passenger == "ben"][2:] == [
+        (31, "changed"), (31, "assigned"), (32, "left_behind"), (32, "assigned"), (64, "boarded"), (80, "arrived"),
+    ]
+    # Wait: 1 at floor 1 plus 33 at the sky lobby (31 to 64); travel: 30 in E2 plus 16 in E3.
+    assert (ben.times_left_behind, ben.wait, ben.travel, ben.total) == (1, 34, 46, 80)
+
+
+def test_a_change_call_reaches_the_scheduler_before_a_first_call_made_in_the_same_step():
+    # Anna gets off express E1 at 30 at step 31 to change; Cleo first calls at 30 at step 31. Anna's call is
+    # assigned with the calls made again, so it comes first (B11).
+    scheduler = FirstOffered()
+    run([row(0, "anna", 1, 45), row(31, "cleo", 30, 50)], elevators=6, scheduler=scheduler)
+
+    assert [(p, origin, destination) for p, origin, destination, _ in scheduler.offered] == [
+        ("anna", 1, 30), ("anna", 30, 45), ("cleo", 30, 50),
+    ]

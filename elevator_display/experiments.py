@@ -69,7 +69,7 @@ def elevators(traffics: Sequence[Traffic], config: Config) -> list[dict[str, Lin
         [_Run(traffic, 0, replace(config, elevators=count), name) for name in SCHEDULERS for count in ELEVATOR_COUNTS]
         for traffic in traffics
     ]
-    return [_by_scheduler(ELEVATOR_COUNTS, row) for row in _figures_for(settings)]
+    return [_by_column(SCHEDULERS, ELEVATOR_COUNTS, row) for row in _figures_for(settings)]
 
 
 def load(traffics: Sequence[Traffic], loads: Sequence[int], config: Config) -> list[dict[str, Line]]:
@@ -81,7 +81,7 @@ def load(traffics: Sequence[Traffic], loads: Sequence[int], config: Config) -> l
         [_Run(replace(traffic, passengers=passengers), 0, config, name) for name in SCHEDULERS for passengers in loads]
         for traffic in traffics
     ]
-    return [_by_scheduler(loads, row) for row in _figures_for(settings)]
+    return [_by_column(SCHEDULERS, loads, row) for row in _figures_for(settings)]
 
 
 def sky_lobby(traffics: Sequence[Traffic], config: Config, floor: int) -> list[dict[str, Line]]:
@@ -96,11 +96,7 @@ def sky_lobby(traffics: Sequence[Traffic], config: Config, floor: int) -> list[d
          for lobby in buildings.values() for count in SKY_LOBBY_COUNTS]
         for traffic in traffics
     ]
-    count = len(SKY_LOBBY_COUNTS)
-    return [
-        {name: list(zip(SKY_LOBBY_COUNTS, row[i * count:(i + 1) * count])) for i, name in enumerate(buildings)}
-        for row in _figures_for(settings)
-    ]
+    return [_by_column(buildings, SKY_LOBBY_COUNTS, row) for row in _figures_for(settings)]
 
 
 def breaking_point(line: Sequence[tuple[float, float]]) -> float | None:
@@ -115,10 +111,10 @@ def breaking_points(lines: dict[str, Line]) -> dict[str, float | None]:
     return {name: breaking_point([(load, f.wait_p95) for load, f in line]) for name, line in lines.items()}
 
 
-def _by_scheduler(values: Sequence[float], figures: list[Figures]) -> dict[str, Line]:
-    """Figures listed scheduler by scheduler, each over `values`, as {scheduler: [(value, figures), ...]}."""
+def _by_column(names: Iterable[str], values: Sequence[float], figures: list[Figures]) -> dict[str, Line]:
+    """Figures listed column by column (a scheduler or a building), each over `values`, as {name: [(value, figures), ...]}."""
     count = len(values)
-    return {name: list(zip(values, figures[i * count:(i + 1) * count])) for i, name in enumerate(SCHEDULERS)}
+    return {name: list(zip(values, figures[i * count:(i + 1) * count])) for i, name in enumerate(names)}
 
 
 def _figures_for(settings: list[list[_Run]]) -> list[list[Figures]]:
