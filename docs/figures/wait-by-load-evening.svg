@@ -1,234 +1,312 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="855" viewBox="0 0 960 855" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="885" viewBox="0 0 960 885" role="img" aria-labelledby="title description">
 <title id="title">Wait percentiles as traffic load grows — evening traffic</title>
-<desc id="description">Three schedulers with 3 elevators (solid lines) and 5 elevators (dashed lines), 10 seeds per load; lines show the mean of each run&#x27;s percentile.</desc>
+<desc id="description">Three schedulers with 3 elevators (left) and 5 elevators (right), 10 seeds per load; lines show the mean of each run&#x27;s percentile.</desc>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g font-family="Arial, Helvetica, sans-serif" fill="#182230">
 <text x="480.00" y="35.00" font-size="21" font-weight="bold" text-anchor="middle" fill="#182230">Wait percentiles as traffic load grows — Evening traffic</text>
 <text x="480.00" y="61.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#596579">3 and 5 elevators · 60 floors · capacity 10 · mean per-run percentiles across 10 seeded runs</text>
 <g class="panel">
-<text x="104.00" y="88.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P50 wait</text>
-<line x1="104.00" y1="290.00" x2="894.00" y2="290.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="104.00" y="88.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P50 wait, 3 elevators</text>
+<line x1="104.00" y1="290.00" x2="474.00" y2="290.00" stroke="#e5e9ef" stroke-width="1"/>
 <text x="94.00" y="294.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
-<line x1="104.00" y1="242.50" x2="894.00" y2="242.50" stroke="#e5e9ef" stroke-width="1"/>
+<line x1="104.00" y1="242.50" x2="474.00" y2="242.50" stroke="#e5e9ef" stroke-width="1"/>
 <text x="94.00" y="246.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">21</text>
-<line x1="104.00" y1="195.00" x2="894.00" y2="195.00" stroke="#e5e9ef" stroke-width="1"/>
+<line x1="104.00" y1="195.00" x2="474.00" y2="195.00" stroke="#e5e9ef" stroke-width="1"/>
 <text x="94.00" y="199.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">41</text>
-<line x1="104.00" y1="147.50" x2="894.00" y2="147.50" stroke="#e5e9ef" stroke-width="1"/>
+<line x1="104.00" y1="147.50" x2="474.00" y2="147.50" stroke="#e5e9ef" stroke-width="1"/>
 <text x="94.00" y="151.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">62</text>
-<line x1="104.00" y1="100.00" x2="894.00" y2="100.00" stroke="#e5e9ef" stroke-width="1"/>
+<line x1="104.00" y1="100.00" x2="474.00" y2="100.00" stroke="#e5e9ef" stroke-width="1"/>
 <text x="94.00" y="104.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">83</text>
 <line x1="104.00" y1="100.00" x2="104.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
 <text x="104.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
-<line x1="262.00" y1="100.00" x2="262.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="262.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
-<line x1="420.00" y1="100.00" x2="420.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="420.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
-<line x1="578.00" y1="100.00" x2="578.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="578.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
-<line x1="736.00" y1="100.00" x2="736.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="736.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
-<line x1="894.00" y1="100.00" x2="894.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="894.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
-<line class="axis" x1="104.00" y1="290.00" x2="894.00" y2="290.00" stroke="#697586" stroke-width="1.2"/>
+<line x1="178.00" y1="100.00" x2="178.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="178.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
+<line x1="252.00" y1="100.00" x2="252.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="252.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
+<line x1="326.00" y1="100.00" x2="326.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="326.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
+<line x1="400.00" y1="100.00" x2="400.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="400.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
+<line x1="474.00" y1="100.00" x2="474.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="474.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
+<line class="axis" x1="104.00" y1="290.00" x2="474.00" y2="290.00" stroke="#697586" stroke-width="1.2"/>
 <line class="axis" x1="104.00" y1="100.00" x2="104.00" y2="290.00" stroke="#697586" stroke-width="1.2"/>
-<text x="499.00" y="317.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
-<polyline points="104.00,241.78 262.00,237.43 420.00,231.93 578.00,223.80 736.00,216.58 894.00,202.95" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="289.00" y="326.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
+<polyline points="104.00,241.78 178.00,237.43 252.00,231.93 326.00,223.80 400.00,216.58 474.00,202.95" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
 <circle cx="104.00" cy="241.78" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 100 passengers: mean per-run P50 wait 21.1"><title>Lowest added time, 3 elevators, 100 passengers: mean per-run P50 wait 21.1</title></circle>
-<circle cx="262.00" cy="237.43" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 200 passengers: mean per-run P50 wait 22.9"><title>Lowest added time, 3 elevators, 200 passengers: mean per-run P50 wait 22.9</title></circle>
-<circle cx="420.00" cy="231.93" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 300 passengers: mean per-run P50 wait 25.4"><title>Lowest added time, 3 elevators, 300 passengers: mean per-run P50 wait 25.4</title></circle>
-<circle cx="578.00" cy="223.80" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 400 passengers: mean per-run P50 wait 28.9"><title>Lowest added time, 3 elevators, 400 passengers: mean per-run P50 wait 28.9</title></circle>
-<circle cx="736.00" cy="216.58" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 500 passengers: mean per-run P50 wait 32.0"><title>Lowest added time, 3 elevators, 500 passengers: mean per-run P50 wait 32.0</title></circle>
-<circle cx="894.00" cy="202.95" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 600 passengers: mean per-run P50 wait 38.0"><title>Lowest added time, 3 elevators, 600 passengers: mean per-run P50 wait 38.0</title></circle>
-<polyline points="104.00,235.60 262.00,228.95 420.00,223.91 578.00,216.35 736.00,198.83 894.00,170.20" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="178.00" cy="237.43" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 200 passengers: mean per-run P50 wait 22.9"><title>Lowest added time, 3 elevators, 200 passengers: mean per-run P50 wait 22.9</title></circle>
+<circle cx="252.00" cy="231.93" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 300 passengers: mean per-run P50 wait 25.4"><title>Lowest added time, 3 elevators, 300 passengers: mean per-run P50 wait 25.4</title></circle>
+<circle cx="326.00" cy="223.80" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 400 passengers: mean per-run P50 wait 28.9"><title>Lowest added time, 3 elevators, 400 passengers: mean per-run P50 wait 28.9</title></circle>
+<circle cx="400.00" cy="216.58" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 500 passengers: mean per-run P50 wait 32.0"><title>Lowest added time, 3 elevators, 500 passengers: mean per-run P50 wait 32.0</title></circle>
+<circle cx="474.00" cy="202.95" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 600 passengers: mean per-run P50 wait 38.0"><title>Lowest added time, 3 elevators, 600 passengers: mean per-run P50 wait 38.0</title></circle>
+<polyline points="104.00,235.60 178.00,228.95 252.00,223.91 326.00,216.35 400.00,198.83 474.00,170.20" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
 <circle cx="104.00" cy="235.60" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 100 passengers: mean per-run P50 wait 23.8"><title>Nearest car, 3 elevators, 100 passengers: mean per-run P50 wait 23.8</title></circle>
-<circle cx="262.00" cy="228.95" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 200 passengers: mean per-run P50 wait 26.6"><title>Nearest car, 3 elevators, 200 passengers: mean per-run P50 wait 26.6</title></circle>
-<circle cx="420.00" cy="223.91" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 300 passengers: mean per-run P50 wait 28.9"><title>Nearest car, 3 elevators, 300 passengers: mean per-run P50 wait 28.9</title></circle>
-<circle cx="578.00" cy="216.35" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 400 passengers: mean per-run P50 wait 32.1"><title>Nearest car, 3 elevators, 400 passengers: mean per-run P50 wait 32.1</title></circle>
-<circle cx="736.00" cy="198.83" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 500 passengers: mean per-run P50 wait 39.8"><title>Nearest car, 3 elevators, 500 passengers: mean per-run P50 wait 39.8</title></circle>
-<circle cx="894.00" cy="170.20" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 600 passengers: mean per-run P50 wait 52.3"><title>Nearest car, 3 elevators, 600 passengers: mean per-run P50 wait 52.3</title></circle>
-<polyline points="104.00,208.80 262.00,179.59 420.00,168.82 578.00,156.34 736.00,137.33 894.00,110.75" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="178.00" cy="228.95" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 200 passengers: mean per-run P50 wait 26.6"><title>Nearest car, 3 elevators, 200 passengers: mean per-run P50 wait 26.6</title></circle>
+<circle cx="252.00" cy="223.91" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 300 passengers: mean per-run P50 wait 28.9"><title>Nearest car, 3 elevators, 300 passengers: mean per-run P50 wait 28.9</title></circle>
+<circle cx="326.00" cy="216.35" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 400 passengers: mean per-run P50 wait 32.1"><title>Nearest car, 3 elevators, 400 passengers: mean per-run P50 wait 32.1</title></circle>
+<circle cx="400.00" cy="198.83" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 500 passengers: mean per-run P50 wait 39.8"><title>Nearest car, 3 elevators, 500 passengers: mean per-run P50 wait 39.8</title></circle>
+<circle cx="474.00" cy="170.20" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 600 passengers: mean per-run P50 wait 52.3"><title>Nearest car, 3 elevators, 600 passengers: mean per-run P50 wait 52.3</title></circle>
+<polyline points="104.00,208.80 178.00,179.59 252.00,168.82 326.00,156.34 400.00,137.33 474.00,110.75" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
 <circle cx="104.00" cy="208.80" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 100 passengers: mean per-run P50 wait 35.5"><title>Round robin, 3 elevators, 100 passengers: mean per-run P50 wait 35.5</title></circle>
-<circle cx="262.00" cy="179.59" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 200 passengers: mean per-run P50 wait 48.2"><title>Round robin, 3 elevators, 200 passengers: mean per-run P50 wait 48.2</title></circle>
-<circle cx="420.00" cy="168.82" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 300 passengers: mean per-run P50 wait 52.9"><title>Round robin, 3 elevators, 300 passengers: mean per-run P50 wait 52.9</title></circle>
-<circle cx="578.00" cy="156.34" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 400 passengers: mean per-run P50 wait 58.4"><title>Round robin, 3 elevators, 400 passengers: mean per-run P50 wait 58.4</title></circle>
-<circle cx="736.00" cy="137.33" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 500 passengers: mean per-run P50 wait 66.7"><title>Round robin, 3 elevators, 500 passengers: mean per-run P50 wait 66.7</title></circle>
-<circle cx="894.00" cy="110.75" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 600 passengers: mean per-run P50 wait 78.2"><title>Round robin, 3 elevators, 600 passengers: mean per-run P50 wait 78.2</title></circle>
-<polyline points="104.00,245.90 262.00,250.14 420.00,252.09 578.00,253.23 736.00,249.80 894.00,247.16" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<circle cx="104.00" cy="245.90" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 100 passengers: mean per-run P50 wait 19.2"><title>Lowest added time, 5 elevators, 100 passengers: mean per-run P50 wait 19.2</title></circle>
-<circle cx="262.00" cy="250.14" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 200 passengers: mean per-run P50 wait 17.4"><title>Lowest added time, 5 elevators, 200 passengers: mean per-run P50 wait 17.4</title></circle>
-<circle cx="420.00" cy="252.09" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 300 passengers: mean per-run P50 wait 16.6"><title>Lowest added time, 5 elevators, 300 passengers: mean per-run P50 wait 16.6</title></circle>
-<circle cx="578.00" cy="253.23" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 400 passengers: mean per-run P50 wait 16.1"><title>Lowest added time, 5 elevators, 400 passengers: mean per-run P50 wait 16.1</title></circle>
-<circle cx="736.00" cy="249.80" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 500 passengers: mean per-run P50 wait 17.6"><title>Lowest added time, 5 elevators, 500 passengers: mean per-run P50 wait 17.6</title></circle>
-<circle cx="894.00" cy="247.16" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 600 passengers: mean per-run P50 wait 18.7"><title>Lowest added time, 5 elevators, 600 passengers: mean per-run P50 wait 18.7</title></circle>
-<polyline points="104.00,241.90 262.00,247.28 420.00,248.42 578.00,249.46 736.00,247.97 894.00,246.48" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<circle cx="104.00" cy="241.90" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 100 passengers: mean per-run P50 wait 21.0"><title>Nearest car, 5 elevators, 100 passengers: mean per-run P50 wait 21.0</title></circle>
-<circle cx="262.00" cy="247.28" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 200 passengers: mean per-run P50 wait 18.6"><title>Nearest car, 5 elevators, 200 passengers: mean per-run P50 wait 18.6</title></circle>
-<circle cx="420.00" cy="248.42" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 300 passengers: mean per-run P50 wait 18.1"><title>Nearest car, 5 elevators, 300 passengers: mean per-run P50 wait 18.1</title></circle>
-<circle cx="578.00" cy="249.46" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 400 passengers: mean per-run P50 wait 17.7"><title>Nearest car, 5 elevators, 400 passengers: mean per-run P50 wait 17.7</title></circle>
-<circle cx="736.00" cy="247.97" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 500 passengers: mean per-run P50 wait 18.4"><title>Nearest car, 5 elevators, 500 passengers: mean per-run P50 wait 18.4</title></circle>
-<circle cx="894.00" cy="246.48" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 600 passengers: mean per-run P50 wait 19.0"><title>Nearest car, 5 elevators, 600 passengers: mean per-run P50 wait 19.0</title></circle>
-<polyline points="104.00,218.76 262.00,206.50 420.00,188.98 578.00,175.47 736.00,166.19 894.00,159.09" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<circle cx="104.00" cy="218.76" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 100 passengers: mean per-run P50 wait 31.1"><title>Round robin, 5 elevators, 100 passengers: mean per-run P50 wait 31.1</title></circle>
-<circle cx="262.00" cy="206.50" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 200 passengers: mean per-run P50 wait 36.5"><title>Round robin, 5 elevators, 200 passengers: mean per-run P50 wait 36.5</title></circle>
-<circle cx="420.00" cy="188.98" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 300 passengers: mean per-run P50 wait 44.1"><title>Round robin, 5 elevators, 300 passengers: mean per-run P50 wait 44.1</title></circle>
-<circle cx="578.00" cy="175.47" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 400 passengers: mean per-run P50 wait 50.0"><title>Round robin, 5 elevators, 400 passengers: mean per-run P50 wait 50.0</title></circle>
-<circle cx="736.00" cy="166.19" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 500 passengers: mean per-run P50 wait 54.0"><title>Round robin, 5 elevators, 500 passengers: mean per-run P50 wait 54.0</title></circle>
-<circle cx="894.00" cy="159.09" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 600 passengers: mean per-run P50 wait 57.1"><title>Round robin, 5 elevators, 600 passengers: mean per-run P50 wait 57.1</title></circle>
+<circle cx="178.00" cy="179.59" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 200 passengers: mean per-run P50 wait 48.2"><title>Round robin, 3 elevators, 200 passengers: mean per-run P50 wait 48.2</title></circle>
+<circle cx="252.00" cy="168.82" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 300 passengers: mean per-run P50 wait 52.9"><title>Round robin, 3 elevators, 300 passengers: mean per-run P50 wait 52.9</title></circle>
+<circle cx="326.00" cy="156.34" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 400 passengers: mean per-run P50 wait 58.4"><title>Round robin, 3 elevators, 400 passengers: mean per-run P50 wait 58.4</title></circle>
+<circle cx="400.00" cy="137.33" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 500 passengers: mean per-run P50 wait 66.7"><title>Round robin, 3 elevators, 500 passengers: mean per-run P50 wait 66.7</title></circle>
+<circle cx="474.00" cy="110.75" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 600 passengers: mean per-run P50 wait 78.2"><title>Round robin, 3 elevators, 600 passengers: mean per-run P50 wait 78.2</title></circle>
 </g>
 <g class="panel">
-<text x="104.00" y="320.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P95 wait</text>
-<line x1="104.00" y1="522.00" x2="894.00" y2="522.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="526.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
-<line x1="104.00" y1="474.50" x2="894.00" y2="474.50" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="478.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">180</text>
-<line x1="104.00" y1="427.00" x2="894.00" y2="427.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="431.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">360</text>
-<line x1="104.00" y1="379.50" x2="894.00" y2="379.50" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="383.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">540</text>
-<line x1="104.00" y1="332.00" x2="894.00" y2="332.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="336.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">720</text>
-<line x1="104.00" y1="332.00" x2="104.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="104.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
-<line x1="262.00" y1="332.00" x2="262.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="262.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
-<line x1="420.00" y1="332.00" x2="420.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="420.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
-<line x1="578.00" y1="332.00" x2="578.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="578.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
-<line x1="736.00" y1="332.00" x2="736.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="736.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
-<line x1="894.00" y1="332.00" x2="894.00" y2="522.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="894.00" y="540.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
-<line class="axis" x1="104.00" y1="522.00" x2="894.00" y2="522.00" stroke="#697586" stroke-width="1.2"/>
-<line class="axis" x1="104.00" y1="332.00" x2="104.00" y2="522.00" stroke="#697586" stroke-width="1.2"/>
-<text x="499.00" y="549.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
-<polyline points="104.00,506.61 262.00,504.37 420.00,502.54 578.00,500.33 736.00,499.22 894.00,496.50" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="506.61" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 100 passengers: mean per-run P95 wait 58.3"><title>Lowest added time, 3 elevators, 100 passengers: mean per-run P95 wait 58.3</title></circle>
-<circle cx="262.00" cy="504.37" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 200 passengers: mean per-run P95 wait 66.8"><title>Lowest added time, 3 elevators, 200 passengers: mean per-run P95 wait 66.8</title></circle>
-<circle cx="420.00" cy="502.54" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 300 passengers: mean per-run P95 wait 73.7"><title>Lowest added time, 3 elevators, 300 passengers: mean per-run P95 wait 73.7</title></circle>
-<circle cx="578.00" cy="500.33" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 400 passengers: mean per-run P95 wait 82.1"><title>Lowest added time, 3 elevators, 400 passengers: mean per-run P95 wait 82.1</title></circle>
-<circle cx="736.00" cy="499.22" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 500 passengers: mean per-run P95 wait 86.3"><title>Lowest added time, 3 elevators, 500 passengers: mean per-run P95 wait 86.3</title></circle>
-<circle cx="894.00" cy="496.50" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 600 passengers: mean per-run P95 wait 96.6"><title>Lowest added time, 3 elevators, 600 passengers: mean per-run P95 wait 96.6</title></circle>
-<polyline points="104.00,501.59 262.00,494.57 420.00,491.72 578.00,486.92 736.00,458.46 894.00,356.17" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="501.59" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 100 passengers: mean per-run P95 wait 77.3"><title>Nearest car, 3 elevators, 100 passengers: mean per-run P95 wait 77.3</title></circle>
-<circle cx="262.00" cy="494.57" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 200 passengers: mean per-run P95 wait 103.9"><title>Nearest car, 3 elevators, 200 passengers: mean per-run P95 wait 103.9</title></circle>
-<circle cx="420.00" cy="491.72" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 300 passengers: mean per-run P95 wait 114.7"><title>Nearest car, 3 elevators, 300 passengers: mean per-run P95 wait 114.7</title></circle>
-<circle cx="578.00" cy="486.92" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 400 passengers: mean per-run P95 wait 132.9"><title>Nearest car, 3 elevators, 400 passengers: mean per-run P95 wait 132.9</title></circle>
-<circle cx="736.00" cy="458.46" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 500 passengers: mean per-run P95 wait 240.7"><title>Nearest car, 3 elevators, 500 passengers: mean per-run P95 wait 240.7</title></circle>
-<circle cx="894.00" cy="356.17" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 600 passengers: mean per-run P95 wait 628.2"><title>Nearest car, 3 elevators, 600 passengers: mean per-run P95 wait 628.2</title></circle>
-<polyline points="104.00,498.93 262.00,494.89 420.00,493.01 578.00,490.90 736.00,480.08 894.00,342.75" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="498.93" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 100 passengers: mean per-run P95 wait 87.4"><title>Round robin, 3 elevators, 100 passengers: mean per-run P95 wait 87.4</title></circle>
-<circle cx="262.00" cy="494.89" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 200 passengers: mean per-run P95 wait 102.7"><title>Round robin, 3 elevators, 200 passengers: mean per-run P95 wait 102.7</title></circle>
-<circle cx="420.00" cy="493.01" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 300 passengers: mean per-run P95 wait 109.8"><title>Round robin, 3 elevators, 300 passengers: mean per-run P95 wait 109.8</title></circle>
-<circle cx="578.00" cy="490.90" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 400 passengers: mean per-run P95 wait 117.8"><title>Round robin, 3 elevators, 400 passengers: mean per-run P95 wait 117.8</title></circle>
-<circle cx="736.00" cy="480.08" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 500 passengers: mean per-run P95 wait 158.8"><title>Round robin, 3 elevators, 500 passengers: mean per-run P95 wait 158.8</title></circle>
-<circle cx="894.00" cy="342.75" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 600 passengers: mean per-run P95 wait 679.0"><title>Round robin, 3 elevators, 600 passengers: mean per-run P95 wait 679.0</title></circle>
-<polyline points="104.00,507.16 262.00,506.93 420.00,506.95 578.00,507.38 736.00,506.66 894.00,506.58" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<circle cx="104.00" cy="507.16" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 100 passengers: mean per-run P95 wait 56.2"><title>Lowest added time, 5 elevators, 100 passengers: mean per-run P95 wait 56.2</title></circle>
-<circle cx="262.00" cy="506.93" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 200 passengers: mean per-run P95 wait 57.1"><title>Lowest added time, 5 elevators, 200 passengers: mean per-run P95 wait 57.1</title></circle>
-<circle cx="420.00" cy="506.95" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 300 passengers: mean per-run P95 wait 57.0"><title>Lowest added time, 5 elevators, 300 passengers: mean per-run P95 wait 57.0</title></circle>
-<circle cx="578.00" cy="507.38" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 400 passengers: mean per-run P95 wait 55.4"><title>Lowest added time, 5 elevators, 400 passengers: mean per-run P95 wait 55.4</title></circle>
-<circle cx="736.00" cy="506.66" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 500 passengers: mean per-run P95 wait 58.1"><title>Lowest added time, 5 elevators, 500 passengers: mean per-run P95 wait 58.1</title></circle>
-<circle cx="894.00" cy="506.58" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 600 passengers: mean per-run P95 wait 58.4"><title>Lowest added time, 5 elevators, 600 passengers: mean per-run P95 wait 58.4</title></circle>
-<polyline points="104.00,506.40 262.00,501.99 420.00,497.03 578.00,494.07 736.00,492.54 894.00,490.82" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<circle cx="104.00" cy="506.40" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 100 passengers: mean per-run P95 wait 59.1"><title>Nearest car, 5 elevators, 100 passengers: mean per-run P95 wait 59.1</title></circle>
-<circle cx="262.00" cy="501.99" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 200 passengers: mean per-run P95 wait 75.8"><title>Nearest car, 5 elevators, 200 passengers: mean per-run P95 wait 75.8</title></circle>
-<circle cx="420.00" cy="497.03" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 300 passengers: mean per-run P95 wait 94.6"><title>Nearest car, 5 elevators, 300 passengers: mean per-run P95 wait 94.6</title></circle>
-<circle cx="578.00" cy="494.07" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 400 passengers: mean per-run P95 wait 105.8"><title>Nearest car, 5 elevators, 400 passengers: mean per-run P95 wait 105.8</title></circle>
-<circle cx="736.00" cy="492.54" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 500 passengers: mean per-run P95 wait 111.6"><title>Nearest car, 5 elevators, 500 passengers: mean per-run P95 wait 111.6</title></circle>
-<circle cx="894.00" cy="490.82" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 600 passengers: mean per-run P95 wait 118.1"><title>Nearest car, 5 elevators, 600 passengers: mean per-run P95 wait 118.1</title></circle>
-<polyline points="104.00,504.21 262.00,498.29 420.00,495.50 578.00,493.78 736.00,492.72 894.00,491.93" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<circle cx="104.00" cy="504.21" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 100 passengers: mean per-run P95 wait 67.4"><title>Round robin, 5 elevators, 100 passengers: mean per-run P95 wait 67.4</title></circle>
-<circle cx="262.00" cy="498.29" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 200 passengers: mean per-run P95 wait 89.8"><title>Round robin, 5 elevators, 200 passengers: mean per-run P95 wait 89.8</title></circle>
-<circle cx="420.00" cy="495.50" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 300 passengers: mean per-run P95 wait 100.4"><title>Round robin, 5 elevators, 300 passengers: mean per-run P95 wait 100.4</title></circle>
-<circle cx="578.00" cy="493.78" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 400 passengers: mean per-run P95 wait 106.9"><title>Round robin, 5 elevators, 400 passengers: mean per-run P95 wait 106.9</title></circle>
-<circle cx="736.00" cy="492.72" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 500 passengers: mean per-run P95 wait 110.9"><title>Round robin, 5 elevators, 500 passengers: mean per-run P95 wait 110.9</title></circle>
-<circle cx="894.00" cy="491.93" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 600 passengers: mean per-run P95 wait 113.9"><title>Round robin, 5 elevators, 600 passengers: mean per-run P95 wait 113.9</title></circle>
+<text x="544.00" y="88.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P50 wait, 5 elevators</text>
+<line x1="544.00" y1="290.00" x2="914.00" y2="290.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="294.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
+<line x1="544.00" y1="242.50" x2="914.00" y2="242.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="246.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">21</text>
+<line x1="544.00" y1="195.00" x2="914.00" y2="195.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="199.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">41</text>
+<line x1="544.00" y1="147.50" x2="914.00" y2="147.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="151.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">62</text>
+<line x1="544.00" y1="100.00" x2="914.00" y2="100.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="104.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">83</text>
+<line x1="544.00" y1="100.00" x2="544.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="544.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
+<line x1="618.00" y1="100.00" x2="618.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="618.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
+<line x1="692.00" y1="100.00" x2="692.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="692.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
+<line x1="766.00" y1="100.00" x2="766.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="766.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
+<line x1="840.00" y1="100.00" x2="840.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="840.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
+<line x1="914.00" y1="100.00" x2="914.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="914.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
+<line class="axis" x1="544.00" y1="290.00" x2="914.00" y2="290.00" stroke="#697586" stroke-width="1.2"/>
+<line class="axis" x1="544.00" y1="100.00" x2="544.00" y2="290.00" stroke="#697586" stroke-width="1.2"/>
+<text x="729.00" y="326.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
+<polyline points="544.00,245.90 618.00,250.14 692.00,252.09 766.00,253.23 840.00,249.80 914.00,247.16" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="544.00" cy="245.90" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 100 passengers: mean per-run P50 wait 19.2"><title>Lowest added time, 5 elevators, 100 passengers: mean per-run P50 wait 19.2</title></circle>
+<circle cx="618.00" cy="250.14" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 200 passengers: mean per-run P50 wait 17.4"><title>Lowest added time, 5 elevators, 200 passengers: mean per-run P50 wait 17.4</title></circle>
+<circle cx="692.00" cy="252.09" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 300 passengers: mean per-run P50 wait 16.6"><title>Lowest added time, 5 elevators, 300 passengers: mean per-run P50 wait 16.6</title></circle>
+<circle cx="766.00" cy="253.23" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 400 passengers: mean per-run P50 wait 16.1"><title>Lowest added time, 5 elevators, 400 passengers: mean per-run P50 wait 16.1</title></circle>
+<circle cx="840.00" cy="249.80" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 500 passengers: mean per-run P50 wait 17.6"><title>Lowest added time, 5 elevators, 500 passengers: mean per-run P50 wait 17.6</title></circle>
+<circle cx="914.00" cy="247.16" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 600 passengers: mean per-run P50 wait 18.7"><title>Lowest added time, 5 elevators, 600 passengers: mean per-run P50 wait 18.7</title></circle>
+<polyline points="544.00,241.90 618.00,247.28 692.00,248.42 766.00,249.46 840.00,247.97 914.00,246.48" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="544.00" cy="241.90" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 100 passengers: mean per-run P50 wait 21.0"><title>Nearest car, 5 elevators, 100 passengers: mean per-run P50 wait 21.0</title></circle>
+<circle cx="618.00" cy="247.28" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 200 passengers: mean per-run P50 wait 18.6"><title>Nearest car, 5 elevators, 200 passengers: mean per-run P50 wait 18.6</title></circle>
+<circle cx="692.00" cy="248.42" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 300 passengers: mean per-run P50 wait 18.1"><title>Nearest car, 5 elevators, 300 passengers: mean per-run P50 wait 18.1</title></circle>
+<circle cx="766.00" cy="249.46" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 400 passengers: mean per-run P50 wait 17.7"><title>Nearest car, 5 elevators, 400 passengers: mean per-run P50 wait 17.7</title></circle>
+<circle cx="840.00" cy="247.97" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 500 passengers: mean per-run P50 wait 18.4"><title>Nearest car, 5 elevators, 500 passengers: mean per-run P50 wait 18.4</title></circle>
+<circle cx="914.00" cy="246.48" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 600 passengers: mean per-run P50 wait 19.0"><title>Nearest car, 5 elevators, 600 passengers: mean per-run P50 wait 19.0</title></circle>
+<polyline points="544.00,218.76 618.00,206.50 692.00,188.98 766.00,175.47 840.00,166.19 914.00,159.09" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="544.00" cy="218.76" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 100 passengers: mean per-run P50 wait 31.1"><title>Round robin, 5 elevators, 100 passengers: mean per-run P50 wait 31.1</title></circle>
+<circle cx="618.00" cy="206.50" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 200 passengers: mean per-run P50 wait 36.5"><title>Round robin, 5 elevators, 200 passengers: mean per-run P50 wait 36.5</title></circle>
+<circle cx="692.00" cy="188.98" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 300 passengers: mean per-run P50 wait 44.1"><title>Round robin, 5 elevators, 300 passengers: mean per-run P50 wait 44.1</title></circle>
+<circle cx="766.00" cy="175.47" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 400 passengers: mean per-run P50 wait 50.0"><title>Round robin, 5 elevators, 400 passengers: mean per-run P50 wait 50.0</title></circle>
+<circle cx="840.00" cy="166.19" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 500 passengers: mean per-run P50 wait 54.0"><title>Round robin, 5 elevators, 500 passengers: mean per-run P50 wait 54.0</title></circle>
+<circle cx="914.00" cy="159.09" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 600 passengers: mean per-run P50 wait 57.1"><title>Round robin, 5 elevators, 600 passengers: mean per-run P50 wait 57.1</title></circle>
 </g>
 <g class="panel">
-<text x="104.00" y="552.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P99 wait</text>
-<line x1="104.00" y1="754.00" x2="894.00" y2="754.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="758.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
-<line x1="104.00" y1="706.50" x2="894.00" y2="706.50" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="710.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">316</text>
-<line x1="104.00" y1="659.00" x2="894.00" y2="659.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="663.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">632</text>
-<line x1="104.00" y1="611.50" x2="894.00" y2="611.50" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="615.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">948</text>
-<line x1="104.00" y1="564.00" x2="894.00" y2="564.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="568.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">1264</text>
-<line x1="104.00" y1="564.00" x2="104.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="104.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
-<line x1="262.00" y1="564.00" x2="262.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="262.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
-<line x1="420.00" y1="564.00" x2="420.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="420.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
-<line x1="578.00" y1="564.00" x2="578.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="578.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
-<line x1="736.00" y1="564.00" x2="736.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="736.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
-<line x1="894.00" y1="564.00" x2="894.00" y2="754.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="894.00" y="772.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
-<line class="axis" x1="104.00" y1="754.00" x2="894.00" y2="754.00" stroke="#697586" stroke-width="1.2"/>
-<line class="axis" x1="104.00" y1="564.00" x2="104.00" y2="754.00" stroke="#697586" stroke-width="1.2"/>
-<text x="499.00" y="781.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
-<polyline points="104.00,743.99 262.00,741.25 420.00,740.13 578.00,738.56 736.00,737.54 894.00,734.08" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="743.99" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 100 passengers: mean per-run P99 wait 66.6"><title>Lowest added time, 3 elevators, 100 passengers: mean per-run P99 wait 66.6</title></circle>
-<circle cx="262.00" cy="741.25" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 200 passengers: mean per-run P99 wait 84.8"><title>Lowest added time, 3 elevators, 200 passengers: mean per-run P99 wait 84.8</title></circle>
-<circle cx="420.00" cy="740.13" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 300 passengers: mean per-run P99 wait 92.3"><title>Lowest added time, 3 elevators, 300 passengers: mean per-run P99 wait 92.3</title></circle>
-<circle cx="578.00" cy="738.56" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 400 passengers: mean per-run P99 wait 102.7"><title>Lowest added time, 3 elevators, 400 passengers: mean per-run P99 wait 102.7</title></circle>
-<circle cx="736.00" cy="737.54" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 500 passengers: mean per-run P99 wait 109.5"><title>Lowest added time, 3 elevators, 500 passengers: mean per-run P99 wait 109.5</title></circle>
-<circle cx="894.00" cy="734.08" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 600 passengers: mean per-run P99 wait 132.5"><title>Lowest added time, 3 elevators, 600 passengers: mean per-run P99 wait 132.5</title></circle>
-<polyline points="104.00,739.69 262.00,736.37 420.00,734.74 578.00,722.54 736.00,670.39 894.00,595.80" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="739.69" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 100 passengers: mean per-run P99 wait 95.2"><title>Nearest car, 3 elevators, 100 passengers: mean per-run P99 wait 95.2</title></circle>
-<circle cx="262.00" cy="736.37" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 200 passengers: mean per-run P99 wait 117.3"><title>Nearest car, 3 elevators, 200 passengers: mean per-run P99 wait 117.3</title></circle>
-<circle cx="420.00" cy="734.74" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 300 passengers: mean per-run P99 wait 128.1"><title>Nearest car, 3 elevators, 300 passengers: mean per-run P99 wait 128.1</title></circle>
-<circle cx="578.00" cy="722.54" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 400 passengers: mean per-run P99 wait 209.3"><title>Nearest car, 3 elevators, 400 passengers: mean per-run P99 wait 209.3</title></circle>
-<circle cx="736.00" cy="670.39" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 500 passengers: mean per-run P99 wait 556.2"><title>Nearest car, 3 elevators, 500 passengers: mean per-run P99 wait 556.2</title></circle>
-<circle cx="894.00" cy="595.80" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 600 passengers: mean per-run P99 wait 1052.4"><title>Nearest car, 3 elevators, 600 passengers: mean per-run P99 wait 1052.4</title></circle>
-<polyline points="104.00,738.43 262.00,736.86 420.00,735.81 578.00,732.58 736.00,705.94 894.00,574.75" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="738.43" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 100 passengers: mean per-run P99 wait 103.6"><title>Round robin, 3 elevators, 100 passengers: mean per-run P99 wait 103.6</title></circle>
-<circle cx="262.00" cy="736.86" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 200 passengers: mean per-run P99 wait 114.0"><title>Round robin, 3 elevators, 200 passengers: mean per-run P99 wait 114.0</title></circle>
-<circle cx="420.00" cy="735.81" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 300 passengers: mean per-run P99 wait 121.0"><title>Round robin, 3 elevators, 300 passengers: mean per-run P99 wait 121.0</title></circle>
-<circle cx="578.00" cy="732.58" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 400 passengers: mean per-run P99 wait 142.5"><title>Round robin, 3 elevators, 400 passengers: mean per-run P99 wait 142.5</title></circle>
-<circle cx="736.00" cy="705.94" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 500 passengers: mean per-run P99 wait 319.7"><title>Round robin, 3 elevators, 500 passengers: mean per-run P99 wait 319.7</title></circle>
-<circle cx="894.00" cy="574.75" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 600 passengers: mean per-run P99 wait 1192.4"><title>Round robin, 3 elevators, 600 passengers: mean per-run P99 wait 1192.4</title></circle>
-<polyline points="104.00,744.95 262.00,744.09 420.00,744.15 578.00,743.96 736.00,743.28 894.00,742.67" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<circle cx="104.00" cy="744.95" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 100 passengers: mean per-run P99 wait 60.2"><title>Lowest added time, 5 elevators, 100 passengers: mean per-run P99 wait 60.2</title></circle>
-<circle cx="262.00" cy="744.09" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 200 passengers: mean per-run P99 wait 65.9"><title>Lowest added time, 5 elevators, 200 passengers: mean per-run P99 wait 65.9</title></circle>
-<circle cx="420.00" cy="744.15" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 300 passengers: mean per-run P99 wait 65.5"><title>Lowest added time, 5 elevators, 300 passengers: mean per-run P99 wait 65.5</title></circle>
-<circle cx="578.00" cy="743.96" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 400 passengers: mean per-run P99 wait 66.8"><title>Lowest added time, 5 elevators, 400 passengers: mean per-run P99 wait 66.8</title></circle>
-<circle cx="736.00" cy="743.28" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 500 passengers: mean per-run P99 wait 71.3"><title>Lowest added time, 5 elevators, 500 passengers: mean per-run P99 wait 71.3</title></circle>
-<circle cx="894.00" cy="742.67" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 600 passengers: mean per-run P99 wait 75.4"><title>Lowest added time, 5 elevators, 600 passengers: mean per-run P99 wait 75.4</title></circle>
-<polyline points="104.00,742.52 262.00,738.59 420.00,736.71 578.00,735.89 736.00,734.70 894.00,731.99" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<circle cx="104.00" cy="742.52" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 100 passengers: mean per-run P99 wait 76.4"><title>Nearest car, 5 elevators, 100 passengers: mean per-run P99 wait 76.4</title></circle>
-<circle cx="262.00" cy="738.59" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 200 passengers: mean per-run P99 wait 102.5"><title>Nearest car, 5 elevators, 200 passengers: mean per-run P99 wait 102.5</title></circle>
-<circle cx="420.00" cy="736.71" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 300 passengers: mean per-run P99 wait 115.0"><title>Nearest car, 5 elevators, 300 passengers: mean per-run P99 wait 115.0</title></circle>
-<circle cx="578.00" cy="735.89" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 400 passengers: mean per-run P99 wait 120.5"><title>Nearest car, 5 elevators, 400 passengers: mean per-run P99 wait 120.5</title></circle>
-<circle cx="736.00" cy="734.70" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 500 passengers: mean per-run P99 wait 128.4"><title>Nearest car, 5 elevators, 500 passengers: mean per-run P99 wait 128.4</title></circle>
-<circle cx="894.00" cy="731.99" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 600 passengers: mean per-run P99 wait 146.4"><title>Nearest car, 5 elevators, 600 passengers: mean per-run P99 wait 146.4</title></circle>
-<polyline points="104.00,741.51 262.00,738.31 420.00,737.13 578.00,736.38 736.00,735.90 894.00,735.45" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<circle cx="104.00" cy="741.51" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 100 passengers: mean per-run P99 wait 83.1"><title>Round robin, 5 elevators, 100 passengers: mean per-run P99 wait 83.1</title></circle>
-<circle cx="262.00" cy="738.31" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 200 passengers: mean per-run P99 wait 104.4"><title>Round robin, 5 elevators, 200 passengers: mean per-run P99 wait 104.4</title></circle>
-<circle cx="420.00" cy="737.13" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 300 passengers: mean per-run P99 wait 112.2"><title>Round robin, 5 elevators, 300 passengers: mean per-run P99 wait 112.2</title></circle>
-<circle cx="578.00" cy="736.38" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 400 passengers: mean per-run P99 wait 117.2"><title>Round robin, 5 elevators, 400 passengers: mean per-run P99 wait 117.2</title></circle>
-<circle cx="736.00" cy="735.90" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 500 passengers: mean per-run P99 wait 120.4"><title>Round robin, 5 elevators, 500 passengers: mean per-run P99 wait 120.4</title></circle>
-<circle cx="894.00" cy="735.45" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 600 passengers: mean per-run P99 wait 123.4"><title>Round robin, 5 elevators, 600 passengers: mean per-run P99 wait 123.4</title></circle>
+<text x="104.00" y="343.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P95 wait, 3 elevators</text>
+<line x1="104.00" y1="545.00" x2="474.00" y2="545.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="549.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
+<line x1="104.00" y1="497.50" x2="474.00" y2="497.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="501.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">180</text>
+<line x1="104.00" y1="450.00" x2="474.00" y2="450.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="454.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">360</text>
+<line x1="104.00" y1="402.50" x2="474.00" y2="402.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="406.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">540</text>
+<line x1="104.00" y1="355.00" x2="474.00" y2="355.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="359.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">720</text>
+<line x1="104.00" y1="355.00" x2="104.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="104.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
+<line x1="178.00" y1="355.00" x2="178.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="178.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
+<line x1="252.00" y1="355.00" x2="252.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="252.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
+<line x1="326.00" y1="355.00" x2="326.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="326.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
+<line x1="400.00" y1="355.00" x2="400.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="400.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
+<line x1="474.00" y1="355.00" x2="474.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="474.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
+<line class="axis" x1="104.00" y1="545.00" x2="474.00" y2="545.00" stroke="#697586" stroke-width="1.2"/>
+<line class="axis" x1="104.00" y1="355.00" x2="104.00" y2="545.00" stroke="#697586" stroke-width="1.2"/>
+<text x="289.00" y="581.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
+<polyline points="104.00,529.61 178.00,527.37 252.00,525.54 326.00,523.33 400.00,522.22 474.00,519.50" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="529.61" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 100 passengers: mean per-run P95 wait 58.3"><title>Lowest added time, 3 elevators, 100 passengers: mean per-run P95 wait 58.3</title></circle>
+<circle cx="178.00" cy="527.37" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 200 passengers: mean per-run P95 wait 66.8"><title>Lowest added time, 3 elevators, 200 passengers: mean per-run P95 wait 66.8</title></circle>
+<circle cx="252.00" cy="525.54" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 300 passengers: mean per-run P95 wait 73.7"><title>Lowest added time, 3 elevators, 300 passengers: mean per-run P95 wait 73.7</title></circle>
+<circle cx="326.00" cy="523.33" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 400 passengers: mean per-run P95 wait 82.1"><title>Lowest added time, 3 elevators, 400 passengers: mean per-run P95 wait 82.1</title></circle>
+<circle cx="400.00" cy="522.22" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 500 passengers: mean per-run P95 wait 86.3"><title>Lowest added time, 3 elevators, 500 passengers: mean per-run P95 wait 86.3</title></circle>
+<circle cx="474.00" cy="519.50" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 600 passengers: mean per-run P95 wait 96.6"><title>Lowest added time, 3 elevators, 600 passengers: mean per-run P95 wait 96.6</title></circle>
+<polyline points="104.00,524.59 178.00,517.57 252.00,514.72 326.00,509.92 400.00,481.46 474.00,379.17" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="524.59" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 100 passengers: mean per-run P95 wait 77.3"><title>Nearest car, 3 elevators, 100 passengers: mean per-run P95 wait 77.3</title></circle>
+<circle cx="178.00" cy="517.57" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 200 passengers: mean per-run P95 wait 103.9"><title>Nearest car, 3 elevators, 200 passengers: mean per-run P95 wait 103.9</title></circle>
+<circle cx="252.00" cy="514.72" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 300 passengers: mean per-run P95 wait 114.7"><title>Nearest car, 3 elevators, 300 passengers: mean per-run P95 wait 114.7</title></circle>
+<circle cx="326.00" cy="509.92" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 400 passengers: mean per-run P95 wait 132.9"><title>Nearest car, 3 elevators, 400 passengers: mean per-run P95 wait 132.9</title></circle>
+<circle cx="400.00" cy="481.46" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 500 passengers: mean per-run P95 wait 240.7"><title>Nearest car, 3 elevators, 500 passengers: mean per-run P95 wait 240.7</title></circle>
+<circle cx="474.00" cy="379.17" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 600 passengers: mean per-run P95 wait 628.2"><title>Nearest car, 3 elevators, 600 passengers: mean per-run P95 wait 628.2</title></circle>
+<polyline points="104.00,521.93 178.00,517.89 252.00,516.01 326.00,513.90 400.00,503.08 474.00,365.75" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="521.93" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 100 passengers: mean per-run P95 wait 87.4"><title>Round robin, 3 elevators, 100 passengers: mean per-run P95 wait 87.4</title></circle>
+<circle cx="178.00" cy="517.89" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 200 passengers: mean per-run P95 wait 102.7"><title>Round robin, 3 elevators, 200 passengers: mean per-run P95 wait 102.7</title></circle>
+<circle cx="252.00" cy="516.01" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 300 passengers: mean per-run P95 wait 109.8"><title>Round robin, 3 elevators, 300 passengers: mean per-run P95 wait 109.8</title></circle>
+<circle cx="326.00" cy="513.90" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 400 passengers: mean per-run P95 wait 117.8"><title>Round robin, 3 elevators, 400 passengers: mean per-run P95 wait 117.8</title></circle>
+<circle cx="400.00" cy="503.08" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 500 passengers: mean per-run P95 wait 158.8"><title>Round robin, 3 elevators, 500 passengers: mean per-run P95 wait 158.8</title></circle>
+<circle cx="474.00" cy="365.75" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 600 passengers: mean per-run P95 wait 679.0"><title>Round robin, 3 elevators, 600 passengers: mean per-run P95 wait 679.0</title></circle>
 </g>
-<text x="25.00" y="427.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#182230" transform="rotate(-90 25.00 427.00)">Mean per-run percentile wait (time steps)</text>
-<g class="legend">
-<line x1="104.00" y1="812.00" x2="132.00" y2="812.00" stroke="#1677b8" stroke-width="3"/>
-<text x="141.00" y="817.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Lowest added time</text>
-<line x1="339.00" y1="812.00" x2="367.00" y2="812.00" stroke="#c45132" stroke-width="3"/>
-<text x="376.00" y="817.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Nearest car</text>
-<line x1="574.00" y1="812.00" x2="602.00" y2="812.00" stroke="#16846b" stroke-width="3"/>
-<text x="611.00" y="817.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Round robin</text>
+<g class="panel">
+<text x="544.00" y="343.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P95 wait, 5 elevators</text>
+<line x1="544.00" y1="545.00" x2="914.00" y2="545.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="549.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
+<line x1="544.00" y1="497.50" x2="914.00" y2="497.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="501.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">180</text>
+<line x1="544.00" y1="450.00" x2="914.00" y2="450.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="454.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">360</text>
+<line x1="544.00" y1="402.50" x2="914.00" y2="402.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="406.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">540</text>
+<line x1="544.00" y1="355.00" x2="914.00" y2="355.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="359.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">720</text>
+<line x1="544.00" y1="355.00" x2="544.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="544.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
+<line x1="618.00" y1="355.00" x2="618.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="618.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
+<line x1="692.00" y1="355.00" x2="692.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="692.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
+<line x1="766.00" y1="355.00" x2="766.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="766.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
+<line x1="840.00" y1="355.00" x2="840.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="840.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
+<line x1="914.00" y1="355.00" x2="914.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="914.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
+<line class="axis" x1="544.00" y1="545.00" x2="914.00" y2="545.00" stroke="#697586" stroke-width="1.2"/>
+<line class="axis" x1="544.00" y1="355.00" x2="544.00" y2="545.00" stroke="#697586" stroke-width="1.2"/>
+<text x="729.00" y="581.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
+<polyline points="544.00,530.16 618.00,529.93 692.00,529.95 766.00,530.38 840.00,529.66 914.00,529.58" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="544.00" cy="530.16" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 100 passengers: mean per-run P95 wait 56.2"><title>Lowest added time, 5 elevators, 100 passengers: mean per-run P95 wait 56.2</title></circle>
+<circle cx="618.00" cy="529.93" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 200 passengers: mean per-run P95 wait 57.1"><title>Lowest added time, 5 elevators, 200 passengers: mean per-run P95 wait 57.1</title></circle>
+<circle cx="692.00" cy="529.95" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 300 passengers: mean per-run P95 wait 57.0"><title>Lowest added time, 5 elevators, 300 passengers: mean per-run P95 wait 57.0</title></circle>
+<circle cx="766.00" cy="530.38" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 400 passengers: mean per-run P95 wait 55.4"><title>Lowest added time, 5 elevators, 400 passengers: mean per-run P95 wait 55.4</title></circle>
+<circle cx="840.00" cy="529.66" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 500 passengers: mean per-run P95 wait 58.1"><title>Lowest added time, 5 elevators, 500 passengers: mean per-run P95 wait 58.1</title></circle>
+<circle cx="914.00" cy="529.58" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 600 passengers: mean per-run P95 wait 58.4"><title>Lowest added time, 5 elevators, 600 passengers: mean per-run P95 wait 58.4</title></circle>
+<polyline points="544.00,529.40 618.00,524.99 692.00,520.03 766.00,517.07 840.00,515.54 914.00,513.82" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="544.00" cy="529.40" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 100 passengers: mean per-run P95 wait 59.1"><title>Nearest car, 5 elevators, 100 passengers: mean per-run P95 wait 59.1</title></circle>
+<circle cx="618.00" cy="524.99" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 200 passengers: mean per-run P95 wait 75.8"><title>Nearest car, 5 elevators, 200 passengers: mean per-run P95 wait 75.8</title></circle>
+<circle cx="692.00" cy="520.03" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 300 passengers: mean per-run P95 wait 94.6"><title>Nearest car, 5 elevators, 300 passengers: mean per-run P95 wait 94.6</title></circle>
+<circle cx="766.00" cy="517.07" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 400 passengers: mean per-run P95 wait 105.8"><title>Nearest car, 5 elevators, 400 passengers: mean per-run P95 wait 105.8</title></circle>
+<circle cx="840.00" cy="515.54" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 500 passengers: mean per-run P95 wait 111.6"><title>Nearest car, 5 elevators, 500 passengers: mean per-run P95 wait 111.6</title></circle>
+<circle cx="914.00" cy="513.82" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 600 passengers: mean per-run P95 wait 118.1"><title>Nearest car, 5 elevators, 600 passengers: mean per-run P95 wait 118.1</title></circle>
+<polyline points="544.00,527.21 618.00,521.29 692.00,518.50 766.00,516.78 840.00,515.72 914.00,514.93" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="544.00" cy="527.21" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 100 passengers: mean per-run P95 wait 67.4"><title>Round robin, 5 elevators, 100 passengers: mean per-run P95 wait 67.4</title></circle>
+<circle cx="618.00" cy="521.29" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 200 passengers: mean per-run P95 wait 89.8"><title>Round robin, 5 elevators, 200 passengers: mean per-run P95 wait 89.8</title></circle>
+<circle cx="692.00" cy="518.50" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 300 passengers: mean per-run P95 wait 100.4"><title>Round robin, 5 elevators, 300 passengers: mean per-run P95 wait 100.4</title></circle>
+<circle cx="766.00" cy="516.78" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 400 passengers: mean per-run P95 wait 106.9"><title>Round robin, 5 elevators, 400 passengers: mean per-run P95 wait 106.9</title></circle>
+<circle cx="840.00" cy="515.72" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 500 passengers: mean per-run P95 wait 110.9"><title>Round robin, 5 elevators, 500 passengers: mean per-run P95 wait 110.9</title></circle>
+<circle cx="914.00" cy="514.93" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 600 passengers: mean per-run P95 wait 113.9"><title>Round robin, 5 elevators, 600 passengers: mean per-run P95 wait 113.9</title></circle>
 </g>
+<g class="panel">
+<text x="104.00" y="598.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P99 wait, 3 elevators</text>
+<line x1="104.00" y1="800.00" x2="474.00" y2="800.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="804.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
+<line x1="104.00" y1="752.50" x2="474.00" y2="752.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="756.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">316</text>
+<line x1="104.00" y1="705.00" x2="474.00" y2="705.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="709.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">632</text>
+<line x1="104.00" y1="657.50" x2="474.00" y2="657.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="661.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">948</text>
+<line x1="104.00" y1="610.00" x2="474.00" y2="610.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="94.00" y="614.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">1264</text>
+<line x1="104.00" y1="610.00" x2="104.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="104.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
+<line x1="178.00" y1="610.00" x2="178.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="178.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
+<line x1="252.00" y1="610.00" x2="252.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="252.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
+<line x1="326.00" y1="610.00" x2="326.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="326.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
+<line x1="400.00" y1="610.00" x2="400.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="400.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
+<line x1="474.00" y1="610.00" x2="474.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="474.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
+<line class="axis" x1="104.00" y1="800.00" x2="474.00" y2="800.00" stroke="#697586" stroke-width="1.2"/>
+<line class="axis" x1="104.00" y1="610.00" x2="104.00" y2="800.00" stroke="#697586" stroke-width="1.2"/>
+<text x="289.00" y="836.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
+<polyline points="104.00,789.99 178.00,787.25 252.00,786.13 326.00,784.56 400.00,783.54 474.00,780.08" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="789.99" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 100 passengers: mean per-run P99 wait 66.6"><title>Lowest added time, 3 elevators, 100 passengers: mean per-run P99 wait 66.6</title></circle>
+<circle cx="178.00" cy="787.25" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 200 passengers: mean per-run P99 wait 84.8"><title>Lowest added time, 3 elevators, 200 passengers: mean per-run P99 wait 84.8</title></circle>
+<circle cx="252.00" cy="786.13" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 300 passengers: mean per-run P99 wait 92.3"><title>Lowest added time, 3 elevators, 300 passengers: mean per-run P99 wait 92.3</title></circle>
+<circle cx="326.00" cy="784.56" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 400 passengers: mean per-run P99 wait 102.7"><title>Lowest added time, 3 elevators, 400 passengers: mean per-run P99 wait 102.7</title></circle>
+<circle cx="400.00" cy="783.54" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 500 passengers: mean per-run P99 wait 109.5"><title>Lowest added time, 3 elevators, 500 passengers: mean per-run P99 wait 109.5</title></circle>
+<circle cx="474.00" cy="780.08" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 3 elevators, 600 passengers: mean per-run P99 wait 132.5"><title>Lowest added time, 3 elevators, 600 passengers: mean per-run P99 wait 132.5</title></circle>
+<polyline points="104.00,785.69 178.00,782.37 252.00,780.74 326.00,768.54 400.00,716.39 474.00,641.80" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="785.69" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 100 passengers: mean per-run P99 wait 95.2"><title>Nearest car, 3 elevators, 100 passengers: mean per-run P99 wait 95.2</title></circle>
+<circle cx="178.00" cy="782.37" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 200 passengers: mean per-run P99 wait 117.3"><title>Nearest car, 3 elevators, 200 passengers: mean per-run P99 wait 117.3</title></circle>
+<circle cx="252.00" cy="780.74" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 300 passengers: mean per-run P99 wait 128.1"><title>Nearest car, 3 elevators, 300 passengers: mean per-run P99 wait 128.1</title></circle>
+<circle cx="326.00" cy="768.54" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 400 passengers: mean per-run P99 wait 209.3"><title>Nearest car, 3 elevators, 400 passengers: mean per-run P99 wait 209.3</title></circle>
+<circle cx="400.00" cy="716.39" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 500 passengers: mean per-run P99 wait 556.2"><title>Nearest car, 3 elevators, 500 passengers: mean per-run P99 wait 556.2</title></circle>
+<circle cx="474.00" cy="641.80" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 3 elevators, 600 passengers: mean per-run P99 wait 1052.4"><title>Nearest car, 3 elevators, 600 passengers: mean per-run P99 wait 1052.4</title></circle>
+<polyline points="104.00,784.43 178.00,782.86 252.00,781.81 326.00,778.58 400.00,751.94 474.00,620.75" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="784.43" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 100 passengers: mean per-run P99 wait 103.6"><title>Round robin, 3 elevators, 100 passengers: mean per-run P99 wait 103.6</title></circle>
+<circle cx="178.00" cy="782.86" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 200 passengers: mean per-run P99 wait 114.0"><title>Round robin, 3 elevators, 200 passengers: mean per-run P99 wait 114.0</title></circle>
+<circle cx="252.00" cy="781.81" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 300 passengers: mean per-run P99 wait 121.0"><title>Round robin, 3 elevators, 300 passengers: mean per-run P99 wait 121.0</title></circle>
+<circle cx="326.00" cy="778.58" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 400 passengers: mean per-run P99 wait 142.5"><title>Round robin, 3 elevators, 400 passengers: mean per-run P99 wait 142.5</title></circle>
+<circle cx="400.00" cy="751.94" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 500 passengers: mean per-run P99 wait 319.7"><title>Round robin, 3 elevators, 500 passengers: mean per-run P99 wait 319.7</title></circle>
+<circle cx="474.00" cy="620.75" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 3 elevators, 600 passengers: mean per-run P99 wait 1192.4"><title>Round robin, 3 elevators, 600 passengers: mean per-run P99 wait 1192.4</title></circle>
+</g>
+<g class="panel">
+<text x="544.00" y="598.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">P99 wait, 5 elevators</text>
+<line x1="544.00" y1="800.00" x2="914.00" y2="800.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="804.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">0</text>
+<line x1="544.00" y1="752.50" x2="914.00" y2="752.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="756.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">316</text>
+<line x1="544.00" y1="705.00" x2="914.00" y2="705.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="709.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">632</text>
+<line x1="544.00" y1="657.50" x2="914.00" y2="657.50" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="661.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">948</text>
+<line x1="544.00" y1="610.00" x2="914.00" y2="610.00" stroke="#e5e9ef" stroke-width="1"/>
+<text x="534.00" y="614.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">1264</text>
+<line x1="544.00" y1="610.00" x2="544.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="544.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">100</text>
+<line x1="618.00" y1="610.00" x2="618.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="618.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">200</text>
+<line x1="692.00" y1="610.00" x2="692.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="692.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">300</text>
+<line x1="766.00" y1="610.00" x2="766.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="766.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">400</text>
+<line x1="840.00" y1="610.00" x2="840.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="840.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">500</text>
+<line x1="914.00" y1="610.00" x2="914.00" y2="800.00" stroke="#f0f2f5" stroke-width="1"/>
+<text x="914.00" y="818.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">600</text>
+<line class="axis" x1="544.00" y1="800.00" x2="914.00" y2="800.00" stroke="#697586" stroke-width="1.2"/>
+<line class="axis" x1="544.00" y1="610.00" x2="544.00" y2="800.00" stroke="#697586" stroke-width="1.2"/>
+<text x="729.00" y="836.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Passenger count</text>
+<polyline points="544.00,790.95 618.00,790.09 692.00,790.15 766.00,789.96 840.00,789.28 914.00,788.67" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="544.00" cy="790.95" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 100 passengers: mean per-run P99 wait 60.2"><title>Lowest added time, 5 elevators, 100 passengers: mean per-run P99 wait 60.2</title></circle>
+<circle cx="618.00" cy="790.09" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 200 passengers: mean per-run P99 wait 65.9"><title>Lowest added time, 5 elevators, 200 passengers: mean per-run P99 wait 65.9</title></circle>
+<circle cx="692.00" cy="790.15" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 300 passengers: mean per-run P99 wait 65.5"><title>Lowest added time, 5 elevators, 300 passengers: mean per-run P99 wait 65.5</title></circle>
+<circle cx="766.00" cy="789.96" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 400 passengers: mean per-run P99 wait 66.8"><title>Lowest added time, 5 elevators, 400 passengers: mean per-run P99 wait 66.8</title></circle>
+<circle cx="840.00" cy="789.28" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 500 passengers: mean per-run P99 wait 71.3"><title>Lowest added time, 5 elevators, 500 passengers: mean per-run P99 wait 71.3</title></circle>
+<circle cx="914.00" cy="788.67" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Lowest added time, 5 elevators, 600 passengers: mean per-run P99 wait 75.4"><title>Lowest added time, 5 elevators, 600 passengers: mean per-run P99 wait 75.4</title></circle>
+<polyline points="544.00,788.52 618.00,784.59 692.00,782.71 766.00,781.89 840.00,780.70 914.00,777.99" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="544.00" cy="788.52" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 100 passengers: mean per-run P99 wait 76.4"><title>Nearest car, 5 elevators, 100 passengers: mean per-run P99 wait 76.4</title></circle>
+<circle cx="618.00" cy="784.59" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 200 passengers: mean per-run P99 wait 102.5"><title>Nearest car, 5 elevators, 200 passengers: mean per-run P99 wait 102.5</title></circle>
+<circle cx="692.00" cy="782.71" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 300 passengers: mean per-run P99 wait 115.0"><title>Nearest car, 5 elevators, 300 passengers: mean per-run P99 wait 115.0</title></circle>
+<circle cx="766.00" cy="781.89" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 400 passengers: mean per-run P99 wait 120.5"><title>Nearest car, 5 elevators, 400 passengers: mean per-run P99 wait 120.5</title></circle>
+<circle cx="840.00" cy="780.70" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 500 passengers: mean per-run P99 wait 128.4"><title>Nearest car, 5 elevators, 500 passengers: mean per-run P99 wait 128.4</title></circle>
+<circle cx="914.00" cy="777.99" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Nearest car, 5 elevators, 600 passengers: mean per-run P99 wait 146.4"><title>Nearest car, 5 elevators, 600 passengers: mean per-run P99 wait 146.4</title></circle>
+<polyline points="544.00,787.51 618.00,784.31 692.00,783.13 766.00,782.38 840.00,781.90 914.00,781.45" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="544.00" cy="787.51" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 100 passengers: mean per-run P99 wait 83.1"><title>Round robin, 5 elevators, 100 passengers: mean per-run P99 wait 83.1</title></circle>
+<circle cx="618.00" cy="784.31" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 200 passengers: mean per-run P99 wait 104.4"><title>Round robin, 5 elevators, 200 passengers: mean per-run P99 wait 104.4</title></circle>
+<circle cx="692.00" cy="783.13" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 300 passengers: mean per-run P99 wait 112.2"><title>Round robin, 5 elevators, 300 passengers: mean per-run P99 wait 112.2</title></circle>
+<circle cx="766.00" cy="782.38" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 400 passengers: mean per-run P99 wait 117.2"><title>Round robin, 5 elevators, 400 passengers: mean per-run P99 wait 117.2</title></circle>
+<circle cx="840.00" cy="781.90" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 500 passengers: mean per-run P99 wait 120.4"><title>Round robin, 5 elevators, 500 passengers: mean per-run P99 wait 120.4</title></circle>
+<circle cx="914.00" cy="781.45" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Round robin, 5 elevators, 600 passengers: mean per-run P99 wait 123.4"><title>Round robin, 5 elevators, 600 passengers: mean per-run P99 wait 123.4</title></circle>
+</g>
+<text x="25.00" y="450.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#182230" transform="rotate(-90 25.00 450.00)">Mean per-run percentile wait (time steps)</text>
 <g class="legend">
-<line x1="104.00" y1="836.00" x2="132.00" y2="836.00" stroke="#596579" stroke-width="3"/>
-<text x="141.00" y="841.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">3 elevators</text>
-<line x1="339.00" y1="836.00" x2="367.00" y2="836.00" stroke="#596579" stroke-width="3" stroke-dasharray="7 5"/>
-<text x="376.00" y="841.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">5 elevators</text>
+<line x1="104.00" y1="865.00" x2="132.00" y2="865.00" stroke="#1677b8" stroke-width="3"/>
+<text x="141.00" y="870.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Lowest added time</text>
+<line x1="339.00" y1="865.00" x2="367.00" y2="865.00" stroke="#c45132" stroke-width="3"/>
+<text x="376.00" y="870.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Nearest car</text>
+<line x1="574.00" y1="865.00" x2="602.00" y2="865.00" stroke="#16846b" stroke-width="3"/>
+<text x="611.00" y="870.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Round robin</text>
 </g>
 </g>
 </svg>
