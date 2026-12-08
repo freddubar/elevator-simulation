@@ -42,6 +42,28 @@ _Avoid_: allocation, dispatch
 The floor a passenger starts on and the floor they want to reach.
 _Avoid_: source / dest (the input's column names only), pickup / dropoff floor
 
+## Sky lobby
+
+**Sky lobby**:
+The floor where express, low and high elevators all stop, and where passengers change elevators when no single elevator stops at both their floors.
+_Avoid_: transfer floor
+
+**Express elevator**:
+In a building with a sky lobby, an elevator that stops only at floor 1 and the sky lobby.
+_Avoid_: shuttle
+
+**Low elevator**:
+In a building with a sky lobby, an elevator that stops at every floor from floor 1 up to the sky lobby.
+_Avoid_: low-rise, local
+
+**High elevator**:
+In a building with a sky lobby, an elevator that stops at every floor from the sky lobby up to the top floor.
+_Avoid_: high-rise, local
+
+**Change**:
+A passenger getting off at the sky lobby and calling for the elevator that takes them on to their destination.
+_Avoid_: transfer, connection
+
 ## Elevator movement
 
 **Move**:
@@ -79,11 +101,11 @@ What happens to a passenger whose assigned elevator reaches their floor heading 
 _Avoid_: skipped, missed, rejected
 
 **Wait time**:
-From a passenger's first call until the end of the stop where they board; it includes every left-behind episode.
+From a passenger's first call until the end of the stop where they board; it includes every left-behind episode. For a passenger who changes, the time from getting off at the sky lobby until the end of the stop where they board again is added.
 _Avoid_: queue time, response time
 
 **Travel time**:
-From the end of the boarding stop until the end of the stop where the passenger arrives.
+From the end of the boarding stop until the end of the stop where the passenger arrives; for a passenger who changes, the time inside both elevators.
 _Avoid_: ride time, trip time
 
 **Total time**:
