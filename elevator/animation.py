@@ -1,4 +1,4 @@
-"""The animation page: a finished run replayed in the browser (assumptions E1-E8).
+"""The animation page: a finished run replayed in the browser (assumptions E1-E9).
 
 Python works out what every time step looks like; the page only draws it. The page is one HTML file with
 its drawing code and the step pictures embedded as JSON, so it opens offline with nothing installed.
@@ -40,7 +40,8 @@ class PageSet:
 def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: Config) -> None:
     """Each step's picture, kept short because a compare page holds thousands of steps per run:
     elevators [floor, people on board, doors open 0/1, direction -1/0/1], waiting [elevator index, floor, people],
-    counters [waiting, in the elevators, arrived, average wait so far or None], events [passenger, line].
+    counters [waiting, in the elevators, arrived, average wait so far or None], events [passenger, line],
+    calls [floors where someone made their first call: each flashes].
     """
     data = {
         "legend": legend,
@@ -48,11 +49,7 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
         "floors": config.floors,
         "capacity": config.capacity,
         "sets": [
-            {
-                "label": page_set.label,
-                "title": page_set.title,
-                "runs": [_run_data(name, result) for name, result in page_set.runs],
-            }
+            _set_data(page_set)
             for page_set in sets
         ],
     }
@@ -61,6 +58,17 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
     embedded = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
     template = files("elevator").joinpath("animation_page.html").read_text(encoding="utf-8")
     path.write_text(template.replace("/*RUN-DATA*/", embedded), encoding="utf-8")
+
+
+def _set_data(page_set: PageSet) -> dict:
+    runs = [_run_data(name, result) for name, result in page_set.runs]
+    return {
+        "label": page_set.label,
+        "title": page_set.title,
+        # The "People waiting" charts of a set share one scale: the most people waiting in any of its buildings (E9).
+        "waiting_peak": max((picture["counters"][0] for run in runs for picture in run["steps"]), default=0),
+        "runs": runs,
+    }
 
 
 def scheduler_title(name: str) -> str:
@@ -83,12 +91,15 @@ def _run_data(name: str, result: SimulationResult) -> dict:
     for t, floors in enumerate(result.positions):
         doors_open = [0] * len(names)
         lines = []
+        calls: set[int] = set()
         for event in events_by_time.get(t, []):
             i, p, floor = index[event.elevator], event.passenger, event.floor
             if event.kind == "assigned":
                 again = p in first_call
                 first_call.setdefault(p, t)
                 waiting[p] = (i, floor)
+                if not again:  # a first call flashes at that floor in every building alike (E9)
+                    calls.add(floor)
                 lines.append([p, f"{p} called {'again ' if again else ''}at floor {floor}, given {event.elevator}"])
             elif event.kind == "left_behind":
                 waiting.pop(p, None)
@@ -117,6 +128,7 @@ def _run_data(name: str, result: SimulationResult) -> dict:
             "waiting": [[i, floor, count] for (i, floor), count in sorted(groups.items())],
             "counters": [len(waiting), sum(on_board), arrived, round(wait_sum / boarded, 1) if boarded else None],
             "events": lines,
+            "calls": sorted(calls),
         })
     return {"scheduler": scheduler_title(name), "names": names, "steps": steps}
 

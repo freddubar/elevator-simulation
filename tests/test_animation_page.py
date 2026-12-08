@@ -1,4 +1,4 @@
-"""The animation page, through the command line: what the page will draw at chosen steps (assumptions E1-E7).
+"""The animation page, through the command line: what the page will draw at chosen steps (assumptions E1-E9).
 
 Each test runs `python -m elevator run` on a small file and reads the step pictures embedded in the page.
 """
@@ -237,3 +237,40 @@ def test_both_pages_go_to_the_output_folder_by_default(tmp_path):
         )
         assert f"Animation:     {Path('output', page)}" in done.stdout
         assert (tmp_path / "output" / page).exists()
+
+
+def test_each_step_lists_the_floors_where_someone_made_their_first_call(tmp_path):
+    _, page = run_page(tmp_path, BRIEF_SAMPLE)
+    steps = only_run(page_data(page))["steps"]
+    assert steps[0]["calls"] == [1]  # passenger1 and passenger2 both call at floor 1: one flash
+    assert steps[10]["calls"] == [20]  # passenger3
+    assert [s for s, picture in enumerate(steps) if picture["calls"]] == [0, 10]
+
+    # Ben, passed at floor 3 by the full elevator at step 4, calls again there: no flash (owner's choice).
+    _, page = run_page(tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,3,6\n", "--elevators", "1", "--capacity", "1")
+    steps = only_run(page_data(page))["steps"]
+    assert steps[0]["calls"] == [1, 3]
+    assert ["ben", "ben called again at floor 3, given E1"] in steps[4]["events"]
+    assert steps[4]["calls"] == []
+
+
+def test_every_building_of_a_set_flashes_the_same_floors_at_the_same_steps(tmp_path):
+    _, page = compare_page(tmp_path, "--pattern", "evening")  # nearest car leaves people behind here
+    [evening] = page_data(page)["sets"]
+    runs = evening["runs"]
+
+    assert any("left behind" in line for run in runs for picture in run["steps"] for _, line in picture["events"])
+    shortest = min(len(run["steps"]) for run in runs)
+    for step in range(shortest):
+        assert runs[0]["steps"][step]["calls"] == runs[1]["steps"][step]["calls"] == runs[2]["steps"][step]["calls"]
+
+
+def test_the_waiting_charts_of_a_set_share_the_largest_number_waiting_in_any_of_its_buildings(tmp_path):
+    _, page = compare_page(tmp_path)  # morning, evening, lunchtime: 300 people over 1,800 steps, seed 1
+    sets = page_data(page)["sets"]
+    assert [s["waiting_peak"] for s in sets] == [21, 21, 18]  # each set its own scale, not the page's
+    lunchtime = sets[2]
+
+    # Most waiting at once: 12 (lowest added time), 15 (nearest car), 18 (round robin); at most 10 ride at once.
+    assert [max(picture["counters"][0] for picture in run["steps"]) for run in lunchtime["runs"]] == [12, 15, 18]
+    assert lunchtime["waiting_peak"] == 18

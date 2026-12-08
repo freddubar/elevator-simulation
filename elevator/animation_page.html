@@ -26,6 +26,9 @@
   .building canvas { width: 100%; display: block; }
   .counters { display: flex; gap: 4px 12px; flex-wrap: wrap; font-size: 12px; font-variant-numeric: tabular-nums; }
   .counters b { font-size: 15px; color: #fff; margin-left: 4px; }
+  .chart { display: grid; gap: 2px; }
+  .chart span { color: #9aa6b8; font-size: 11px; }
+  .chart canvas { height: 44px; }
   .events { color: #9aa6b8; font-size: 12px; font-variant-numeric: tabular-nums; min-height: 8.4em; }
   .events div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .events .step { opacity: .6; margin-right: 8px; }
@@ -73,10 +76,13 @@ function showSet(s) {
     const h2 = document.createElement("h2"); h2.textContent = run.scheduler;
     const canvas = document.createElement("canvas");
     const counters = document.createElement("div"); counters.className = "counters";
+    const chart = document.createElement("div"); chart.className = "chart";
+    const chartLabel = document.createElement("span"); chartLabel.textContent = "People waiting";
+    const chartCanvas = document.createElement("canvas"); chart.append(chartLabel, chartCanvas);
     const events = document.createElement("div"); events.className = "events";
-    el.append(h2, canvas, counters, events);
+    el.append(h2, canvas, counters, chart, events);
     $("stage").append(el);
-    return { run, canvas, counters, events };
+    return { run, canvas, counters, chartCanvas, events };
   });
   lastStep = Math.max(...s.runs.map(r => r.steps.length - 1));
   $("slider").max = lastStep;
@@ -108,6 +114,19 @@ function draw(b, clock) {
   // that time (doors open for a stop, people getting on) is logged at s+1, so it is drawn from step s+1.
   const base = Math.floor(t), frac = t - base, from = stepOf(b.run, base), to = stepOf(b.run, base + 1);
   const now = frac > 0 ? to : from;
+
+  // A white ring pops at each floor where someone made their first call: it starts as that step starts playing
+  // and grows and fades over about a second, or two steps when a step lasts longer than half a second (E9).
+  const life = Math.max(stepsPerSecond(), 2);  // in steps
+  for (let s = Math.ceil(clock); s >= 0 && clock - (s - 1) < life; s--) {  // the page's clock: rings keep fading
+    if (s > b.run.steps.length - 1) continue;                               // after this building's run is over
+    const age = (clock - (s - 1)) / life;
+    for (const floor of b.run.steps[s].calls) {
+      ctx.strokeStyle = `rgba(255,255,255,${(1 - age).toFixed(2)})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(left + 12, yOf(floor), 4 + 12 * age, 0, 2 * Math.PI); ctx.stroke();
+    }
+  }
+  ctx.lineWidth = 1;
 
   const every = floors <= 10 ? 1 : floors <= 30 ? 5 : 10;
   ctx.font = "10px sans-serif"; ctx.textAlign = "right";
@@ -150,6 +169,23 @@ function draw(b, clock) {
   });
 }
 
+function drawChart(b, step) {  // people waiting from step 0 to now, on the set's shared scale (E9)
+  const canvas = b.chartCanvas, dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#ffffff08"; ctx.fillRect(0, 0, W, H);
+  const peak = Math.max(1, set.waiting_peak), last = Math.min(step, b.run.steps.length - 1);
+  const x = s => (s / Math.max(1, lastStep)) * W, y = n => H - 2 - (n / peak) * (H - 4);
+  const line = new Path2D();
+  for (let s = 0; s <= last; s++) line.lineTo(x(s), y(b.run.steps[s].counters[0]));  // counters[0]: people waiting
+  const area = new Path2D(line); area.lineTo(x(last), y(0)); area.lineTo(x(0), y(0)); area.closePath();
+  ctx.fillStyle = "#4fd1c533"; ctx.fill(area);
+  ctx.strokeStyle = "#4fd1c5"; ctx.lineWidth = 1.5; ctx.stroke(line);
+}
+
 function counterText(b, step) {
   const [waiting, riding, arrived, average] = stepOf(b.run, step).counters;
   const total = b.run.steps[b.run.steps.length - 1].counters[2];
@@ -180,17 +216,17 @@ function render() {
   const step = Math.ceil(t);  // the step being played: during s-1 -> s, step s
   for (const b of buildings) draw(b, t);
   if (step !== shown) {
-    for (const b of buildings) { counterText(b, step); eventLines(b, step); }
+    for (const b of buildings) { counterText(b, step); drawChart(b, step); eventLines(b, step); }
     $("clock").textContent = `Time ${step} / ${lastStep}`;
     $("slider").value = step;
     $("end").textContent = step >= lastStep ? WORDS.end.replace("{step}", lastStep) : "";
     shown = step;
   }
 }
+function stepsPerSecond() { return Math.max(1, lastStep / SECONDS_AT_1X) * Number($("speed").value); }
 function frame(now) {
   if (playing) {
-    const stepsPerSecond = Math.max(1, lastStep / SECONDS_AT_1X) * Number($("speed").value);
-    t = Math.min(lastStep, t + (now - before) / 1000 * stepsPerSecond);
+    t = Math.min(lastStep, t + (now - before) / 1000 * stepsPerSecond());
     if (t >= lastStep) setPlaying(false);
   }
   before = now; render(); requestAnimationFrame(frame);
