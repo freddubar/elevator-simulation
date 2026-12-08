@@ -56,6 +56,18 @@ Wait time runs from the first call to the end of the stop where the passenger bo
 
 The scheduler, **lowest added time**: for each elevator, replay its route with and without the new passenger, using the simulation's own movement rules, and pick the elevator where the new passenger's total time plus the delay to everyone already assigned is smallest (weighted 1:1 by default; `--weight` changes it, see [the fairness weight](#fairness-vs-efficiency-the-fairness-weight)). Two simpler schedulers, for comparison, are under [Other schedulers](#other-schedulers).
 
+What "replay" means: the scheduler plays one elevator forward, as a quick what-if, with only the people it already has (on board or waiting for it) plus the new caller, as if nobody else will call. It never sees a later call. An example with 2 elevators: Anna and Ben call at step 1 from floor 1, both going to floor 13, and both get E1. At step 4 Cara calls from floor 6, going to floor 9. E1 is at floor 3, heading up with Anna and Ben; E2 is empty at floor 1.
+
+| | E1: floor 3, going up, Anna and Ben on board | E2: floor 1, empty |
+|---|---|---|
+| Replay without Cara | Anna and Ben arrive at step 15 | nobody to carry |
+| Replay with Cara | stops at floors 6 and 9 on the way: Cara arrives at step 12, Anna and Ben at step 17 | Cara arrives at step 14 |
+| Cara's own time (from her call at step 4) | 8 | 10 |
+| Delay to the people already assigned | 4 (2 steps each for Anna and Ben) | 0 |
+| Added time (Cara's own time + the delay, weight 1) | 12 | **10: Cara gets E2** |
+
+Cara arrives 2 steps later than in E1, but Anna and Ben each arrive 2 steps sooner: 38 steps for the three of them, against 40 if Cara took E1, which is what nearest car does (E1 is closer and already heading her way). Because the replay counts only people who have already called, a crowd calling a moment later can still make a choice look wrong afterwards; see [Next steps](#next-steps).
+
 Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 734 lines of Python in all, kept within 800 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); besides them, `__main__.py` is two lines that hand the command line over and `__init__.py` is one line. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs), `charts.py` (presentation SVGs) and the animation pages. The engine imports nothing from it, apart from that two-line hand-over.
 
 ## How the results are checked
@@ -63,7 +75,7 @@ Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers) under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step; no elevator carries more than its capacity; people board at their origin and get off at their destination with the elevator there; once on board, a passenger only moves toward their destination; nobody is faster than a private elevator; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 154 tests on every push and pull request.
+- **On every change**: GitHub runs all 155 tests on every push and pull request.
 
 ## How to run it
 
@@ -165,7 +177,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 154 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 155 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 ## Results

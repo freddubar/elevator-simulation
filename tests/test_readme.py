@@ -93,3 +93,15 @@ def test_every_cited_rule_is_in_the_file_its_citation_names():
             kind = word.lower()
             wrong += [f"{path}: {rule} is not in {homes[kind]}" for rule in re.findall(r"[A-Z]\d+", ids) if rule not in rows[kind]]
     assert wrong == []
+
+
+def test_the_readme_replay_example_gives_cara_e2_and_saves_two_steps_over_nearest_car():
+    from elevator.simulation import Config, simulate
+
+    requests = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)]
+    lowest = simulate(requests, Config(elevators=2)).passengers
+    nearest = simulate(requests, Config(elevators=2), "nearest-car").passengers
+    assert {p: (r.elevator, r.arrived, r.total) for p, r in lowest.items()} == {
+        "Anna": ("E1", 15, 14), "Ben": ("E1", 15, 14), "Cara": ("E2", 14, 10)}
+    assert {p: (r.elevator, r.arrived, r.total) for p, r in nearest.items()} == {
+        "Anna": ("E1", 17, 16), "Ben": ("E1", 17, 16), "Cara": ("E1", 12, 8)}
