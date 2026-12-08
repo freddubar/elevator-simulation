@@ -19,8 +19,8 @@ python3 -m elevator run examples/brief_sample.csv
 ```text
 Scheduler: lowest-added-time
 Passengers: 3
-Wait time:  min 1, max 20, average 7.33, median 1, 95th percentile 20
-Total time: min 38, max 52, average 43.33, median 40, 95th percentile 52
+Wait time:  min 1, max 20, average 7.33, median 1, 95th percentile 20, 99th percentile 20
+Total time: min 38, max 52, average 43.33, median 40, 95th percentile 52, 99th percentile 52
 Left behind: 0 times
 Best possible average total: 37.00 (each passenger with their own elevator); this run: 1.17x
 Elevators:
@@ -48,6 +48,7 @@ Options for `run`:
 | `--floors N` | 60 | floors 1 to N; floor 1 is the ground floor |
 | `--capacity N` | 10 | most passengers in one elevator |
 | `--scheduler NAME` | `lowest-added-time` | or `nearest-car`, `round-robin` |
+| `--weight W` | 1 | lowest added time only: how much the delay to people already assigned counts (0 = not at all, 2 = twice) |
 | `--out-dir DIR` | `output` | where the two logs and the animation page go |
 
 ### Compare the schedulers
@@ -57,6 +58,7 @@ python3 -m elevator compare                          # morning, evening and lunc
 python3 -m elevator compare --pattern morning --passengers 500 --seed 2
 python3 -m elevator compare examples/brief_sample.csv  # or any CSV file
 python3 -m elevator compare --seeds 10                 # 10 random traffics per pattern, summarised
+python3 -m elevator compare --seeds 10 --weight 0      # lowest added time ignoring the delay to others
 ```
 
 Each table runs all three schedulers on exactly the same requests. `compare` also writes `output/compare.html`: the three schedulers side by side on one clock, with a switch between the traffic patterns (none with `--seeds`). Generated traffic is repeatable: the same seed always gives the same requests. "vs best" compares each average with the best possible one, where every passenger has their own elevator waiting at their floor.
@@ -64,6 +66,14 @@ Each table runs all three schedulers on exactly the same requests. `compare` als
 ### Watch a run
 
 Every `run` also writes `output/animation.html`, and every `compare` writes `output/compare.html`: double-click either to replay it in a browser, offline. Each building shows its elevators moving (the number inside is how many people are on board; the ring fills as it fills up), people waiting as dots by the door of the elevator they were given, a flash where someone calls, the counters, the latest events and a "People waiting" chart. On the compare page the three schedulers replay the same people side by side; type a passenger id in "Follow:" (or click a line in the latest events) to follow one trip under each scheduler. Adding `?t=500` to the page's address opens it paused at step 500, and `?follow=p102` follows p102.
+
+### Experiments
+
+```sh
+python3 -m elevator experiment weights                 # lowest added time at weights 0 to 8, about 8 seconds
+```
+
+Runs each setting on the same 10 random traffics per pattern (`--seeds`, `--pattern`, `--passengers`, `--duration` and the building options change them), prints a table per pattern with each figure averaged over the runs, and writes a chart (SVG) to `output/experiments/` (`--out-dir`). The runs are shared out over the computer's cores.
 
 ### From Python
 
@@ -96,11 +106,11 @@ Wait time runs from the first call to the end of the stop where the passenger bo
 
 The schedulers:
 
-- **Lowest added time** (default): for each elevator, replay its route with and without the new passenger, using the simulation's own movement rules, and pick the elevator where the new passenger's total time plus the delay to everyone already assigned is smallest (weighted 1:1).
+- **Lowest added time** (default): for each elevator, replay its route with and without the new passenger, using the simulation's own movement rules, and pick the elevator where the new passenger's total time plus the delay to everyone already assigned is smallest (weighted 1:1 by default; `--weight` changes it, see Results).
 - **Nearest car**: the closest elevator that is idle or already heading toward the passenger in their direction.
 - **Round robin**: E1, E2, E3, E1, ...
 
-Code layout ([docs/design.md](docs/design.md)): `model.py` (plain data), `simulation.py` (the time-step loop), `sweep.py` (how one elevator moves in a step), `schedulers.py`, `inputs.py` (checking input rows), `reports.py` (summary text and logs), `traffic.py` (generated traffic), `__main__.py` (the command line).
+Code layout ([docs/design.md](docs/design.md)): `model.py` (plain data), `simulation.py` (the time-step loop), `sweep.py` (how one elevator moves in a step), `schedulers.py`, `inputs.py` (checking input rows), `reports.py` (summary text and logs), `traffic.py` (generated traffic), `experiments.py` (settings over many runs), `charts.py` (SVG charts), `__main__.py` (the command line).
 
 ## How the results are checked
 
@@ -134,7 +144,28 @@ Reading:
 - Its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
 - Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone.
 - Round robin ignores where elevators are, so its average is worst, but it shares passengers out evenly and its worst cases are similar to nearest car's.
-- Fairness against efficiency: lowest added time weighs the new passenger's time and the delay to others 1:1. Weighting others more would protect people already waiting; weighting the new passenger more would favour them. The 95th percentile and the slowest passengers in each summary are where to watch the fairness side.
+
+### The fairness weight
+
+Lowest added time weighs the new passenger's own time against the delay their stops add for people already assigned. The weight sets how much that delay counts: 0 ignores it (each passenger takes the elevator that is fastest for them), 1 is the default, 8 protects people already waiting at almost any cost to the newcomer. `python3 -m elevator experiment weights`: the same 10 traffics per pattern as above, each figure averaged over the 10 runs (worst wait: the average of each run's longest wait). Bold: the best in each column, and the default weight.
+
+| Weight | Morning avg total | p95 wait | p99 wait | worst wait | Evening avg total | p95 wait | p99 wait | worst wait | Lunchtime avg total | p95 wait | p99 wait | worst wait |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 58.21 | 57.5 | 77.8 | 107.4 | 65.00 | 91.2 | 112.4 | 137.8 | 54.53 | 85.5 | 110.4 | 122.4 |
+| 0.25 | **58.14** | **57.1** | 72.9 | 95.3 | 60.70 | 76.4 | 102.1 | 115.2 | 51.83 | 72.5 | 96.2 | 114.9 |
+| 0.5 | 58.46 | 57.5 | **69.9** | 83.5 | **59.77** | **71.1** | 95.0 | 117.3 | 50.68 | 67.7 | 91.1 | 109.8 |
+| **1** | 58.69 | 58.2 | 70.2 | **82.2** | 60.95 | 73.7 | **92.3** | 113.7 | **49.69** | **62.7** | 81.0 | 109.1 |
+| 2 | 59.14 | 60.1 | 74.2 | 96.1 | 61.70 | 74.3 | 93.4 | **107.1** | 50.85 | 63.7 | **78.8** | **92.8** |
+| 4 | 62.91 | 71.0 | 87.0 | 106.3 | 64.51 | 80.2 | 98.1 | 113.1 | 55.03 | 69.5 | 86.9 | 102.3 |
+| 8 | 68.14 | 82.3 | 96.2 | 107.1 | 69.25 | 85.3 | 101.8 | 116.1 | 60.91 | 79.0 | 95.0 | 107.9 |
+
+![Average total time against worst wait, one point per weight, one line per traffic pattern](docs/charts/weights.svg)
+
+Reading:
+
+- Ignoring the delay to others (weight 0) costs everyone in evening and lunchtime traffic: against weight 1, the evening average rises by 4 time steps and the worst wait by 24. Each newcomer then joins whichever elevator is fastest for them, however many people already riding it they hold up.
+- Counting the delay too heavily costs everyone too: at weights 4 and 8 the average and the 95th and 99th percentile waits are higher than at weight 1 on all three patterns. Newcomers are then sent to far-away idle elevators to spare a few riders one stop.
+- Between weights 0.5 and 2 the average moves by under 2 time steps on every pattern, while the waits move more. The default 1 is never far from the best figure in any column; in the morning it has the lowest worst wait (82.2, against 107.4 at weight 0) for about 0.5 time steps more average than the best. So 1 stays the default; 2 would be the choice if the worst waits at lunchtime mattered most (92.8 against 109.1, for 1.2 time steps more average).
 
 ## Assumptions, simplifications and trade-offs
 
@@ -161,7 +192,6 @@ Known limits, also in the assumptions file:
 - **Keep room** for someone further along who called earlier, so nobody can be passed over repeatedly.
 - **Reassignment before pickup**: lower waits, but people walking to one door would be sent to another; worth measuring against fixed assignment.
 - **Express elevators and zones**: elevators that skip floors, or serve only part of the building.
-- **The fairness weight** in lowest added time as an option, with a table showing what each weight does to the average and the 95th percentile.
 
 ## Time spent
 

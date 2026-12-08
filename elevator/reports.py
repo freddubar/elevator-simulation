@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 
 from elevator.comparison import AcrossRuns
+from elevator.experiments import Figures
 from elevator.simulation import SimulationResult
 
 
@@ -38,9 +39,9 @@ def format_summary(result: SimulationResult) -> str:
         else [
             f"Passengers: {s.passengers}",
             f"Wait time:  min {s.wait_min}, max {s.wait_max}, average {s.wait_average:.2f}, "
-            f"median {_median_text(s.wait_median)}, 95th percentile {s.wait_p95}",
+            f"median {_median_text(s.wait_median)}, 95th percentile {s.wait_p95}, 99th percentile {s.wait_p99}",
             f"Total time: min {s.total_min}, max {s.total_max}, average {s.total_average:.2f}, "
-            f"median {_median_text(s.total_median)}, 95th percentile {s.total_p95}",
+            f"median {_median_text(s.total_median)}, 95th percentile {s.total_p95}, 99th percentile {s.total_p99}",
             f"Left behind: {s.left_behind} {'time' if s.left_behind == 1 else 'times'}",
             BEST_POSSIBLE.format(s.best_possible_average, "")
             + f"; this run: {s.total_average / s.best_possible_average:.2f}x",
@@ -92,6 +93,16 @@ def format_seed_comparison(figures: list[AcrossRuns]) -> str:
     ]
     runs = figures[0].runs
     return _table(rows) + "\n" + BEST_POSSIBLE.format(figures[0].best_possible_average, f"; average of the {runs} runs")
+
+
+def format_weights(points: list[tuple[float, Figures]]) -> str:
+    """One row per weight: lowest added time's figures, each averaged over the runs (F1, F2)."""
+    header = ("weight", "avg total", "p95 wait", "p99 wait", "worst wait")
+    rows = [header] + [
+        (f"{weight:g}", f"{f.average_total:.2f}", f"{f.wait_p95:.1f}", f"{f.wait_p99:.1f}", f"{f.worst_wait:.1f}")
+        for weight, f in points
+    ]
+    return _table(rows)
 
 
 def _table(rows: list[tuple[str, ...]]) -> str:

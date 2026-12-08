@@ -1,14 +1,18 @@
-"""Command line: `python -m elevator run requests.csv`, `python -m elevator compare` (assumptions D1, D5, D7)."""
+"""Command line: `python -m elevator run requests.csv`, `compare`, `experiment` (assumptions D1, D5, D7, F1-F4)."""
 
 import argparse
 import csv
 from pathlib import Path
 
+from elevator import experiments
 from elevator.animation import COMPARE_LEGEND, RUN_LEGEND, PageSet, write_animation_page
+from elevator.charts import Panel, Point, Series, write_chart
 from elevator.comparison import across_runs
 from elevator.inputs import COLUMNS
-from elevator.reports import format_comparison, format_seed_comparison, format_summary, write_events_log, write_positions_log
-from elevator.schedulers import SCHEDULERS, scheduler_named
+from elevator.reports import (
+    format_comparison, format_seed_comparison, format_summary, format_weights, write_events_log, write_positions_log,
+)
+from elevator.schedulers import SCHEDULERS, LowestAddedTime, Scheduler, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import PATTERNS, generate
 
@@ -21,15 +25,20 @@ def main(argv: list[str] | None = None) -> None:
     building_options.add_argument("--elevators", type=int, default=Config.elevators)
     building_options.add_argument("--floors", type=int, default=Config.floors)
     building_options.add_argument("--capacity", type=int, default=Config.capacity)
+    weight_option = argparse.ArgumentParser(add_help=False)
+    weight_option.add_argument(
+        "--weight", type=float,
+        help="lowest added time only: how much the delay to people already assigned counts (default 1; 0 = not at all)",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
 
-    run = commands.add_parser("run", parents=[building_options], help="simulate the requests in a CSV file (time,id,source,dest)")
+    run = commands.add_parser("run", parents=[building_options, weight_option], help="simulate the requests in a CSV file (time,id,source,dest)")
     run.add_argument("requests", type=Path)
     run.add_argument("--scheduler", choices=SCHEDULERS, default="lowest-added-time", help="how calls are assigned")
     run.add_argument("--out-dir", type=Path, default=Path("output"), help="where the two logs and the animation page go")
 
     compare = commands.add_parser(
-        "compare", parents=[building_options],
+        "compare", parents=[building_options, weight_option],
         help="run every scheduler on the same requests: a CSV file, or generated traffic (all patterns by default)",
     )
     compare.add_argument("requests", type=Path, nargs="?", help="a CSV file; leave out to use generated traffic")
@@ -46,28 +55,44 @@ def main(argv: list[str] | None = None) -> None:
         "--seeds", type=int, help="run this many random traffics (seeds --seed, --seed+1, ...) and summarise them"
     )
 
+    experiment = commands.add_parser(
+        "experiment", parents=[building_options],
+        help="run one setting at several values over many generated traffics; prints tables and writes a chart",
+    )
+    experiment.add_argument("name", choices=EXPERIMENTS, help="weights: lowest added time's fairness weight")
+    experiment.add_argument("--pattern", choices=PATTERNS, help="one traffic pattern (default: all three)")
+    experiment.add_argument("--seeds", type=int, default=10, help="traffics per setting, seeds 1 to N (default 10)")
+    experiment.add_argument("--passengers", type=int, default=TRAFFIC_DEFAULTS["passengers"])
+    experiment.add_argument("--duration", type=int, default=TRAFFIC_DEFAULTS["duration"])
+    experiment.add_argument(
+        "--out-dir", type=Path, default=Path("output/experiments"), help="where the chart goes (default output/experiments)"
+    )
+
     args = parser.parse_args(argv)
     try:
         config = Config(elevators=args.elevators, floors=args.floors, capacity=args.capacity)
     except ValueError as error:
         parser.error(str(error))
+    _check_weight(args, parser)
     if args.command == "run":
         _run(args, config, parser)
-    else:
+    elif args.command == "compare":
         _compare(args, config, parser)
+    else:
+        _experiment(args, config, parser)
 
 
 def _run(args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser) -> None:
     rows = _read_csv(args.requests, parser)
-    result = simulate(rows, config, scheduler_named(args.scheduler))
+    result = simulate(rows, config, _scheduler(args.scheduler, args))
     args.out_dir.mkdir(parents=True, exist_ok=True)
     positions, events = args.out_dir / "positions.csv", args.out_dir / "events.csv"
     page = args.out_dir / "animation.html"
     write_positions_log(result, positions)
     write_events_log(result, events)
     title = f"Requests: {args.requests} ({_building_text(config)})"
-    write_animation_page(page, [PageSet(title, [(args.scheduler, result)])], RUN_LEGEND, config)
-    print(f"Scheduler: {args.scheduler}")
+    write_animation_page(page, [PageSet(title, [(_label(args.scheduler, args), result)])], RUN_LEGEND, config)
+    print(f"Scheduler: {_label(args.scheduler, args)}")
     print(format_summary(result))
     print(f"Positions log: {positions}")
     print(f"Events log:    {events}")
@@ -106,7 +131,7 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
             parser.error(str(error))
     page_sets = []
     for title, rows, label in runs:
-        results = [(name, simulate(rows, config, scheduler_named(name))) for name in SCHEDULERS]
+        results = [(_label(name, args), simulate(rows, config, _scheduler(name, args))) for name in SCHEDULERS]
         page_sets.append(PageSet(title, results, label))
         print(title)
         print(format_comparison(results))
@@ -133,13 +158,75 @@ def _compare_seeds(
             ]
         except ValueError as error:
             parser.error(str(error))
-        runs = [[(name, simulate(rows, config, scheduler_named(name))) for name in SCHEDULERS] for rows in traffics]
+        runs = [
+            [(_label(name, args), simulate(rows, config, _scheduler(name, args))) for name in SCHEDULERS]
+            for rows in traffics
+        ]
         print(
             f"Traffic: {pattern}, {settings['passengers']} passengers over {settings['duration']} time steps, "
             f"seeds {seeds[0]}-{seeds[-1]} ({building_text})"
         )
         print(format_seed_comparison(across_runs(runs)))
         print()
+
+
+EXPERIMENTS = ("weights",)
+
+
+def _experiment(args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser) -> None:
+    if args.seeds < 1:
+        parser.error("--seeds must be at least 1")
+    patterns = [args.pattern] if args.pattern else list(PATTERNS)
+    traffics = [experiments.Traffic(pattern, args.passengers, args.duration, args.seeds) for pattern in patterns]
+    try:
+        for traffic in traffics:  # refuse impossible settings before anything runs
+            generate(traffic.pattern, traffic.passengers, config.floors, traffic.duration, seed=1)
+    except ValueError as error:
+        parser.error(str(error))
+    seeds = "seed 1" if args.seeds == 1 else f"seeds 1-{args.seeds}"
+    traffic_text = f"{args.passengers} passengers over {args.duration} time steps, {seeds} ({_building_text(config)})"
+    chart = args.out_dir / f"{args.name}.svg"
+    results = experiments.weights(traffics, config)
+    print("Lowest added time at each fairness weight (0: only the new passenger's own time counts; 1: the default).")
+    print("Each figure is the average over the runs.\n")
+    for traffic, points in zip(traffics, results):
+        print(f"Traffic: {traffic.pattern}, {traffic_text}")
+        print(format_weights(points))
+        print()
+    write_chart(chart, "Fairness weight: average total time against worst wait", [Panel(
+        "Lowest added time, one point per weight", "Average total time (time steps)", "Worst wait (time steps)",
+        tuple(
+            Series(traffic.pattern, tuple(Point(f.average_total, f.worst_wait, f"{w:g}") for w, f in points))
+            for traffic, points in zip(traffics, results)
+        ),
+    )], subtitle=f"Each point: lowest added time at one weight (labelled); average over the runs.\n{traffic_text}")
+    print(f"Chart: {chart}")
+
+
+def _check_weight(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """--weight is a number 0 or more, for lowest added time only (C5)."""
+    if getattr(args, "weight", None) is None:
+        return
+    if getattr(args, "scheduler", "lowest-added-time") != "lowest-added-time":
+        parser.error("--weight applies to lowest-added-time only")
+    try:
+        LowestAddedTime(weight=args.weight)
+    except ValueError as error:
+        parser.error(f"--weight: {error}")
+
+
+def _scheduler(name: str, args: argparse.Namespace) -> Scheduler:
+    """A new scheduler of the named kind; lowest added time takes --weight when given."""
+    if name == "lowest-added-time" and args.weight is not None:
+        return LowestAddedTime(weight=args.weight)
+    return scheduler_named(name)
+
+
+def _label(name: str, args: argparse.Namespace) -> str:
+    """The scheduler's name, with the weight when --weight was given: `lowest-added-time (weight 0.5)`."""
+    if name == "lowest-added-time" and args.weight is not None:
+        return f"{name} (weight {args.weight:g})"
+    return name
 
 
 def _read_csv(path: Path, parser: argparse.ArgumentParser) -> list[list[str]]:

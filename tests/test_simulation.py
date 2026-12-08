@@ -2,8 +2,9 @@
 
 import pytest
 
-from elevator.schedulers import RoundRobin
+from elevator.schedulers import LowestAddedTime, RoundRobin
 from elevator.simulation import Config, simulate
+from elevator.traffic import generate
 
 
 def row(time, passenger, source, dest):
@@ -557,3 +558,57 @@ def test_summary_has_the_best_possible_average_total_time():
 
     assert summary.best_possible_average == pytest.approx(37.0)
     assert summary.total_average / summary.best_possible_average == pytest.approx(130 / 111)
+
+
+def test_the_weight_decides_whether_the_delay_to_others_counts():
+    # The crowded-elevator case above. Dan (7 -> 9, calling at time 5) on E1, at floor 5 heading up
+    # with eight people for floor 30: he boards at 8 and arrives at 11 (own time 6), and his two stops
+    # delay the eight by 2 each (16). On idle E2 from floor 1 he arrives at 15 (own time 10), delaying nobody.
+    # Weight 0: 6 against 10, he gets E1 and the eight arrive at 33 instead of 31.
+    # Weight 1: 6 + 16 = 22 against 10, he gets E2 (today's rule, C5).
+    # Weight 0.25: 6 + 4 = 10 against 10, a tie, so the lower number: E1.
+    rows = [row(0, f"p{i}", 1, 30) for i in range(1, 9)] + [row(5, "dan", 7, 9)]
+
+    def run_with(weight):
+        return simulate(rows, Config(elevators=2), LowestAddedTime(weight=weight))
+
+    selfish = run_with(0)
+    assert (selfish.passengers["dan"].elevator, selfish.passengers["dan"].arrived) == ("E1", 11)
+    assert {selfish.passengers[f"p{i}"].arrived for i in range(1, 9)} == {33}
+    fair = run_with(1)
+    assert (fair.passengers["dan"].elevator, fair.passengers["dan"].arrived) == ("E2", 15)
+    assert {fair.passengers[f"p{i}"].arrived for i in range(1, 9)} == {31}
+    assert run_with(0.25).passengers["dan"].elevator == "E1"
+    assert run_with(0.5).passengers["dan"].elevator == "E2"  # 6 + 8 = 14 against 10
+
+
+@pytest.mark.parametrize(
+    "pattern, totals, waits",
+    [("morning", 17592, 7845), ("evening", 17356, 8266), ("lunchtime", 14485, 7733)],
+)
+def test_weight_1_gives_exactly_the_results_from_before_the_weight_existed(pattern, totals, waits):
+    # The sums of every passenger's total and wait time on the README's traffic (300 passengers over
+    # 1,800 steps, seed 1), recorded from lowest added time before the weight was added (main at 5b677f7).
+    result = simulate(generate(pattern, 300, 60, 1800, seed=1), Config(), LowestAddedTime(weight=1))
+
+    records = result.passengers.values()
+    assert (sum(r.total for r in records), sum(r.wait for r in records)) == (totals, waits)
+
+
+@pytest.mark.parametrize("weight", [-0.5, float("nan"), float("inf")])
+def test_the_weight_must_be_a_number_0_or_more(weight):
+    with pytest.raises(ValueError, match="the weight must be a number 0 or more"):
+        LowestAddedTime(weight=weight)
+
+
+def test_summary_has_the_99th_percentile_of_wait_and_total_time():
+    # One elevator of capacity 1; 101 people at floor 1 going to floor 2 at time 0. It takes one at a
+    # time: board (1 step), up (1), off (1), down (1), so the k-th to board (k = 0..100) boards at
+    # 1 + 4k and arrives at 3 + 4k. Waits 1, 5, ..., 401; totals 3, 7, ..., 403.
+    # 99th percentile, nearest rank: the ceil(0.99 x 101) = 100th value: k = 99, wait 397, total 399.
+    # 95th: the ceil(0.95 x 101) = 96th value: k = 95, wait 381, total 383.
+    result = run([row(0, f"p{i}", 1, 2) for i in range(101)], capacity=1)
+
+    s = result.summary
+    assert (s.wait_p99, s.total_p99) == (397, 399)
+    assert (s.wait_p95, s.total_p95, s.wait_max) == (381, 383, 401)

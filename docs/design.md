@@ -14,8 +14,10 @@ elevator/
   reports.py      write_positions_log, write_events_log, format_summary, format_comparison  (formatting only)
   traffic.py      generate(pattern, passengers, floors, duration, seed) -> request rows
   comparison.py   across_runs(results per seed) -> each scheduler's figures over several runs
+  experiments.py  weights(traffics, config) -> each setting's figures averaged over the seeds' runs
+  charts.py       write_chart: SVG line charts, standard library only  (drawing only)
   animation.py    write_animation_page: each time step's picture of a run, embedded in animation_page.html  (display only)
-  __main__.py     command line: `run` a CSV file, `compare` schedulers on traffic patterns
+  __main__.py     command line: `run` a CSV file, `compare` schedulers on traffic patterns, `experiment` with a setting
 tests/            tests plug in at three places only (see Test points)
 ```
 
@@ -27,13 +29,14 @@ Every time-step rule lives behind this one function (the loop and assignment in 
 The no-peeking rule (A6) is enforced here by construction. `simulate` holds the full request list, but at time step t it passes the scheduler only the calls made at t, and the scheduler never sees the list.
 
 **2. `Scheduler.assign(call, elevators, now) -> elevator index`: the swappable rule.**
-The scheduler gets the call and a read-only view of each elevator: floor, direction, capacity, destinations of passengers on board, and calls assigned and still waiting. It returns which elevator gets the call. There are three adapters (lowest added time, nearest car, round robin), so this seam is real rather than hypothetical. Round robin keeps its own counter, so schedulers are objects with one method. Lowest added time estimates each elevator's remaining route by replaying the sweep on the view, once with the new call and once without, and adds up the difference for everyone (C1, C5). This estimate is private to `schedulers.py`, and it replays the route with `sweep.py`, the same movement rules the simulation uses, so the estimate follows the same rules as the run, except where it has to guess (assumption C9).
+The scheduler gets the call and a read-only view of each elevator: floor, direction, capacity, destinations of passengers on board, and calls assigned and still waiting. It returns which elevator gets the call. There are three adapters (lowest added time, nearest car, round robin), so this seam is real rather than hypothetical. Round robin keeps its own counter, so schedulers are objects with one method. Lowest added time estimates each elevator's remaining route by replaying the sweep on the view, once with the new call and once without, and adds the new passenger's own arrival to everyone else's delay times the fairness weight (C1, C5). This estimate is private to `schedulers.py`, and it replays the route with `sweep.py`, the same movement rules the simulation uses, so the estimate follows the same rules as the run, except where it has to guess (assumption C9).
 
 ## The other modules (thin on purpose)
 
 - `inputs.py` turns raw rows into valid requests in time order (D8), plus a list of skipped rows with reasons (D2). `simulate` calls it, so it is tested through `simulate`.
 - `reports.py`: the summary numbers (min, max, average, median, 95th percentile, left-behind count, per-elevator figures, slowest passengers) come with the `SimulationResult`; `format_summary` and the two log writers only format, and are checked by the command-line test.
 - `comparison.py` works out each scheduler's figures over several runs (`compare --seeds`): average, lowest and highest run, how often it was best. `reports.py` only formats them.
+- `experiments.py` runs one setting at several values on the same generated traffics (seeds 1 to N) and averages each value's figures (F1, F2). The runs are independent, so it shares them out over the computer's cores (`concurrent.futures`); the order of the results never depends on it. `reports.py` formats its tables and `charts.py` draws its charts (F3, F4); both are checked through the command line, which compares each figure with running `simulate` on each seed's requests and reads the points back out of the SVG file.
 - `traffic.py` generates morning, evening and lunchtime requests from a seed (D7), so a run can be repeated exactly.
 - `animation.py` works out what each time step of a finished run looks like (elevators, waiting people, counters, event lines, floors where a first call flashes white, places where someone is left behind (a red flash), each set's shared chart scale, and every passenger's trip for following them; assumptions E1-E5, E8-E10, E12) and embeds it in a page that only draws it (E6, E7). `run` writes one set with one building; `compare` writes a set per traffic pattern with a building per scheduler (E8). Tested through the command line: the tests read the step pictures out of the written page.
 - `__main__.py` only wires the other modules together with argparse (D1, D5).

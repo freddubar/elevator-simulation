@@ -3,7 +3,6 @@
 How each elevator moves within a step lives in sweep.py.
 """
 
-import math
 import statistics
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -110,9 +109,11 @@ def _summarize(
         left_behind=sum(r.times_left_behind for r in records),
         best_possible_average=statistics.mean(abs(r.destination - r.origin) + 2 for r in records),
         wait_median=statistics.median(waits),
-        wait_p95=_percentile_95(waits),
+        wait_p95=_nearest_rank(waits, 95),
+        wait_p99=_nearest_rank(waits, 99),
         total_median=statistics.median(totals),
-        total_p95=_percentile_95(totals),
+        total_p95=_nearest_rank(totals, 95),
+        total_p99=_nearest_rank(totals, 99),
         elevators=tuple(
             ElevatorFigures(name, sum(r.elevator == name for r in records), idle / steps)  # steps > 0: someone rode
             for name, idle in zip(names, idle_steps)
@@ -121,10 +122,10 @@ def _summarize(
     )
 
 
-def _percentile_95(values: list[int]) -> int:
-    """Nearest rank: the smallest value with at least 95% of the values at or below it."""
+def _nearest_rank(values: list[int], percent: int) -> int:
+    """The smallest value with at least `percent`% of the values at or below it (nearest rank)."""
     ordered = sorted(values)
-    return ordered[math.ceil(0.95 * len(ordered)) - 1]
+    return ordered[-(-percent * len(ordered) // 100) - 1]  # rank = ceil(percent x count / 100), in whole numbers
 
 
 def _view(elevator: ElevatorState, config: Config) -> ElevatorView:

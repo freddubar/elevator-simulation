@@ -29,8 +29,8 @@ def test_brief_sample_writes_both_logs_and_prints_the_required_summary(tmp_path)
     # would add a stop to their trip), passenger3 -> E3 (idle at floor 1 until time 10).
     # Waits 1, 1, 20; totals 52, 38, 40.
     assert "Scheduler: lowest-added-time" in done.stdout
-    assert "Wait time:  min 1, max 20, average 7.33, median 1, 95th percentile 20" in done.stdout
-    assert "Total time: min 38, max 52, average 43.33, median 40, 95th percentile 52" in done.stdout
+    assert "Wait time:  min 1, max 20, average 7.33, median 1, 95th percentile 20, 99th percentile 20" in done.stdout
+    assert "Total time: min 38, max 52, average 43.33, median 40, 95th percentile 52, 99th percentile 52" in done.stdout
     assert "Left behind: 0 times" in done.stdout
     assert "Best possible average total: 37.00 (each passenger with their own elevator); this run: 1.17x" in done.stdout
     assert "  E3: carried 1, idle 23.1% of the time" in done.stdout  # idle steps 0-9 and 50-51: 12 of 52
@@ -139,6 +139,15 @@ def test_the_summary_shows_a_median_between_two_values_and_idle_shares_without_r
         two, "--elevators", "2", "--scheduler", "round-robin"
     )
     assert "  E1: carried 1, idle 99.7% of the time" in summary(late, "--elevators", "1")
+
+    # One elevator of capacity 1 and 101 people at floor 1 going to floor 2: the k-th to board
+    # (k = 0..100) boards at 1 + 4k and arrives at 3 + 4k. Waits 1..401 (average and median 201),
+    # totals 3..403; nearest rank: the 95th percentile is the 96th value, the 99th the 100th.
+    queue = tmp_path / "queue.csv"
+    queue.write_text("time,id,source,dest\n" + "".join(f"0,p{i},1,2\n" for i in range(101)))
+    out = summary(queue, "--elevators", "1", "--capacity", "1", "--scheduler", "round-robin")
+    assert "Wait time:  min 1, max 401, average 201.00, median 201, 95th percentile 381, 99th percentile 397" in out
+    assert "Total time: min 3, max 403, average 203.00, median 203, 95th percentile 383, 99th percentile 399" in out
 
 
 def test_compare_runs_every_scheduler_on_the_same_requests(tmp_path):
@@ -271,3 +280,73 @@ def test_compare_over_many_seeds_starts_at_the_chosen_seed_counts_ties_and_check
     requests_file.write_text(BRIEF_SAMPLE)
     with_file = compare(str(requests_file), "--seeds", "3")
     assert with_file.returncode == 2 and "not both" in with_file.stderr
+
+
+# Eight people ride E1 from floor 1 to 30; at time 5 Dan calls from floor 7 to 9. Weight 1 sends him to
+# idle E2 (arrives 15) to spare the eight two stops; weight 0 counts only his own time: E1 (arrives 11).
+# Worked out step by step in test_simulation.py (test_the_weight_decides_whether_the_delay_to_others_counts).
+CROWDED = "time,id,source,dest\n" + "".join(f"0,p{i},1,30\n" for i in range(1, 9)) + "5,dan,7,9\n"
+
+
+def test_run_takes_the_fairness_weight_for_lowest_added_time_and_refuses_it_elsewhere(tmp_path):
+    requests = tmp_path / "crowded.csv"
+    requests.write_text(CROWDED)
+
+    def run(*options):
+        return subprocess.run(
+            [sys.executable, "-m", "elevator", "run", str(requests), "--elevators", "2", *options,
+             "--out-dir", str(tmp_path / "out")],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+
+    def dan_arrives():
+        events = list(csv.reader((tmp_path / "out" / "events.csv").open()))
+        return next(e for e in events if e[1:3] == ["dan", "arrived"])
+
+    done = run("--weight", "0")
+    assert done.returncode == 0, done.stderr
+    assert "Scheduler: lowest-added-time (weight 0)" in done.stdout
+    assert dan_arrives() == ["11", "dan", "arrived", "E1", "9"]
+    done = run("--weight", "0.5")
+    assert "Scheduler: lowest-added-time (weight 0.5)" in done.stdout
+    assert dan_arrives() == ["15", "dan", "arrived", "E2", "9"]
+    done = run()
+    assert "Scheduler: lowest-added-time\n" in done.stdout
+    assert dan_arrives() == ["15", "dan", "arrived", "E2", "9"]
+
+    for bad in ("-1", "nan", "inf", "many"):
+        refused = run("--weight", bad)
+        assert refused.returncode == 2 and "--weight" in refused.stderr, bad
+    assert "the weight must be a number 0 or more" in run("--weight", "-1").stderr
+    elsewhere = run("--scheduler", "nearest-car", "--weight", "2")
+    assert elsewhere.returncode == 2
+    assert "--weight applies to lowest-added-time only" in elsewhere.stderr
+
+
+def test_compare_runs_lowest_added_time_with_the_chosen_weight(tmp_path):
+    from elevator.schedulers import LowestAddedTime
+    from elevator.simulation import Config, simulate
+    from elevator.traffic import generate
+
+    def compare(*args):
+        return subprocess.run(
+            [sys.executable, "-m", "elevator", "compare", *args], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout
+
+    requests = tmp_path / "crowded.csv"
+    requests.write_text(CROWDED)
+    out = compare(str(requests), "--elevators", "2", "--weight", "0")
+    rows = list(csv.reader(CROWDED.splitlines()))[1:]
+    s = simulate(rows, Config(elevators=2), LowestAddedTime(weight=0)).summary
+    line = next(line for line in out.splitlines() if line.startswith("lowest-added-time (weight 0)"))
+    assert line.split()[3:5] == [f"{s.wait_average:.2f}", str(s.wait_p95)]
+    assert s.wait_average != simulate(rows, Config(elevators=2)).summary.wait_average  # the weight changed the row
+    assert any(line.startswith("nearest-car  ") for line in out.splitlines())
+
+    out = compare("--pattern", "evening", "--passengers", "20", "--duration", "150", "--seeds", "2", "--weight", "4")
+    averages = [
+        simulate(generate("evening", 20, 60, 150, seed), Config(), LowestAddedTime(weight=4)).summary.total_average
+        for seed in (1, 2)
+    ]
+    line = next(line for line in out.splitlines() if line.startswith("lowest-added-time (weight 4)"))
+    assert line.split()[3] == f"{sum(averages) / 2:.2f}"
