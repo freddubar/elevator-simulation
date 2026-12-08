@@ -118,6 +118,18 @@ def test_the_page_title_and_legend_use_the_approved_wording(tmp_path):
     )
 
 
+def test_the_counters_end_line_and_number_of_latest_events_use_the_approved_wording(tmp_path):
+    _, page = run_page(tmp_path, BRIEF_SAMPLE)
+
+    # The page shows e.g. "Waiting 21   In elevators 0   Arrived 52 of 300   Average wait so far 40.2".
+    assert page_data(page)["words"] == {
+        "counters": ["Waiting", "In elevators", "Arrived", "Average wait so far"],
+        "arrived": "{arrived} of {total}",
+        "end": "Everyone has arrived (step {step}).",
+        "event_lines": 6,
+    }
+
+
 def test_the_average_wait_so_far_has_one_decimal(tmp_path):
     _, page = run_page(tmp_path, BRIEF_SAMPLE)
     steps = only_run(page_data(page))["steps"]

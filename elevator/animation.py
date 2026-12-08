@@ -11,6 +11,14 @@ from pathlib import Path
 
 from elevator.simulation import Config, SimulationResult
 
+# The page's fixed wording (approved by the owner, spec #21) and how many latest events it lists (E5, E6).
+WORDS = {
+    "counters": ["Waiting", "In elevators", "Arrived", "Average wait so far"],
+    "arrived": "{arrived} of {total}",
+    "end": "Everyone has arrived (step {step}).",
+    "event_lines": 6,
+}
+
 RUN_LEGEND = (
     "Circle: an elevator, with the number of people inside; its ring fills as it fills up and turns red when "
     "full; a white halo means its doors are open. Dot: people waiting, by the door of the elevator they were "
@@ -33,6 +41,7 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
     """
     data = {
         "legend": legend,
+        "words": WORDS,
         "floors": config.floors,
         "capacity": config.capacity,
         "sets": [
@@ -40,8 +49,8 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
             for page_set in sets
         ],
     }
-    # Every "<" is written "<" (the same string in JSON), so text such as "</script>" or "<!--" in a
-    # passenger id cannot end or hide the script element that holds the data.
+    # Every "<" is written as its JSON escape (backslash, u003c: the same string once read), so text such as
+    # "</script>" or "<!--" in a passenger id cannot end or hide the script element that holds the data.
     embedded = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
     template = files("elevator").joinpath("animation_page.html").read_text(encoding="utf-8")
     path.write_text(template.replace("/*RUN-DATA*/", embedded), encoding="utf-8")
