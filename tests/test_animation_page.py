@@ -237,3 +237,26 @@ def test_both_pages_go_to_the_output_folder_by_default(tmp_path):
         )
         assert f"Animation:     {Path('output', page)}" in done.stdout
         assert (tmp_path / "output" / page).exists()
+
+
+def test_each_step_lists_the_floors_where_someone_called_first_or_again(tmp_path):
+    _, page = run_page(tmp_path, BRIEF_SAMPLE)
+    steps = only_run(page_data(page))["steps"]
+    assert steps[0]["calls"] == [1]  # passenger1 and passenger2 both call at floor 1: one flash
+    assert steps[10]["calls"] == [20]  # passenger3
+    assert [s for s, picture in enumerate(steps) if picture["calls"]] == [0, 10]
+
+    # Ben, left behind at floor 1 at step 1, calls again there (see the left-behind test above).
+    _, page = run_page(tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,3,6\n", "--elevators", "1", "--capacity", "1")
+    steps = only_run(page_data(page))["steps"]
+    assert steps[0]["calls"] == [1, 3]
+    assert steps[4]["calls"] == [3]  # ben, passed by the full elevator at floor 3, calls again
+
+
+def test_the_waiting_charts_of_a_set_share_the_largest_number_waiting_in_any_of_its_buildings(tmp_path):
+    _, page = compare_page(tmp_path, "--pattern", "morning")  # 300 people over 1,800 steps, seed 1
+    [morning] = page_data(page)["sets"]
+
+    peaks = [max(picture["counters"][0] for picture in run["steps"]) for run in morning["runs"]]
+    assert len(set(peaks)) > 1  # the buildings differ, so the shared scale is the largest of them
+    assert morning["waiting_peak"] == max(peaks)
