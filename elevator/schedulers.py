@@ -109,9 +109,14 @@ SCHEDULERS: dict[str, Callable[[], Scheduler]] = {
 }
 
 
-def scheduler_named(name: str) -> Scheduler:
-    """A new scheduler of the named kind; ValueError lists the known names."""
-    try:
-        return SCHEDULERS[name]()
-    except KeyError:
-        raise ValueError(f"unknown scheduler {name!r}; choose one of: {', '.join(SCHEDULERS)}") from None
+def scheduler_named(name: str, weight: float | None = None) -> Scheduler:
+    """A new scheduler of the named kind; ValueError lists the known names.
+
+    `weight` is lowest added time's fairness weight (C5); None keeps its default of 1. The other
+    schedulers have no weight and ignore it, so `compare --weight` runs them as usual.
+    """
+    if name not in SCHEDULERS:
+        raise ValueError(f"unknown scheduler {name!r}; choose one of: {', '.join(SCHEDULERS)}")
+    if name == "lowest-added-time" and weight is not None:
+        return LowestAddedTime(weight=weight)
+    return SCHEDULERS[name]()

@@ -3,6 +3,7 @@
 Tested through the command line: each figure must match running `simulate` on each seed's requests.
 """
 
+import os
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -111,3 +112,26 @@ def test_the_experiments_refuse_settings_they_cannot_run(tmp_path):
     assert refused.returncode == 2 and "passengers must be at least 1" in refused.stderr
     refused = experiment("speed", "--out-dir", str(tmp_path))
     assert refused.returncode == 2 and "invalid choice: 'speed'" in refused.stderr
+
+
+def test_the_experiments_default_to_10_seeds_of_1800_steps_in_the_default_building_and_write_to_output_experiments(tmp_path):
+    # Run from an empty folder with only the number of passengers and the pattern set, so the other
+    # settings are the defaults (F1) and the chart lands in the default folder (F3).
+    done = subprocess.run(
+        [sys.executable, "-m", "elevator", "experiment", "weights", "--pattern", "morning", "--passengers", "2"],
+        cwd=tmp_path, capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(ROOT)},
+    )
+    assert done.returncode == 0, done.stderr
+
+    assert "Traffic: morning, 2 passengers over 1800 time steps, seeds 1-10 (3 elevators, 60 floors, capacity 10)" in done.stdout
+    assert "Chart: output/experiments/weights.svg" in done.stdout
+    assert list(chart_series(tmp_path / "output" / "experiments" / "weights.svg")) == ["morning"]
+
+
+def test_the_experiments_default_to_300_passengers():
+    # Checked through the help text, which shows the value the command really uses: a run of 300
+    # passengers at every weight would take seconds.
+    done = subprocess.run([sys.executable, "-m", "elevator", "experiment", "--help"], cwd=ROOT, capture_output=True, text=True)
+    help_text = " ".join(done.stdout.split())
+
+    assert "--passengers PASSENGERS people per traffic (default: 300)" in help_text

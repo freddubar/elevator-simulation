@@ -165,7 +165,7 @@ Reading:
 
 - Ignoring the delay to others (weight 0) costs everyone in evening and lunchtime traffic: against weight 1, the evening average rises by 4 time steps and the worst wait by 24. Each newcomer then joins whichever elevator is fastest for them, however many people already riding it they hold up.
 - Counting the delay too heavily costs everyone too: at weights 4 and 8 the average and the 95th and 99th percentile waits are higher than at weight 1 on all three patterns. Newcomers are then sent to far-away idle elevators to spare a few riders one stop.
-- Between weights 0.5 and 2 the average moves by under 2 time steps on every pattern, while the waits move more. The default 1 is never far from the best figure in any column; in the morning it has the lowest worst wait (82.2, against 107.4 at weight 0) for about 0.5 time steps more average than the best. So 1 stays the default; 2 would be the choice if the worst waits at lunchtime mattered most (92.8 against 109.1, for 1.2 time steps more average).
+- Between weights 0.5 and 2 the average moves by under 2 time steps on every pattern, while the waits move more. The default 1 is within 1.2 time steps of the best average in every pattern, but not always near the best wait figure (lunchtime worst wait: 109.1 at weight 1, 92.8 at weight 2); in the morning it has the lowest worst wait (82.2, against 107.4 at weight 0) for about 0.5 time steps more average than the best. So 1 stays the default; 2 would be the choice if the worst waits at lunchtime mattered most (92.8 against 109.1, for 1.2 time steps more average).
 
 ## Assumptions, simplifications and trade-offs
 

@@ -1,8 +1,11 @@
 """SVG line charts, standard library only (assumption F4): drawing only, the numbers come from experiments.py.
 
 A chart is one or more panels side by side (small multiples) under one title and one legend. Each
-panel has axes with ticks and labels, and one line per series; each point carries its values in
-`data-x`, `data-y` and `data-label`, and a tooltip.
+panel has axes with round ticks (steps of 1, 2, 2.5 or 5 times a power of ten) and labels, and one
+line per series; each point carries its values in `data-x`, `data-y` and `data-label`, and a tooltip
+(`<title>`) naming the series, the label and both values. Labels go beside their point, in the first
+spot that overlaps no other label or point. The series colours follow a fixed order, and switch to
+versions made for a dark background when the viewer's system is in dark mode.
 """
 
 import math
@@ -24,7 +27,6 @@ class Point:
     x: float
     y: float
     label: str = ""  # written beside the point when given
-    note: str = ""  # added to the tooltip
 
 
 @dataclass(frozen=True)
@@ -42,9 +44,16 @@ class Panel:
     y_from_zero: bool = False
 
 
-def write_chart(path: Path, title: str, panels: Sequence[Panel], subtitle: str = "") -> None:
+@dataclass(frozen=True)
+class Chart:
+    title: str
+    panels: tuple[Panel, ...]
+    subtitle: str = ""  # may hold several lines, separated by newlines
+
+
+def write_chart(path: Path, chart: Chart) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(chart_svg(title, panels, subtitle), encoding="utf-8")
+    path.write_text(chart_svg(chart.title, chart.panels, chart.subtitle), encoding="utf-8")
 
 
 def chart_svg(title: str, panels: Sequence[Panel], subtitle: str = "") -> str:
@@ -143,7 +152,7 @@ def _panel(panel: Panel, left: int, top: int, width: int, names: list[str]) -> s
         parts.append(f'<g class="series" data-name={quoteattr(series.name)}>')
         parts.append(f'<polyline class="{colour}" points="{coordinates}"/>')
         for p in series.points:
-            tooltip = f"{series.name}{', ' + p.label if p.label else ''}: {p.x:g}, {p.y:g}{' ' + p.note if p.note else ''}"
+            tooltip = f"{series.name}{', ' + p.label if p.label else ''}: {p.x:g}, {p.y:g}"
             parts.append(
                 f'<circle class="{colour}" cx="{sx(p.x):.1f}" cy="{sy(p.y):.1f}" r="4.5" data-x="{p.x:.6g}" '
                 f'data-y="{p.y:.6g}" data-label={quoteattr(p.label)}><title>{escape(tooltip)}</title></circle>'

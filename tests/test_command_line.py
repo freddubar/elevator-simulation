@@ -341,7 +341,11 @@ def test_compare_runs_lowest_added_time_with_the_chosen_weight(tmp_path):
     line = next(line for line in out.splitlines() if line.startswith("lowest-added-time (weight 0)"))
     assert line.split()[3:5] == [f"{s.wait_average:.2f}", str(s.wait_p95)]
     assert s.wait_average != simulate(rows, Config(elevators=2)).summary.wait_average  # the weight changed the row
-    assert any(line.startswith("nearest-car  ") for line in out.splitlines())
+    # The other schedulers have no weight: their rows are what they are without --weight.
+    for name in ("nearest-car", "round-robin"):
+        s = simulate(rows, Config(elevators=2), name).summary
+        line = next(line for line in out.splitlines() if line.startswith(name + "  "))
+        assert line.split()[1:3] == [f"{s.wait_average:.2f}", str(s.wait_p95)]
 
     out = compare("--pattern", "evening", "--passengers", "20", "--duration", "150", "--seeds", "2", "--weight", "4")
     averages = [
@@ -350,3 +354,7 @@ def test_compare_runs_lowest_added_time_with_the_chosen_weight(tmp_path):
     ]
     line = next(line for line in out.splitlines() if line.startswith("lowest-added-time (weight 4)"))
     assert line.split()[3] == f"{sum(averages) / 2:.2f}"
+    for name in ("nearest-car", "round-robin"):
+        averages = [simulate(generate("evening", 20, 60, 150, seed), Config(), name).summary.total_average for seed in (1, 2)]
+        line = next(line for line in out.splitlines() if line.startswith(name + "  "))
+        assert line.split()[1] == f"{sum(averages) / 2:.2f}"

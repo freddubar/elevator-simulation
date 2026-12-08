@@ -8,7 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 
 from elevator.model import Summary
-from elevator.schedulers import LowestAddedTime, scheduler_named
+from elevator.schedulers import scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import generate
 
@@ -29,7 +29,6 @@ class Traffic:
 class Figures:
     """One setting over the seeds' runs: each figure is the average of the runs' figures (F1)."""
 
-    runs: int
     average_total: float
     wait_median: float
     wait_p95: float
@@ -74,8 +73,7 @@ def _summaries(runs: list[_Run]) -> list[Summary]:
 def _summary(run: _Run) -> Summary:
     t = run.traffic
     rows = generate(t.pattern, t.passengers, run.config.floors, t.duration, run.seed)
-    scheduler = scheduler_named(run.scheduler) if run.weight is None else LowestAddedTime(weight=run.weight)
-    return simulate(rows, run.config, scheduler).summary  # never None: generate makes at least 1 passenger
+    return simulate(rows, run.config, scheduler_named(run.scheduler, run.weight)).summary  # never None: generate makes at least 1 passenger
 
 
 def _average(summaries: Iterable[Summary]) -> Figures:
@@ -86,7 +84,6 @@ def _average(summaries: Iterable[Summary]) -> Figures:
         return sum(getattr(s, figure) for s in summaries) / count
 
     return Figures(
-        runs=count,
         average_total=mean("total_average"),
         wait_median=mean("wait_median"),
         wait_p95=mean("wait_p95"),

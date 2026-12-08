@@ -3,9 +3,10 @@
 import csv
 from pathlib import Path
 
+from elevator.charts import Chart, Panel, Point, Series
 from elevator.comparison import AcrossRuns
-from elevator.experiments import Figures
-from elevator.simulation import SimulationResult
+from elevator.experiments import Figures, Traffic
+from elevator.simulation import Config, SimulationResult
 
 
 def write_positions_log(result: SimulationResult, path: Path) -> None:
@@ -103,6 +104,28 @@ def format_weights(points: list[tuple[float, Figures]]) -> str:
         for weight, f in points
     ]
     return _table(rows)
+
+
+def traffic_text(traffic: Traffic, config: Config) -> str:
+    """What an experiment ran on: `300 passengers over 1800 time steps, seeds 1-10 (3 elevators, 60 floors, capacity 10)`."""
+    seeds = "seed 1" if traffic.seeds == 1 else f"seeds 1-{traffic.seeds}"
+    return (
+        f"{traffic.passengers} passengers over {traffic.duration} time steps, {seeds} "
+        f"({config.elevators} elevators, {config.floors} floors, capacity {config.capacity})"
+    )
+
+
+def weights_chart(patterns: list[str], results: list[list[tuple[float, Figures]]], traffic: str) -> Chart:
+    """Average total time across, worst wait up; one point per weight, labelled, one line per pattern (F3)."""
+    series = tuple(
+        Series(pattern, tuple(Point(f.average_total, f.worst_wait, f"{weight:g}") for weight, f in points))
+        for pattern, points in zip(patterns, results)
+    )
+    panel = Panel("Lowest added time, one point per weight", "Average total time (time steps)", "Worst wait (time steps)", series)
+    return Chart(
+        "Fairness weight: average total time against worst wait", (panel,),
+        f"Each point: lowest added time at one weight (labelled); average over the runs.\n{traffic}",
+    )
 
 
 def _table(rows: list[tuple[str, ...]]) -> str:

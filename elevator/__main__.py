@@ -6,13 +6,13 @@ from pathlib import Path
 
 from elevator import experiments
 from elevator.animation import COMPARE_LEGEND, RUN_LEGEND, PageSet, write_animation_page
-from elevator.charts import Panel, Point, Series, write_chart
+from elevator.charts import write_chart
 from elevator.comparison import across_runs
 from elevator.inputs import COLUMNS
 from elevator.reports import (
-    format_comparison, format_seed_comparison, format_summary, format_weights, write_events_log, write_positions_log,
+    format_comparison, format_seed_comparison, format_summary, format_weights, traffic_text, weights_chart, write_events_log, write_positions_log,
 )
-from elevator.schedulers import SCHEDULERS, LowestAddedTime, Scheduler, scheduler_named
+from elevator.schedulers import SCHEDULERS, LowestAddedTime, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import PATTERNS, generate
 
@@ -61,11 +61,16 @@ def main(argv: list[str] | None = None) -> None:
     )
     experiment.add_argument("name", choices=EXPERIMENTS, help="weights: lowest added time's fairness weight")
     experiment.add_argument("--pattern", choices=PATTERNS, help="one traffic pattern (default: all three)")
-    experiment.add_argument("--seeds", type=int, default=10, help="traffics per setting, seeds 1 to N (default 10)")
-    experiment.add_argument("--passengers", type=int, default=TRAFFIC_DEFAULTS["passengers"])
-    experiment.add_argument("--duration", type=int, default=TRAFFIC_DEFAULTS["duration"])
+    experiment.add_argument("--seeds", type=int, default=10, help="traffics per setting, seeds 1 to N (default: %(default)s)")
     experiment.add_argument(
-        "--out-dir", type=Path, default=Path("output/experiments"), help="where the chart goes (default output/experiments)"
+        "--passengers", type=int, default=TRAFFIC_DEFAULTS["passengers"], help="people per traffic (default: %(default)s)"
+    )
+    experiment.add_argument(
+        "--duration", type=int, default=TRAFFIC_DEFAULTS["duration"],
+        help="time steps over which people call (default: %(default)s)",
+    )
+    experiment.add_argument(
+        "--out-dir", type=Path, default=Path("output/experiments"), help="where the chart goes (default: %(default)s)"
     )
 
     args = parser.parse_args(argv)
@@ -84,7 +89,7 @@ def main(argv: list[str] | None = None) -> None:
 
 def _run(args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser) -> None:
     rows = _read_csv(args.requests, parser)
-    result = simulate(rows, config, _scheduler(args.scheduler, args))
+    result = simulate(rows, config, scheduler_named(args.scheduler, args.weight))
     args.out_dir.mkdir(parents=True, exist_ok=True)
     positions, events = args.out_dir / "positions.csv", args.out_dir / "events.csv"
     page = args.out_dir / "animation.html"
@@ -131,7 +136,7 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
             parser.error(str(error))
     page_sets = []
     for title, rows, label in runs:
-        results = [(_label(name, args), simulate(rows, config, _scheduler(name, args))) for name in SCHEDULERS]
+        results = [(_label(name, args), simulate(rows, config, scheduler_named(name, args.weight))) for name in SCHEDULERS]
         page_sets.append(PageSet(title, results, label))
         print(title)
         print(format_comparison(results))
@@ -159,7 +164,7 @@ def _compare_seeds(
         except ValueError as error:
             parser.error(str(error))
         runs = [
-            [(_label(name, args), simulate(rows, config, _scheduler(name, args))) for name in SCHEDULERS]
+            [(_label(name, args), simulate(rows, config, scheduler_named(name, args.weight))) for name in SCHEDULERS]
             for rows in traffics
         ]
         print(
@@ -183,24 +188,17 @@ def _experiment(args: argparse.Namespace, config: Config, parser: argparse.Argum
             generate(traffic.pattern, traffic.passengers, config.floors, traffic.duration, seed=1)
     except ValueError as error:
         parser.error(str(error))
-    seeds = "seed 1" if args.seeds == 1 else f"seeds 1-{args.seeds}"
-    traffic_text = f"{args.passengers} passengers over {args.duration} time steps, {seeds} ({_building_text(config)})"
-    chart = args.out_dir / f"{args.name}.svg"
+    text = traffic_text(traffics[0], config)
     results = experiments.weights(traffics, config)
     print("Lowest added time at each fairness weight (0: only the new passenger's own time counts; 1: the default).")
     print("Each figure is the average over the runs.\n")
     for traffic, points in zip(traffics, results):
-        print(f"Traffic: {traffic.pattern}, {traffic_text}")
+        print(f"Traffic: {traffic.pattern}, {text}")
         print(format_weights(points))
         print()
-    write_chart(chart, "Fairness weight: average total time against worst wait", [Panel(
-        "Lowest added time, one point per weight", "Average total time (time steps)", "Worst wait (time steps)",
-        tuple(
-            Series(traffic.pattern, tuple(Point(f.average_total, f.worst_wait, f"{w:g}") for w, f in points))
-            for traffic, points in zip(traffics, results)
-        ),
-    )], subtitle=f"Each point: lowest added time at one weight (labelled); average over the runs.\n{traffic_text}")
-    print(f"Chart: {chart}")
+    path = args.out_dir / f"{args.name}.svg"
+    write_chart(path, weights_chart(patterns, results, text))
+    print(f"Chart: {path}")
 
 
 def _check_weight(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
@@ -213,13 +211,6 @@ def _check_weight(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         LowestAddedTime(weight=args.weight)
     except ValueError as error:
         parser.error(f"--weight: {error}")
-
-
-def _scheduler(name: str, args: argparse.Namespace) -> Scheduler:
-    """A new scheduler of the named kind; lowest added time takes --weight when given."""
-    if name == "lowest-added-time" and args.weight is not None:
-        return LowestAddedTime(weight=args.weight)
-    return scheduler_named(name)
 
 
 def _label(name: str, args: argparse.Namespace) -> str:
