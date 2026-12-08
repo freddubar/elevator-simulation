@@ -1,0 +1,104 @@
+"""The animation page: a finished run replayed in the browser (assumptions E1-E7).
+
+Python works out what every time step looks like; the page only draws it. The page is one HTML file with
+its drawing code and the step pictures embedded as JSON, so it opens offline with nothing installed.
+"""
+
+import json
+from dataclasses import dataclass
+from importlib.resources import files
+from pathlib import Path
+
+from elevator.simulation import SimulationResult
+
+RUN_LEGEND = (
+    "Circle: an elevator, with the number of people inside; its ring fills as it fills up and turns red when "
+    "full; a white halo means its doors are open. Dot: people waiting, by the door of the elevator they were "
+    "given; bigger and redder means more people. White flash: someone has just called."
+)
+
+
+@dataclass(frozen=True)
+class PageSet:
+    """Runs replayed together on one clock: the same requests under each scheduler."""
+
+    title: str
+    runs: list[tuple[str, SimulationResult]]  # (scheduler name, its result)
+
+
+def write_animation_page(path: Path, sets: list[PageSet], legend: str, floors: int, capacity: int) -> None:
+    data = {
+        "legend": legend,
+        "floors": floors,
+        "capacity": capacity,
+        "sets": [
+            {"title": page_set.title, "runs": [_run_data(name, result) for name, result in page_set.runs]}
+            for page_set in sets
+        ],
+    }
+    # "</" would end the script element early, so it is written "<\/" (the same string in JSON).
+    embedded = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
+    template = files("elevator").joinpath("animation_page.html").read_text()
+    path.write_text(template.replace("/*RUN-DATA*/", embedded))
+
+
+def scheduler_title(name: str) -> str:
+    """lowest-added-time -> Lowest added time."""
+    return name.replace("-", " ").capitalize()
+
+
+def _run_data(name: str, result: SimulationResult) -> dict:
+    names = result.elevators
+    index = {elevator: i for i, elevator in enumerate(names)}
+    events_by_time: dict[int, list] = {}
+    for event in result.events:
+        events_by_time.setdefault(event.time, []).append(event)
+
+    waiting: dict[str, tuple[int, int]] = {}  # passenger -> (elevator index, floor), until they board (E2)
+    first_call: dict[str, int] = {}
+    on_board = [0] * len(names)
+    arrived = boarded = wait_sum = 0
+    steps = []
+    for t, floors in enumerate(result.positions):
+        doors_open = [0] * len(names)
+        lines = []
+        for event in events_by_time.get(t, []):
+            i, p, floor = index[event.elevator], event.passenger, event.floor
+            if event.kind == "assigned":
+                again = p in first_call
+                first_call.setdefault(p, t)
+                waiting[p] = (i, floor)
+                lines.append(f"{p} called {'again ' if again else ''}at floor {floor}, given {event.elevator}")
+            elif event.kind == "left_behind":
+                waiting.pop(p, None)
+                lines.append(f"{p} left behind at floor {floor}: {event.elevator} was full")
+            elif event.kind == "boarded":
+                waiting.pop(p, None)
+                on_board[i] += 1
+                boarded += 1
+                wait_sum += t - first_call[p]
+                doors_open[i] = 1  # a stop is a step where someone gets on or off (E3)
+                lines.append(f"{p} got on {event.elevator} at floor {floor}")
+            elif event.kind == "arrived":
+                on_board[i] -= 1
+                arrived += 1
+                doors_open[i] = 1
+                lines.append(f"{p} got off {event.elevator} at floor {floor}")
+        following = result.positions[t + 1] if t + 1 < len(result.positions) else floors
+        groups: dict[tuple[int, int], int] = {}
+        for place in waiting.values():
+            groups[place] = groups.get(place, 0) + 1
+        steps.append({
+            "elevators": [
+                [floor, on_board[i], doors_open[i], _sign(following[i] - floor)]  # direction of the next step (E4)
+                for i, floor in enumerate(floors)
+            ],
+            "waiting": [[i, floor, count] for (i, floor), count in sorted(groups.items())],
+            "counters": [len(waiting), sum(on_board), arrived, round(wait_sum / boarded, 1) if boarded else None],
+            "events": lines,
+        })
+    return {"scheduler": scheduler_title(name), "names": names, "steps": steps}
+
+
+def _sign(n: int) -> int:
+    return (n > 0) - (n < 0)
