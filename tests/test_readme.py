@@ -1,6 +1,6 @@
 """The README's figures that drift as the project grows: how many tests, how many rules, the engine's size; the
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
-the README's order (the brief's points first, next steps last), with every link inside it leading to a heading."""
+the README's order (the brief's points first, next steps last), with every link inside it leading to a heading. Also: every rule a comment or doc cites is in the file it names."""
 
 import re
 import subprocess
@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+RULE_ROW = r"^\| ([A-Z]\d+) \|"  # a rule's row in docs/assumptions.md or docs/display-rules.md
 
 
 def test_the_readme_states_the_current_number_of_tests_and_rules():
@@ -15,7 +16,7 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
         [sys.executable, "-m", "pytest", "--collect-only", "-q"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout
     tests = int(re.search(r"(\d+) tests? collected", collected).group(1))
-    rules = len(re.findall(r"^\| [A-Z]\d+ \|", (ROOT / "docs" / "assumptions.md").read_text(), re.M))
+    rules = len(re.findall(RULE_ROW, (ROOT / "docs" / "assumptions.md").read_text(), re.M))
     readme = (ROOT / "README.md").read_text()
     engine = sum(len(path.read_text(encoding="utf-8").splitlines()) for path in (ROOT / "elevator").rglob("*.py"))
 
@@ -75,3 +76,20 @@ def test_every_link_inside_the_readme_leads_to_a_heading():
     links = re.findall(r"\]\(#([^)]+)\)", readme)
     assert len(links) >= 30  # the brief table alone has more; fewer means the link pattern stopped matching
     assert [link for link in links if link not in anchors] == []
+
+
+CITATION = re.compile(r"\b(assumption|display rule)s?\s+((?:[A-Z]\d+(?:[-–][A-Z]?\d+)?(?:,? and |, )?)+)", re.I)
+
+
+def test_every_cited_rule_is_in_the_file_its_citation_names():
+    # "assumption D7" must be a row of docs/assumptions.md, "display rule E11" of docs/display-rules.md: on #49 a
+    # comment still sent the animation rules E1-E5 to docs/assumptions.md after they moved.
+    homes = {"assumption": "docs/assumptions.md", "display rule": "docs/display-rules.md"}
+    rows = {kind: set(re.findall(RULE_ROW, (ROOT / home).read_text(encoding="utf-8"), re.M)) for kind, home in homes.items()}
+    tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    wrong = []
+    for path in (p for p in tracked if p.endswith((".py", ".md", ".html", ".yml", ".toml", ".gitignore"))):
+        for word, ids in CITATION.findall((ROOT / path).read_text(encoding="utf-8")):
+            kind = word.lower()
+            wrong += [f"{path}: {rule} is not in {homes[kind]}" for rule in re.findall(r"[A-Z]\d+", ids) if rule not in rows[kind]]
+    assert wrong == []
