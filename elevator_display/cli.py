@@ -61,7 +61,8 @@ def main(argv: list[str] | None = None) -> None:
     )
     experiment.add_argument(
         "name", choices=EXPERIMENTS,
-        help="weights: lowest added time's fairness weight; elevators: 1 to 6 elevators; load: more and more passengers",
+        help="weights: lowest added time's fairness weight; elevators: 1 to 6 elevators; load: more and more passengers; "
+        "sky-lobby: 3 and 6 elevators without and with a sky lobby",
     )
     experiment.add_argument("--elevators", type=int, help=f"default {Config.elevators} (not with elevators)")
     experiment.add_argument("--floors", type=int, default=Config.floors)
@@ -75,6 +76,7 @@ def main(argv: list[str] | None = None) -> None:
         "--loads", type=_loads,
         help=f"load only: passengers to try, comma-separated (default: {','.join(map(str, experiments.LOADS))})",
     )
+    experiment.add_argument("--sky-lobby", type=int, help="sky-lobby only: its floor (default: half the floors)")
     experiment.add_argument(
         "--duration", type=int, default=TRAFFIC_DEFAULTS["duration"],
         help="time steps over which people call (default: %(default)s)",
@@ -200,7 +202,7 @@ def _compare_seeds(
         print()
 
 
-EXPERIMENTS = ("weights", "elevators", "load")
+EXPERIMENTS = ("weights", "elevators", "load", "sky-lobby")
 
 
 def _loads(text: str) -> tuple[int, ...]:
@@ -222,6 +224,12 @@ def _experiment_defaults(args: argparse.Namespace, parser: argparse.ArgumentPars
         parser.error("experiment load sets the passengers with --loads: leave out --passengers")
     if args.name != "load" and args.loads is not None:
         parser.error("--loads is for experiment load only")
+    if args.name == "sky-lobby" and args.elevators is not None:
+        parser.error("experiment sky-lobby tries 3 and 6 elevators: leave out --elevators")
+    if args.name != "sky-lobby" and args.sky_lobby is not None:
+        parser.error("--sky-lobby is for experiment sky-lobby only")
+    if args.sky_lobby is None:
+        args.sky_lobby = args.floors // 2
     if args.elevators is None:
         args.elevators = Config.elevators
     if args.passengers is None:
@@ -249,6 +257,15 @@ def _experiment(args: argparse.Namespace, config: Config, parser: argparse.Argum
     elif args.name == "elevators":
         results = experiments.elevators(traffics, config)
         print("Every scheduler with 1 to 6 elevators.")
+        tables = [format_elevators(lines) for lines in results]
+    elif args.name == "sky-lobby":
+        try:
+            Config(elevators=max(experiments.SKY_LOBBY_COUNTS), floors=config.floors, sky_lobby=args.sky_lobby)
+        except ValueError as error:
+            parser.error(str(error))
+        results = experiments.sky_lobby(traffics, config, args.sky_lobby)
+        print(f"Lowest added time without and with a sky lobby at floor {args.sky_lobby} "
+              "(express, low and high elevators in thirds).")
         tables = [format_elevators(lines) for lines in results]
     else:
         results = experiments.load(traffics, args.loads, config)

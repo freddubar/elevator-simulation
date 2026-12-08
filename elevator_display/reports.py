@@ -5,7 +5,7 @@ from pathlib import Path
 
 from elevator.simulation import Config, SimulationResult
 from elevator_display.comparison import AcrossRuns
-from elevator_display.experiments import ELEVATOR_COUNTS, Figures, Line, Traffic
+from elevator_display.experiments import ELEVATOR_COUNTS, SKY_LOBBY_COUNTS, Figures, Line, Traffic
 
 
 def write_positions_log(result: SimulationResult, path: Path) -> None:
@@ -106,7 +106,8 @@ def format_weights(points: list[tuple[float, Figures]]) -> str:
 
 
 def format_elevators(lines: dict[str, Line]) -> str:
-    """Two tables, rows by number of elevators, a column per scheduler: average total time, 95th percentile wait (F5)."""
+    """Two tables, rows by number of elevators, a column per scheduler (F5) or per building (F11): average total
+    time, 95th percentile wait."""
     names = list(lines)
     counts = [count for count, _ in lines[names[0]]]
 
@@ -147,12 +148,12 @@ def format_load(lines: dict[str, Line], breaking: dict[str, float | None]) -> st
 
 def traffic_text(experiment: str, traffic: Traffic, config: Config, loads: tuple[int, ...] = ()) -> str:
     """What an experiment ran on: `300 passengers over 1800 time steps, seeds 1-10 (3 elevators, 60 floors, capacity 10)`.
-    The elevators experiment names its range of elevators, the load experiment its range of passengers."""
+    The elevators and sky-lobby experiments name the elevators they try, the load experiment its range of passengers."""
     seeds = "seed 1" if traffic.seeds == 1 else f"seeds 1-{traffic.seeds}"
     people = f"{loads[0]} to {loads[-1]}" if experiment == "load" else str(traffic.passengers)
-    elevators = (
-        f"{ELEVATOR_COUNTS[0]}-{ELEVATOR_COUNTS[-1]}" if experiment == "elevators" else str(config.elevators)
-    )
+    elevators = {
+        "elevators": f"{ELEVATOR_COUNTS[0]}-{ELEVATOR_COUNTS[-1]}", "sky-lobby": " and ".join(map(str, SKY_LOBBY_COUNTS))
+    }.get(experiment, str(config.elevators))
     return (
         f"{people} passengers over {traffic.duration} time steps, {seeds} "
         f"({elevators} elevators, {config.floors} floors, capacity {config.capacity})"

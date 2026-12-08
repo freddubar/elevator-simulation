@@ -149,7 +149,7 @@ The file with one row per time step giving the floor of every elevator.
 _Avoid_: trace, elevator log
 
 **Events log**:
-The file with one row per thing that happened to a passenger: assigned, boarded, left behind, arrived.
+The file with one row per thing that happened to a passenger: assigned, boarded, left behind, changed, arrived.
 _Avoid_: passenger log, audit log
 
 **Best possible total**:

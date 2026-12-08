@@ -1,4 +1,4 @@
-"""Experiments over many runs: what one setting changes, on the same requests (assumptions F1, F2, F5-F7).
+"""Experiments over many runs: what one setting changes, on the same requests (assumptions F1, F2, F5-F7, F11).
 
 Works out the numbers only; reports.py formats the tables.
 """
@@ -15,6 +15,7 @@ from elevator.traffic import generate
 WEIGHTS = (0, 0.25, 0.5, 1, 2, 4, 8)  # the fairness weights tried (F2)
 ELEVATOR_COUNTS = (1, 2, 3, 4, 5, 6)  # the buildings tried by the elevators experiment (F5)
 LOADS = (100, 200, 300, 400, 500, 600)  # passengers tried by the load experiment by default (F6)
+SKY_LOBBY_COUNTS = (3, 6)  # the buildings tried without and with a sky lobby (F11)
 
 
 @dataclass(frozen=True)
@@ -81,6 +82,25 @@ def load(traffics: Sequence[Traffic], loads: Sequence[int], config: Config) -> l
         for traffic in traffics
     ]
     return [_by_scheduler(loads, row) for row in _figures_for(settings)]
+
+
+def sky_lobby(traffics: Sequence[Traffic], config: Config, floor: int) -> list[dict[str, Line]]:
+    """For each traffic, lowest added time with each number of elevators in SKY_LOBBY_COUNTS, without and with
+    a sky lobby at `floor` (F11), as {"without": line, "with sky lobby": line}.
+
+    `config` gives the floors and capacity; its number of elevators is not used.
+    """
+    buildings = {"without": None, "with sky lobby": floor}
+    settings = [
+        [_Run(traffic, 0, replace(config, elevators=count, sky_lobby=lobby), "lowest-added-time")
+         for lobby in buildings.values() for count in SKY_LOBBY_COUNTS]
+        for traffic in traffics
+    ]
+    count = len(SKY_LOBBY_COUNTS)
+    return [
+        {name: list(zip(SKY_LOBBY_COUNTS, row[i * count:(i + 1) * count])) for i, name in enumerate(buildings)}
+        for row in _figures_for(settings)
+    ]
 
 
 def breaking_point(line: Sequence[tuple[float, float]]) -> float | None:
