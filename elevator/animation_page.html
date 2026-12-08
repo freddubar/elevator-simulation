@@ -16,13 +16,16 @@
   .controls input[type=range] { flex: 1; min-width: 200px; accent-color: #4fd1c5; }
   .clock { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 110px; }
   .end { color: #4fd1c5; font-weight: 600; }
+  .patterns { display: flex; gap: 6px; }
+  .patterns:empty { display: none; }
+  .patterns button[aria-pressed="true"] { background: #4fd1c5; color: #10141c; border-color: #4fd1c5; font-weight: 600; }
   button, select { font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
   #stage { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 18px 24px; }
   .building { background: #171d29; border-radius: 10px; padding: 12px; display: grid; gap: 8px; flex: 1 1 0; min-width: 400px; }
   .building h2 { font-size: 14px; margin: 0; }
   .building canvas { width: 100%; display: block; }
-  .counters { display: flex; gap: 14px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-  .counters b { font-size: 18px; color: #fff; margin-left: 4px; }
+  .counters { display: flex; gap: 4px 12px; flex-wrap: wrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .counters b { font-size: 15px; color: #fff; margin-left: 4px; }
   .events { color: #9aa6b8; font-size: 12px; font-variant-numeric: tabular-nums; min-height: 8.4em; }
   .events div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .events .step { opacity: .6; margin-right: 8px; }
@@ -30,6 +33,7 @@
 </head>
 <body>
 <header>
+  <div class="patterns" id="patterns"></div>
   <h1 id="title"></h1>
   <p class="legend" id="legend"></p>
   <div class="controls">
@@ -58,6 +62,7 @@ $("legend").textContent = DATA.legend;
 let buildings = [], lastStep = 0;
 function showSet(s) {
   set = s;
+  for (const button of $("patterns").children) button.setAttribute("aria-pressed", String(button.pageSet === s));
   $("title").textContent = s.title;
   document.title = s.title;
   $("stage").replaceChildren();
@@ -85,7 +90,9 @@ const dotRadius = (n, unit) => unit * (0.5 + 0.65 * Math.sqrt(n));
 
 function stepOf(run, t) { return run.steps[Math.min(t, run.steps.length - 1)]; }
 
-function draw(b, t) {
+function draw(b, clock) {
+  const ended = Math.ceil(clock) > b.run.steps.length - 1;  // its run is over while another building's goes on
+  const t = Math.min(clock, b.run.steps.length - 1);
   const dpr = devicePixelRatio || 1, W = b.canvas.clientWidth;
   const H = Math.max(320, Math.min(900, innerHeight - 440));  // leaves room for the counters and six events
   if (b.canvas.width !== Math.round(W * dpr) || b.canvas.height !== Math.round(H * dpr)) {
@@ -131,7 +138,7 @@ function draw(b, t) {
     ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff18"; ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * Math.PI); ctx.stroke();
     ctx.strokeStyle = colour; ctx.beginPath();
     ctx.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, load / DATA.capacity)); ctx.stroke();
-    if (open) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; ctx.beginPath(); ctx.arc(x, y, R + 5, 0, 2 * Math.PI); ctx.stroke(); }
+    if (open && !ended) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; ctx.beginPath(); ctx.arc(x, y, R + 5, 0, 2 * Math.PI); ctx.stroke(); }
     ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "700 12px sans-serif"; ctx.fillText(load, x, y + 4);
     const dir = frac > 0 && toFloor !== fromFloor ? Math.sign(toFloor - fromFloor) : nextDir;  // while moving, the way it is going
     if (dir) {  // the way it moves in the next step (E4)
@@ -171,7 +178,7 @@ function eventLines(b, step) {
 let t = 0, playing = false, shown = -1, before = performance.now();
 function render() {
   const step = Math.ceil(t);  // the step being played: during s-1 -> s, step s
-  for (const b of buildings) draw(b, Math.min(t, b.run.steps.length - 1));
+  for (const b of buildings) draw(b, t);
   if (step !== shown) {
     for (const b of buildings) { counterText(b, step); eventLines(b, step); }
     $("clock").textContent = `Time ${step} / ${lastStep}`;
@@ -196,7 +203,17 @@ addEventListener("keydown", e => {
 });
 addEventListener("resize", () => { shown = -1; });
 
-const start = new URLSearchParams(location.search);  // ?t=STEP opens paused at that step (for screenshots)
+if (DATA.sets.length > 1) {  // compare: a switch between the traffic patterns (Morning, Evening, Lunchtime)
+  for (const s of DATA.sets) {
+    const button = document.createElement("button");
+    button.textContent = s.label;
+    button.pageSet = s;
+    button.onclick = () => { t = 0; showSet(s); setPlaying(true); button.blur(); };  // so Space still pauses
+    $("patterns").append(button);
+  }
+}
+const start = new URLSearchParams(location.search);  // ?t=STEP opens paused at that step, ?set=N on set N (from 0)
+set = DATA.sets[Math.min(DATA.sets.length - 1, Math.max(0, Math.floor(Number(start.get("set")) || 0)))];
 showSet(set);
 if (start.has("t")) t = Math.min(lastStep, Math.max(0, Number(start.get("t")) || 0)); else setPlaying(true);
 requestAnimationFrame(frame);

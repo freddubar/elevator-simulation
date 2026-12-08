@@ -147,7 +147,8 @@ def test_compare_runs_every_scheduler_on_the_same_requests(tmp_path):
 
     def compare(*args):
         return subprocess.run(
-            [sys.executable, "-m", "elevator", "compare", *args], cwd=ROOT, capture_output=True, text=True, check=True
+            [sys.executable, "-m", "elevator", "compare", *args, "--out-dir", str(tmp_path / "out")],
+            cwd=ROOT, capture_output=True, text=True, check=True,
         ).stdout
 
     # A generated pattern: each row matches running that scheduler on the same generated requests.
@@ -188,7 +189,8 @@ def test_compare_on_a_file_says_how_many_rows_were_skipped_and_refuses_traffic_o
     requests_file.write_text(BRIEF_SAMPLE + "0,bad,5,5\n0,passenger1,2,3\n")
 
     done = subprocess.run(
-        [sys.executable, "-m", "elevator", "compare", str(requests_file)], cwd=ROOT, capture_output=True, text=True
+        [sys.executable, "-m", "elevator", "compare", str(requests_file), "--out-dir", str(tmp_path / "out")],
+        cwd=ROOT, capture_output=True, text=True,
     )
     assert done.returncode == 0, done.stderr
     assert "Skipped rows: 2 (run it with `python -m elevator run` to see why)" in done.stdout
@@ -196,7 +198,8 @@ def test_compare_on_a_file_says_how_many_rows_were_skipped_and_refuses_traffic_o
     all_bad = tmp_path / "all_bad.csv"
     all_bad.write_text("time,id,source,dest\n0,bad,5,5\n")
     done = subprocess.run(
-        [sys.executable, "-m", "elevator", "compare", str(all_bad)], cwd=ROOT, capture_output=True, text=True
+        [sys.executable, "-m", "elevator", "compare", str(all_bad), "--out-dir", str(tmp_path / "out")],
+        cwd=ROOT, capture_output=True, text=True,
     )
     assert done.returncode == 0, done.stderr
     assert next(line for line in done.stdout.splitlines() if line.startswith("round-robin")).split() == [

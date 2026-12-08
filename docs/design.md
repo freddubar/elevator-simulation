@@ -35,7 +35,7 @@ The scheduler gets the call and a read-only view of each elevator: floor, direct
 - `reports.py`: the summary numbers (min, max, average, median, 95th percentile, left-behind count, per-elevator figures, slowest passengers) come with the `SimulationResult`; `format_summary` and the two log writers only format, and are checked by the command-line test.
 - `comparison.py` works out each scheduler's figures over several runs (`compare --seeds`): average, lowest and highest run, how often it was best. `reports.py` only formats them.
 - `traffic.py` generates morning, evening and lunchtime requests from a seed (D7), so a run can be repeated exactly.
-- `animation.py` works out what each time step of a finished run looks like (elevators, waiting people, counters, event lines; assumptions E1-E5) and embeds it in a page that only draws it (E6, E7). Tested through the command line: the tests read the step pictures out of the written page.
+- `animation.py` works out what each time step of a finished run looks like (elevators, waiting people, counters, event lines; assumptions E1-E5) and embeds it in a page that only draws it (E6, E7). `run` writes one set with one building; `compare` writes a set per traffic pattern with a building per scheduler (E8). Tested through the command line: the tests read the step pictures out of the written page.
 - `__main__.py` only wires the other modules together with argparse (D1, D5).
 
 ## Test points

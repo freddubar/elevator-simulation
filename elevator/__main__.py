@@ -4,7 +4,7 @@ import argparse
 import csv
 from pathlib import Path
 
-from elevator.animation import RUN_LEGEND, PageSet, write_animation_page
+from elevator.animation import COMPARE_LEGEND, RUN_LEGEND, PageSet, write_animation_page
 from elevator.comparison import across_runs
 from elevator.inputs import COLUMNS
 from elevator.reports import format_comparison, format_seed_comparison, format_summary, write_events_log, write_positions_log
@@ -39,6 +39,9 @@ def main(argv: list[str] | None = None) -> None:
         "--duration", type=int, help=f"time steps over which people call (default {TRAFFIC_DEFAULTS['duration']})"
     )
     compare.add_argument("--seed", type=int, help=f"default {TRAFFIC_DEFAULTS['seed']}")
+    compare.add_argument(
+        "--out-dir", type=Path, default=Path("output"), help="where the animation page goes (not written with --seeds)"
+    )
     compare.add_argument(
         "--seeds", type=int, help="run this many random traffics (seeds --seed, --seed+1, ...) and summarise them"
     )
@@ -83,7 +86,7 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
             parser.error(
                 "use a CSV file or the traffic options (--pattern, --passengers, --duration, --seed, --seeds), not both"
             )
-        runs = [(f"Requests: {args.requests} ({building_text})", _read_csv(args.requests, parser))]
+        runs = [(f"Requests: {args.requests} ({building_text})", _read_csv(args.requests, parser), None)]
     else:
         settings = {name: traffic[name] if traffic[name] is not None else default for name, default in TRAFFIC_DEFAULTS.items()}
         if args.seeds is not None:
@@ -95,19 +98,26 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
                     f"Traffic: {pattern}, {settings['passengers']} passengers over {settings['duration']} time steps, "
                     f"seed {settings['seed']} ({building_text})",
                     generate(pattern, floors=config.floors, **settings),
+                    pattern.capitalize(),  # its button on the animation page's switch
                 )
                 for pattern in ([args.pattern] if args.pattern else PATTERNS)
             ]
         except ValueError as error:
             parser.error(str(error))
-    for title, rows in runs:
+    page_sets = []
+    for title, rows, label in runs:
         results = [(name, simulate(rows, config, scheduler_named(name))) for name in SCHEDULERS]
+        page_sets.append(PageSet(title, results, label))
         print(title)
         print(format_comparison(results))
         skipped = results[0][1].skipped
         if skipped:
             print(f"Skipped rows: {len(skipped)} (run it with `python -m elevator run` to see why)")
         print()
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    page = args.out_dir / "compare.html"
+    write_animation_page(page, page_sets, COMPARE_LEGEND, config)
+    print(f"Animation:     {page}")
 
 
 def _compare_seeds(

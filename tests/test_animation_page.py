@@ -4,6 +4,7 @@ Each test runs `python -m elevator run` on a small file and reads the step pictu
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -164,3 +165,75 @@ def test_a_full_elevator_passing_a_floor_leaves_people_behind_without_opening_it
         ["ben", "ben called again at floor 3, given E1"],
     ]
     assert steps[4]["elevators"] == [[4, 1, 0, 1]]  # doors closed, still going up
+
+
+def compare_page(tmp_path, *args):
+    out = tmp_path / "out"
+    done = subprocess.run(
+        [sys.executable, "-m", "elevator", "compare", *args, "--out-dir", str(out)],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    )
+    return done.stdout, out / "compare.html"
+
+
+def first_calls(run: dict) -> list[tuple[int, str]]:
+    """(step, "p03 called at floor 7") for every first call; the elevator given may differ between schedulers."""
+    return [
+        (step, line.split(", given")[0])
+        for step, picture in enumerate(run["steps"])
+        for passenger, line in picture["events"]
+        if line.startswith(f"{passenger} called at floor")
+    ]
+
+
+def test_compare_writes_one_page_with_a_building_per_scheduler_for_each_traffic_pattern(tmp_path):
+    stdout, page = compare_page(tmp_path, "--passengers", "20", "--duration", "200")
+
+    assert f"Animation:     {page}" in stdout
+    data = page_data(page)
+    assert [s["label"] for s in data["sets"]] == ["Morning", "Evening", "Lunchtime"]
+    assert [s["title"] for s in data["sets"]] == [
+        f"Traffic: {pattern}, 20 passengers over 200 time steps, seed 1 (3 elevators, 60 floors, capacity 10)"
+        for pattern in ("morning", "evening", "lunchtime")
+    ]
+    for page_set in data["sets"]:
+        runs = page_set["runs"]
+        assert [run["scheduler"] for run in runs] == ["Lowest added time", "Nearest car", "Round robin"]
+        # Same people, same calls: every passenger calls at the same step under each scheduler.
+        assert len(first_calls(runs[0])) == 20
+        assert first_calls(runs[0]) == first_calls(runs[1]) == first_calls(runs[2])
+    assert data["legend"] == "The three buildings get exactly the same people, calling at the same moments. " + (
+        "Circle: an elevator, with the number of people inside; its ring fills as it fills up and turns red when "
+        "full; a white halo means its doors are open. Dot: people waiting, by the door of the elevator they were "
+        "given; bigger and redder means more people. White flash: someone has just called."
+    )
+
+
+def test_compare_on_a_file_or_one_pattern_gives_one_set_and_many_seeds_write_no_page(tmp_path):
+    requests = tmp_path / "requests.csv"
+    requests.write_text(BRIEF_SAMPLE)
+    _, page = compare_page(tmp_path, str(requests))
+    [only] = page_data(page)["sets"]
+    assert only["label"] is None
+    assert only["title"] == f"Requests: {requests} (3 elevators, 60 floors, capacity 10)"
+    assert len(only["runs"]) == 3
+
+    _, page = compare_page(tmp_path, "--pattern", "evening", "--passengers", "10", "--duration", "50")
+    assert [s["label"] for s in page_data(page)["sets"]] == ["Evening"]
+
+    page.unlink()
+    stdout, page = compare_page(tmp_path, "--seeds", "2", "--passengers", "10", "--duration", "50")
+    assert not page.exists()
+    assert "Animation:" not in stdout
+
+
+def test_both_pages_go_to_the_output_folder_by_default(tmp_path):
+    requests = tmp_path / "requests.csv"
+    requests.write_text(BRIEF_SAMPLE)
+    for command, page in (("run", "animation.html"), ("compare", "compare.html")):
+        done = subprocess.run(
+            [sys.executable, "-m", "elevator", command, str(requests)],
+            cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True, check=True,
+        )
+        assert f"Animation:     {Path('output', page)}" in done.stdout
+        assert (tmp_path / "output" / page).exists()
