@@ -21,7 +21,7 @@ elevator_display/         display and summaries
   comparison.py   across_runs(results per seed) -> each scheduler's figures over several runs
   experiments.py  weights / elevators / load(traffics, ...) -> each setting's figures averaged over the seeds' runs;
                   breaking_point(line) -> the first load whose 95th percentile wait more than doubles
-  charts.py       writes the interview SVG charts from the same experiment figures (F8)
+  charts.py       writes the interview SVG charts from the same experiment figures (F9)
   animation.py    write_animation_page: each time step's picture of a run, embedded in animation_page.html
 tests/            tests plug in at six places only (see Test points)
 ```
@@ -48,19 +48,19 @@ In `elevator_display/`:
 - `reports.py`: the summary numbers (min, max, average, median, 95th percentile, left-behind count, per-elevator figures, slowest passengers) come with the `SimulationResult`; `format_summary` and the two log writers only format, and are checked by the command-line test.
 - `comparison.py` works out each scheduler's figures over several runs (`compare --seeds`): average, lowest and highest run, how often it was best. `reports.py` only formats them.
 - `experiments.py` runs one setting at several values on the same generated traffics (seeds 1 to N) and averages each value's figures (F1, F2, F5, F6), and finds each scheduler's breaking point (F7). The runs are independent, so it shares them out over the computer's cores (`concurrent.futures`); the order of the results never depends on it. `reports.py` formats its tables; both are checked through the command line, which compares each figure with running `simulate` on each seed's requests.
-- `charts.py` draws the existing experiment figures as accessible SVG files for the README and interview (F8). It adds no plotting dependency and remains in the display package; the checked-in SVGs can be regenerated with `python -m elevator charts`.
+- `charts.py` draws the existing experiment figures as accessible SVG files for the README and interview (F9). It adds no plotting dependency and remains in the display package; the checked-in SVGs can be regenerated with `python -m elevator charts`.
 - `animation.py` works out what each time step of a finished run looks like (elevators, waiting people, counters, event lines, floors where a first call flashes white, places where someone is left behind (a red flash), each set's shared chart scale, and every passenger's trip for following them; assumptions E1-E5, E8-E10, E12) and embeds it in a page that only draws it (E6, E7). `run` writes one set with one building; `compare` writes a set per traffic pattern with a building per scheduler (E8). Tested through the command line: the tests read the step pictures out of the written page.
 - `cli.py` only wires the other modules together with argparse (D1, D5); `python -m elevator` reaches it through the engine's two-line `__main__.py`.
 
 ## Test points
 
-Agreed with Fred on 2026-12-07: tests plug in at these places only, so the inside can be reorganised without rewriting tests. The fourth was added at the animation retro (Fred chose it the same day), after five drawing mistakes reached review untested. The fifth was added with #29; the sixth, chart generation through the CLI, was agreed for this addition.
+Agreed with Fred on 2026-12-07: tests plug in at these places only, so the inside can be reorganised without rewriting tests. The fourth was added at the animation retro (Fred chose it the same day), after five drawing mistakes reached review untested. The fifth was added with #29; the sixth, chart generation through the CLI, was chosen by Fred on 2026-12-07 (#44).
 
 1. `simulate`: raw rows and settings in; positions, events, passenger records, skipped rows and summary numbers out. Almost every test, including each scheduler's choices, goes here.
 2. The command line: the brief's 3-row sample writes both logs and prints the summary; plus one test for each thing only the command line does (reading a messy or broken file, choosing the scheduler by name).
 3. `traffic.generate`: same seed gives the same requests; each pattern has its shape.
 4. The animation page in headless Chrome (`tests/test_animation_in_browser.py`), written through the command line: only what the browser does (playing, the follow line, no page errors). Skipped where Chrome is missing; GitHub's test machines have it. These tests are marked `browser` and get 120 seconds instead of 10.
 5. `elevator_display.experiments.breaking_point` (added with #29; a session default, which the owner can overrule): the breaking-point rule (F7) on hand-made series. Through the command line it could only be checked on whatever series a run happens to give, never on the edge cases (exactly twice, a dip after the first break, no break).
-6. `python -m elevator charts --out-dir DIR`: generated SVGs expose their titles, axes, legends and experiment values; a one-seed run pins deterministic data while keeping the test fast (F8).
+6. `python -m elevator charts --out-dir DIR`: generated SVGs expose their titles and axes, and every point is checked against `experiment weights` / `experiment load` for the same one-seed runs: its value, its legend colour and its place on the axes (F9).
 
 Schedulers are not tested directly through `assign`, because such tests depend on the elevator view's shape and would need rewriting whenever it changes.

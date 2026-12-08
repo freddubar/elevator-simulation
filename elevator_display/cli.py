@@ -1,4 +1,4 @@
-"""Command line: `python -m elevator run requests.csv`, `compare`, `experiment`, `charts` (D1, D5, D7, F1, F2, F5-F8)."""
+"""Command line: `python -m elevator run requests.csv`, `compare`, `experiment`, `charts` (D1, D5, D7, F1, F2, F5-F7, F9)."""
 
 import argparse
 import csv
@@ -15,7 +15,7 @@ from elevator.traffic import PATTERNS, generate
 from elevator_display import experiments
 from elevator_display.animation import COMPARE_LEGEND, RUN_LEGEND, PageSet, write_animation_page
 from elevator_display.comparison import across_runs
-from elevator_display.charts import write_interview_charts
+from elevator_display.charts import write_charts
 
 TRAFFIC_DEFAULTS = {"passengers": 300, "duration": 1800, "seed": 1}  # compare's generated traffic (D7)
 
@@ -106,7 +106,9 @@ def main(argv: list[str] | None = None) -> None:
 def _charts(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     if args.seeds < 1:
         parser.error("--seeds must be at least 1")
-    for path in write_interview_charts(args.out_dir, args.seeds):
+    traffics = [experiments.Traffic(pattern, TRAFFIC_DEFAULTS["passengers"], TRAFFIC_DEFAULTS["duration"], args.seeds)
+                for pattern in PATTERNS]
+    for path in write_charts(args.out_dir, traffics, Config()):
         print(f"Chart: {path}")
 
 

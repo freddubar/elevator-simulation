@@ -1,179 +1,156 @@
-"""Reproducible SVG figures for the README and interview presentation."""
+"""SVG charts of the experiments for the README (assumption F9): the fairness weight, and waits as load grows."""
 
-from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 
-from elevator.schedulers import SCHEDULERS
 from elevator.simulation import Config
-from elevator.traffic import PATTERNS
 from elevator_display import experiments
-from elevator_display.experiments import Figures, Line, Traffic
+from elevator_display.experiments import Line, Traffic
 
-WIDTH = 960
-COLORS = {
-    "morning": "#1677b8",
-    "evening": "#c45132",
-    "lunchtime": "#16846b",
-    "lowest-added-time": "#1677b8",
-    "nearest-car": "#c45132",
-    "round-robin": "#16846b",
-}
-SCHEDULER_LABELS = {
-    "lowest-added-time": "Lowest added time",
-    "nearest-car": "Nearest car",
-    "round-robin": "Round robin",
-}
+PALETTE = ("#1677b8", "#c45132", "#16846b")  # the first, second and third line of every chart
+GREY = "#596579"
+SCHEDULER_NAMES = {"lowest-added-time": "Lowest added time", "nearest-car": "Nearest car", "round-robin": "Round robin"}
+PERCENTILES = (("P50", "wait_median"), ("P95", "wait_p95"), ("P99", "wait_p99"))
+MARKED_WEIGHTS = (0, 1, 8)  # weights written beside their points on the weight chart
+MARK_OFFSETS = ((7, -7), (7, 14), (-7, -7))  # where a mark sits from its point, taken in turn so neighbours rarely touch
+WIDTH, LEFT, PLOT_WIDTH = 960, 104, 790
+
+# A series is one line on a chart: {name: [(x value, y value, hover label, mark)]}, where a mark is
+# (text written beside the point, its x offset, its y offset), or None
+Series = dict[str, list[tuple[float, float, str, tuple[str, int, int] | None]]]
 
 
-def write_interview_charts(out_dir: Path, seeds: int = 10) -> list[Path]:
-    """Run the documented experiments and write one trade-off SVG and one load SVG per pattern."""
-    if seeds < 1:
-        raise ValueError("seeds must be at least 1")
-    config = Config()
-    traffics = [Traffic(pattern, passengers=300, duration=1800, seeds=seeds) for pattern in PATTERNS]
-    weight_results = experiments.weights(traffics, config)
-    load_results = experiments.load(traffics, experiments.LOADS, config)
-
+def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list[Path]:
+    """Run the weight and load experiments on the traffics (one per pattern) and write their charts."""
+    charts = {"weight-tradeoff.svg": _weight_chart(experiments.weights(traffics, config), traffics, config)}
+    for traffic, lines in zip(traffics, experiments.load(traffics, experiments.LOADS, config)):
+        charts[f"wait-by-load-{traffic.pattern}.svg"] = _load_chart(traffic, lines, config)
     out_dir.mkdir(parents=True, exist_ok=True)
-    paths = [out_dir / "weight-tradeoff.svg"]
-    paths.extend(out_dir / f"wait-by-load-{pattern}.svg" for pattern in PATTERNS)
-    paths[0].write_text(_weight_chart(weight_results, seeds), encoding="utf-8")
-    for pattern, lines, path in zip(PATTERNS, load_results, paths[1:]):
-        path.write_text(_load_chart(pattern, lines, seeds), encoding="utf-8")
-    return paths
+    for name, svg in charts.items():
+        (out_dir / name).write_text(svg, encoding="utf-8")
+    return [out_dir / name for name in charts]
 
 
-def _weight_chart(patterns: Sequence[Line], seeds: int) -> str:
-    width, height = WIDTH, 650
-    left, top, plot_width, plot_height = 104, 82, 760, 455
-    xs = [figures.average_total for line in patterns for _, figures in line]
-    ys = [figures.wait_p95 for line in patterns for _, figures in line]
-    x_min, x_max = _domain(xs)
-    y_min, y_max = _domain(ys)
-    x = lambda value: left + (value - x_min) / (x_max - x_min) * plot_width
-    y = lambda value: top + plot_height - (value - y_min) / (y_max - y_min) * plot_height
-    parts = [_start(width, height, "Efficiency and wait trade-off by fairness weight",
-                    f"Three traffic patterns, 300 passengers, 3 elevators; each point averages {seeds} seeded runs.")]
-    parts.append(_text(width / 2, 35, "Average total time vs. 95th percentile wait", 22, "bold", "middle"))
-    parts.append(_text(width / 2, 60, f"300 passengers · 3 elevators · 60 floors · mean figures across {seeds} seeded runs", 13, "normal", "middle", "#596579"))
-    parts.extend(_grid(left, top, plot_width, plot_height, x_min, x_max, y_min, y_max, x, y, 6, 6))
-    parts.append(_text(left + plot_width / 2, top + plot_height + 58, "Average total time per run (time steps)", 14, "normal", "middle"))
-    parts.append(_text(25, top + plot_height / 2, "Mean per-run 95th percentile wait (time steps)", 14, "normal", "middle", rotate=-90))
-
-    for pattern_index, (pattern, line) in enumerate(zip(PATTERNS, patterns)):
-        color = COLORS[pattern]
-        points = [(x(figures.average_total), y(figures.wait_p95)) for _, figures in line]
-        parts.append(_polyline(points, color))
-        for point_index, ((weight, figures), (px, py)) in enumerate(zip(line, points)):
-            label = (f"weight {weight:g}: average total {figures.average_total:.2f}; "
-                     f"mean per-run P95 wait {figures.wait_p95:.1f}")
-            parts.append(f'<circle cx="{px:.2f}" cy="{py:.2f}" r="5" fill="{color}" stroke="white" stroke-width="1.5" aria-label="{escape(label, quote=True)}"><title>{escape(label)}</title></circle>')
-            if weight in (0, 1, 8):
-                dx, dy = ((7, -7), (7, 14), (-7, -7))[(point_index + pattern_index) % 3]
-                anchor = "end" if dx < 0 else "start"
-                parts.append(f'<text x="{px + dx:.2f}" y="{py + dy:.2f}" font-size="10" font-weight="bold" text-anchor="{anchor}" fill="{color}" stroke="white" stroke-width="3" paint-order="stroke">{weight:g}</text>')
-
-    legend_y = height - 37
-    for i, pattern in enumerate(PATTERNS):
-        lx = left + i * 225
-        parts.append(_line(lx, legend_y, lx + 28, legend_y, COLORS[pattern], 3))
-        parts.append(_text(lx + 37, legend_y + 5, pattern.capitalize(), 13))
-    parts.append(_text(width / 2, height - 10, "Labels show weights 0, 1 and 8; every point has its value in its SVG title. Lower-left is better.", 11, "normal", "middle", "#596579"))
+def _weight_chart(lines: list[Line], traffics: list[Traffic], config: Config) -> str:
+    series: Series = {}
+    for p, (traffic, line) in enumerate(zip(traffics, lines)):
+        name = traffic.pattern.capitalize()
+        series[name] = [
+            (f.average_total, f.wait_p95,
+             f"{name}, weight {weight:g}: average total {f.average_total:.2f}; mean per-run P95 wait {f.wait_p95:.1f}",
+             (f"{weight:g}", *MARK_OFFSETS[(i + p) % 3]) if weight in MARKED_WEIGHTS else None)
+            for i, (weight, f) in enumerate(line)
+        ]
+    t = traffics[0]
+    parts = _start(650, "Average total time and 95th percentile wait by fairness weight",
+                   f"Three traffic patterns, {t.passengers} passengers, {config.elevators} elevators; "
+                   f"each point averages {t.seeds} seeded runs.",
+                   "Average total time vs. 95th percentile wait",
+                   f"{t.passengers} passengers · {config.elevators} elevators · {config.floors} floors · "
+                   f"mean figures across {t.seeds} seeded runs")
+    xs = [x for points in series.values() for x, *_ in points]
+    ys = [y for points in series.values() for _, y, *_ in points]
+    parts += _panel(82, 455, series, _domain(xs), _domain(ys), 6, 6, "Average total time per run (time steps)")
+    parts.append(_text(25, 82 + 455 / 2, "Mean per-run 95th percentile wait (time steps)", 14, anchor="middle", rotate=-90))
+    parts += _legend(list(series), 613, 225)
+    parts.append(_text(WIDTH / 2, 640, "Labels show weights 0, 1 and 8; every point has its value in its SVG title. "
+                       "Lower-left is better.", 11, anchor="middle", color=GREY))
     return "\n".join([*parts, "</g>", "</svg>"])
 
 
-def _load_chart(pattern: str, lines: dict[str, Line], seeds: int) -> str:
-    width, height = WIDTH, 830
-    left, plot_width = 104, 790
-    panel_top, panel_height, gap = 100, 190, 42
-    parts = [_start(width, height, f"Wait percentiles as traffic load grows — {pattern} traffic",
-                    f"Three schedulers, {seeds} seeds per load; lines show the mean of each run's percentile.")]
-    parts.append(_text(width / 2, 36, f"Wait percentiles as traffic load grows — {pattern.capitalize()} traffic", 21, "bold", "middle"))
-    parts.append(_text(width / 2, 62, f"3 elevators · 60 floors · capacity 10 · mean per-run percentiles across {seeds} seeded runs", 13, "normal", "middle", "#596579"))
-    loads = [load for load, _ in lines[next(iter(SCHEDULERS))]]
-    x_min, x_max = min(loads), max(loads)
-    x = lambda value: left + (value - x_min) / (x_max - x_min) * plot_width
-    percentiles = (("P50", "wait_median"), ("P95", "wait_p95"), ("P99", "wait_p99"))
-
-    for panel, (percentile, attribute) in enumerate(percentiles):
-        top = panel_top + panel * (panel_height + gap)
-        values = [getattr(figures, attribute) for scheduler in lines.values() for _, figures in scheduler]
-        y_min, y_max = _domain(values, include_zero=True)
-        y = lambda value, top=top, y_min=y_min, y_max=y_max: top + panel_height - (value - y_min) / (y_max - y_min) * panel_height
-        parts.append(_text(left, top - 12, f"{percentile} wait", 14, "bold"))
-        parts.extend(_grid(left, top, plot_width, panel_height, x_min, x_max, y_min, y_max, x, y, len(loads) - 1, 4))
-        for scheduler in SCHEDULERS:
-            color = COLORS[scheduler]
-            points = [(x(load), y(getattr(figures, attribute))) for load, figures in lines[scheduler]]
-            parts.append(_polyline(points, color))
-            for (load, figures), (px, py) in zip(lines[scheduler], points):
-                value = getattr(figures, attribute)
-                label = f"{load:g} passengers: mean per-run {percentile} wait {value:.1f}"
-                parts.append(f'<circle cx="{px:.2f}" cy="{py:.2f}" r="4.5" fill="{color}" stroke="white" stroke-width="1.5" aria-label="{escape(label, quote=True)}"><title>{escape(label)}</title></circle>')
-        parts.append(_text(left + plot_width / 2, top + panel_height + 27, "Passenger count", 12, "normal", "middle"))
-
-    parts.append(_text(25, panel_top + panel_height * 1.5 + gap, "Mean per-run percentile wait (time steps)", 13, "normal", "middle", rotate=-90))
-    legend_y = height - 18
-    for i, scheduler in enumerate(SCHEDULERS):
-        lx = left + i * 235
-        parts.append(_line(lx, legend_y, lx + 28, legend_y, COLORS[scheduler], 3))
-        parts.append(_text(lx + 37, legend_y + 5, SCHEDULER_LABELS[scheduler], 13))
+def _load_chart(traffic: Traffic, lines: dict[str, Line], config: Config) -> str:
+    pattern, seeds = traffic.pattern, traffic.seeds
+    parts = _start(830, f"Wait percentiles as traffic load grows — {pattern} traffic",
+                   f"Three schedulers, {seeds} seeds per load; lines show the mean of each run's percentile.",
+                   f"Wait percentiles as traffic load grows — {pattern.capitalize()} traffic",
+                   f"{config.elevators} elevators · {config.floors} floors · capacity {config.capacity} · "
+                   f"mean per-run percentiles across {seeds} seeded runs")
+    loads = [load for load, _ in next(iter(lines.values()))]
+    for i, (percentile, attribute) in enumerate(PERCENTILES):
+        series: Series = {
+            SCHEDULER_NAMES[scheduler]: [
+                (load, getattr(f, attribute),
+                 f"{SCHEDULER_NAMES[scheduler]}, {load:g} passengers: mean per-run {percentile} wait {getattr(f, attribute):.1f}",
+                 None)
+                for load, f in line
+            ]
+            for scheduler, line in lines.items()
+        }
+        waits = [y for points in series.values() for _, y, *_ in points]
+        parts += _panel(100 + i * 232, 190, series, (min(loads), max(loads)), _domain(waits, from_zero=True),
+                        len(loads) - 1, 4, "Passenger count", f"{percentile} wait")
+    parts.append(_text(25, 100 + 232 + 95, "Mean per-run percentile wait (time steps)", 13, anchor="middle", rotate=-90))
+    parts += _legend(list(SCHEDULER_NAMES.values()), 812, 235)
     return "\n".join([*parts, "</g>", "</svg>"])
 
 
-def _start(width: int, height: int, title: str, description: str) -> str:
-    return "\n".join((
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title description">',
-        f"<title id=\"title\">{escape(title)}</title>",
-        f"<desc id=\"description\">{escape(description)}</desc>",
+def _start(height: int, title: str, description: str, heading: str, subtitle: str) -> list[str]:
+    return [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" '
+        'role="img" aria-labelledby="title description">',
+        f'<title id="title">{escape(title)}</title>',
+        f'<desc id="description">{escape(description)}</desc>',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
         '<g font-family="Arial, Helvetica, sans-serif" fill="#182230">',
-    ))
+        _text(WIDTH / 2, 35, heading, 21, "bold", "middle"),
+        _text(WIDTH / 2, 61, subtitle, 13, anchor="middle", color=GREY),
+    ]
+
+
+def _panel(top: float, height: float, series: Series, x_domain: tuple[float, float], y_domain: tuple[float, float],
+           x_ticks: int, y_ticks: int, x_label: str, heading: str = "") -> list[str]:
+    """One plot: grid, axes, a line per series with a dot per point (hover label, optional mark)."""
+    (x0, x1), (y0, y1), bottom = x_domain, y_domain, top + height
+    x = lambda value: LEFT + (value - x0) / (x1 - x0) * PLOT_WIDTH
+    y = lambda value: bottom - (value - y0) / (y1 - y0) * height
+    parts = ['<g class="panel">', _text(LEFT, top - 12, heading, 14, "bold")] if heading else ['<g class="panel">']
+    for i in range(y_ticks + 1):
+        value = y0 + (y1 - y0) * i / y_ticks
+        parts += [_line(LEFT, y(value), LEFT + PLOT_WIDTH, y(value), "#e5e9ef", 1),
+                  _text(LEFT - 10, y(value) + 4, f"{value:.0f}", 10, anchor="end", color=GREY)]
+    for i in range(x_ticks + 1):
+        value = x0 + (x1 - x0) * i / x_ticks
+        parts += [_line(x(value), top, x(value), bottom, "#f0f2f5", 1),
+                  _text(x(value), bottom + 18, f"{value:.0f}", 11, anchor="middle", color=GREY)]
+    parts += [_line(LEFT, bottom, LEFT + PLOT_WIDTH, bottom, "#697586", 1.2, "axis"),
+              _line(LEFT, top, LEFT, bottom, "#697586", 1.2, "axis"),
+              _text(LEFT + PLOT_WIDTH / 2, bottom + 27, x_label, 12, anchor="middle")]
+    for colour, points in zip(PALETTE, series.values()):
+        coords = " ".join(f"{x(px):.2f},{y(py):.2f}" for px, py, *_ in points)
+        parts.append(f'<polyline points="{coords}" fill="none" stroke="{colour}" stroke-width="2.5" stroke-linejoin="round"/>')
+        for px, py, label, mark in points:
+            parts.append(f'<circle cx="{x(px):.2f}" cy="{y(py):.2f}" r="5" fill="{colour}" stroke="white" stroke-width="1.5" '
+                         f'aria-label="{escape(label)}"><title>{escape(label)}</title></circle>')
+            if mark:
+                text, dx, dy = mark
+                parts.append(f'<text class="mark" x="{x(px) + dx:.2f}" y="{y(py) + dy:.2f}" font-size="10" font-weight="bold" '
+                             f'text-anchor="{"end" if dx < 0 else "start"}" fill="{colour}" stroke="white" stroke-width="3" '
+                             f'paint-order="stroke">{text}</text>')
+    return parts + ["</g>"]
+
+
+def _legend(names: list[str], y: float, spacing: float) -> list[str]:
+    parts = ['<g class="legend">']
+    for i, (name, colour) in enumerate(zip(names, PALETTE)):
+        parts += [_line(LEFT + i * spacing, y, LEFT + i * spacing + 28, y, colour, 3),
+                  _text(LEFT + i * spacing + 37, y + 5, name, 13)]
+    return parts + ["</g>"]
+
+
+def _domain(values: list[float], from_zero: bool = False) -> tuple[float, float]:
+    """The axis range: the values with 6% room either side, or from 0 with room above."""
+    low, high = (0 if from_zero else min(values)), max(values)
+    room = (high - low) * 0.06 or 1
+    return (low if from_zero else low - room), high + room
 
 
 def _text(x: float, y: float, text: str, size: int = 12, weight: str = "normal", anchor: str = "start",
           color: str = "#182230", rotate: int | None = None) -> str:
-    transform = f' transform="rotate({rotate} {x:.2f} {y:.2f})"' if rotate is not None else ""
-    return f'<text x="{x:.2f}" y="{y:.2f}" font-size="{size}" font-weight="{weight}" text-anchor="{anchor}" fill="{color}"{transform}>{escape(text)}</text>'
+    turn = f' transform="rotate({rotate} {x:.2f} {y:.2f})"' if rotate is not None else ""
+    return (f'<text x="{x:.2f}" y="{y:.2f}" font-size="{size}" font-weight="{weight}" text-anchor="{anchor}" '
+            f'fill="{color}"{turn}>{escape(text)}</text>')
 
 
-def _grid(left: float, top: float, width: float, height: float, x_min: float, x_max: float,
-          y_min: float, y_max: float, x, y, x_count: int, y_count: int) -> list[str]:
-    parts = []
-    for i in range(y_count + 1):
-        value = _tick_value(i, y_count, y_min, y_max)
-        py = y(value)
-        parts.append(_line(left, py, left + width, py, "#e5e9ef", 1))
-        parts.append(_text(left - 10, py + 4, f"{value:.0f}", 10, "normal", "end", "#596579"))
-    for i in range(x_count + 1):
-        value = x_min + (x_max - x_min) * i / x_count
-        px = x(value)
-        parts.append(_line(px, top, px, top + height, "#f0f2f5", 1))
-        parts.append(_text(px, top + height + 18, f"{value:.0f}", 11, "normal", "middle", "#596579"))
-    parts.append(_line(left, top + height, left + width, top + height, "#697586", 1.2))
-    parts.append(_line(left, top, left, top + height, "#697586", 1.2))
-    return parts
-
-
-def _tick_value(index: int, count: int, minimum: float, maximum: float) -> float:
-    return minimum + (maximum - minimum) * index / count
-
-
-def _domain(values: Sequence[float], include_zero: bool = False) -> tuple[float, float]:
-    low, high = min(values), max(values)
-    if include_zero:
-        low = 0
-    if low == high:
-        high = low + 1
-    padding = (high - low) * 0.06
-    return (max(0, low - padding) if include_zero else low - padding), high + padding
-
-
-def _polyline(points: Sequence[tuple[float, float]], color: str) -> str:
-    coords = " ".join(f"{x:.2f},{y:.2f}" for x, y in points)
-    return f'<polyline points="{coords}" fill="none" stroke="{color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
-
-
-def _line(x1: float, y1: float, x2: float, y2: float, color: str, width: float) -> str:
-    return f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="{color}" stroke-width="{width}"/>'
+def _line(x1: float, y1: float, x2: float, y2: float, color: str, width: float, role: str = "") -> str:
+    marked = f' class="{role}"' if role else ""
+    return f'<line{marked} x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="{color}" stroke-width="{width}"/>'
