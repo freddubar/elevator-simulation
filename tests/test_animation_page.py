@@ -4,6 +4,7 @@ Each test runs `python -m elevator run` on a small file and reads the step pictu
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -176,9 +177,9 @@ def compare_page(tmp_path, *args):
 
 
 def first_calls(run: dict) -> list[tuple[int, str]]:
-    """(step, passenger) for every first call; the elevator given may differ between schedulers."""
+    """(step, "p03 called at floor 7") for every first call; the elevator given may differ between schedulers."""
     return [
-        (step, passenger)
+        (step, line.split(", given")[0])
         for step, picture in enumerate(run["steps"])
         for passenger, line in picture["events"]
         if line.startswith(f"{passenger} called at floor")
@@ -190,7 +191,7 @@ def test_compare_writes_one_page_with_a_building_per_scheduler_for_each_traffic_
 
     assert f"Animation:     {page}" in stdout
     data = page_data(page)
-    assert [s["name"] for s in data["sets"]] == ["Morning", "Evening", "Lunchtime"]
+    assert [s["label"] for s in data["sets"]] == ["Morning", "Evening", "Lunchtime"]
     assert [s["title"] for s in data["sets"]] == [
         f"Traffic: {pattern}, 20 passengers over 200 time steps, seed 1 (3 elevators, 60 floors, capacity 10)"
         for pattern in ("morning", "evening", "lunchtime")
@@ -213,14 +214,26 @@ def test_compare_on_a_file_or_one_pattern_gives_one_set_and_many_seeds_write_no_
     requests.write_text(BRIEF_SAMPLE)
     _, page = compare_page(tmp_path, str(requests))
     [only] = page_data(page)["sets"]
-    assert only["name"] is None
+    assert only["label"] is None
     assert only["title"] == f"Requests: {requests} (3 elevators, 60 floors, capacity 10)"
     assert len(only["runs"]) == 3
 
     _, page = compare_page(tmp_path, "--pattern", "evening", "--passengers", "10", "--duration", "50")
-    assert [s["name"] for s in page_data(page)["sets"]] == ["Evening"]
+    assert [s["label"] for s in page_data(page)["sets"]] == ["Evening"]
 
     page.unlink()
     stdout, page = compare_page(tmp_path, "--seeds", "2", "--passengers", "10", "--duration", "50")
     assert not page.exists()
     assert "Animation:" not in stdout
+
+
+def test_both_pages_go_to_the_output_folder_by_default(tmp_path):
+    requests = tmp_path / "requests.csv"
+    requests.write_text(BRIEF_SAMPLE)
+    for command, page in (("run", "animation.html"), ("compare", "compare.html")):
+        done = subprocess.run(
+            [sys.executable, "-m", "elevator", command, str(requests)],
+            cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True, check=True,
+        )
+        assert f"Animation:     {Path('output', page)}" in done.stdout
+        assert (tmp_path / "output" / page).exists()

@@ -1,4 +1,4 @@
-"""The animation page: a finished run replayed in the browser (assumptions E1-E7).
+"""The animation page: a finished run replayed in the browser (assumptions E1-E8).
 
 Python works out what every time step looks like; the page only draws it. The page is one HTML file with
 its drawing code and the step pictures embedded as JSON, so it opens offline with nothing installed.
@@ -34,7 +34,7 @@ class PageSet:
 
     title: str
     runs: list[tuple[str, SimulationResult]]  # (scheduler name, its result)
-    name: str | None = None  # the traffic pattern's name on the page's switch (Morning, ...); None for a file
+    label: str | None = None  # its button on the page's switch (Morning, ...); None for a file: no switch
 
 
 def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: Config) -> None:
@@ -49,7 +49,7 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
         "capacity": config.capacity,
         "sets": [
             {
-                "name": page_set.name,
+                "label": page_set.label,
                 "title": page_set.title,
                 "runs": [_run_data(name, result) for name, result in page_set.runs],
             }

@@ -86,7 +86,7 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
             parser.error(
                 "use a CSV file or the traffic options (--pattern, --passengers, --duration, --seed, --seeds), not both"
             )
-        runs = [(None, f"Requests: {args.requests} ({building_text})", _read_csv(args.requests, parser))]
+        runs = [(f"Requests: {args.requests} ({building_text})", _read_csv(args.requests, parser), None)]
     else:
         settings = {name: traffic[name] if traffic[name] is not None else default for name, default in TRAFFIC_DEFAULTS.items()}
         if args.seeds is not None:
@@ -95,19 +95,19 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
         try:
             runs = [
                 (
-                    pattern.capitalize(),
                     f"Traffic: {pattern}, {settings['passengers']} passengers over {settings['duration']} time steps, "
                     f"seed {settings['seed']} ({building_text})",
                     generate(pattern, floors=config.floors, **settings),
+                    pattern.capitalize(),  # its button on the animation page's switch
                 )
                 for pattern in ([args.pattern] if args.pattern else PATTERNS)
             ]
         except ValueError as error:
             parser.error(str(error))
     page_sets = []
-    for pattern, title, rows in runs:
+    for title, rows, label in runs:
         results = [(name, simulate(rows, config, scheduler_named(name))) for name in SCHEDULERS]
-        page_sets.append(PageSet(title, results, pattern))
+        page_sets.append(PageSet(title, results, label))
         print(title)
         print(format_comparison(results))
         skipped = results[0][1].skipped

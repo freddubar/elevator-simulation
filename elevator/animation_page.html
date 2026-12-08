@@ -24,8 +24,8 @@
   .building { background: #171d29; border-radius: 10px; padding: 12px; display: grid; gap: 8px; flex: 1 1 0; min-width: 400px; }
   .building h2 { font-size: 14px; margin: 0; }
   .building canvas { width: 100%; display: block; }
-  .counters { display: flex; gap: 14px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-  .counters b { font-size: 18px; color: #fff; margin-left: 4px; }
+  .counters { display: flex; gap: 4px 12px; flex-wrap: wrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .counters b { font-size: 15px; color: #fff; margin-left: 4px; }
   .events { color: #9aa6b8; font-size: 12px; font-variant-numeric: tabular-nums; min-height: 8.4em; }
   .events div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .events .step { opacity: .6; margin-right: 8px; }
@@ -62,7 +62,7 @@ $("legend").textContent = DATA.legend;
 let buildings = [], lastStep = 0;
 function showSet(s) {
   set = s;
-  for (const button of $("patterns").children) button.setAttribute("aria-pressed", String(button.textContent === s.name));
+  for (const button of $("patterns").children) button.setAttribute("aria-pressed", String(button.pageSet === s));
   $("title").textContent = s.title;
   document.title = s.title;
   $("stage").replaceChildren();
@@ -90,7 +90,9 @@ const dotRadius = (n, unit) => unit * (0.5 + 0.65 * Math.sqrt(n));
 
 function stepOf(run, t) { return run.steps[Math.min(t, run.steps.length - 1)]; }
 
-function draw(b, t) {
+function draw(b, clock) {
+  const ended = Math.ceil(clock) > b.run.steps.length - 1;  // its run is over while another building's goes on
+  const t = Math.min(clock, b.run.steps.length - 1);
   const dpr = devicePixelRatio || 1, W = b.canvas.clientWidth;
   const H = Math.max(320, Math.min(900, innerHeight - 440));  // leaves room for the counters and six events
   if (b.canvas.width !== Math.round(W * dpr) || b.canvas.height !== Math.round(H * dpr)) {
@@ -136,7 +138,7 @@ function draw(b, t) {
     ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff18"; ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * Math.PI); ctx.stroke();
     ctx.strokeStyle = colour; ctx.beginPath();
     ctx.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, load / DATA.capacity)); ctx.stroke();
-    if (open) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; ctx.beginPath(); ctx.arc(x, y, R + 5, 0, 2 * Math.PI); ctx.stroke(); }
+    if (open && !ended) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; ctx.beginPath(); ctx.arc(x, y, R + 5, 0, 2 * Math.PI); ctx.stroke(); }
     ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "700 12px sans-serif"; ctx.fillText(load, x, y + 4);
     const dir = frac > 0 && toFloor !== fromFloor ? Math.sign(toFloor - fromFloor) : nextDir;  // while moving, the way it is going
     if (dir) {  // the way it moves in the next step (E4)
@@ -176,7 +178,7 @@ function eventLines(b, step) {
 let t = 0, playing = false, shown = -1, before = performance.now();
 function render() {
   const step = Math.ceil(t);  // the step being played: during s-1 -> s, step s
-  for (const b of buildings) draw(b, Math.min(t, b.run.steps.length - 1));
+  for (const b of buildings) draw(b, t);
   if (step !== shown) {
     for (const b of buildings) { counterText(b, step); eventLines(b, step); }
     $("clock").textContent = `Time ${step} / ${lastStep}`;
@@ -204,8 +206,9 @@ addEventListener("resize", () => { shown = -1; });
 if (DATA.sets.length > 1) {  // compare: a switch between the traffic patterns (Morning, Evening, Lunchtime)
   for (const s of DATA.sets) {
     const button = document.createElement("button");
-    button.textContent = s.name;
-    button.onclick = () => { t = 0; showSet(s); };
+    button.textContent = s.label;
+    button.pageSet = s;
+    button.onclick = () => { t = 0; showSet(s); setPlaying(true); };
     $("patterns").append(button);
   }
 }
