@@ -206,8 +206,8 @@ Reading:
 
 - Lowest added time has the lowest average in all 30 runs. Even its highest run beats the other schedulers' lowest run on every pattern, so the lead is not the luck of one traffic.
 - Compared with a private elevator (the "vs best" column), the average trip takes about twice as long under lowest added time, 2.5 to 2.7 times as long under nearest car, and about 2.9 times as long under round robin.
-- Lowest added time's average trip is 16 to 28% shorter than nearest car's, depending on the traffic (16% in the evening, 28% in the morning), and 29 to 32% shorter than round robin's. In the morning, for example, the average trip takes 58.69 steps under lowest added time, 82.02 under nearest car and 86.48 under round robin.
-- Its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
+- A trip under lowest added time is on average 12 to 23 steps shorter than under nearest car, and 25 to 28 steps shorter than under round robin.
+- Its 95th percentile total time is the lowest too, so the gain is not bought by making a few people take much longer.
 - Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone.
 - Round robin ignores where elevators are, so its average is worst, but it shares passengers out evenly and its worst cases are similar to nearest car's.
 - **More random days give the same answer** (a small Monte Carlo check): over 50 random traffics per pattern instead of 10 (`python3 -m elevator compare --seeds 50`), the ranking is the same, lowest added time is best in all 150 runs, and every average total time is within 1.3% of the figure in the table.
@@ -225,41 +225,29 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 
 The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait (only 1 passenger in 20 waits longer).
 
-Lowest added time makes that trade-off at every call: it gives the new passenger the elevator where their own total time, plus the fairness weight times the delay their stops add for people already assigned to it, is smallest. Weight 0 ignores that delay; 1 (the default) counts it as much as the new passenger's own time; 8 counts it eight times.
+Lowest added time makes that trade-off at every call. For each elevator it works out
 
-Example: E1 would get the new passenger there 10 time steps sooner than E2, but its extra stop would delay the people already assigned to E1 by 12 time steps in all, and E2 would delay nobody. At weight 0 or 0.5 the new passenger gets E1 (0 or 6 extra, against 10); at weight 1 they get E2 (12 against 10).
+```
+added time = the new passenger's own time + weight × the delay to the people already in that elevator
+```
+
+and gives the call to the elevator with the lowest added time. Weight 0 ignores the delay to others; 1 (the default) counts it as much as the new passenger's own time; 8 counts it eight times.
+
+This is a choice made one call at a time, not an optimisation of the day: the scheduler never sees the average total time or the 95th percentile wait. At weight 1, the added time is the scheduler's estimate of how much the call adds to everyone's total time, counting only people who have already called (not people who call later), so it is the efficiency goal applied one call at a time. Fairness is not in the formula; the weight only decides whom to favour: below 1 the new passenger, above 1 the people already assigned. The experiment below tries 7 weights and measures both goals at each.
+
+Example: in E1 the new passenger would arrive in 20 time steps, but E1's extra stops would delay the people already in it by 12 time steps in all; in E2 they would arrive in 30, and E2 has nobody to delay.
+
+| Weight | E1 | E2 | The call goes to |
+|---|---|---|---|
+| 0 | 20 + 0 × 12 = 20 | 30 + 0 × 0 = 30 | E1 |
+| 0.5 | 20 + 0.5 × 12 = 26 | 30 + 0.5 × 0 = 30 | E1 |
+| 1 (default) | 20 + 1 × 12 = 32 | 30 + 1 × 0 = 30 | E2 |
 
 The experiment: `python3 -m elevator experiment weights` runs lowest added time at weights 0, 0.25, 0.5, 1, 2, 4 and 8 on the same 10 random traffics per traffic pattern (300 passengers over 1,800 time steps, 3 elevators, 60 floors, capacity 10). Each figure is the average over the 10 runs. `python3 -m elevator charts` draws the chart from the same runs.
 
 ![Average total time and 95th percentile wait at each fairness weight, one line per traffic pattern](docs/figures/weight-tradeoff.svg)
 
-| Traffic | Weight | Avg total | p95 wait | p99 wait | worst wait |
-|---|---|---|---|---|---|
-| Morning | 0 | 58.21 🟩 | 57.5 🟩 | 77.8 🟨 | 107.4 🟥 |
-|  | 0.25 | **58.14** 🟩 | **57.1** 🟩 | 72.9 🟩 | 95.3 🟧 |
-|  | 0.5 | 58.46 🟩 | 57.5 🟩 | **69.9** 🟩 | 83.5 🟩 |
-|  | **1 (default)** | 58.69 🟩 | 58.2 🟩 | 70.2 🟩 | **82.2** 🟩 |
-|  | 2 | 59.14 🟩 | 60.1 🟩 | 74.2 🟩 | 96.1 🟧 |
-|  | 4 | 62.91 🟨 | 71.0 🟧 | 87.0 🟧 | 106.3 🟥 |
-|  | 8 | 68.14 🟥 | 82.3 🟥 | 96.2 🟥 | 107.1 🟥 |
-| Evening | 0 | 65.00 🟧 | 91.2 🟥 | 112.4 🟥 | 137.8 🟥 |
-|  | 0.25 | 60.70 🟩 | 76.4 🟨 | 102.1 🟨 | 115.2 🟨 |
-|  | 0.5 | **59.77** 🟩 | **71.1** 🟩 | 95.0 🟩 | 117.3 🟨 |
-|  | **1 (default)** | 60.95 🟩 | 73.7 🟩 | **92.3** 🟩 | 113.7 🟩 |
-|  | 2 | 61.70 🟩 | 74.3 🟩 | 93.4 🟩 | **107.1** 🟩 |
-|  | 4 | 64.51 🟧 | 80.2 🟨 | 98.1 🟨 | 113.1 🟩 |
-|  | 8 | 69.25 🟥 | 85.3 🟧 | 101.8 🟨 | 116.1 🟨 |
-| Lunchtime | 0 | 61.69 🟨 | 75.0 🟧 | 108.0 🟥 | 135.5 🟥 |
-|  | 0.25 | **59.20** 🟩 | 64.0 🟩 | 92.8 🟨 | 112.2 🟨 |
-|  | 0.5 | 60.48 🟩 | 66.7 🟩 | 89.1 🟩 | 108.3 🟨 |
-|  | **1 (default)** | 59.84 🟩 | **63.3** 🟩 | **83.5** 🟩 | **98.4** 🟩 |
-|  | 2 | 60.63 🟩 | 65.8 🟩 | 86.3 🟩 | 108.0 🟨 |
-|  | 4 | 63.88 🟧 | 75.6 🟧 | 95.2 🟨 | 111.6 🟨 |
-|  | 8 | 67.58 🟥 | 80.5 🟥 | 95.6 🟨 | 106.6 🟩 |
-
-Each column is shaded within its traffic pattern, from its best figure 🟩 through 🟨 and 🟧 to its worst 🟥; the best is in bold. Worst wait is the average of each run's longest wait.
-
-- **A middle weight is best on both.** On all three traffic patterns, every column's best figure is at a weight from 0.25 to 2, and in that range the average total time moves by less than 2 time steps.
+- **A middle weight is best on both.** On all three traffic patterns, the lowest average total time and the lowest 95th percentile wait are both at a weight from 0.25 to 2, and in that range the average total time moves by less than 2 time steps.
 - **Ignoring the delay to others makes the long waits longer in evening and lunchtime traffic.** At weight 0 the evening 95th percentile wait is 91 time steps, against 74 at weight 1.
 - **Counting it too heavily slows everyone.** At weight 8 the morning average total time is 68 time steps, against 59 at weight 1.
 - **So 1 stays the default:** its average total time is within 1.2 time steps of the best on every pattern.

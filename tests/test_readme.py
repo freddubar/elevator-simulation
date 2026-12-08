@@ -27,35 +27,17 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
 
 
-SQUARES = "🟩🟨🟧🟥"  # by quarter of the distance from the column's best figure to its worst, within one traffic pattern; a figure on a boundary takes the next square
-
-
-def test_the_fairness_weight_table_sits_under_its_chart_and_shades_its_own_figures():
+def test_the_fairness_weight_section_quotes_its_chart():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     section = readme.split("### Fairness vs efficiency: the fairness weight\n")[1].split("\n### ")[0]
-    assert section.index("(docs/figures/weight-tradeoff.svg)") < section.index("| Traffic | Weight |")
-    rows, pattern = {}, None
-    for line in section.splitlines():
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) != 6 or not re.fullmatch(r"(\*\*)?[\d.]+( \(default\))?(\*\*)?", cells[1]):
-            continue
-        pattern = cells[0] or pattern
-        rows.setdefault(pattern, []).append(cells[1:])
-    assert {p: [w.strip("*") for w, *_ in r] for p, r in rows.items()} == {
-        p: ["0", "0.25", "0.5", "1 (default)", "2", "4", "8"] for p in ("Morning", "Evening", "Lunchtime")}
-
+    assert "(docs/figures/weight-tradeoff.svg)" in section
+    assert "| Traffic | Weight |" not in section  # the chart replaced the table (Fred, 2026-12-08)
+    assert "evening 95th percentile wait is 91 time steps, against 74 at weight 1" in section
+    assert "morning average total time is 68 time steps, against 59 at weight 1" in section
     chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
-    for pattern, block in rows.items():
-        for column in range(4):
-            cells = [re.fullmatch(r"(\*\*)?([\d.]+)(\*\*)? (.)", row[column + 1]).groups() for row in block]
-            values = [float(value) for _, value, _, _ in cells]
-            best, worst = min(values), max(values)
-            for (bold, value, _, square), number, (weight, *_) in zip(cells, values, block):
-                assert bool(bold) == (number == best), (pattern, weight, value)
-                assert square == SQUARES[min(3, int((number - best) / (worst - best) * 4 + 1e-9))], (pattern, weight, value)
-                if column < 2:  # the chart's two panels: average total time, 95th percentile wait
-                    figure = ("average total", "mean per-run P95 wait")[column]
-                    assert f"{pattern}, weight {weight.strip('*').split()[0]}: {figure} {value}<" in chart
+    for label in ("Evening, weight 0: mean per-run P95 wait 91.2<", "Evening, weight 1: mean per-run P95 wait 73.7<",
+                  "Morning, weight 8: average total 68.14<", "Morning, weight 1: average total 58.69<"):
+        assert label in chart
 
 
 def test_the_readme_shows_the_brief_first_and_next_steps_last():
