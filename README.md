@@ -2,6 +2,8 @@
 
 A discrete-time simulation of a **destination-dispatch** elevator system: each passenger gives their origin and destination when they call, is assigned one elevator straight away, and the building is simulated one time step at a time until everyone has arrived. Three schedulers can be compared on the same requests; the main one, **lowest added time**, gives the lowest waits and totals on every traffic pattern tried.
 
+**Watch it run:** [the three schedulers side by side](https://freddubar.github.io/elevator-simulation/), replaying the same morning, evening and lunchtime traffic in your browser, with nothing to install.
+
 ## How to run it
 
 Python 3.11 or later; the simulation uses the standard library only. Check with `python3 --version`; if it is older (macOS ships 3.9), install a newer one (for example `brew install python@3.11`) and use `python3.11` in place of `python3` below.
@@ -46,7 +48,7 @@ Options for `run`:
 | `--floors N` | 60 | floors 1 to N; floor 1 is the ground floor |
 | `--capacity N` | 10 | most passengers in one elevator |
 | `--scheduler NAME` | `lowest-added-time` | or `nearest-car`, `round-robin` |
-| `--out-dir DIR` | `output` | where the two logs go |
+| `--out-dir DIR` | `output` | where the two logs and the animation page go |
 
 ### Compare the schedulers
 
@@ -58,6 +60,10 @@ python3 -m elevator compare --seeds 10                 # 10 random traffics per 
 ```
 
 Each table runs all three schedulers on exactly the same requests. `compare` also writes `output/compare.html`: the three schedulers side by side on one clock, with a switch between the traffic patterns (none with `--seeds`). Generated traffic is repeatable: the same seed always gives the same requests. "vs best" compares each average with the best possible one, where every passenger has their own elevator waiting at their floor.
+
+### Watch a run
+
+Every `run` also writes `output/animation.html`, and every `compare` writes `output/compare.html`: double-click either to replay it in a browser, offline. Each building shows its elevators moving (the number inside is how many people are on board; the ring fills as it fills up), people waiting as dots by the door of the elevator they were given, a flash where someone calls, the counters, the latest events and a "People waiting" chart. On the compare page the three schedulers replay the same people side by side; type a passenger id in "Follow:" (or click a line in the latest events) to follow one trip under each scheduler. Adding `?t=500` to the page's address opens it paused at step 500, and `?follow=p102` follows p102.
 
 ### From Python
 
@@ -132,7 +138,7 @@ Reading:
 
 ## Assumptions, simplifications and trade-offs
 
-Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (38 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md) and the three decisions that took real thought in [docs/decisions/](docs/decisions/). The ones that shape the results most:
+Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (49 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md) and the three decisions that took real thought in [docs/decisions/](docs/decisions/). The ones that shape the results most:
 
 - **A stop costs one time step** (doors open, people off, people on, doors close), and the boarding stop counts as waiting ([decision 0002](docs/decisions/0002-stop-costs-one-time-step.md)). Without it every scheduler would look alike.
 - **Floors 1 to n; every elevator starts at floor 1**; moving one floor takes one time step.
@@ -159,6 +165,6 @@ Known limits, also in the assumptions file:
 
 ## Time spent
 
-About 2 hours of my own time on 7 December 2026: about 1½ hours settling every rule and the design, and about 30 minutes answering questions while the code was built and reviewed.
+About 2¾ hours of my own time on 7 December 2026: about 1½ hours settling every rule and the design, about 30 minutes answering questions while the code was built and reviewed, and about 45 minutes designing the animation (choosing its look from three drafts, approving its wording, and answering questions while it was built).
 
-I built it with an AI coding assistant (Claude Code): I settled every rule and design decision, and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours.
+I built it with an AI coding assistant (Claude Code): I settled every rule and design decision, and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, and about 2 more for the animation.
