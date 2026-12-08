@@ -18,7 +18,7 @@ PATTERNS = ("morning", "evening", "lunchtime")
 SCHEDULERS = {"Lowest added time": "lowest-added-time", "Nearest car": "nearest-car", "Round robin": "round-robin"}
 WEIGHT_POINT = re.compile(r"(\w+), weight ([\d.]+): (average total|mean per-run P95 wait) ([\d.]+)")
 WEIGHT_PANELS = (("Average total time", "average total", 0), ("95th percentile wait", "mean per-run P95 wait", 1))
-LOAD_POINT = re.compile(r"([\w ]+), (\d+) passengers: mean per-run (P\d\d) wait ([\d.]+)")
+LOAD_POINT = re.compile(r"([\w ]+), (\d) elevators, (\d+) passengers: mean per-run (P\d\d) wait ([\d.]+)")
 
 
 def command(*args):
@@ -49,16 +49,17 @@ def weights_table():
 
 @pytest.fixture(scope="module")
 def load_table():
-    # {(pattern, scheduler, load): {"P50": ..., "P95": ..., "P99": ...}} from `experiment load`
+    # {(pattern, scheduler, elevators, load): {"P50": ..., "P95": ..., "P99": ...}} from `experiment load`
     table, pattern, scheduler = {}, None, None
-    for line in command("experiment", "load", "--seeds", "1").splitlines():
-        if line.startswith("Traffic: "):
-            pattern = line.split()[1].rstrip(",")
-        elif line.endswith(":") and " " not in line:
-            scheduler = line[:-1]
-        elif re.match(r"\d+ ", line):
-            load, p50, p95, p99, *_ = line.split()
-            table[pattern, scheduler, load] = {"P50": p50, "P95": p95, "P99": p99}
+    for elevators in ("3", "5"):
+        for line in command("experiment", "load", "--seeds", "1", "--elevators", elevators).splitlines():
+            if line.startswith("Traffic: "):
+                pattern = line.split()[1].rstrip(",")
+            elif line.endswith(":") and " " not in line:
+                scheduler = line[:-1]
+            elif re.match(r"\d+ ", line):
+                load, p50, p95, p99, *_ = line.split()
+                table[pattern, scheduler, elevators, load] = {"P50": p50, "P95": p95, "P99": p99}
     return table
 
 
@@ -66,11 +67,17 @@ def points(group):
     return [(float(c.get("cx")), float(c.get("cy")), c.get("fill"), c.get("aria-label")) for c in group.iter(f"{SVG}circle")]
 
 
+def legend_styles(root):
+    # {line name: (colour, dash pattern or None)}, from every legend row's sample lines and the names beside them
+    groups = [g for g in root.iter(f"{SVG}g") if g.get("class") == "legend"]
+    lines = [line for group in groups for line in group.iter(f"{SVG}line")]
+    names = [text.text for group in groups for text in group.iter(f"{SVG}text")]
+    return {name: (line.get("stroke"), line.get("stroke-dasharray")) for name, line in zip(names, lines)}
+
+
 def legend(root):
-    # {line name: colour}, from the legend's sample lines and the names beside them
-    group = next(g for g in root.iter(f"{SVG}g") if g.get("class") == "legend")
-    colours = [line.get("stroke") for line in group.iter(f"{SVG}line")]
-    return dict(zip((text.text for text in group.iter(f"{SVG}text")), colours))
+    # {line name: colour}
+    return {name: colour for name, (colour, _) in legend_styles(root).items()}
 
 
 def heading(panel):
@@ -111,9 +118,12 @@ def test_charts_command_writes_four_titled_svgs(charts):
     for pattern in PATTERNS:
         chart = svgs[f"wait-by-load-{pattern}.svg"]
         assert chart.find(f"{SVG}title").text == f"Wait percentiles as traffic load grows — {pattern} traffic"
+        assert chart.find(f"{SVG}desc").text == ("Three schedulers with 3 elevators (solid lines) and 5 elevators (dashed lines), "
+                                                 "1 seeds per load; lines show the mean of each run's percentile.")
         texts = [t.text for t in chart.iter(f"{SVG}text")]
         assert texts.count("Passenger count") == 3
         assert "Mean per-run percentile wait (time steps)" in texts
+        assert "3 and 5 elevators · 60 floors · capacity 10 · mean per-run percentiles across 1 seeded runs" in texts
 
 
 def test_every_weight_point_is_the_experiment_figure_in_its_pattern_colour(charts, weights_table):
@@ -133,21 +143,40 @@ def test_every_weight_point_is_the_experiment_figure_in_its_pattern_colour(chart
         assert sorted(seen) == sorted((p.capitalize(), w) for p in PATTERNS for w in weights_table[p])
 
 
-def test_every_load_point_is_the_experiment_figure_in_its_scheduler_colour(charts, load_table):
+def test_every_load_point_is_the_experiment_figure_for_3_or_5_elevators_in_its_scheduler_colour(charts, load_table):
     for pattern in PATTERNS:
         chart = charts[1][f"wait-by-load-{pattern}.svg"]
         colours = legend(chart)
-        assert list(colours) == list(SCHEDULERS)
+        assert list(colours) == [*SCHEDULERS, "3 elevators", "5 elevators"]
         seen = []
         for panel, percentile in zip(panels(chart), ("P50", "P95", "P99")):
             for _, _, fill, label in points(panel):
-                scheduler, load, named, value = LOAD_POINT.fullmatch(label).groups()
+                scheduler, elevators, load, named, value = LOAD_POINT.fullmatch(label).groups()
                 assert named == percentile
-                assert value == load_table[pattern, SCHEDULERS[scheduler], load][percentile]
+                assert value == load_table[pattern, SCHEDULERS[scheduler], elevators, load][percentile]
                 assert fill == colours[scheduler]
-                seen.append((percentile, scheduler, load))
-        assert sorted(seen) == sorted((p, s, load) for p in ("P50", "P95", "P99") for s in SCHEDULERS
+                seen.append((percentile, scheduler, elevators, load))
+        assert sorted(seen) == sorted((p, s, e, load) for p in ("P50", "P95", "P99") for s in SCHEDULERS for e in ("3", "5")
                                       for load in ("100", "200", "300", "400", "500", "600"))
+
+
+def test_each_load_line_joins_one_schedulers_points_solid_for_3_elevators_and_dashed_for_5(charts):
+    for pattern in PATTERNS:
+        chart = charts[1][f"wait-by-load-{pattern}.svg"]
+        styles = legend_styles(chart)
+        assert [dash for name, (_, dash) in styles.items() if name in SCHEDULERS] == [None] * 3
+        assert styles["3 elevators"][1] is None and styles["5 elevators"][1]
+        for panel in panels(chart):
+            lines = {}
+            for x, y, _, label in points(panel):
+                scheduler, elevators, *_ = LOAD_POINT.fullmatch(label).groups()
+                lines.setdefault((scheduler, elevators), []).append(f"{x:.2f},{y:.2f}")
+            drawn = {line.get("points"): line for line in panel.iter(f"{SVG}polyline")}
+            assert len(lines) == len(drawn) == 6
+            for (scheduler, elevators), coords in lines.items():
+                line = drawn[" ".join(coords)]
+                assert line.get("stroke") == styles[scheduler][0]
+                assert line.get("stroke-dasharray") == styles[f"{elevators} elevators"][1]
 
 
 def test_points_sit_on_straight_scales_and_load_panels_span_the_loads_from_zero_wait(charts):
@@ -160,7 +189,7 @@ def test_points_sit_on_straight_scales_and_load_panels_span_the_loads_from_zero_
 
     for pattern in PATTERNS:
         for panel in panels(svgs[f"wait-by-load-{pattern}.svg"]):
-            found = [(x, y, *map(float, LOAD_POINT.fullmatch(label).groups()[1::2])) for x, y, _, label in points(panel)]
+            found = [(x, y, *map(float, LOAD_POINT.fullmatch(label).groups()[2::2])) for x, y, _, label in points(panel)]
             loads, waits = [load for *_, load, _ in found], [wait for *_, wait in found]
             load_at = assert_linear(loads, [x for x, *_ in found], rising=True)
             wait_at = assert_linear(waits, [y for _, y, *_ in found], rising=False)

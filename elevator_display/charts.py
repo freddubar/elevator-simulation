@@ -1,5 +1,6 @@
 """SVG charts of the experiments for the README (assumption F9): the fairness weight, and waits as load grows."""
 
+from dataclasses import replace
 from html import escape
 from pathlib import Path
 
@@ -8,6 +9,9 @@ from elevator_display import experiments
 from elevator_display.experiments import Line, Traffic
 
 PALETTE = ("#1677b8", "#c45132", "#16846b")  # the first, second and third line of every chart
+SOLID = tuple((colour, "") for colour in PALETTE)  # (colour, dash pattern) of each line in turn
+DASH = "7 5"
+MORE_ELEVATORS = 2  # the load charts' dashed lines: the same schedulers with this many more elevators
 GREY = "#596579"
 SCHEDULER_NAMES = {"lowest-added-time": "Lowest added time", "nearest-car": "Nearest car", "round-robin": "Round robin"}
 WEIGHT_PANELS = (("Average total time", "average total", "average_total", ".2f"),
@@ -22,8 +26,10 @@ Series = dict[str, list[tuple[float, float, str]]]
 def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list[Path]:
     """Run the weight and load experiments on the traffics (one per pattern) and write their charts."""
     charts = {"weight-tradeoff.svg": _weight_chart(experiments.weights(traffics, config), traffics, config)}
-    for traffic, lines in zip(traffics, experiments.load(traffics, experiments.LOADS, config)):
-        charts[f"wait-by-load-{traffic.pattern}.svg"] = _load_chart(traffic, lines, config)
+    more = replace(config, elevators=config.elevators + MORE_ELEVATORS)
+    for traffic, lines, more_lines in zip(traffics, experiments.load(traffics, experiments.LOADS, config),
+                                          experiments.load(traffics, experiments.LOADS, more)):
+        charts[f"wait-by-load-{traffic.pattern}.svg"] = _load_chart(traffic, {config.elevators: lines, more.elevators: more_lines}, config)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, svg in charts.items():
         (out_dir / name).write_text(svg, encoding="utf-8")
@@ -56,28 +62,33 @@ def _weight_chart(lines: list[Line], traffics: list[Traffic], config: Config) ->
     return "\n".join([*parts, "</g>", "</svg>"])
 
 
-def _load_chart(traffic: Traffic, lines: dict[str, Line], config: Config) -> str:
-    pattern, seeds = traffic.pattern, traffic.seeds
-    parts = _start(830, f"Wait percentiles as traffic load grows — {pattern} traffic",
-                   f"Three schedulers, {seeds} seeds per load; lines show the mean of each run's percentile.",
+def _load_chart(traffic: Traffic, buildings: dict[int, dict[str, Line]], config: Config) -> str:
+    """Each panel draws a line per scheduler and number of elevators, in the scheduler's colour."""
+    (pattern, seeds), (few, many) = (traffic.pattern, traffic.seeds), buildings
+    parts = _start(855, f"Wait percentiles as traffic load grows — {pattern} traffic",
+                   f"Three schedulers with {few} elevators (solid lines) and {many} elevators (dashed lines), {seeds} seeds "
+                   "per load; lines show the mean of each run's percentile.",
                    f"Wait percentiles as traffic load grows — {pattern.capitalize()} traffic",
-                   f"{config.elevators} elevators · {config.floors} floors · capacity {config.capacity} · "
+                   f"{few} and {many} elevators · {config.floors} floors · capacity {config.capacity} · "
                    f"mean per-run percentiles across {seeds} seeded runs")
-    loads = [load for load, _ in next(iter(lines.values()))]
+    loads = [load for load, _ in next(iter(buildings[few].values()))]
     for i, (percentile, attribute) in enumerate(PERCENTILES):
         series: Series = {
-            SCHEDULER_NAMES[scheduler]: [
+            f"{SCHEDULER_NAMES[scheduler]}, {elevators} elevators": [
                 (load, getattr(f, attribute),
-                 f"{SCHEDULER_NAMES[scheduler]}, {load:g} passengers: mean per-run {percentile} wait {getattr(f, attribute):.1f}")
+                 f"{SCHEDULER_NAMES[scheduler]}, {elevators} elevators, {load:g} passengers: "
+                 f"mean per-run {percentile} wait {getattr(f, attribute):.1f}")
                 for load, f in line
             ]
-            for scheduler, line in lines.items()
+            for elevators, lines in buildings.items() for scheduler, line in lines.items()
         }
         waits = [y for points in series.values() for _, y, *_ in points]
         parts += _panel(100 + i * 232, 190, series, (min(loads), max(loads)), _domain(waits, from_zero=True),
-                        len(loads) - 1, 4, "Passenger count", f"{percentile} wait")
+                        len(loads) - 1, 4, "Passenger count", f"{percentile} wait",
+                        styles=SOLID + tuple((colour, DASH) for colour in PALETTE))
     parts.append(_text(25, 100 + 232 + 95, "Mean per-run percentile wait (time steps)", 13, anchor="middle", rotate=-90))
     parts += _legend(list(SCHEDULER_NAMES.values()), 812, 235)
+    parts += _legend([f"{elevators} elevators" for elevators in buildings], 836, 235, ((GREY, ""), (GREY, DASH)))
     return "\n".join([*parts, "</g>", "</svg>"])
 
 
@@ -95,8 +106,10 @@ def _start(height: int, title: str, description: str, heading: str, subtitle: st
 
 
 def _panel(top: float, height: float, series: Series, x_domain: tuple[float, float], y_domain: tuple[float, float],
-           x_ticks: int, y_ticks: int, x_label: str, heading: str = "", x_names: list[str] | None = None) -> list[str]:
-    """One plot: grid, axes, a line per series with a dot per point and its hover label; x_names replace the x tick values."""
+           x_ticks: int, y_ticks: int, x_label: str, heading: str = "", x_names: list[str] | None = None,
+           styles: tuple[tuple[str, str], ...] = SOLID) -> list[str]:
+    """One plot: grid, axes, a line per series in its style, with a dot per point and its hover label; x_names replace
+    the x tick values."""
     (x0, x1), (y0, y1), bottom = x_domain, y_domain, top + height
     x = lambda value: LEFT + (value - x0) / (x1 - x0) * PLOT_WIDTH
     y = lambda value: bottom - (value - y0) / (y1 - y0) * height
@@ -112,19 +125,20 @@ def _panel(top: float, height: float, series: Series, x_domain: tuple[float, flo
     parts += [_line(LEFT, bottom, LEFT + PLOT_WIDTH, bottom, "#697586", 1.2, "axis"),
               _line(LEFT, top, LEFT, bottom, "#697586", 1.2, "axis"),
               _text(LEFT + PLOT_WIDTH / 2, bottom + 27, x_label, 12, anchor="middle")]
-    for colour, points in zip(PALETTE, series.values()):
+    for (colour, dash), points in zip(styles, series.values()):
         coords = " ".join(f"{x(px):.2f},{y(py):.2f}" for px, py, *_ in points)
-        parts.append(f'<polyline points="{coords}" fill="none" stroke="{colour}" stroke-width="2.5" stroke-linejoin="round"/>')
+        parts.append(f'<polyline points="{coords}" fill="none" stroke="{colour}" stroke-width="2.5" stroke-linejoin="round"'
+                     f'{_dashed(dash)}/>')
         for px, py, label in points:
             parts.append(f'<circle cx="{x(px):.2f}" cy="{y(py):.2f}" r="5" fill="{colour}" stroke="white" stroke-width="1.5" '
                          f'aria-label="{escape(label)}"><title>{escape(label)}</title></circle>')
     return parts + ["</g>"]
 
 
-def _legend(names: list[str], y: float, spacing: float) -> list[str]:
+def _legend(names: list[str], y: float, spacing: float, styles: tuple[tuple[str, str], ...] = SOLID) -> list[str]:
     parts = ['<g class="legend">']
-    for i, (name, colour) in enumerate(zip(names, PALETTE)):
-        parts += [_line(LEFT + i * spacing, y, LEFT + i * spacing + 28, y, colour, 3),
+    for i, (name, (colour, dash)) in enumerate(zip(names, styles)):
+        parts += [_line(LEFT + i * spacing, y, LEFT + i * spacing + 28, y, colour, 3, dash=dash),
                   _text(LEFT + i * spacing + 37, y + 5, name, 13)]
     return parts + ["</g>"]
 
@@ -143,6 +157,11 @@ def _text(x: float, y: float, text: str, size: int = 12, weight: str = "normal",
             f'fill="{color}"{turn}>{escape(text)}</text>')
 
 
-def _line(x1: float, y1: float, x2: float, y2: float, color: str, width: float, role: str = "") -> str:
+def _line(x1: float, y1: float, x2: float, y2: float, color: str, width: float, role: str = "", dash: str = "") -> str:
     marked = f' class="{role}"' if role else ""
-    return f'<line{marked} x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="{color}" stroke-width="{width}"/>'
+    return (f'<line{marked} x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="{color}" stroke-width="{width}"'
+            f'{_dashed(dash)}/>')
+
+
+def _dashed(dash: str) -> str:
+    return f' stroke-dasharray="{dash}"' if dash else ""
