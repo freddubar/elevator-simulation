@@ -10,8 +10,8 @@ from elevator_display.experiments import Line, Traffic
 PALETTE = ("#1677b8", "#c45132", "#16846b")  # the first, second and third line of every chart
 GREY = "#596579"
 SCHEDULER_NAMES = {"lowest-added-time": "Lowest added time", "nearest-car": "Nearest car", "round-robin": "Round robin"}
-WEIGHT_PANELS = (("Average total time", "average total", "average_total"),
-                 ("95th percentile wait", "mean per-run P95 wait", "wait_p95"))
+WEIGHT_PANELS = (("Average total time", "average total", "average_total", ".2f"),
+                 ("95th percentile wait", "mean per-run P95 wait", "wait_p95", ".1f"))
 PERCENTILES = (("P50", "wait_median"), ("P95", "wait_p95"), ("P99", "wait_p99"))
 WIDTH, LEFT, PLOT_WIDTH = 960, 104, 790
 
@@ -39,20 +39,18 @@ def _weight_chart(lines: list[Line], traffics: list[Traffic], config: Config) ->
                    f"{t.passengers} passengers · {config.elevators} elevators · {config.floors} floors · "
                    f"capacity {config.capacity} · mean figures across {t.seeds} seeded runs")
     weights = [weight for weight, _ in lines[0]]
-    for i, (heading, figure, attribute) in enumerate(WEIGHT_PANELS):
+    names = [traffic.pattern.capitalize() for traffic in traffics]
+    for i, (heading, figure, attribute, number) in enumerate(WEIGHT_PANELS):
         series: Series = {
-            traffic.pattern.capitalize(): [
-                (index, getattr(f, attribute),
-                 f"{traffic.pattern.capitalize()}, weight {weight:g}: {figure} {getattr(f, attribute):{'.2f' if i == 0 else '.1f'}}")
-                for index, (weight, f) in enumerate(line)
-            ]
-            for traffic, line in zip(traffics, lines)
+            name: [(index, getattr(f, attribute), f"{name}, weight {weight:g}: {figure} {getattr(f, attribute):{number}}")
+                   for index, (weight, f) in enumerate(line)]
+            for name, line in zip(names, lines)
         }
         values = [y for points in series.values() for _, y, *_ in points]
         parts += _panel(100 + i * 255, 190, series, (0, len(weights) - 1), _domain(values), len(weights) - 1, 4,
                         "Fairness weight", heading, ["1 (default)" if weight == 1 else f"{weight:g}" for weight in weights])
     parts.append(_text(25, 100 + 255 + 95, "Time steps (lower is better)", 13, anchor="middle", rotate=-90))
-    parts += _legend([traffic.pattern.capitalize() for traffic in traffics], 620, 225)
+    parts += _legend(names, 620, 225)
     parts.append(_text(WIDTH / 2, 655, "Weights are evenly spaced, not to scale. Figures are in the table below.", 11,
                        anchor="middle", color=GREY))
     return "\n".join([*parts, "</g>", "</svg>"])

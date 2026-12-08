@@ -1,4 +1,5 @@
-"""The README's figures that drift as the project grows: how many tests, how many rules, the engine's size."""
+"""The README's figures that drift as the project grows: how many tests, how many rules, the engine's size; and the
+fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart."""
 
 import re
 import subprocess
@@ -24,7 +25,7 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
 
 
-SQUARES = "🟩🟨🟧🟥"  # by quarter of the distance from the column's best figure to its worst, within one traffic pattern
+SQUARES = "🟩🟨🟧🟥"  # by quarter of the distance from the column's best figure to its worst, within one traffic pattern; a figure on a boundary takes the next square
 
 
 def test_the_fairness_weight_table_sits_under_its_chart_and_shades_its_own_figures():
@@ -49,7 +50,7 @@ def test_the_fairness_weight_table_sits_under_its_chart_and_shades_its_own_figur
             best, worst = min(values), max(values)
             for (bold, value, _, square), number, (weight, *_) in zip(cells, values, block):
                 assert bool(bold) == (number == best), (pattern, weight, value)
-                assert square == SQUARES[min(3, int((number - best) / (worst - best) * 4))], (pattern, weight, value)
+                assert square == SQUARES[min(3, int((number - best) / (worst - best) * 4 + 1e-9))], (pattern, weight, value)
                 if column < 2:  # the chart's two panels: average total time, 95th percentile wait
                     figure = ("average total", "mean per-run P95 wait")[column]
                     assert f"{pattern}, weight {weight.strip('*').split()[0]}: {figure} {value}<" in chart

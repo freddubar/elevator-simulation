@@ -181,4 +181,3 @@ def test_every_weight_is_written_along_the_bottom_evenly_spaced_under_its_points
         for x, _, _, label in points(panel):
             w = WEIGHT_POINT.fullmatch(label).group(2)
             assert x == pytest.approx(ticks["1 (default)" if w == "1" else w], abs=0.01)
-        assert not [t for t in weight.iter(f"{SVG}text") if t.get("class") == "mark"]

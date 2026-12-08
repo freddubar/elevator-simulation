@@ -207,7 +207,7 @@ The experiment: `python3 -m elevator experiment weights` runs lowest added time 
 Each column is shaded within its traffic pattern, from its best figure 🟩 through 🟨 and 🟧 to its worst 🟥; the best is in bold. Worst wait is the average of each run's longest wait.
 
 - **A middle weight is best on both.** On all three traffic patterns, every column's best figure is at a weight from 0.25 to 2, and in that range the average total time moves by less than 2 time steps.
-- **Ignoring the delay to others makes the long waits longer.** At weight 0 the evening 95th percentile wait is 91 time steps, against 74 at weight 1.
+- **Ignoring the delay to others makes the long waits longer in evening and lunchtime traffic.** At weight 0 the evening 95th percentile wait is 91 time steps, against 74 at weight 1.
 - **Counting it too heavily slows everyone.** At weight 8 the morning average total time is 68 time steps, against 59 at weight 1.
 - **So 1 stays the default:** its average total time is within 1.2 time steps of the best on every pattern.
 
