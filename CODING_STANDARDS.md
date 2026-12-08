@@ -9,3 +9,7 @@ For each rule in `docs/assumptions.md` that the change adds or touches, name the
 ## `docs/assumptions.md` says what the code does
 
 Each rule line the change adds or touches states what the code does, checked by running one example: the order ties come out in, the exact output format, the defaults. On four tickets a line reached review saying otherwise ("ties in input order" for code that sorts by first call; ids "p001" for code that pads to the passenger count).
+
+## Prefer deleting to adding
+
+Code that only displays results, or summarises them beyond the summary statistics the result carries (`simulation._summarize`, which the brief asks for), stays out of `elevator/`; the engine stays within 800 lines (`tests/test_size.py`). The owner: "If it goes wild as we refine the behavior it will be impossible to defend it." When a change needs room, look first for something to remove.

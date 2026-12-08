@@ -3,8 +3,9 @@
 import csv
 from pathlib import Path
 
-from elevator.comparison import AcrossRuns
-from elevator.simulation import SimulationResult
+from elevator.simulation import Config, SimulationResult
+from elevator_display.comparison import AcrossRuns
+from elevator_display.experiments import ELEVATOR_COUNTS, Figures, Line, Traffic
 
 
 def write_positions_log(result: SimulationResult, path: Path) -> None:
@@ -38,9 +39,9 @@ def format_summary(result: SimulationResult) -> str:
         else [
             f"Passengers: {s.passengers}",
             f"Wait time:  min {s.wait_min}, max {s.wait_max}, average {s.wait_average:.2f}, "
-            f"median {_median_text(s.wait_median)}, 95th percentile {s.wait_p95}",
+            f"median {_median_text(s.wait_median)}, 95th percentile {s.wait_p95}, 99th percentile {s.wait_p99}",
             f"Total time: min {s.total_min}, max {s.total_max}, average {s.total_average:.2f}, "
-            f"median {_median_text(s.total_median)}, 95th percentile {s.total_p95}",
+            f"median {_median_text(s.total_median)}, 95th percentile {s.total_p95}, 99th percentile {s.total_p99}",
             f"Left behind: {s.left_behind} {'time' if s.left_behind == 1 else 'times'}",
             BEST_POSSIBLE.format(s.best_possible_average, "")
             + f"; this run: {s.total_average / s.best_possible_average:.2f}x",
@@ -92,6 +93,70 @@ def format_seed_comparison(figures: list[AcrossRuns]) -> str:
     ]
     runs = figures[0].runs
     return _table(rows) + "\n" + BEST_POSSIBLE.format(figures[0].best_possible_average, f"; average of the {runs} runs")
+
+
+def format_weights(points: list[tuple[float, Figures]]) -> str:
+    """One row per weight: lowest added time's figures, each averaged over the runs (F1, F2)."""
+    header = ("weight", "avg total", "p95 wait", "p99 wait", "worst wait")
+    rows = [header] + [
+        (f"{weight:g}", f"{f.average_total:.2f}", f"{f.wait_p95:.1f}", f"{f.wait_p99:.1f}", f"{f.worst_wait:.1f}")
+        for weight, f in points
+    ]
+    return _table(rows)
+
+
+def format_elevators(lines: dict[str, Line]) -> str:
+    """Two tables, rows by number of elevators, a column per scheduler: average total time, 95th percentile wait (F5)."""
+    names = list(lines)
+    counts = [count for count, _ in lines[names[0]]]
+
+    def table(cell) -> str:
+        rows = [("elevators", *names)] + [
+            (str(count), *(cell(lines[name][i][1]) for name in names)) for i, count in enumerate(counts)
+        ]
+        return _table(rows)
+
+    return "\n".join([
+        "Average total time:", table(lambda f: f"{f.average_total:.2f}"),
+        "95th percentile wait:", table(lambda f: f"{f.wait_p95:.1f}"),
+    ])
+
+
+def format_load(lines: dict[str, Line], breaking: dict[str, float | None]) -> str:
+    """A table per scheduler, rows by number of passengers: median, 95th and 99th percentile wait (F6), with
+    the breaking point marked (F7), then a line naming each scheduler's breaking point."""
+    parts = []
+    for name, line in lines.items():
+        rows = [("passengers", "median wait", "p95 wait", "p99 wait")] + [
+            (f"{load:g}", f"{f.wait_median:.1f}", f"{f.wait_p95:.1f}", f"{f.wait_p99:.1f}") for load, f in line
+        ]
+        marked = [
+            row + ("  <- breaking point" if load == breaking[name] else "")
+            for row, (load, _) in zip(_table(rows).splitlines()[1:], line)
+        ]
+        parts += [f"{name}:", _table(rows).splitlines()[0], *marked]
+    lightest = next(iter(lines.values()))[0][0]
+    points = ", ".join(f"{name} {'none' if load is None else f'{load:g}'}" for name, load in breaking.items())
+    parts += [
+        "",
+        f"Breaking point (first load whose 95th percentile wait is more than twice its value at {lightest:g} passengers): "
+        + points,
+    ]
+    return "\n".join(parts)
+
+
+def traffic_text(experiment: str, traffic: Traffic, config: Config, loads: tuple[int, ...] = ()) -> str:
+    """What an experiment ran on: `300 passengers over 1800 time steps, seeds 1-10 (3 elevators, 60 floors, capacity 10)`.
+    The elevators experiment names its range of elevators, the load experiment its range of passengers."""
+    seeds = "seed 1" if traffic.seeds == 1 else f"seeds 1-{traffic.seeds}"
+    people = f"{loads[0]} to {loads[-1]}" if experiment == "load" else str(traffic.passengers)
+    elevators = (
+        f"{ELEVATOR_COUNTS[0]}-{ELEVATOR_COUNTS[-1]}" if experiment == "elevators" else str(config.elevators)
+    )
+    return (
+        f"{people} passengers over {traffic.duration} time steps, {seeds} "
+        f"({elevators} elevators, {config.floors} floors, capacity {config.capacity})"
+    )
 
 
 def _table(rows: list[tuple[str, ...]]) -> str:

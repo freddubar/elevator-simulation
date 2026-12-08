@@ -97,8 +97,12 @@ The rule that chooses which elevator a call is assigned to.
 _Avoid_: dispatcher, controller, strategy
 
 **Added time**:
-For one elevator, the new passenger's estimated total time plus the delay that serving them would add for everyone already assigned to that elevator.
+For one elevator, the new passenger's estimated total time plus the delay that serving them would add for everyone already assigned to that elevator, times the fairness weight.
 _Avoid_: cost, penalty, score
+
+**Fairness weight**:
+How much the delay to people already assigned counts in the added time: 1 (the default) counts it as much as the new passenger's own time, 0 not at all, 2 twice as much.
+_Avoid_: alpha, penalty factor, lever (fine in speech, not as the setting's name)
 
 **Lowest added time**:
 The main scheduler: it assigns each call to the elevator with the smallest added time.
@@ -133,6 +137,14 @@ _Avoid_: ideal time, optimum
 **Vs best**:
 A run's average total time divided by the best possible average total (2.0x: trips took twice as long as with private elevators).
 _Avoid_: efficiency, score
+
+**Experiment**:
+Running one setting (such as the fairness weight) at several values on the same generated traffics and averaging each value's figures over the runs; printed as a table.
+_Avoid_: benchmark, sweep (reserved for how an elevator serves its stops), study
+
+**Breaking point**:
+For one scheduler in a building, the first number of passengers (over the same period) at which the 95th percentile wait is more than twice its value at the lightest load tried.
+_Avoid_: saturation, capacity (reserved for an elevator's most passengers)
 
 **Summary**:
 The statistics printed at the end of a run: wait and total times, left-behind count, skipped rows, per-elevator figures, and the comparison of schedulers.

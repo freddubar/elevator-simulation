@@ -1,5 +1,6 @@
 """Schedulers: each assigns a call to one elevator. Interface: assign(call, elevators, now) -> index."""
 
+import math
 from collections.abc import Callable, Sequence
 from itertools import count
 from typing import Protocol
@@ -45,29 +46,37 @@ def _approaching(view: ElevatorView, call: Call) -> bool:
 class LowestAddedTime:
     """Assigns each call to the elevator with the smallest added time (C1, C5, C9, decision 0003).
 
-    Added time = the new passenger's estimated total time plus the delay their stops add for everyone
-    already assigned to that elevator, weighted 1:1. Both come out of one sum: replay the elevator's
-    route with and without the new call, and compare the sum of everyone's arrival times. Ties go to
-    the lower number (E1 first).
+    Added time = the new passenger's estimated arrival + weight x the delay their stops add for
+    everyone already assigned to that elevator. Both come out of replaying the elevator's route with
+    and without the new call. Weight 1 (the default) weighs both equally; 0 counts only the new
+    passenger. Ties go to the lower number (E1 first).
     """
 
-    def __init__(self) -> None:
+    def __init__(self, weight: float = 1) -> None:
+        if not (math.isfinite(weight) and weight >= 0):
+            raise ValueError(f"the weight must be a number 0 or more, not {weight}")
+        self.weight = weight
         self._without: dict[ElevatorView, int] = {}  # each elevator's sum without a new call, this step
         self._now: int | None = None
 
     def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
+        if len(elevators) == 1:
+            return 0  # the only choice: no estimate needed (an overloaded single elevator made it slow)
         if now != self._now:
             self._without, self._now = {}, now
         added = []
         for view in elevators:
             if view not in self._without:
-                self._without[view] = _arrival_sum(view, now)
-            added.append(_arrival_sum(view, now, call) - self._without[view])
+                self._without[view] = sum(_arrivals(view, now).values())
+            arrivals = _arrivals(view, now, call)
+            own = arrivals[call.passenger]
+            delay_to_others = sum(arrivals.values()) - own - self._without[view]
+            added.append(own + self.weight * delay_to_others)
         return min(range(len(elevators)), key=added.__getitem__)
 
 
-def _arrival_sum(view: ElevatorView, now: int, extra: Call | None = None) -> int:
-    """Sum of the arrival times of everyone on board or assigned (plus `extra`), replaying the route.
+def _arrivals(view: ElevatorView, now: int, extra: Call | None = None) -> dict[str, int]:
+    """The arrival time of everyone on board or assigned (plus `extra`), replaying the route.
 
     The replay uses the simulation's own movement rules (sweep.py) and the elevator's capacity. It
     can't know whether someone left behind would be given another elevator, so it assumes they wait
@@ -92,7 +101,7 @@ def _arrival_sum(view: ElevatorView, now: int, extra: Call | None = None) -> int
         for request in step(state, t, view.capacity, records, []):
             state.waiting.append(request)
         t += 1
-    return sum(record.arrived for record in records.values())
+    return {passenger: record.arrived for passenger, record in records.items()}
 
 
 SCHEDULERS: dict[str, Callable[[], Scheduler]] = {
@@ -102,9 +111,14 @@ SCHEDULERS: dict[str, Callable[[], Scheduler]] = {
 }
 
 
-def scheduler_named(name: str) -> Scheduler:
-    """A new scheduler of the named kind; ValueError lists the known names."""
-    try:
-        return SCHEDULERS[name]()
-    except KeyError:
-        raise ValueError(f"unknown scheduler {name!r}; choose one of: {', '.join(SCHEDULERS)}") from None
+def scheduler_named(name: str, weight: float | None = None) -> Scheduler:
+    """A new scheduler of the named kind; ValueError lists the known names.
+
+    `weight` is lowest added time's fairness weight (C5); None keeps its default of 1. The other
+    schedulers have no weight and ignore it, so `compare --weight` runs them as usual.
+    """
+    if name not in SCHEDULERS:
+        raise ValueError(f"unknown scheduler {name!r}; choose one of: {', '.join(SCHEDULERS)}")
+    if name == "lowest-added-time" and weight is not None:
+        return LowestAddedTime(weight=weight)
+    return SCHEDULERS[name]()

@@ -135,7 +135,9 @@ class Summary:
     best_possible_average: float  # best possible average total: own elevator waiting at each passenger's floor
     wait_median: float
     wait_p95: int
+    wait_p99: int
     total_median: float
     total_p95: int
+    total_p99: int
     elevators: tuple[ElevatorFigures, ...]
     slowest: tuple[SlowPassenger, ...]  # slowest first

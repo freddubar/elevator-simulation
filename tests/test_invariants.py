@@ -11,8 +11,9 @@ from collections import Counter
 
 import pytest
 
-from elevator.schedulers import SCHEDULERS, scheduler_named
+from elevator.schedulers import SCHEDULERS, LowestAddedTime, scheduler_named
 from elevator.simulation import Config, simulate
+from elevator.traffic import generate
 
 BUILDINGS = 150
 
@@ -28,9 +29,9 @@ def random_building(seed):
     return config, rows
 
 
-def nearest_rank_95(values):
-    ordered = sorted(values)
-    return ordered[-(-95 * len(ordered) // 100) - 1]
+def nearest_rank(values, percent):
+    """The smallest value with at least `percent`% of the values at or below it, by trying each value."""
+    return min(v for v in values if 100 * sum(w <= v for w in values) >= percent * len(values))
 
 
 def idle_shares_from_events(result):
@@ -53,8 +54,8 @@ def idle_shares_from_events(result):
 class Watching:
     """Wraps a real scheduler and records every call it is shown, with the time it is shown."""
 
-    def __init__(self, name):
-        self.inner = scheduler_named(name)
+    def __init__(self, make):
+        self.inner = make()
         self.shown = []
 
     def assign(self, call, elevators, now):
@@ -62,11 +63,19 @@ class Watching:
         return self.inner.assign(call, elevators, now)
 
 
-@pytest.mark.parametrize("name", list(SCHEDULERS))
+# Every scheduler, plus lowest added time at the two ends of the fairness lever (C5).
+SCHEDULER_MAKERS = {
+    **{name: lambda name=name: scheduler_named(name) for name in SCHEDULERS},
+    "lowest-added-time, weight 0": lambda: LowestAddedTime(weight=0),
+    "lowest-added-time, weight 8": lambda: LowestAddedTime(weight=8),
+}
+
+
+@pytest.mark.parametrize("name", list(SCHEDULER_MAKERS))
 def test_every_run_keeps_the_rules_that_must_always_hold(name):
     for seed in range(BUILDINGS):
         config, rows = random_building(seed)
-        scheduler = Watching(name)
+        scheduler = Watching(SCHEDULER_MAKERS[name])
         result = simulate(rows, config, scheduler)
         case = f"{name}, building seed {seed}"
         records = result.passengers
@@ -114,7 +123,8 @@ def test_every_run_keeps_the_rules_that_must_always_hold(name):
         assert s.wait_average == pytest.approx(statistics.mean(waits)), case
         assert s.total_average == pytest.approx(statistics.mean(totals)), case
         assert s.wait_median == statistics.median(waits) and s.total_median == statistics.median(totals), case
-        assert s.wait_p95 == nearest_rank_95(waits) and s.total_p95 == nearest_rank_95(totals), case
+        assert s.wait_p95 == nearest_rank(waits, 95) and s.total_p95 == nearest_rank(totals, 95), case
+        assert s.wait_p99 == nearest_rank(waits, 99) and s.total_p99 == nearest_rank(totals, 99), case
         assert s.left_behind == sum(e.kind == "left_behind" for e in result.events), case
         arrivals = Counter(e.elevator for e in result.events if e.kind == "arrived")
         assert [(f.name, f.carried) for f in s.elevators] == [(name, arrivals[name]) for name in result.elevators], case
@@ -133,3 +143,17 @@ def test_every_run_keeps_the_rules_that_must_always_hold(name):
             first_shown.setdefault(call.passenger, now)
         assert first_shown == request_time, case
         assert all(r.first_call == request_time[p] for p, r in records.items()), case
+
+
+@pytest.mark.parametrize("name", list(SCHEDULERS))
+def test_the_percentiles_match_their_definition_on_runs_big_enough_to_tell_them_from_the_worst(name):
+    # The random buildings above have at most 20 passengers, where the 95th and 99th percentiles are
+    # the worst value. With 250 passengers the 99th is the 248th value and the 95th the 238th.
+    result = simulate(generate("lunchtime", 250, 20, 600, seed=1), Config(floors=20), name)
+
+    records = result.passengers.values()
+    s = result.summary
+    for figures, values in (((s.wait_p95, s.wait_p99), [r.wait for r in records]),
+                            ((s.total_p95, s.total_p99), [r.total for r in records])):
+        assert figures == (nearest_rank(values, 95), nearest_rank(values, 99))
+        assert sorted(values)[247] == figures[1] and sorted(values)[237] == figures[0]
