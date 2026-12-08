@@ -206,7 +206,7 @@ Reading:
 
 - Lowest added time has the lowest average in all 30 runs. Even its highest run beats the other schedulers' lowest run on every pattern, so the lead is not the luck of one traffic.
 - Compared with a private elevator (the "vs best" column), the average trip takes about twice as long under lowest added time, 2.5 to 2.7 times as long under nearest car, and about 2.9 times as long under round robin.
-- Lowest added time's average trip is 16 to 28% shorter than nearest car's, depending on the traffic (16% in the evening, 28% in the morning), and 29 to 32% shorter than round robin's. In the morning, for example, the average trip takes 58.69 steps under lowest added time, 82.02 under nearest car and 86.48 under round robin.
+- A trip under lowest added time is on average 12 to 23 steps shorter than under nearest car, and 25 to 28 steps shorter than under round robin.
 - Its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
 - Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone.
 - Round robin ignores where elevators are, so its average is worst, but it shares passengers out evenly and its worst cases are similar to nearest car's.
@@ -226,6 +226,14 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait (only 1 passenger in 20 waits longer).
 
 Lowest added time makes that trade-off at every call: it gives the new passenger the elevator where their own total time, plus the fairness weight times the delay their stops add for people already assigned to it, is smallest. Weight 0 ignores that delay; 1 (the default) counts it as much as the new passenger's own time; 8 counts it eight times.
+
+The cost lowest added time gives each elevator, for each new call:
+
+```
+added time = the new passenger's own time + weight × the delay to the people already in that elevator
+```
+
+This is a choice made one call at a time, not an optimisation of the day: the scheduler never sees the average total time or the 95th percentile wait. At weight 1, the added time is exactly how much the call adds to everyone's total time, counting only people who have already called, so it is the efficiency goal applied one call at a time. Fairness is not in the formula; the weight only shifts the delay between the new passenger (below 1) and the people already assigned (above 1). The experiment below tries 7 weights and measures both goals at each.
 
 Example: E1 would get the new passenger there 10 time steps sooner than E2, but its extra stop would delay the people already assigned to E1 by 12 time steps in all, and E2 would delay nobody. At weight 0 or 0.5 the new passenger gets E1 (0 or 6 extra, against 10); at weight 1 they get E2 (12 against 10).
 
