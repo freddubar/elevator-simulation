@@ -309,14 +309,43 @@ I built it with an AI coding assistant (Claude Code): I settled every rule and d
 
 ## Next steps
 
-What I'd build next, with more time:
+### First: find out how much better it could get
 
-- **A zone-based scheduler**: split the building into bands of floors, each elevator serving one band and floor 1, and compare it with lowest added time in the morning rush.
-- **Express elevators with a sky lobby**: some elevators run non-stop from floor 1 to a transfer floor (floor 30, say), where passengers change to elevators that serve the floors above.
+Lowest added time's average total is about twice the best possible ([Results](#results)), but that best possible gives every passenger a private elevator, which no building with 3 elevators for 300 people can match. So the table does not say how much better any scheduler could do.
+
+Where the time goes today: under lowest added time, the ride itself takes only a few steps longer than in a private elevator. Almost all of the gap is waiting for an elevator to come back from somewhere else, so that is what a better scheduler has to cut.
+
+**The perfect run.** To know how much is left to win, plan the same day knowing the future: every call of the day known before the first one is made. The brief forbids this for a real scheduler, so it is only a yardstick: the best any scheduler could reach on that day. The gap between it and lowest added time is what is left to win.
+
+Finding that plan is a well-known hard problem, the **dial-a-ride problem** (the one a shared shuttle service solves), a harder cousin of the travelling salesman problem: each passenger is picked up after their call and before being dropped off, each elevator carries at most 10, and the aim is the lowest total time for everyone. Trying every plan is impossible: just choosing an elevator for each of 300 passengers gives 3^300 plans, a number with 144 digits. Working backwards from the last passenger does not work either: the best elevator for them depends on where every elevator is and who is on board when they call, which depends on every earlier choice. Two standard methods, used together:
+
+- **An exact solver, for small days.** The problem is written as equations (each passenger rides one elevator, boards after their call and before getting off; no elevator holds more than its capacity) and handed to an optimisation solver such as Gurobi or the free HiGHS, which rules out whole families of plans at once instead of trying them one by one. It returns the proven best plan when the day is small enough. The largest standard dial-a-ride problem solved this way has 96 passengers and 8 vehicles (Gschwind and Irnich, as reported in [this 2022 paper](https://arxiv.org/pdf/2208.00805v1)), and a 2025 method solved a real-world variant with 849 trips ([Karimi and others](https://ideas.repec.org/a/taf/tjorxx/v76y2025i6p1125-1139.html)); both aim at the shortest routes, while ours aims at everyone's lowest total time, which is usually harder, so whether a full day of 300 passengers is within reach has to be tried. When it is not, the solver still returns a proven lower limit ("no plan can do better than 51", say), far closer than the private-elevator floor of 30.
+- **Destroy and repair (large neighbourhood search), for full days.** Start from lowest added time's own plan for the day, then repeat in rounds:
+  1. **Destroy**: take a group of passengers out of the plan, 10 to 20% of them, for example the 40 who call between steps 600 and 700, or the 40 going to floors 30 to 40. The other 260 keep their elevator.
+  2. **Repair**: put the 40 back one at a time, each into the elevator where they add the least to everyone's total time. This is how lowest added time places each call; the dial-a-ride literature calls it cheapest insertion. Because the 40 are placed again together, they can end up grouped differently: 5 people going to floors 31 to 33, spread over three elevators, can end up sharing one, so that elevator makes one stop instead of three. Moving one passenger at a time would never find this, because each of them moved alone makes things worse.
+  3. **Keep or undo**: keep the new plan if its average total time is lower, otherwise go back to the old one. Now and then keep a slightly worse plan, so the search does not get stuck on one that no round improves.
+
+  Trying a passenger in an elevator replays only that elevator's stops, as lowest added time already does, not the whole building, so a round is quick. The search stops when thousands of rounds in a row bring nothing. It finds a very good plan, not a proven best one; on small days it is checked against the solver's proven best.
+
+The true best lies between the solver's lower limit and the best plan found, and the narrower that range, the surer the answer to "how much is left to win".
+
+The perfect run can keep the simulation's movement rules (elevators keep their direction while they have stops ahead), so it measures only how well calls are assigned; or it can drop them and let each elevator take its stops in any order. The first says how much a better scheduler could win; the second, how much more new movement rules could add, such as sending elevators back to floor 1 or waiting at a floor.
+
+### Then: the changes most likely to close the gap
+
+Each one run on the same days as lowest added time, tuned on days 1 to 10, checked on days 11 to 30 that were never used for tuning, and kept only if it beats lowest added time there:
+
+- **Plan for the calls to come**: today each call goes to the elevator that is best for it right now, as if nobody else will call. At 8:30 the last elevator in the lobby can be sent up to fetch one person on floor 40, and two steps later five people arrive in an empty lobby. Add to each choice the expected cost to the next callers, learned from the calls of the last few minutes.
+- **Keep the elevators spread out**: elevators bunch up like buses on a route, leaving long gaps with none nearby. When E2 and E3 are both near floor 30, give the next call to the one that keeps them apart.
+- **A zone-based scheduler**: split the building into bands of floors, each elevator serving one band and floor 1, and compare it with lowest added time in the morning rush. Each round trip is shorter, so each elevator is back at floor 1 sooner.
 - **Rush mode**: when the calls show a rush has started (most from floor 1, or most to floor 1), switch to rules made for it, such as sending each elevator that empties straight back to floor 1.
+- **Idle positioning**: learn from past calls where people usually call from, and send idle elevators to wait there. At these loads the elevators are rarely idle, so this helps less than it sounds.
+- **Reassignment before pickup**: lower waits, but people walking to one door would be sent to another; worth measuring against fixed assignment.
+- **Express elevators with a sky lobby**: some elevators run non-stop from floor 1 to a transfer floor (floor 30, say), where passengers change to elevators that serve the floors above.
+
+### Other improvements
+
 - **Try it in the browser**: a page where you change the number of elevators, the capacity or the fairness weight and watch the waits move.
 - **Test my own guesses (a fuller Monte Carlo)**: run hundreds of random days where the things I chose also vary, such as the share of trips to or from floor 1 and the number of people, and check that lowest added time still wins.
-- **Idle positioning**: learn from past calls where people usually call from, and send idle elevators to wait there.
 - **A faster estimate** for lowest added time (jump between stops with a cheaper queue estimate), so heavy overload runs as fast as normal loads.
 - **Keep room** for someone further along who called earlier, so nobody can be passed over repeatedly.
-- **Reassignment before pickup**: lower waits, but people walking to one door would be sent to another; worth measuring against fixed assignment.
