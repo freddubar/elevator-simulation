@@ -11,6 +11,7 @@ from elevator_display.experiments import Line, Traffic
 PALETTE = ("#1677b8", "#c45132", "#16846b")  # the first, second and third line of every chart
 SOLID = tuple((colour, "") for colour in PALETTE)  # (colour, dash pattern) of each line in turn
 DASH = "7 5"
+DASHED = tuple((colour, DASH) for colour in PALETTE)
 MORE_ELEVATORS = 2  # the load charts' dashed lines: the same schedulers with this many more elevators
 GREY = "#596579"
 SCHEDULER_NAMES = {"lowest-added-time": "Lowest added time", "nearest-car": "Nearest car", "round-robin": "Round robin"}
@@ -29,7 +30,8 @@ def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list
     more = replace(config, elevators=config.elevators + MORE_ELEVATORS)
     for traffic, lines, more_lines in zip(traffics, experiments.load(traffics, experiments.LOADS, config),
                                           experiments.load(traffics, experiments.LOADS, more)):
-        charts[f"wait-by-load-{traffic.pattern}.svg"] = _load_chart(traffic, {config.elevators: lines, more.elevators: more_lines}, config)
+        charts[f"wait-by-load-{traffic.pattern}.svg"] = _load_chart(traffic, {config.elevators: lines, more.elevators: more_lines},
+                                                                    config)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, svg in charts.items():
         (out_dir / name).write_text(svg, encoding="utf-8")
@@ -62,16 +64,17 @@ def _weight_chart(lines: list[Line], traffics: list[Traffic], config: Config) ->
     return "\n".join([*parts, "</g>", "</svg>"])
 
 
-def _load_chart(traffic: Traffic, buildings: dict[int, dict[str, Line]], config: Config) -> str:
+def _load_chart(traffic: Traffic, lines_by_elevators: dict[int, dict[str, Line]], config: Config) -> str:
     """Each panel draws a line per scheduler and number of elevators, in the scheduler's colour."""
-    (pattern, seeds), (few, many) = (traffic.pattern, traffic.seeds), buildings
+    pattern, seeds = traffic.pattern, traffic.seeds
+    solid, dashed = lines_by_elevators  # the two numbers of elevators: 3 drawn solid, 5 dashed
     parts = _start(855, f"Wait percentiles as traffic load grows — {pattern} traffic",
-                   f"Three schedulers with {few} elevators (solid lines) and {many} elevators (dashed lines), {seeds} seeds "
+                   f"Three schedulers with {solid} elevators (solid lines) and {dashed} elevators (dashed lines), {seeds} seeds "
                    "per load; lines show the mean of each run's percentile.",
                    f"Wait percentiles as traffic load grows — {pattern.capitalize()} traffic",
-                   f"{few} and {many} elevators · {config.floors} floors · capacity {config.capacity} · "
+                   f"{solid} and {dashed} elevators · {config.floors} floors · capacity {config.capacity} · "
                    f"mean per-run percentiles across {seeds} seeded runs")
-    loads = [load for load, _ in next(iter(buildings[few].values()))]
+    loads = [load for load, _ in next(iter(lines_by_elevators[solid].values()))]
     for i, (percentile, attribute) in enumerate(PERCENTILES):
         series: Series = {
             f"{SCHEDULER_NAMES[scheduler]}, {elevators} elevators": [
@@ -80,15 +83,15 @@ def _load_chart(traffic: Traffic, buildings: dict[int, dict[str, Line]], config:
                  f"mean per-run {percentile} wait {getattr(f, attribute):.1f}")
                 for load, f in line
             ]
-            for elevators, lines in buildings.items() for scheduler, line in lines.items()
+            for elevators, lines in lines_by_elevators.items() for scheduler, line in lines.items()
         }
         waits = [y for points in series.values() for _, y, *_ in points]
         parts += _panel(100 + i * 232, 190, series, (min(loads), max(loads)), _domain(waits, from_zero=True),
                         len(loads) - 1, 4, "Passenger count", f"{percentile} wait",
-                        styles=SOLID + tuple((colour, DASH) for colour in PALETTE))
+                        styles=SOLID + DASHED)
     parts.append(_text(25, 100 + 232 + 95, "Mean per-run percentile wait (time steps)", 13, anchor="middle", rotate=-90))
     parts += _legend(list(SCHEDULER_NAMES.values()), 812, 235)
-    parts += _legend([f"{elevators} elevators" for elevators in buildings], 836, 235, ((GREY, ""), (GREY, DASH)))
+    parts += _legend([f"{elevators} elevators" for elevators in lines_by_elevators], 836, 235, ((GREY, ""), (GREY, DASH)))
     return "\n".join([*parts, "</g>", "</svg>"])
 
 
