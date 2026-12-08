@@ -1,4 +1,4 @@
-"""SVG charts of the experiments for the README (assumption F9): the fairness weight, and waits as load grows."""
+"""SVG charts of the experiments for the README (display rule F9, docs/display-rules.md): the fairness weight, and waits as load grows."""
 
 from dataclasses import replace
 from html import escape

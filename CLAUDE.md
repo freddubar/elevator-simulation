@@ -22,4 +22,4 @@ The five standard labels (needs-triage, needs-info, ready-for-agent, ready-for-h
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` at the root, decision notes in `docs/decisions/`, every rule in `docs/assumptions.md`. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` at the root, decision notes in `docs/decisions/`, every rule in `docs/assumptions.md`, and how the animation pages and charts look in `docs/display-rules.md`. See `docs/agents/domain.md`.

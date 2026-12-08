@@ -1,4 +1,4 @@
-"""Command line: `python -m elevator run requests.csv`, `compare`, `experiment`, `charts` (D1, D5, D7, F1, F2, F5-F7, F9)."""
+"""Command line: `python -m elevator run requests.csv`, `compare`, `experiment`, `charts` (assumptions D1, D5, D7, F1, F2, F5-F7; display rule F9)."""
 
 import argparse
 import csv

@@ -1,6 +1,6 @@
 name: pages
 
-# The online comparison (assumption E11): on every push to main, generate the default `compare` page from the
+# The online comparison (display rule E11, docs/display-rules.md): on every push to main, generate the default `compare` page from the
 # code and publish it with GitHub Pages as the site's front page. Pull requests build it without publishing.
 # Any files in site/slides/ are published beside it, under /slides/.
 
