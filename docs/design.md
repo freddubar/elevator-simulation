@@ -7,7 +7,7 @@ How the code is split, and why. Rules come from [assumptions.md](assumptions.md)
 Two packages. `elevator/` is the rules engine: everything that decides what happens in the building, kept within 800 lines (`tests/test_size.py`), so the whole simulation can be read in one sitting. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics; the engine imports nothing from it, apart from `__main__.py`'s two-line hand-over to the command line.
 
 ```
-elevator/                 the engine: read these six rule files to understand the simulation (728 lines with __main__.py)
+elevator/                 the engine: read these six rule files to understand the simulation (the README states the folder's total, __init__.py and the two-line __main__.py included)
   model.py        plain data: Request, Call, Direction, SkippedRow, Event, PassengerRecord, ElevatorView, Summary, ElevatorFigures, SlowPassenger
   inputs.py       checks raw rows: valid requests in time order + skipped rows (called by simulate)
   sweep.py        how one elevator moves in a time step: sweep, stops, boarding, left behind

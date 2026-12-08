@@ -276,3 +276,6 @@ def _read_csv(path: Path, parser: argparse.ArgumentParser) -> list[list[str]]:
         parser.error(f"the first line must be the header {','.join(COLUMNS)} (found: {','.join(header)})")
     return lines[1:]
 
+
+if __name__ == "__main__":
+    main()
