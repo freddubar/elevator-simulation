@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false  # never cut off a publish already running (GitHub's own Pages setup)
 
 jobs:
   build:
@@ -38,7 +38,7 @@ jobs:
           path: _site
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'  # only main publishes
     needs: build
     runs-on: ubuntu-latest
     permissions:
