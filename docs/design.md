@@ -40,10 +40,11 @@ The scheduler gets the call and a read-only view of each elevator: floor, direct
 
 ## Test points
 
-Agreed with Fred on 2026-12-07: tests plug in at three places only, so the inside can be reorganised without rewriting tests.
+Agreed with Fred on 2026-12-07: tests plug in at these places only, so the inside can be reorganised without rewriting tests. The fourth was added at the animation retro (Fred chose it the same day), after five drawing mistakes reached review untested.
 
 1. `simulate`: raw rows and settings in; positions, events, passenger records, skipped rows and summary numbers out. Almost every test, including each scheduler's choices, goes here.
 2. The command line: the brief's 3-row sample writes both logs and prints the summary; plus one test for each thing only the command line does (reading a messy or broken file, choosing the scheduler by name).
 3. `traffic.generate`: same seed gives the same requests; each pattern has its shape.
+4. The animation page in headless Chrome (`tests/test_animation_in_browser.py`), written through the command line: only what the browser does (playing, the follow line, no page errors). Skipped where Chrome is missing; GitHub's test machines have it. These tests are marked `browser` and get 120 seconds instead of 10.
 
 Schedulers are not tested directly through `assign`, because such tests depend on the elevator view's shape and would need rewriting whenever it changes.
