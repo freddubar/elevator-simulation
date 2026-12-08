@@ -32,6 +32,7 @@ def test_brief_sample_writes_both_logs_and_prints_the_required_summary(tmp_path)
     assert "Wait time:  min 1, max 20, average 7.33, median 1, 95th percentile 20" in done.stdout
     assert "Total time: min 38, max 52, average 43.33, median 40, 95th percentile 52" in done.stdout
     assert "Left behind: 0 times" in done.stdout
+    assert "Best possible average total: 37.00 (each passenger with their own elevator); this run: 1.17x" in done.stdout
     assert "  E3: carried 1, idle 23.1% of the time" in done.stdout  # idle steps 0-9 and 50-51: 12 of 52
     assert "Slowest passengers:\n  passenger1: total 52\n  passenger3: total 40\n  passenger2: total 38" in done.stdout
 
@@ -153,16 +154,18 @@ def test_compare_runs_every_scheduler_on_the_same_requests(tmp_path):
     out = compare("--pattern", "morning", "--passengers", "40", "--duration", "300", "--seed", "3")
     assert "Traffic: morning, 40 passengers over 300 time steps, seed 3" in out
     assert re.split(r"\s{2,}", out.splitlines()[1]) == [
-        "scheduler", "avg wait", "p95 wait", "avg total", "p95 total", "max total", "left behind",
+        "scheduler", "avg wait", "p95 wait", "avg total", "vs best", "p95 total", "max total", "left behind",
     ]
     requests = generate("morning", passengers=40, floors=60, duration=300, seed=3)
     for name in ("lowest-added-time", "nearest-car", "round-robin"):
         s = simulate(requests, Config(), name).summary
         line = next(line for line in out.splitlines() if line.startswith(name))
         assert line.split()[1:] == [
-            f"{s.wait_average:.2f}", str(s.wait_p95), f"{s.total_average:.2f}", str(s.total_p95),
-            str(s.total_max), str(s.left_behind),
+            f"{s.wait_average:.2f}", str(s.wait_p95), f"{s.total_average:.2f}",
+            f"{s.total_average / s.best_possible_average:.2f}x", str(s.total_p95), str(s.total_max), str(s.left_behind),
         ]
+    ideal = simulate(requests, Config(), "round-robin").summary.best_possible_average
+    assert f"Best possible average total: {ideal:.2f} (each passenger with their own elevator)" in out
 
     # A CSV file: the brief's sample.
     requests_file = tmp_path / "requests.csv"
@@ -170,7 +173,7 @@ def test_compare_runs_every_scheduler_on_the_same_requests(tmp_path):
     out = compare(str(requests_file))
     assert f"Requests: {requests_file}" in out
     assert next(line for line in out.splitlines() if line.startswith("lowest-added-time")).split()[1:] == [
-        "7.33", "20", "43.33", "52", "52", "0",
+        "7.33", "20", "43.33", "1.17x", "52", "52", "0",
     ]
 
     # No input: all three patterns, one table each.
@@ -197,7 +200,7 @@ def test_compare_on_a_file_says_how_many_rows_were_skipped_and_refuses_traffic_o
     )
     assert done.returncode == 0, done.stderr
     assert next(line for line in done.stdout.splitlines() if line.startswith("round-robin")).split() == [
-        "round-robin", "-", "-", "-", "-", "-", "-",
+        "round-robin", "-", "-", "-", "-", "-", "-", "-",
     ]
     assert "Skipped rows: 1" in done.stdout
 
@@ -206,4 +209,62 @@ def test_compare_on_a_file_says_how_many_rows_were_skipped_and_refuses_traffic_o
         cwd=ROOT, capture_output=True, text=True,
     )
     assert mixed.returncode == 2
-    assert "use a CSV file or the traffic options (--pattern, --passengers, --duration, --seed), not both" in mixed.stderr
+    assert "use a CSV file or the traffic options (--pattern, --passengers, --duration, --seed, --seeds), not both" in mixed.stderr
+
+
+def test_compare_over_many_seeds_summarises_each_scheduler_across_the_runs():
+    from elevator.simulation import Config, simulate
+    from elevator.traffic import generate
+
+    # Evening, 20 passengers over 150 steps, seeds 1-4: for every scheduler the lowest and the highest
+    # run are seeds 2 and 3, never the first or last, so the columns must really be the min and max.
+    out = subprocess.run(
+        [sys.executable, "-m", "elevator", "compare", "--pattern", "evening", "--passengers", "20",
+         "--duration", "150", "--seeds", "4"],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    ).stdout
+
+    assert "Traffic: evening, 20 passengers over 150 time steps, seeds 1-4" in out
+    assert re.split(r"\s{2,}", out.splitlines()[1]) == [
+        "scheduler", "avg total", "lowest run", "highest run", "vs best", "avg p95 total", "best in",
+    ]
+    names = ("lowest-added-time", "nearest-car", "round-robin")
+    runs = [{name: simulate(generate("evening", 20, 60, 150, seed), Config(), name).summary for name in names}
+            for seed in (1, 2, 3, 4)]
+    best_possible = sum(run["round-robin"].best_possible_average for run in runs) / 4
+    for name in names:
+        averages = [run[name].total_average for run in runs]
+        assert 0 < averages.index(min(averages)) < 3 and 0 < averages.index(max(averages)) < 3
+        best_in = sum(run[name].total_average == min(s.total_average for s in run.values()) for run in runs)
+        line = next(line for line in out.splitlines() if line.startswith(name))
+        assert line.split()[1:] == [
+            f"{sum(averages) / 4:.2f}", f"{min(averages):.2f}", f"{max(averages):.2f}",
+            f"{sum(averages) / 4 / best_possible:.2f}x", f"{sum(run[name].total_p95 for run in runs) / 4:.1f}",
+            str(best_in), "of", "4",
+        ]
+    assert (
+        f"Best possible average total: {best_possible:.2f} (each passenger with their own elevator; average of the 4 runs)"
+        in out
+    )
+
+
+def test_compare_over_many_seeds_starts_at_the_chosen_seed_counts_ties_and_checks_its_options(tmp_path):
+    def compare(*args):
+        return subprocess.run([sys.executable, "-m", "elevator", "compare", *args], cwd=ROOT, capture_output=True, text=True)
+
+    # Starts at --seed: seeds 4 and 5, all three patterns when none is named.
+    out = compare("--passengers", "1", "--duration", "10", "--seed", "4", "--seeds", "2").stdout
+    assert [line.split(" (")[0] for line in out.splitlines() if line.startswith("Traffic:")] == [
+        f"Traffic: {pattern}, 1 passengers over 10 time steps, seeds 4-5" for pattern in ("morning", "evening", "lunchtime")
+    ]
+    # One passenger: every scheduler gives the same time, so each is counted best in both runs.
+    assert [line.split()[-3:] for line in out.splitlines() if line.startswith(("lowest", "nearest", "round"))] == [
+        ["2", "of", "2"]
+    ] * 9
+
+    refused = compare("--seeds", "0")
+    assert refused.returncode == 2 and "--seeds must be at least 1" in refused.stderr
+    requests_file = tmp_path / "requests.csv"
+    requests_file.write_text(BRIEF_SAMPLE)
+    with_file = compare(str(requests_file), "--seeds", "3")
+    assert with_file.returncode == 2 and "not both" in with_file.stderr

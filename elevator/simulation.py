@@ -108,6 +108,7 @@ def _summarize(
         total_max=max(totals),
         total_average=sum(totals) / len(totals),
         left_behind=sum(r.times_left_behind for r in records),
+        best_possible_average=statistics.mean(abs(r.destination - r.origin) + 2 for r in records),
         wait_median=statistics.median(waits),
         wait_p95=_percentile_95(waits),
         total_median=statistics.median(totals),

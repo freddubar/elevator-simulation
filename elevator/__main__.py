@@ -4,8 +4,9 @@ import argparse
 import csv
 from pathlib import Path
 
+from elevator.comparison import across_runs
 from elevator.inputs import COLUMNS
-from elevator.reports import format_comparison, format_summary, write_events_log, write_positions_log
+from elevator.reports import format_comparison, format_seed_comparison, format_summary, write_events_log, write_positions_log
 from elevator.schedulers import SCHEDULERS, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import PATTERNS, generate
@@ -37,6 +38,9 @@ def main(argv: list[str] | None = None) -> None:
         "--duration", type=int, help=f"time steps over which people call (default {TRAFFIC_DEFAULTS['duration']})"
     )
     compare.add_argument("--seed", type=int, help=f"default {TRAFFIC_DEFAULTS['seed']}")
+    compare.add_argument(
+        "--seeds", type=int, help="run this many random traffics (seeds --seed, --seed+1, ...) and summarise them"
+    )
 
     args = parser.parse_args(argv)
     try:
@@ -64,13 +68,18 @@ def _run(args: argparse.Namespace, config: Config, parser: argparse.ArgumentPars
 
 def _compare(args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser) -> None:
     building_text = f"{config.elevators} elevators, {config.floors} floors, capacity {config.capacity}"
-    traffic = {name: getattr(args, name) for name in ("pattern", *TRAFFIC_DEFAULTS)}
+    traffic = {name: getattr(args, name) for name in ("pattern", "seeds", *TRAFFIC_DEFAULTS)}
     if args.requests is not None:
         if any(value is not None for value in traffic.values()):
-            parser.error("use a CSV file or the traffic options (--pattern, --passengers, --duration, --seed), not both")
+            parser.error(
+                "use a CSV file or the traffic options (--pattern, --passengers, --duration, --seed, --seeds), not both"
+            )
         runs = [(f"Requests: {args.requests} ({building_text})", _read_csv(args.requests, parser))]
     else:
         settings = {name: traffic[name] if traffic[name] is not None else default for name, default in TRAFFIC_DEFAULTS.items()}
+        if args.seeds is not None:
+            _compare_seeds(args, config, parser, settings, building_text)
+            return
         try:
             runs = [
                 (
@@ -89,6 +98,28 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
         skipped = results[0][1].skipped
         if skipped:
             print(f"Skipped rows: {len(skipped)} (run it with `python -m elevator run` to see why)")
+        print()
+
+
+def _compare_seeds(
+    args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser, settings: dict[str, int], building_text: str
+) -> None:
+    if args.seeds < 1:
+        parser.error("--seeds must be at least 1")
+    seeds = range(settings["seed"], settings["seed"] + args.seeds)
+    for pattern in [args.pattern] if args.pattern else PATTERNS:
+        try:
+            traffics = [
+                generate(pattern, settings["passengers"], config.floors, settings["duration"], seed) for seed in seeds
+            ]
+        except ValueError as error:
+            parser.error(str(error))
+        runs = [[(name, simulate(rows, config, scheduler_named(name))) for name in SCHEDULERS] for rows in traffics]
+        print(
+            f"Traffic: {pattern}, {settings['passengers']} passengers over {settings['duration']} time steps, "
+            f"seeds {seeds[0]}-{seeds[-1]} ({building_text})"
+        )
+        print(format_seed_comparison(across_runs(runs)))
         print()
 
 

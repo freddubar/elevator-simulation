@@ -13,6 +13,7 @@ elevator/
   inputs.py       checks raw rows: valid requests in time order + skipped rows (called by simulate)
   reports.py      write_positions_log, write_events_log, format_summary, format_comparison  (formatting only)
   traffic.py      generate(pattern, passengers, floors, duration, seed) -> request rows
+  comparison.py   across_runs(results per seed) -> each scheduler's figures over several runs
   __main__.py     command line: `run` a CSV file, `compare` schedulers on traffic patterns
 tests/            tests plug in at three places only (see Test points)
 ```
@@ -31,6 +32,7 @@ The scheduler gets the call and a read-only view of each elevator: floor, direct
 
 - `inputs.py` turns raw rows into valid requests in time order (D8), plus a list of skipped rows with reasons (D2). `simulate` calls it, so it is tested through `simulate`.
 - `reports.py`: the summary numbers (min, max, average, median, 95th percentile, left-behind count, per-elevator figures, slowest passengers) come with the `SimulationResult`; `format_summary` and the two log writers only format, and are checked by the command-line test.
+- `comparison.py` works out each scheduler's figures over several runs (`compare --seeds`): average, lowest and highest run, how often it was best. `reports.py` only formats them.
 - `traffic.py` generates morning, evening and lunchtime requests from a seed (D7), so a run can be repeated exactly.
 - `__main__.py` only wires the other modules together with argparse (D1, D5).
 

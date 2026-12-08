@@ -20,6 +20,7 @@ Passengers: 3
 Wait time:  min 1, max 20, average 7.33, median 1, 95th percentile 20
 Total time: min 38, max 52, average 43.33, median 40, 95th percentile 52
 Left behind: 0 times
+Best possible average total: 37.00 (each passenger with their own elevator); this run: 1.17x
 Elevators:
   E1: carried 1, idle 0.0% of the time
   E2: carried 1, idle 26.9% of the time
@@ -51,9 +52,10 @@ Options for `run`:
 python3 -m elevator compare                          # morning, evening and lunchtime traffic
 python3 -m elevator compare --pattern morning --passengers 500 --seed 2
 python3 -m elevator compare examples/brief_sample.csv  # or any CSV file
+python3 -m elevator compare --seeds 10                 # 10 random traffics per pattern, summarised
 ```
 
-Each table runs all three schedulers on exactly the same requests. Generated traffic is repeatable: the same seed always gives the same requests.
+Each table runs all three schedulers on exactly the same requests. Generated traffic is repeatable: the same seed always gives the same requests. "vs best" compares each average with the best possible one, where every passenger has their own elevator waiting at their floor.
 
 ### From Python
 
@@ -74,8 +76,8 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 ### Tests
 
 ```sh
-python3 -m pip install pytest
-python3 -m pytest          # 82 tests, a few seconds
+python3 -m pip install ".[test]"
+python3 -m pytest          # 88 tests, a few seconds
 ```
 
 ## How it works
@@ -92,26 +94,37 @@ The schedulers:
 
 Code layout ([docs/design.md](docs/design.md)): `model.py` (plain data), `simulation.py` (the time-step loop), `sweep.py` (how one elevator moves in a step), `schedulers.py`, `inputs.py` (checking input rows), `reports.py` (summary text and logs), `traffic.py` (generated traffic), `__main__.py` (the command line).
 
+## How the results are checked
+
+- **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
+- **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers) under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step; no elevator carries more than its capacity; people board at their origin and get off at their destination with the elevator there; once on board, a passenger only moves toward their destination; nobody is faster than a private elevator; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
+- **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
+- **On every change**: GitHub runs all 88 tests on every push and pull request.
+
 ## Results
 
-`python3 -m elevator compare` with its defaults (300 passengers over 1,800 time steps, 3 elevators, 60 floors, capacity 10, seed 1):
+`python3 -m elevator compare --seeds 10`: 10 random traffics per pattern (300 passengers over 1,800 time steps each, 3 elevators, 60 floors, capacity 10). Average total time over the 10 runs, the lowest and highest run, and how it compares with the best possible:
 
-| Traffic | Scheduler | Avg wait | 95th pct wait | Avg total | 95th pct total | Max total | Left behind |
+| Traffic | Scheduler | Avg total | Lowest run | Highest run | vs best | Avg 95th pct total | Best in |
 |---|---|---|---|---|---|---|---|
-| Morning | **lowest added time** | **26.15** | **58** | **58.64** | **106** | **138** | 0 |
-| | nearest car | 45.65 | 117 | 77.86 | 158 | 193 | 1 |
-| | round robin | 53.90 | 110 | 85.59 | 152 | 173 | 0 |
-| Evening | **lowest added time** | **27.55** | **68** | **57.85** | **115** | **181** | 0 |
-| | nearest car | 43.87 | 116 | 74.69 | 164 | 183 | 7 |
-| | round robin | 57.80 | 110 | 88.40 | 148 | 184 | 0 |
-| Lunchtime | **lowest added time** | **25.78** | **65** | **48.28** | **95** | **133** | 0 |
-| | nearest car | 40.25 | 113 | 62.94 | 146 | 196 | 0 |
-| | round robin | 54.70 | 116 | 77.13 | 145 | 167 | 0 |
+| Morning | **lowest added time** | **58.69** | 57.00 | 61.61 | **1.95x** | **104.5** | **10 of 10** |
+| | nearest car | 82.02 | 77.86 | 89.65 | 2.73x | 162.6 | 0 of 10 |
+| | round robin | 86.48 | 83.59 | 90.87 | 2.88x | 151.9 | 0 of 10 |
+| Evening | **lowest added time** | **60.95** | 57.01 | 64.07 | **2.07x** | **123.1** | **10 of 10** |
+| | nearest car | 72.75 | 70.19 | 79.38 | 2.46x | 159.3 | 0 of 10 |
+| | round robin | 85.92 | 82.71 | 91.26 | 2.91x | 150.3 | 0 of 10 |
+| Lunchtime | **lowest added time** | **49.69** | 45.74 | 53.44 | **2.23x** | **96.9** | **10 of 10** |
+| | nearest car | 65.03 | 61.69 | 70.93 | 2.92x | 147.1 | 0 of 10 |
+| | round robin | 79.73 | 75.02 | 85.10 | 3.58x | 141.6 | 0 of 10 |
+
+The best possible average total (own elevator waiting at each passenger's floor) is 30.04 for morning, 29.51 for evening and 22.30 for lunchtime traffic.
 
 Reading:
 
-- Lowest added time cuts the average total time by about a quarter against nearest car and about a third against round robin, on every pattern, and its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
-- Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone; it is also the only scheduler here that leaves people behind.
+- Lowest added time has the lowest average in all 30 runs. Even its highest run beats the other schedulers' lowest run on every pattern, so the lead is not the luck of one traffic.
+- With 3 elevators shared by 300 people, a trip under lowest added time takes about twice as long as with a private elevator; under nearest car 2.5 to 2.9 times, under round robin 2.9 to 3.6 times. Against nearest car it cuts the average by 16–28%, against round robin by 29–38%.
+- Its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
+- Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone.
 - Round robin ignores where elevators are, so its average is worst, but it shares passengers out evenly and its worst cases are similar to nearest car's.
 - Fairness against efficiency: lowest added time weighs the new passenger's time and the delay to others 1:1. Weighting others more would protect people already waiting; weighting the new passenger more would favour them. The 95th percentile and the slowest passengers in each summary are where to watch the fairness side.
 
