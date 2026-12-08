@@ -10,14 +10,13 @@ from elevator_display.experiments import Line, Traffic
 PALETTE = ("#1677b8", "#c45132", "#16846b")  # the first, second and third line of every chart
 GREY = "#596579"
 SCHEDULER_NAMES = {"lowest-added-time": "Lowest added time", "nearest-car": "Nearest car", "round-robin": "Round robin"}
+WEIGHT_PANELS = (("Average total time", "average total", "average_total"),
+                 ("95th percentile wait", "mean per-run P95 wait", "wait_p95"))
 PERCENTILES = (("P50", "wait_median"), ("P95", "wait_p95"), ("P99", "wait_p99"))
-MARKED_WEIGHTS = (0, 1, 8)  # weights written beside their points on the weight chart
-MARK_OFFSETS = ((7, -7), (7, 14), (-7, -7))  # where a mark sits from its point, taken in turn so neighbours rarely touch
 WIDTH, LEFT, PLOT_WIDTH = 960, 104, 790
 
-# A series is one line on a chart: {name: [(x value, y value, hover label, mark)]}, where a mark is
-# (text written beside the point, its x offset, its y offset), or None
-Series = dict[str, list[tuple[float, float, str, tuple[str, int, int] | None]]]
+# A series is one line on a chart: {name: [(x value, y value, hover label)]}
+Series = dict[str, list[tuple[float, float, str]]]
 
 
 def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list[Path]:
@@ -32,29 +31,30 @@ def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list
 
 
 def _weight_chart(lines: list[Line], traffics: list[Traffic], config: Config) -> str:
-    series: Series = {}
-    for p, (traffic, line) in enumerate(zip(traffics, lines)):
-        name = traffic.pattern.capitalize()
-        series[name] = [
-            (f.average_total, f.wait_p95,
-             f"{name}, weight {weight:g}: average total {f.average_total:.2f}; mean per-run P95 wait {f.wait_p95:.1f}",
-             (f"{weight:g}", *MARK_OFFSETS[(i + p) % 3]) if weight in MARKED_WEIGHTS else None)
-            for i, (weight, f) in enumerate(line)
-        ]
     t = traffics[0]
-    parts = _start(650, "Average total time and 95th percentile wait by fairness weight",
+    parts = _start(670, "Average total time and 95th percentile wait by fairness weight",
                    f"Three traffic patterns, {t.passengers} passengers, {config.elevators} elevators; "
                    f"each point averages {t.seeds} seeded runs.",
-                   "Average total time vs. 95th percentile wait",
+                   "Average total time and 95th percentile wait by fairness weight",
                    f"{t.passengers} passengers · {config.elevators} elevators · {config.floors} floors · "
-                   f"mean figures across {t.seeds} seeded runs")
-    xs = [x for points in series.values() for x, *_ in points]
-    ys = [y for points in series.values() for _, y, *_ in points]
-    parts += _panel(82, 455, series, _domain(xs), _domain(ys), 6, 6, "Average total time per run (time steps)")
-    parts.append(_text(25, 82 + 455 / 2, "Mean per-run 95th percentile wait (time steps)", 14, anchor="middle", rotate=-90))
-    parts += _legend(list(series), 613, 225)
-    parts.append(_text(WIDTH / 2, 640, "Labels show weights 0, 1 and 8; every point has its value in its SVG title. "
-                       "Lower-left is better.", 11, anchor="middle", color=GREY))
+                   f"capacity {config.capacity} · mean figures across {t.seeds} seeded runs")
+    weights = [weight for weight, _ in lines[0]]
+    for i, (heading, figure, attribute) in enumerate(WEIGHT_PANELS):
+        series: Series = {
+            traffic.pattern.capitalize(): [
+                (index, getattr(f, attribute),
+                 f"{traffic.pattern.capitalize()}, weight {weight:g}: {figure} {getattr(f, attribute):{'.2f' if i == 0 else '.1f'}}")
+                for index, (weight, f) in enumerate(line)
+            ]
+            for traffic, line in zip(traffics, lines)
+        }
+        values = [y for points in series.values() for _, y, *_ in points]
+        parts += _panel(100 + i * 255, 190, series, (0, len(weights) - 1), _domain(values), len(weights) - 1, 4,
+                        "Fairness weight", heading, ["1 (default)" if weight == 1 else f"{weight:g}" for weight in weights])
+    parts.append(_text(25, 100 + 255 + 95, "Time steps (lower is better)", 13, anchor="middle", rotate=-90))
+    parts += _legend([traffic.pattern.capitalize() for traffic in traffics], 620, 225)
+    parts.append(_text(WIDTH / 2, 655, "Weights are evenly spaced, not to scale. Figures are in the table below.", 11,
+                       anchor="middle", color=GREY))
     return "\n".join([*parts, "</g>", "</svg>"])
 
 
@@ -70,8 +70,7 @@ def _load_chart(traffic: Traffic, lines: dict[str, Line], config: Config) -> str
         series: Series = {
             SCHEDULER_NAMES[scheduler]: [
                 (load, getattr(f, attribute),
-                 f"{SCHEDULER_NAMES[scheduler]}, {load:g} passengers: mean per-run {percentile} wait {getattr(f, attribute):.1f}",
-                 None)
+                 f"{SCHEDULER_NAMES[scheduler]}, {load:g} passengers: mean per-run {percentile} wait {getattr(f, attribute):.1f}")
                 for load, f in line
             ]
             for scheduler, line in lines.items()
@@ -98,8 +97,8 @@ def _start(height: int, title: str, description: str, heading: str, subtitle: st
 
 
 def _panel(top: float, height: float, series: Series, x_domain: tuple[float, float], y_domain: tuple[float, float],
-           x_ticks: int, y_ticks: int, x_label: str, heading: str = "") -> list[str]:
-    """One plot: grid, axes, a line per series with a dot per point (hover label, optional mark)."""
+           x_ticks: int, y_ticks: int, x_label: str, heading: str = "", x_names: list[str] | None = None) -> list[str]:
+    """One plot: grid, axes, a line per series with a dot per point and its hover label; x_names replace the x tick values."""
     (x0, x1), (y0, y1), bottom = x_domain, y_domain, top + height
     x = lambda value: LEFT + (value - x0) / (x1 - x0) * PLOT_WIDTH
     y = lambda value: bottom - (value - y0) / (y1 - y0) * height
@@ -111,21 +110,16 @@ def _panel(top: float, height: float, series: Series, x_domain: tuple[float, flo
     for i in range(x_ticks + 1):
         value = x0 + (x1 - x0) * i / x_ticks
         parts += [_line(x(value), top, x(value), bottom, "#f0f2f5", 1),
-                  _text(x(value), bottom + 18, f"{value:.0f}", 11, anchor="middle", color=GREY)]
+                  _text(x(value), bottom + 18, x_names[i] if x_names else f"{value:.0f}", 11, anchor="middle", color=GREY)]
     parts += [_line(LEFT, bottom, LEFT + PLOT_WIDTH, bottom, "#697586", 1.2, "axis"),
               _line(LEFT, top, LEFT, bottom, "#697586", 1.2, "axis"),
               _text(LEFT + PLOT_WIDTH / 2, bottom + 27, x_label, 12, anchor="middle")]
     for colour, points in zip(PALETTE, series.values()):
         coords = " ".join(f"{x(px):.2f},{y(py):.2f}" for px, py, *_ in points)
         parts.append(f'<polyline points="{coords}" fill="none" stroke="{colour}" stroke-width="2.5" stroke-linejoin="round"/>')
-        for px, py, label, mark in points:
+        for px, py, label in points:
             parts.append(f'<circle cx="{x(px):.2f}" cy="{y(py):.2f}" r="5" fill="{colour}" stroke="white" stroke-width="1.5" '
                          f'aria-label="{escape(label)}"><title>{escape(label)}</title></circle>')
-            if mark:
-                text, dx, dy = mark
-                parts.append(f'<text class="mark" x="{x(px) + dx:.2f}" y="{y(py) + dy:.2f}" font-size="10" font-weight="bold" '
-                             f'text-anchor="{"end" if dx < 0 else "start"}" fill="{colour}" stroke="white" stroke-width="3" '
-                             f'paint-order="stroke">{text}</text>')
     return parts + ["</g>"]
 
 

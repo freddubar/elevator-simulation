@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SVG = "{http://www.w3.org/2000/svg}"
 PATTERNS = ("morning", "evening", "lunchtime")
 SCHEDULERS = {"Lowest added time": "lowest-added-time", "Nearest car": "nearest-car", "Round robin": "round-robin"}
-WEIGHT_POINT = re.compile(r"(\w+), weight ([\d.]+): average total ([\d.]+); mean per-run P95 wait ([\d.]+)")
+WEIGHT_POINT = re.compile(r"(\w+), weight ([\d.]+): (average total|mean per-run P95 wait) ([\d.]+)")
+WEIGHT_PANELS = (("Average total time", "average total", 0), ("95th percentile wait", "mean per-run P95 wait", 1))
 LOAD_POINT = re.compile(r"([\w ]+), (\d+) passengers: mean per-run (P\d\d) wait ([\d.]+)")
 
 
@@ -72,6 +73,10 @@ def legend(root):
     return dict(zip((text.text for text in group.iter(f"{SVG}text")), colours))
 
 
+def heading(panel):
+    return next(t.text for t in panel.iter(f"{SVG}text") if t.get("font-weight") == "bold")
+
+
 def panels(root):
     return [g for g in root.iter(f"{SVG}g") if g.get("class") == "panel"]
 
@@ -101,8 +106,8 @@ def test_charts_command_writes_four_titled_svgs(charts):
     weight = svgs["weight-tradeoff.svg"]
     assert weight.find(f"{SVG}title").text == "Average total time and 95th percentile wait by fairness weight"
     texts = [t.text for t in weight.iter(f"{SVG}text")]
-    assert "Average total time per run (time steps)" in texts
-    assert "Mean per-run 95th percentile wait (time steps)" in texts
+    assert texts.count("Fairness weight") == 2
+    assert "Time steps (lower is better)" in texts
     for pattern in PATTERNS:
         chart = svgs[f"wait-by-load-{pattern}.svg"]
         assert chart.find(f"{SVG}title").text == f"Wait percentiles as traffic load grows — {pattern} traffic"
@@ -115,13 +120,17 @@ def test_every_weight_point_is_the_experiment_figure_in_its_pattern_colour(chart
     weight = charts[1]["weight-tradeoff.svg"]
     colours = legend(weight)
     assert list(colours) == ["Morning", "Evening", "Lunchtime"]
-    seen = []
-    for _, _, fill, label in points(weight):
-        pattern, w, average, p95 = WEIGHT_POINT.fullmatch(label).groups()
-        assert (average, p95) == weights_table[pattern.lower()][w]
-        assert fill == colours[pattern]
-        seen.append((pattern, w))
-    assert sorted(seen) == sorted((p.capitalize(), w) for p in PATTERNS for w in weights_table[p])
+    plots = panels(weight)
+    assert [heading(panel) for panel in plots] == [title for title, *_ in WEIGHT_PANELS]
+    for panel, (_, figure, column) in zip(plots, WEIGHT_PANELS):
+        seen = []
+        for _, _, fill, label in points(panel):
+            pattern, w, named, value = WEIGHT_POINT.fullmatch(label).groups()
+            assert named == figure
+            assert value == weights_table[pattern.lower()][w][column]
+            assert fill == colours[pattern]
+            seen.append((pattern, w))
+        assert sorted(seen) == sorted((p.capitalize(), w) for p in PATTERNS for w in weights_table[p])
 
 
 def test_every_load_point_is_the_experiment_figure_in_its_scheduler_colour(charts, load_table):
@@ -143,10 +152,11 @@ def test_every_load_point_is_the_experiment_figure_in_its_scheduler_colour(chart
 
 def test_points_sit_on_straight_scales_and_load_panels_span_the_loads_from_zero_wait(charts):
     _, svgs = charts
-    [plot] = panels(svgs["weight-tradeoff.svg"])
-    found = [(x, y, *map(float, WEIGHT_POINT.fullmatch(label).groups()[2:])) for x, y, _, label in points(plot)]
-    assert_linear([average for *_, average, _ in found], [x for x, *_ in found], rising=True)
-    assert_linear([p95 for *_, p95 in found], [y for _, y, *_ in found], rising=False)
+    for plot in panels(svgs["weight-tradeoff.svg"]):
+        found = [(y, float(WEIGHT_POINT.fullmatch(label).group(4))) for _, y, _, label in points(plot)]
+        value_at = assert_linear([value for _, value in found], [y for y, _ in found], rising=False)
+        lowest = min(value for _, value in found)
+        assert lowest * 0.9 < value_at(axes(plot)[0]) < lowest  # the scale starts just below the lowest figure
 
     for pattern in PATTERNS:
         for panel in panels(svgs[f"wait-by-load-{pattern}.svg"]):
@@ -159,11 +169,16 @@ def test_points_sit_on_straight_scales_and_load_panels_span_the_loads_from_zero_
             assert wait_at(bottom) == pytest.approx(0, abs=1)
 
 
-def test_the_weight_chart_marks_weights_0_1_and_8_beside_their_points(charts):
+def test_every_weight_is_written_along_the_bottom_evenly_spaced_under_its_points(charts):
     weight = charts[1]["weight-tradeoff.svg"]
-    marks = [(float(t.get("x")), float(t.get("y")), t.get("fill"), t.text) for t in weight.iter(f"{SVG}text")
-             if t.get("class") == "mark"]
-    assert sorted(text for *_, text in marks) == sorted(["0", "1", "8"] * 3)
-    for x, y, fill, text in marks:
-        assert any(f == fill and WEIGHT_POINT.fullmatch(label).group(2) == text and abs(px - x) < 12 and abs(py - y) < 16
-                   for px, py, f, label in points(weight))
+    for panel in panels(weight):
+        bottom, left, right = axes(panel)
+        ticks = {t.text: float(t.get("x")) for t in panel.iter(f"{SVG}text") if float(t.get("y")) == bottom + 18}
+        assert list(ticks) == ["0", "0.25", "0.5", "1 (default)", "2", "4", "8"]
+        xs = list(ticks.values())
+        assert xs[0] == pytest.approx(left) and xs[-1] == pytest.approx(right)
+        assert all(b - a == pytest.approx((right - left) / 6, abs=0.02) for a, b in zip(xs, xs[1:]))
+        for x, _, _, label in points(panel):
+            w = WEIGHT_POINT.fullmatch(label).group(2)
+            assert x == pytest.approx(ticks["1 (default)" if w == "1" else w], abs=0.01)
+        assert not [t for t in weight.iter(f"{SVG}text") if t.get("class") == "mark"]
