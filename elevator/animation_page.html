@@ -325,6 +325,7 @@ set = DATA.sets[Math.min(DATA.sets.length - 1, Math.max(0, Math.floor(Number(sta
 showSet(set);
 if (start.has("follow")) follow(start.get("follow"));  // ?follow=ID
 if (start.has("t")) t = Math.min(lastStep, Math.max(0, Number(start.get("t")) || 0)); else setPlaying(true);
+render();  // the first picture at once, before the first animation frame (a slow browser may wait for it)
 requestAnimationFrame(frame);
 </script>
 </body>
