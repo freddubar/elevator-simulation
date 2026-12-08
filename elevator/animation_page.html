@@ -208,12 +208,12 @@ if (DATA.sets.length > 1) {  // compare: a switch between the traffic patterns (
     const button = document.createElement("button");
     button.textContent = s.label;
     button.pageSet = s;
-    button.onclick = () => { t = 0; showSet(s); setPlaying(true); };
+    button.onclick = () => { t = 0; showSet(s); setPlaying(true); button.blur(); };  // so Space still pauses
     $("patterns").append(button);
   }
 }
 const start = new URLSearchParams(location.search);  // ?t=STEP opens paused at that step, ?set=N on set N (from 0)
-set = DATA.sets[Math.min(DATA.sets.length - 1, Math.max(0, Number(start.get("set")) || 0))];
+set = DATA.sets[Math.min(DATA.sets.length - 1, Math.max(0, Math.floor(Number(start.get("set")) || 0)))];
 showSet(set);
 if (start.has("t")) t = Math.min(lastStep, Math.max(0, Number(start.get("t")) || 0)); else setPlaying(true);
 requestAnimationFrame(frame);
