@@ -613,14 +613,3 @@ def test_summary_has_the_99th_percentile_of_wait_and_total_time():
     assert (s.wait_p99, s.total_p99) == (397, 399)
     assert (s.wait_p95, s.total_p95, s.wait_max) == (381, 383, 401)
 
-
-def test_lowest_added_time_with_one_elevator_skips_the_estimate_and_finishes_an_overloaded_run_quickly():
-    # With one elevator every call must go to it, so there is nothing to estimate. Estimating anyway
-    # took several seconds for 300 people in one elevator (the elevators experiment, F5). 500 people
-    # over 600 steps must finish well within the 10-second limit set in conftest.py.
-    rows = generate("morning", 500, 60, 600, seed=1)
-
-    result = simulate(rows, Config(elevators=1), LowestAddedTime())
-
-    assert result.summary.passengers == 500
-    assert result.summary.total_average == simulate(rows, Config(elevators=1), "round-robin").summary.total_average

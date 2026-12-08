@@ -153,6 +153,20 @@ def tables(out, title_start):
     return found
 
 
+def panel_texts(path):
+    """Each panel's title -> its y tick labels (as numbers) and its point labels (as written)."""
+    svg = ET.parse(path).getroot()
+    found = {}
+    for panel in svg.iter(f"{SVG}g"):
+        if panel.get("class") == "panel":
+            texts = list(panel.iter(f"{SVG}text"))
+            y_ticks = [float(t.text.replace(",", "")) for t in texts if t.get("text-anchor") == "end"]
+            labels = [t.text for t in texts if t.get("class") == "point-label"]
+            rings = [(c.get("cx"), c.get("cy")) for c in panel.iter(f"{SVG}circle") if "ring" in c.get("class", "").split()]
+            found[panel.get("data-title")] = {"y_ticks": y_ticks, "labels": labels, "rings": rings}
+    return found
+
+
 def chart_points(path):
     """Each panel's title -> each line's name -> its points' attributes."""
     svg = ET.parse(path).getroot()
@@ -209,6 +223,10 @@ def test_the_elevators_experiment_runs_every_scheduler_with_1_to_6_elevators_on_
     assert expected[1, "round-robin"][0] > cap  # here 1 elevator is off the scale...
     grid = [float(line.get("y1")) for line in ET.parse(chart).getroot().iter(f"{SVG}line") if line.get("class") == "grid"]
     assert {float(cy) for cy in tops} == {min(grid)}  # ...and sits on the top edge of the plot
+    texts = panel_texts(chart)["evening"]
+    assert f"{expected[1, 'round-robin'][0]:.0f} (off the scale)" in texts["labels"]  # once, though three lines pass there
+    assert texts["labels"].count(f"{expected[1, 'round-robin'][0]:.0f} (off the scale)") == 1
+    assert min(texts["y_ticks"]) == 0  # average total time from 0 (F5)
 
 
 def test_the_load_experiment_raises_the_passengers_and_marks_each_schedulers_breaking_point(tmp_path):
@@ -255,6 +273,15 @@ def test_the_load_experiment_raises_the_passengers_and_marks_each_schedulers_bre
     for name in SCHEDULER_NAMES:
         labels = [p["data-label"] for p in panels["lunchtime: 95th percentile wait"][name]]
         assert labels == ["breaking point" if load == breaking[name] else "" for load in (10, 40, 80, 120)]
+    # Each breaking point is ringed, on the 95th percentile panel only; every panel's wait axis starts at 0.
+    texts = panel_texts(tmp_path / "load.svg")
+    broken = [
+        (p["cx"], p["cy"]) for name in SCHEDULER_NAMES for p in panels["lunchtime: 95th percentile wait"][name]
+        if p["data-label"] == "breaking point"
+    ]
+    assert sorted(texts["lunchtime: 95th percentile wait"]["rings"]) == sorted(broken)
+    assert texts["lunchtime: median wait"]["rings"] == texts["lunchtime: 99th percentile wait"]["rings"] == []
+    assert all(min(panel["y_ticks"]) == 0 for panel in texts.values())
 
 
 def test_capacity_experiments_refuse_the_setting_they_vary(tmp_path):
@@ -284,3 +311,16 @@ def test_the_breaking_point_is_the_first_load_whose_95th_percentile_wait_more_th
     from elevator.experiments import breaking_point
 
     assert breaking_point(series) == expected
+
+
+def test_without_options_the_experiments_use_300_passengers_and_loads_of_100_to_600_in_3_elevators(tmp_path):
+    # One pattern and one seed keep these runs short; everything else is the default (F1, F6).
+    def run(name):
+        done = experiment(name, "--pattern", "lunchtime", "--seeds", "1", "--out-dir", str(tmp_path))
+        assert done.returncode == 0, done.stderr
+        return done.stdout
+
+    assert "Traffic: lunchtime, 300 passengers over 1800 time steps, seed 1 (3 elevators, 60 floors, capacity 10)" in run("weights")
+    out = run("load")
+    title = "Traffic: lunchtime, 100 to 600 passengers over 1800 time steps, seed 1 (3 elevators, 60 floors, capacity 10)"
+    assert [row[0] for row in tables(out, title)["lowest-added-time:"]] == ["100", "200", "300", "400", "500", "600"]

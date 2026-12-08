@@ -71,7 +71,7 @@ Every `run` also writes `output/animation.html`, and every `compare` writes `out
 
 ```sh
 python3 -m elevator experiment weights                 # lowest added time at weights 0 to 8, about 10 seconds
-python3 -m elevator experiment elevators               # every scheduler with 1 to 6 elevators, about 13 seconds
+python3 -m elevator experiment elevators               # every scheduler with 1 to 6 elevators, about 14 seconds
 python3 -m elevator experiment load                    # every scheduler with 100 to 600 passengers, about 25 seconds
 python3 -m elevator experiment load --loads 50,100,150 --elevators 2 --pattern morning
 ```
