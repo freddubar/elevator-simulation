@@ -76,7 +76,7 @@ python3 -m elevator experiment load                    # every scheduler with 10
 python3 -m elevator experiment load --loads 50,100,150 --elevators 2 --pattern morning
 ```
 
-Runs each setting on the same 10 random traffics per pattern (`--seeds`, `--pattern`, `--passengers`, `--duration` and the building options change them), prints a table per pattern with each figure averaged over the runs, and writes a chart (SVG) to `output/experiments/` (`--out-dir`). The runs are shared out over the computer's cores.
+Runs each setting on the same 10 random traffics per pattern (`--seeds`, `--pattern`, `--passengers`, `--duration` and the building options change them), and prints a table per pattern with each figure averaged over the runs. The runs are shared out over the computer's cores.
 
 ### From Python
 
@@ -113,7 +113,7 @@ The schedulers:
 - **Nearest car**: the closest elevator that is idle or already heading toward the passenger in their direction.
 - **Round robin**: E1, E2, E3, E1, ...
 
-Code layout ([docs/design.md](docs/design.md)): `model.py` (plain data), `simulation.py` (the time-step loop), `sweep.py` (how one elevator moves in a step), `schedulers.py`, `inputs.py` (checking input rows), `reports.py` (summary text and logs), `traffic.py` (generated traffic), `experiments.py` (settings over many runs), `charts.py` (SVG charts), `__main__.py` (the command line).
+Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine, kept within 800 lines in total (a test fails above that). To understand the simulation, read its six files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic). `elevator_display/` holds everything that only displays or summarises results: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs) and the animation pages. The engine imports nothing from it.
 
 ## How the results are checked
 
@@ -162,12 +162,10 @@ Lowest added time weighs the new passenger's own time against the delay their st
 | 4 | 62.91 | 71.0 | 87.0 | 106.3 | 64.51 | 80.2 | 98.1 | 113.1 | 55.03 | 69.5 | 86.9 | 102.3 |
 | 8 | 68.14 | 82.3 | 96.2 | 107.1 | 69.25 | 85.3 | 101.8 | 116.1 | 60.91 | 79.0 | 95.0 | 107.9 |
 
-![Average total time against worst wait, one point per weight, one line per traffic pattern](docs/charts/weights.svg)
-
 Reading:
 
 - Ignoring the delay to others (weight 0) costs everyone in evening and lunchtime traffic: against weight 1, the evening average rises by 4 time steps and the worst wait by 24. Each newcomer then joins whichever elevator is fastest for them, however many people already riding it they hold up.
-- Counting the delay too heavily costs everyone too: at weights 4 and 8 the average and the 95th and 99th percentile waits are higher than at weight 1 on all three patterns. Newcomers are then sent to far-away idle elevators to spare a few riders one stop.
+- Counting the delay too heavily costs too: at weights 4 and 8 the average and the 95th and 99th percentile waits are higher than at weight 1 on all three patterns. The worst wait is not always higher (lunchtime: 102.3 and 107.9, against 109.1 at weight 1).
 - Between weights 0.5 and 2 the average moves by under 2 time steps on every pattern, while the waits move more. The default 1 is within 1.2 time steps of the best average in every pattern, but not always near the best wait figure (lunchtime worst wait: 109.1 at weight 1, 92.8 at weight 2); in the morning it has the lowest worst wait (82.2, against 107.4 at weight 0) for about 0.5 time steps more average than the best. So 1 stays the default; 2 would be the choice if the worst waits at lunchtime mattered most (92.8 against 109.1, for 1.2 time steps more average).
 
 ### Elevators needed
@@ -183,13 +181,11 @@ Reading:
 | 5 | 53.40 | 66.11 | 78.85 | 50.99 | 58.92 | 77.00 | 35.73 | 45.18 | 66.70 |
 | 6 | 52.60 | 60.56 | 75.22 | 49.87 | 55.95 | 73.56 | 32.83 | 38.72 | 60.45 |
 
-![Average total time by number of elevators, one panel per traffic pattern, one line per scheduler](docs/charts/elevators.svg)
-
 Reading:
 
 - In morning traffic, lowest added time with 3 elevators (58.69) beats nearest car with 5 (66.11) and round robin with 5 (78.85), and both of them even with 6 (60.56 and 75.22): the same service with at least three elevators fewer.
 - In every pattern, lowest added time with 3 elevators beats nearest car with 4 and round robin with 6. In evening and lunchtime traffic nearest car with 5 elevators overtakes it.
-- With 1 elevator every scheduler gives the same result (every call must go to it), and 300 people are far too many for it: the chart shows that point on its top edge. The step from 1 to 2 elevators is the biggest gain; beyond 3, each extra elevator helps lowest added time less and less (morning: 58.69, 54.60, 53.40, 52.60).
+- With 1 elevator every scheduler gives the same result (every call must go to it), and 300 people are far too many for it. The step from 1 to 2 elevators is the biggest gain; beyond 3, each extra elevator helps lowest added time less and less (morning: 58.69, 54.60, 53.40, 52.60).
 
 ### Breaking point
 
@@ -205,9 +201,7 @@ Reading:
 | 600 | **228.7** | 655.7 | **278.5** | 96.6 | 628.2 | **679.0** | **84.1** | 140.2 | 131.8 |
 | Breaking point | 600 | 500 | 600 | none | 500 | 600 | 600 | 400 | none |
 
-Bold: the breaking point. The command also prints the median and 99th percentile wait at each load; the chart shows all three:
-
-![Median, 95th and 99th percentile wait by number of passengers, a row per traffic pattern, one line per scheduler, breaking points ringed](docs/charts/load.svg)
+Bold: the breaking point. The command also prints the median and 99th percentile wait at each load.
 
 Reading:
 

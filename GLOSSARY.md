@@ -139,7 +139,7 @@ A run's average total time divided by the best possible average total (2.0x: tri
 _Avoid_: efficiency, score
 
 **Experiment**:
-Running one setting (such as the fairness weight) at several values on the same generated traffics and averaging each value's figures over the runs; printed as a table and drawn as a chart.
+Running one setting (such as the fairness weight) at several values on the same generated traffics and averaging each value's figures over the runs; printed as a table.
 _Avoid_: benchmark, sweep (reserved for how an elevator serves its stops), study
 
 **Breaking point**:

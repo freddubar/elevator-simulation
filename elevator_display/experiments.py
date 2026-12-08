@@ -1,6 +1,6 @@
-"""Experiments over many runs: what one setting changes, on the same requests (assumptions F1-F8).
+"""Experiments over many runs: what one setting changes, on the same requests (assumptions F1, F2, F5-F7).
 
-Works out the numbers only; reports.py formats the tables and charts.py draws the charts.
+Works out the numbers only; reports.py formats the tables.
 """
 
 from collections.abc import Iterable, Sequence

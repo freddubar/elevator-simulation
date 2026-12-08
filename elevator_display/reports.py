@@ -3,10 +3,9 @@
 import csv
 from pathlib import Path
 
-from elevator.charts import Chart, Panel, Point, Series
-from elevator.comparison import AcrossRuns
-from elevator.experiments import ELEVATOR_COUNTS, Figures, Line, Traffic
 from elevator.simulation import Config, SimulationResult
+from elevator_display.comparison import AcrossRuns
+from elevator_display.experiments import ELEVATOR_COUNTS, Figures, Line, Traffic
 
 
 def write_positions_log(result: SimulationResult, path: Path) -> None:
@@ -157,57 +156,6 @@ def traffic_text(experiment: str, traffic: Traffic, config: Config, loads: tuple
     return (
         f"{people} passengers over {traffic.duration} time steps, {seeds} "
         f"({elevators} elevators, {config.floors} floors, capacity {config.capacity})"
-    )
-
-
-def weights_chart(patterns: list[str], results: list[Line], traffic: str) -> Chart:
-    """Average total time across, worst wait up; one point per weight, labelled, one line per pattern (F3)."""
-    series = tuple(
-        Series(pattern, tuple(Point(f.average_total, f.worst_wait, f"{weight:g}") for weight, f in points))
-        for pattern, points in zip(patterns, results)
-    )
-    panel = Panel("Lowest added time, one point per weight", "Average total time (time steps)", "Worst wait (time steps)", series)
-    return Chart(
-        "Fairness weight: average total time against worst wait", (panel,),
-        f"Each point: lowest added time at one weight (labelled); average over the runs.\n{traffic}",
-    )
-
-
-def elevators_chart(patterns: list[str], results: list[dict[str, Line]], traffic: str) -> Chart:
-    """A panel per pattern: average total time against the number of elevators, one line per scheduler. The y axis
-    starts at 0 and covers the values from 2 elevators up; higher ones (1 elevator, overloaded) sit on its top
-    edge (F5, F8)."""
-    panels = []
-    for pattern, lines in zip(patterns, results):
-        series = tuple(
-            Series(name, tuple(Point(count, f.average_total) for count, f in line)) for name, line in lines.items()
-        )
-        y_max = max(f.average_total for line in lines.values() for count, f in line if count >= 2)
-        panels.append(Panel(pattern, "Elevators", "Average total time (time steps)", series, y_from_zero=True, y_max=y_max))
-    return Chart(
-        "Elevators needed: average total time by number of elevators", tuple(panels), f"Average over the runs. {traffic}"
-    )
-
-
-def load_chart(
-    patterns: list[str], results: list[dict[str, Line]], breaking: list[dict[str, float | None]], traffic: str
-) -> Chart:
-    """A row per pattern, a panel per wait figure: passengers across, wait up from 0, one line per scheduler; each
-    scheduler's breaking point ringed and labelled on the 95th percentile panel (F6, F7)."""
-    figures = (("median wait", "wait_median"), ("95th percentile wait", "wait_p95"), ("99th percentile wait", "wait_p99"))
-    panels = []
-    for pattern, lines, points in zip(patterns, results, breaking):
-        for title, figure in figures:
-            series = tuple(
-                Series(name, tuple(
-                    Point(load, getattr(f, figure), *(("breaking point", True) if figure == "wait_p95" and load == points[name] else ()))
-                    for load, f in line
-                ))
-                for name, line in lines.items()
-            )
-            panels.append(Panel(f"{pattern}: {title}", "Passengers", "Wait (time steps)", series, y_from_zero=True))
-    return Chart(
-        "Breaking point: waits as the number of passengers grows", tuple(panels), f"Average over the runs. {traffic}", 3
     )
 
 
