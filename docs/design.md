@@ -40,7 +40,7 @@ The scheduler gets the call and a read-only view of each elevator: floor, direct
 In `elevator/`:
 
 - `inputs.py` turns raw rows into valid requests in time order (D8), plus a list of skipped rows with reasons (D2). `simulate` calls it, so it is tested through `simulate`.
-- `traffic.py` generates morning, evening and lunchtime requests from a seed (D7), so a run can be repeated exactly.
+- `traffic.py` generates morning (up from floor 1), evening (down to floor 1) and lunchtime (down to floor 1 in the first half, back up in the second) requests from a seed (D7), so a run can be repeated exactly.
 
 In `elevator_display/`:
 

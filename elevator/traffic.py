@@ -4,6 +4,7 @@ import random
 
 PATTERNS = ("morning", "evening", "lunchtime")
 TYPICAL_SHARE = 0.8  # share of trips that follow the pattern's main flow (morning: up from floor 1)
+LUNCH_BACK_SHARE = 0.5  # lunchtime: share of those coming back up (second half); the rest go out (first half)
 
 
 def generate(pattern: str, passengers: int, floors: int, duration: int, seed: int) -> list[tuple[int, str, int, int]]:
@@ -24,23 +25,19 @@ def generate(pattern: str, passengers: int, floors: int, duration: int, seed: in
     rng = random.Random(f"{pattern}:{seed}")  # each pattern its own draws: morning and evening are independent
     trips = []
     for _ in range(passengers):
-        typical = rng.random() < TYPICAL_SHARE
-        lunch = typical and pattern == "lunchtime"
-        back_from_lunch = lunch and rng.random() < 0.5
-        if typical and (pattern == "morning" or back_from_lunch):
+        trip = pattern if rng.random() < TYPICAL_SHARE else "random"
+        if trip == "lunchtime":
+            trip = "back from lunch" if rng.random() < LUNCH_BACK_SHARE else "out to lunch"
+        if trip in ("morning", "back from lunch"):  # up from floor 1
             origin, destination = 1, rng.randint(2, floors)
-        elif typical:  # evening, or out to lunch
+        elif trip in ("evening", "out to lunch"):  # down to floor 1
             origin, destination = rng.randint(2, floors), 1
         else:
             origin = rng.randint(1, floors)
             destination = rng.choice([floor for floor in range(1, floors + 1) if floor != origin])
-        if back_from_lunch:  # back in the second half of the period
-            time = rng.randrange(duration // 2, duration)
-        elif lunch:  # out in the first half
-            time = rng.randrange((duration + 1) // 2)
-        else:
-            time = rng.randrange(duration)
-        trips.append((time, origin, destination))
+        start = duration // 2 if trip == "back from lunch" else 0  # lunch trips keep to their half of the period
+        end = (duration + 1) // 2 if trip == "out to lunch" else duration
+        trips.append((rng.randrange(start, end), origin, destination))
     trips.sort(key=lambda trip: trip[0])
     width = len(str(passengers))
     return [

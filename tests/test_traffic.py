@@ -48,6 +48,28 @@ def test_lunchtime_trips_mostly_go_down_to_floor_1_in_the_first_half_and_up_from
     assert 0.45 <= len(first_half) / len(requests) <= 0.55
 
 
+def test_half_the_lunchtime_lobby_trips_go_out_and_half_come_back():
+    requests = generate("lunchtime", passengers=20000, floors=60, duration=1800, seed=1)
+    out = sum(time < 900 and destination == 1 for time, _, _, destination in requests)
+    back = sum(time >= 900 and origin == 1 for time, _, origin, _ in requests)
+
+    assert 0.48 <= out / (out + back) <= 0.52
+
+
+def test_in_a_two_step_lunchtime_people_go_out_at_step_0_and_come_back_at_step_1():
+    requests = generate("lunchtime", passengers=1000, floors=60, duration=2, seed=1)
+    step_0 = [destination for time, _, _, destination in requests if time == 0]
+    step_1 = [origin for time, _, origin, _ in requests if time == 1]
+
+    assert sum(destination == 1 for destination in step_0) / len(step_0) >= 0.75
+    assert sum(origin == 1 for origin in step_1) / len(step_1) >= 0.75
+
+
+@pytest.mark.parametrize("pattern", ["morning", "evening", "lunchtime"])
+def test_a_period_of_one_step_puts_every_call_at_step_0(pattern):
+    assert {time for time, *_ in generate(pattern, passengers=50, floors=60, duration=1, seed=1)} == {0}
+
+
 def test_an_unknown_pattern_is_refused():
     with pytest.raises(ValueError, match="unknown traffic pattern 'rush'; choose one of: morning, evening, lunchtime"):
         generate("rush", passengers=10, floors=60, duration=100, seed=1)

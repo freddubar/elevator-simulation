@@ -589,6 +589,7 @@ def test_the_weight_decides_whether_the_delay_to_others_counts():
 def test_weight_1_gives_exactly_the_results_from_before_the_weight_existed(pattern, totals, waits):
     # The sums of every passenger's total and wait time on the README's traffic (300 passengers over
     # 1,800 steps, seed 1), recorded from lowest added time before the weight was added (main at 5b677f7).
+    # Lunchtime: recorded by running that same code on the out-and-back lunchtime traffic of #40.
     result = simulate(generate(pattern, 300, 60, 1800, seed=1), Config(), LowestAddedTime(weight=1))
 
     records = result.passengers.values()
