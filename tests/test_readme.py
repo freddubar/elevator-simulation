@@ -1,5 +1,6 @@
-"""The README's figures that drift as the project grows: how many tests, how many rules, the engine's size; and the
-fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart."""
+"""The README's figures that drift as the project grows: how many tests, how many rules, the engine's size; the
+fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
+the README's order (the brief's points first, next steps last), with every link inside it leading to a heading."""
 
 import re
 import subprocess
@@ -72,5 +73,5 @@ def test_every_link_inside_the_readme_leads_to_a_heading():
     anchors = {re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
                for heading in re.findall(r"^#+ (.+)$", readme, re.M)}  # GitHub's rule for a heading's link
     links = re.findall(r"\]\(#([^)]+)\)", readme)
-    assert len(links) >= 30
+    assert len(links) >= 30  # the brief table alone has more; fewer means the link pattern stopped matching
     assert [link for link in links if link not in anchors] == []

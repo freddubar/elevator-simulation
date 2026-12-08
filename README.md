@@ -193,7 +193,7 @@ Reading:
 - Its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
 - Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone.
 - Round robin ignores where elevators are, so its average is worst, but it shares passengers out evenly and its worst cases are similar to nearest car's.
-- **More random days give the same answer** (a small Monte Carlo check): over 50 random traffics per pattern instead of 10 (`python3 -m elevator compare --seeds 50`), the ranking is the same, lowest added time is best in all 150 runs, and every average is within 1.3% of the figure in the table.
+- **More random days give the same answer** (a small Monte Carlo check): over 50 random traffics per pattern instead of 10 (`python3 -m elevator compare --seeds 50`), the ranking is the same, lowest added time is best in all 150 runs, and every average total time is within 1.3% of the figure in the table.
 
 ## Bonus
 
@@ -274,7 +274,7 @@ Reading:
 
 ![Lunchtime traffic wait percentiles by passenger load and scheduler, with 3 and 5 elevators](docs/figures/wait-by-load-lunchtime.svg)
 
-Two more elevators keep every scheduler's P95 wait under 150 time steps up to 600 passengers, where 3 elevators reach 679; lowest added time's stays between 49 and 59 in all three patterns.
+Two more elevators (`python3 -m elevator experiment load --elevators 5`) keep every scheduler's P95 wait under 150 time steps up to 600 passengers, where 3 elevators reach 679; lowest added time's stays between 49 and 59 in all three patterns.
 
 `python3 -m elevator experiment load`: every scheduler in the default building (3 elevators, 60 floors, capacity 10) with 100 to 600 passengers over the same 1,800 time steps, 10 traffics per load and pattern. The **breaking point** is the first load whose 95th percentile wait (averaged over the runs) is more than twice its value at 100 passengers. 95th percentile wait:
 
@@ -303,7 +303,7 @@ Every `run` also writes `output/animation.html`, and every `compare` writes `out
 
 ## Time spent
 
-About 6½ hours of my own time on 7 and 8 December 2026: about 1½ hours settling every rule and the design, about 30 minutes answering questions while the code was built and reviewed, about 45 minutes designing the animation (choosing its look from three drafts, approving its wording, and answering questions while it was built), and about 3¾ hours since on the fairness weight, capacity planning, lunchtime traffic, the charts and this README (choosing between options, approving wording and checking results).
+About 3¾ hours of my own time over 7 and 8 December 2026 (about 2½ hours on the 7th, 1¼ on the 8th), reading and answering the questions behind every rule, design decision and line of wording.
 
 I built it with an AI coding assistant (Claude Code): I settled every rule and design decision, and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, about 2 more for the animation, and about 5 more for the work since.
 
