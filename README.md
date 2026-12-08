@@ -32,15 +32,15 @@ Every point of the brief, ✅ where it is delivered and ❌ where it is not, wit
 
 ## Assumptions, simplifications and trade-offs
 
-Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (44 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md) and the decisions that took real thought in [docs/decisions/](docs/decisions/). The ones that shape the results most:
+Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (44 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md). The ones that shape the results most:
 
-- **A stop costs one time step** (doors open, people off, people on, doors close), and the boarding stop counts as waiting ([decision 0002](docs/decisions/0002-stop-costs-one-time-step.md)). Without it every scheduler would look alike.
+- **A stop costs one time step** (doors open, people off, people on, doors close), and the boarding stop counts as waiting (assumptions A4 and B5). Without it every scheduler would look alike.
 - **Floors 1 to n; every elevator starts at floor 1**; moving one floor takes one time step.
-- **Fixed assignment**: a waiting passenger is never moved to another elevator. If their elevator arrives full they are left behind and call again, and the new call can go to any elevator ([decision 0001](docs/decisions/0001-fixed-assignment-and-recall.md)).
+- **Fixed assignment**: a waiting passenger is never moved to another elevator. If their elevator arrives full they are left behind and call again, and the new call can go to any elevator (assumptions B1 and B3).
 - **Boarding order**: when not everyone fits, those who first called earliest board first; people get off before people get on.
 - **Idle elevators stay where they are**, and head first toward whoever has waited longest (among callers at the same moment, the nearest).
 - **Bad input rows** (unknown floor, same origin and destination, repeated id, not a whole number, missing value) are skipped and listed with their reason; rows out of time order are run in time order.
-- **Lowest added time's estimate** replays each elevator's route with the simulation's own rules and counts capacity, but it cannot know which elevator a left-behind passenger's next call will get; it assumes the same one ([decision 0003](docs/decisions/0003-lowest-added-time-scheduler.md), rule C9).
+- **Lowest added time's estimate** replays each elevator's route with the simulation's own rules and counts capacity, but it cannot know which elevator a left-behind passenger's next call will get; it assumes the same one (assumption C9).
 
 Known limits, also in the assumptions file:
 
@@ -63,7 +63,7 @@ Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers) under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step; no elevator carries more than its capacity; people board at their origin and get off at their destination with the elevator there; once on board, a passenger only moves toward their destination; nobody is faster than a private elevator; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 154 tests on every push and pull request.
+- **On every change**: GitHub runs all 155 tests on every push and pull request.
 
 ## How to run it
 
@@ -165,7 +165,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 154 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 155 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 ## Results

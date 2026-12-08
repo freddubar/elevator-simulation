@@ -78,6 +78,16 @@ def test_every_link_inside_the_readme_leads_to_a_heading():
     assert [link for link in links if link not in anchors] == []
 
 
+def test_every_link_to_a_file_leads_to_a_file_that_exists():
+    # On #56 docs/decisions/ was deleted while the README, docs and CLAUDE.md still linked to it.
+    tracked = subprocess.run(["git", "ls-files", "*.md"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    links = [(path, target) for path in tracked
+             for target in re.findall(r"\]\(([^)#\s]+)", (ROOT / path).read_text(encoding="utf-8"))
+             if "://" not in target and not target.startswith("mailto:")]
+    assert len(links) >= 10  # 16 on #56; fewer means the link pattern stopped matching
+    assert [f"{path} -> {target}" for path, target in links if not ((ROOT / path).parent / target).exists()] == []
+
+
 CITATION = re.compile(r"\b(assumption|display rule)s?\s+((?:[A-Z]\d+(?:[-–][A-Z]?\d+)?(?:,? and |, )?)+)", re.I)
 
 

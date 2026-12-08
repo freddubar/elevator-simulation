@@ -44,7 +44,7 @@ def _approaching(view: ElevatorView, call: Call) -> bool:
 
 
 class LowestAddedTime:
-    """Assigns each call to the elevator with the smallest added time (C1, C5, C9, decision 0003).
+    """Assigns each call to the elevator with the smallest added time (C1, C5, C9).
 
     Added time = the new passenger's estimated arrival + weight x the delay their stops add for
     everyone already assigned to that elevator. Both come out of replaying the elevator's route with

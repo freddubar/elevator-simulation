@@ -24,7 +24,7 @@ The animation pages replay a finished run. What E1-E5, E8-E10 and E12 put on the
 
 ## Charts
 
-`python -m elevator charts` writes the README's charts from the same figures as `experiment weights` (F2) and `experiment load` (F6) in [assumptions.md](assumptions.md). The chart drawer, `elevator_display/charts.py`, stays out of the rules engine (decision 0004).
+`python -m elevator charts` writes the README's charts from the same figures as `experiment weights` (F2) and `experiment load` (F6) in [assumptions.md](assumptions.md). The chart drawer, `elevator_display/charts.py`, stays out of the rules engine.
 
 | # | Rule | Settled by | Why |
 |---|---|---|---|
