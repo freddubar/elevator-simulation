@@ -4,6 +4,7 @@ import argparse
 import csv
 from pathlib import Path
 
+from elevator.comparison import across_runs
 from elevator.inputs import COLUMNS
 from elevator.reports import format_comparison, format_seed_comparison, format_summary, write_events_log, write_positions_log
 from elevator.schedulers import SCHEDULERS, scheduler_named
@@ -101,7 +102,7 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
 
 
 def _compare_seeds(
-    args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser, settings: dict, building_text: str
+    args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser, settings: dict[str, int], building_text: str
 ) -> None:
     if args.seeds < 1:
         parser.error("--seeds must be at least 1")
@@ -118,7 +119,7 @@ def _compare_seeds(
             f"Traffic: {pattern}, {settings['passengers']} passengers over {settings['duration']} time steps, "
             f"seeds {seeds[0]}-{seeds[-1]} ({building_text})"
         )
-        print(format_seed_comparison(runs))
+        print(format_seed_comparison(across_runs(runs)))
         print()
 
 

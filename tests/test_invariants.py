@@ -28,6 +28,28 @@ def random_building(seed):
     return config, rows
 
 
+def nearest_rank_95(values):
+    ordered = sorted(values)
+    return ordered[-(-95 * len(ordered) // 100) - 1]
+
+
+def idle_shares_from_events(result):
+    """Each elevator's share of time steps begun with nobody on board or assigned, rebuilt from the events."""
+    steps = len(result.positions) - 1
+    shares = []
+    for name in result.elevators:
+        mine = [e for e in result.events if e.elevator == name]
+        idle = 0
+        for t in range(steps):
+            # Everyone assigned to it up to step t (calls at t are assigned before it moves),
+            # minus those who left its queue or its car by then.
+            busy = sum(1 for e in mine if e.time <= t and e.kind == "assigned")
+            busy -= sum(1 for e in mine if e.time <= t and e.kind in ("arrived", "left_behind"))
+            idle += busy == 0
+        shares.append(idle / steps)
+    return shares
+
+
 class Watching:
     """Wraps a real scheduler and records every call it is shown, with the time it is shown."""
 
@@ -91,9 +113,15 @@ def test_every_run_keeps_the_rules_that_must_always_hold(name):
         assert (s.wait_min, s.wait_max, s.total_min, s.total_max) == (min(waits), max(waits), min(totals), max(totals)), case
         assert s.wait_average == pytest.approx(statistics.mean(waits)), case
         assert s.total_average == pytest.approx(statistics.mean(totals)), case
+        assert s.wait_median == statistics.median(waits) and s.total_median == statistics.median(totals), case
+        assert s.wait_p95 == nearest_rank_95(waits) and s.total_p95 == nearest_rank_95(totals), case
         assert s.left_behind == sum(e.kind == "left_behind" for e in result.events), case
-        assert sum(e.carried for e in s.elevators) == len(records), case
-        assert s.ideal_average == pytest.approx(statistics.mean(abs(d - o) + 2 for _, _, o, d in rows)), case
+        arrivals = Counter(e.elevator for e in result.events if e.kind == "arrived")
+        assert [(f.name, f.carried) for f in s.elevators] == [(name, arrivals[name]) for name in result.elevators], case
+        assert [f.idle_share for f in s.elevators] == pytest.approx(idle_shares_from_events(result)), case
+        assert [slow.total for slow in s.slowest] == sorted(totals, reverse=True)[:5], case
+        assert all(records[slow.passenger].total == slow.total for slow in s.slowest), case
+        assert s.best_possible_average == pytest.approx(statistics.mean(abs(d - o) + 2 for _, _, o, d in rows)), case
 
         # No scheduler sees a call before its time, or a waiting call from the future.
         assert all(call.time == now and all(t <= now for t in waiting) for now, call, waiting in scheduler.shown), case

@@ -126,6 +126,14 @@ _Avoid_: trace, elevator log
 The file with one row per thing that happened to a passenger: assigned, boarded, left behind, arrived.
 _Avoid_: passenger log, audit log
 
+**Best possible total**:
+A passenger's total time if their own elevator were waiting at their floor: the floors travelled plus 2 (one step to board, one to get off). Its average over all passengers is the yardstick for a run.
+_Avoid_: ideal time, optimum
+
+**Vs best**:
+A run's average total time divided by the best possible average total (2.0x: trips took twice as long as with private elevators).
+_Avoid_: efficiency, score
+
 **Summary**:
 The statistics printed at the end of a run: wait and total times, left-behind count, skipped rows, per-elevator figures, and the comparison of schedulers.
 _Avoid_: report, results

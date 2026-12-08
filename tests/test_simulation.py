@@ -555,5 +555,5 @@ def test_summary_has_the_best_possible_average_total_time():
     rows = [row(0, "passenger1", 1, 51), row(0, "passenger2", 1, 37), row(10, "passenger3", 20, 1)]
     summary = run(rows, elevators=3).summary
 
-    assert summary.ideal_average == pytest.approx(37.0)
-    assert summary.total_average / summary.ideal_average == pytest.approx(130 / 111)
+    assert summary.best_possible_average == pytest.approx(37.0)
+    assert summary.total_average / summary.best_possible_average == pytest.approx(130 / 111)
