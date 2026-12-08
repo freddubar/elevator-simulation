@@ -161,7 +161,8 @@ function draw(b, clock) {
     ctx.fillText(n, cx, cy + 3.5);
     if (place && place.waiting === i && place.floor === floor) {  // the person being followed waits here (E10)
       ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, 2 * Math.PI); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.font = "600 11px sans-serif"; ctx.fillText(followed, cx - r - 8, cy + 4);
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "600 11px sans-serif";
+      ctx.fillText(followed, cx, cy - r - 8);  // above the dot, clear of the flash column on the left
       ctx.lineWidth = 1;
     }
   }
@@ -176,7 +177,9 @@ function draw(b, clock) {
     if (place && place.riding === i) {  // the person being followed is in this elevator (E10)
       ctx.setLineDash([3, 3]); ctx.lineWidth = 2; ctx.strokeStyle = "#fff";
       ctx.beginPath(); ctx.arc(x, y, R + 10, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.font = "600 11px sans-serif"; ctx.fillText(followed, x + R + 14, y + 4);
+      ctx.fillStyle = "#fff"; ctx.font = "600 11px sans-serif";
+      const fitsRight = x + R + 14 + ctx.measureText(followed).width <= W;  // else on the left, inside the canvas
+      ctx.textAlign = fitsRight ? "left" : "right"; ctx.fillText(followed, fitsRight ? x + R + 14 : x - R - 14, y + 4);
     }
     if (open && !ended) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; ctx.beginPath(); ctx.arc(x, y, R + 5, 0, 2 * Math.PI); ctx.stroke(); }
     ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "700 12px sans-serif"; ctx.fillText(load, x, y + 4);
@@ -222,15 +225,15 @@ function counterText(b, step) {
 // ---------- following one person (E10) ----------
 let followed = null;
 function setFollowed(p) {  // an id from the run, or nobody (an unknown or empty box stops following)
-  followed = p && set.runs[0].trips[p] ? p : null;
+  followed = p && Object.hasOwn(set.runs[0].trips, p) ? p : null;  // not "constructor" and the like
   shown = -1;
 }
 $("follow").addEventListener("input", () => setFollowed($("follow").value.trim()));
 function follow(p) { $("follow").value = p; setFollowed(p); }
 
 function tripAt(run, step) {  // the followed person's part of the trip at this step (clamped to the run), or null
-  const trip = followed && run.trips[followed];
-  if (!trip) return null;
+  if (!followed || !Object.hasOwn(run.trips, followed)) return null;
+  const trip = run.trips[followed];
   step = Math.min(step, run.steps.length - 1);
   const [origin, destination, calls, boarded, arrived] = trip;
   const called = calls[0][0], given = calls.filter(([s]) => s <= step).pop();
