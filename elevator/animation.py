@@ -25,6 +25,8 @@ RUN_LEGEND = (
     "given; bigger and redder means more people. White flash: someone has just called."
 )
 
+COMPARE_LEGEND = "The three buildings get exactly the same people, calling at the same moments. " + RUN_LEGEND
+
 
 @dataclass(frozen=True)
 class PageSet:
@@ -32,6 +34,7 @@ class PageSet:
 
     title: str
     runs: list[tuple[str, SimulationResult]]  # (scheduler name, its result)
+    name: str | None = None  # the traffic pattern's name on the page's switch (Morning, ...); None for a file
 
 
 def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: Config) -> None:
@@ -45,7 +48,11 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
         "floors": config.floors,
         "capacity": config.capacity,
         "sets": [
-            {"title": page_set.title, "runs": [_run_data(name, result) for name, result in page_set.runs]}
+            {
+                "name": page_set.name,
+                "title": page_set.title,
+                "runs": [_run_data(name, result) for name, result in page_set.runs],
+            }
             for page_set in sets
         ],
     }
