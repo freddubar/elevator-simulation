@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
 
-from elevator.simulation import SimulationResult
+from elevator.simulation import Config, SimulationResult
 
 RUN_LEGEND = (
     "Circle: an elevator, with the number of people inside; its ring fills as it fills up and turns red when "
@@ -26,20 +26,25 @@ class PageSet:
     runs: list[tuple[str, SimulationResult]]  # (scheduler name, its result)
 
 
-def write_animation_page(path: Path, sets: list[PageSet], legend: str, floors: int, capacity: int) -> None:
+def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: Config) -> None:
+    """Each step's picture, kept short because a compare page holds thousands of steps per run:
+    elevators [floor, people on board, doors open 0/1, direction -1/0/1], waiting [elevator index, floor, people],
+    counters [waiting, in the elevators, arrived, average wait so far or None], events [passenger, line].
+    """
     data = {
         "legend": legend,
-        "floors": floors,
-        "capacity": capacity,
+        "floors": config.floors,
+        "capacity": config.capacity,
         "sets": [
             {"title": page_set.title, "runs": [_run_data(name, result) for name, result in page_set.runs]}
             for page_set in sets
         ],
     }
-    # "</" would end the script element early, so it is written "<\/" (the same string in JSON).
-    embedded = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
-    template = files("elevator").joinpath("animation_page.html").read_text()
-    path.write_text(template.replace("/*RUN-DATA*/", embedded))
+    # Every "<" is written "<" (the same string in JSON), so text such as "</script>" or "<!--" in a
+    # passenger id cannot end or hide the script element that holds the data.
+    embedded = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
+    template = files("elevator").joinpath("animation_page.html").read_text(encoding="utf-8")
+    path.write_text(template.replace("/*RUN-DATA*/", embedded), encoding="utf-8")
 
 
 def scheduler_title(name: str) -> str:
@@ -68,22 +73,22 @@ def _run_data(name: str, result: SimulationResult) -> dict:
                 again = p in first_call
                 first_call.setdefault(p, t)
                 waiting[p] = (i, floor)
-                lines.append(f"{p} called {'again ' if again else ''}at floor {floor}, given {event.elevator}")
+                lines.append([p, f"{p} called {'again ' if again else ''}at floor {floor}, given {event.elevator}"])
             elif event.kind == "left_behind":
                 waiting.pop(p, None)
-                lines.append(f"{p} left behind at floor {floor}: {event.elevator} was full")
+                lines.append([p, f"{p} left behind at floor {floor}: {event.elevator} was full"])
             elif event.kind == "boarded":
                 waiting.pop(p, None)
                 on_board[i] += 1
                 boarded += 1
                 wait_sum += t - first_call[p]
                 doors_open[i] = 1  # a stop is a step where someone gets on or off (E3)
-                lines.append(f"{p} got on {event.elevator} at floor {floor}")
+                lines.append([p, f"{p} got on {event.elevator} at floor {floor}"])
             elif event.kind == "arrived":
                 on_board[i] -= 1
                 arrived += 1
                 doors_open[i] = 1
-                lines.append(f"{p} got off {event.elevator} at floor {floor}")
+                lines.append([p, f"{p} got off {event.elevator} at floor {floor}"])
         following = result.positions[t + 1] if t + 1 < len(result.positions) else floors
         groups: dict[tuple[int, int], int] = {}
         for place in waiting.values():

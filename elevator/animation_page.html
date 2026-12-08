@@ -59,6 +59,7 @@ let buildings = [], lastStep = 0;
 function showSet(s) {
   set = s;
   $("title").textContent = s.title;
+  document.title = s.title;
   $("stage").replaceChildren();
   buildings = s.runs.map(run => {
     const el = document.createElement("section");
@@ -94,7 +95,7 @@ function draw(b, t) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   const floors = DATA.floors, top = 18, bottom = 44, left = 28;  // room under floor 1 for the names (E7)
   const fh = (H - top - bottom) / floors, yOf = f => top + (floors - f + 0.5) * fh;
-  const lane = (W - left) / b.run.names.length;
+  const lane = (W - left) / b.run.names.length, shaftX = i => left + lane * (i + 0.6);
   const R = Math.max(10, Math.min(16, lane * 0.16));
   const step = Math.floor(t), now = stepOf(b.run, step), next = stepOf(b.run, step + 1), frac = t - step;
 
@@ -105,14 +106,14 @@ function draw(b, t) {
     ctx.strokeStyle = "#ffffff0c"; ctx.beginPath(); ctx.moveTo(left, yOf(f)); ctx.lineTo(W, yOf(f)); ctx.stroke();
   }
   b.run.names.forEach((name, i) => {
-    const x = left + lane * (i + 0.6);
+    const x = shaftX(i);
     ctx.strokeStyle = "#ffffff22"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, yOf(1) + fh / 2); ctx.stroke();
     ctx.fillStyle = "#8995a8"; ctx.textAlign = "center"; ctx.font = "600 11px sans-serif";
     ctx.fillText(name, x, H - 8);
   });
   for (const [i, floor, n] of now.waiting) {  // waiting people, by the door of their elevator (E2)
-    const x = left + lane * (i + 0.6), r = Math.min(dotRadius(n, fh * 0.55), lane * 0.24);
+    const x = shaftX(i), r = Math.min(dotRadius(n, fh * 0.55), lane * 0.24);
     const cx = x - R - 8 - r, cy = yOf(floor);
     ctx.fillStyle = crowdColour(n); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill(); ctx.shadowBlur = 0;
@@ -120,7 +121,7 @@ function draw(b, t) {
     ctx.fillText(n, cx, cy + 3.5);
   }
   now.elevators.forEach(([floor, load, open, dir], i) => {
-    const x = left + lane * (i + 0.6), nextFloor = next.elevators[i][0];
+    const x = shaftX(i), nextFloor = next.elevators[i][0];
     const y = yOf(floor + (nextFloor - floor) * frac), full = load >= DATA.capacity;
     const colour = full ? "#ff5c5c" : "#4fd1c5";
     ctx.fillStyle = "#171d29"; ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * Math.PI); ctx.fill();
@@ -141,7 +142,7 @@ function draw(b, t) {
 function counterText(b, step) {
   const [waiting, riding, arrived, average] = stepOf(b.run, step).counters;
   const total = b.run.steps[b.run.steps.length - 1].counters[2];
-  const parts = [["Waiting", waiting], ["In cars", riding], ["Arrived", `${arrived} of ${total}`],
+  const parts = [["Waiting", waiting], ["In elevators", riding], ["Arrived", `${arrived} of ${total}`],
                  ["Average wait so far", average === null ? "–" : average.toFixed(1)]];
   b.counters.replaceChildren(...parts.map(([label, value]) => {
     const span = document.createElement("span"); const strong = document.createElement("b");
@@ -153,7 +154,7 @@ function eventLines(b, step) {
   const lines = [];
   for (let s = Math.min(step, b.run.steps.length - 1); s >= 0 && lines.length < EVENT_LINES; s--) {
     const here = b.run.steps[s].events;
-    for (let k = here.length - 1; k >= 0 && lines.length < EVENT_LINES; k--) lines.push([s, here[k]]);
+    for (let k = here.length - 1; k >= 0 && lines.length < EVENT_LINES; k--) lines.push([s, here[k][1]]);
   }
   b.events.replaceChildren(...lines.map(([s, text]) => {
     const div = document.createElement("div"), num = document.createElement("span");

@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> None:
     run = commands.add_parser("run", parents=[building_options], help="simulate the requests in a CSV file (time,id,source,dest)")
     run.add_argument("requests", type=Path)
     run.add_argument("--scheduler", choices=SCHEDULERS, default="lowest-added-time", help="how calls are assigned")
-    run.add_argument("--out-dir", type=Path, default=Path("output"), help="where the two logs go")
+    run.add_argument("--out-dir", type=Path, default=Path("output"), help="where the two logs and the animation page go")
 
     compare = commands.add_parser(
         "compare", parents=[building_options],
@@ -63,7 +63,7 @@ def _run(args: argparse.Namespace, config: Config, parser: argparse.ArgumentPars
     write_positions_log(result, positions)
     write_events_log(result, events)
     title = f"Requests: {args.requests} ({_building_text(config)})"
-    write_animation_page(page, [PageSet(title, [(args.scheduler, result)])], RUN_LEGEND, config.floors, config.capacity)
+    write_animation_page(page, [PageSet(title, [(args.scheduler, result)])], RUN_LEGEND, config)
     print(f"Scheduler: {args.scheduler}")
     print(format_summary(result))
     print(f"Positions log: {positions}")
