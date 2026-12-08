@@ -226,25 +226,27 @@ function setFollowed(p) {  // an id from the run, or nobody (an unknown or empty
   shown = -1;
 }
 $("follow").addEventListener("input", () => setFollowed($("follow").value.trim()));
+function follow(p) { $("follow").value = p; setFollowed(p); }
 
-function tripAt(run, step) {  // the followed person's part of the trip at this step, or null
+function tripAt(run, step) {  // the followed person's part of the trip at this step (clamped to the run), or null
   const trip = followed && run.trips[followed];
   if (!trip) return null;
+  step = Math.min(step, run.steps.length - 1);
   const [origin, destination, calls, boarded, arrived] = trip;
   const called = calls[0][0], given = calls.filter(([s]) => s <= step).pop();
   const part = step < called ? "before" : step < boarded ? "waiting" : step < arrived ? "riding" : "arrived";
-  const elevator = run.names[(part === "waiting" ? given : calls[calls.length - 1])[1]];
-  return { part, origin, destination, called, boarded, arrived, elevator, index: run.names.indexOf(elevator) };
+  const index = (part === "waiting" ? given : calls[calls.length - 1])[1];  // waiting: their latest call's elevator
+  return { part, origin, destination, called, boarded, arrived, index, elevator: run.names[index] };
 }
 function followedPlace(run, step) {
-  const at = tripAt(run, Math.min(step, run.steps.length - 1));
+  const at = tripAt(run, step);
   if (!at) return null;
   if (at.part === "waiting") return { waiting: at.index, floor: at.origin };
   if (at.part === "riding") return { riding: at.index };
   return null;
 }
 function followText(b, step) {
-  const at = tripAt(b.run, Math.min(step, b.run.steps.length - 1));
+  const at = tripAt(b.run, step);
   if (!at) { b.followLine.textContent = ""; return; }
   const values = { p: followed, called: at.called, origin: at.origin, destination: at.destination, elevator: at.elevator,
                    boarded: at.boarded, arrived: at.arrived, wait: at.boarded - at.called, total: at.arrived - at.called };
@@ -260,7 +262,8 @@ function eventLines(b, step) {
   b.events.replaceChildren(...lines.map(([s, p, text]) => {
     const div = document.createElement("div"), num = document.createElement("span");
     num.className = "step"; num.textContent = s; div.append(num, text);
-    div.title = `Follow ${p}`; div.onclick = () => { $("follow").value = p; setFollowed(p); };  // follow that person
+    // On press, not click: while playing, the list is rebuilt between a press and its release.
+    div.title = `Follow ${p}`; div.onpointerdown = () => follow(p);
     return div;
   }));
 }
@@ -281,7 +284,7 @@ function render() {
 function stepsPerSecond() { return Math.max(1, lastStep / SECONDS_AT_1X) * Number($("speed").value); }
 function frame(now) {
   if (playing) {
-    t = Math.min(lastStep, t + (now - before) / 1000 * stepsPerSecond());
+    t = Math.min(lastStep, t + Math.max(0, now - before) / 1000 * stepsPerSecond());  // a first frame can be stamped early
     if (t >= lastStep) setPlaying(false);
   }
   before = now; render(); requestAnimationFrame(frame);
@@ -306,7 +309,7 @@ if (DATA.sets.length > 1) {  // compare: a switch between the traffic patterns (
 const start = new URLSearchParams(location.search);  // ?t=STEP opens paused at that step, ?set=N on set N (from 0)
 set = DATA.sets[Math.min(DATA.sets.length - 1, Math.max(0, Math.floor(Number(start.get("set")) || 0)))];
 showSet(set);
-if (start.has("follow")) { $("follow").value = start.get("follow"); setFollowed(start.get("follow")); }  // ?follow=ID
+if (start.has("follow")) follow(start.get("follow"));  // ?follow=ID
 if (start.has("t")) t = Math.min(lastStep, Math.max(0, Number(start.get("t")) || 0)); else setPlaying(true);
 requestAnimationFrame(frame);
 </script>

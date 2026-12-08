@@ -285,6 +285,11 @@ def test_each_run_holds_every_passengers_trip_for_the_follow_box(tmp_path):
     assert trips["passenger3"] == [20, 1, [[10, 2]], 30, 50]  # given E3 at step 10, on at 30, off at 50
     assert set(trips) == {"passenger1", "passenger2", "passenger3"}
 
+    # Ben is left behind once at floor 1 at step 1 (see the left-behind test above), boards at 11, gets off at 3
+    # at 14; the number of calls made again is the length of his call list minus one.
+    _, page = run_page(tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,1,3\n", "--elevators", "1", "--capacity", "1")
+    assert only_run(page_data(page))["trips"]["ben"] == [1, 3, [[0, 0], [1, 0]], 11, 14]
+
     # Cara is left behind by E1 at step 1 and calls again, given E2 (see the left-behind dot test above); E2,
     # full with Ben, pulls away at step 2 and leaves her behind too (B10), so her next call goes to E1.
     _, page = run_page(
