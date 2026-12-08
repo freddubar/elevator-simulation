@@ -41,7 +41,7 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
     """Each step's picture, kept short because a compare page holds thousands of steps per run:
     elevators [floor, people on board, doors open 0/1, direction -1/0/1], waiting [elevator index, floor, people],
     counters [waiting, in the elevators, arrived, average wait so far or None], events [passenger, line],
-    calls [floors where someone called, first or again: each flashes].
+    calls [floors where someone made their first call: each flashes].
     """
     data = {
         "legend": legend,
@@ -98,7 +98,8 @@ def _run_data(name: str, result: SimulationResult) -> dict:
                 again = p in first_call
                 first_call.setdefault(p, t)
                 waiting[p] = (i, floor)
-                calls.add(floor)  # a first call or a call made again: a flash at that floor (E9)
+                if not again:  # a first call flashes at that floor in every building alike (E9)
+                    calls.add(floor)
                 lines.append([p, f"{p} called {'again ' if again else ''}at floor {floor}, given {event.elevator}"])
             elif event.kind == "left_behind":
                 waiting.pop(p, None)

@@ -115,11 +115,12 @@ function draw(b, clock) {
   const base = Math.floor(t), frac = t - base, from = stepOf(b.run, base), to = stepOf(b.run, base + 1);
   const now = frac > 0 ? to : from;
 
-  // A white ring pops at each floor where someone called, first or again, and fades over about a second (E9).
-  const rate = stepsPerSecond();
-  for (let s = Math.ceil(t); s >= 0 && (t - s) / rate < 1; s--) {
+  // A white ring pops at each floor where someone made their first call: it starts as that step starts playing
+  // and grows and fades over about a second, or two steps when a step lasts longer than half a second (E9).
+  const life = Math.max(stepsPerSecond(), 2);  // in steps
+  for (let s = Math.ceil(t); s >= 0 && t - (s - 1) < life; s--) {
     if (s > b.run.steps.length - 1) continue;
-    const age = Math.max(0, (t - s) / rate);
+    const age = (t - (s - 1)) / life;
     for (const floor of b.run.steps[s].calls) {
       ctx.strokeStyle = `rgba(255,255,255,${(1 - age).toFixed(2)})`; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(left + 12, yOf(floor), 4 + 12 * age, 0, 2 * Math.PI); ctx.stroke();
@@ -169,20 +170,20 @@ function draw(b, clock) {
 }
 
 function drawChart(b, step) {  // people waiting from step 0 to now, on the set's shared scale (E9)
-  const canvas = b.chartCanvas, dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = 44;
-  if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+  const canvas = b.chartCanvas, dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  }
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = "#ffffff08"; ctx.fillRect(0, 0, W, H);
   const peak = Math.max(1, set.waiting_peak), last = Math.min(step, b.run.steps.length - 1);
   const x = s => (s / Math.max(1, lastStep)) * W, y = n => H - 2 - (n / peak) * (H - 4);
-  ctx.beginPath(); ctx.moveTo(x(0), y(0));
-  for (let s = 0; s <= last; s++) ctx.lineTo(x(s), y(b.run.steps[s].counters[0]));
-  ctx.lineTo(x(last), y(0)); ctx.closePath();
-  ctx.fillStyle = "#4fd1c533"; ctx.fill();
-  ctx.beginPath();
-  for (let s = 0; s <= last; s++) ctx.lineTo(x(s), y(b.run.steps[s].counters[0]));
-  ctx.strokeStyle = "#4fd1c5"; ctx.lineWidth = 1.5; ctx.stroke();
+  const line = new Path2D();
+  for (let s = 0; s <= last; s++) line.lineTo(x(s), y(b.run.steps[s].counters[0]));  // counters[0]: people waiting
+  const area = new Path2D(line); area.lineTo(x(last), y(0)); area.lineTo(x(0), y(0)); area.closePath();
+  ctx.fillStyle = "#4fd1c533"; ctx.fill(area);
+  ctx.strokeStyle = "#4fd1c5"; ctx.lineWidth = 1.5; ctx.stroke(line);
 }
 
 function counterText(b, step) {
