@@ -1,4 +1,4 @@
-"""The animation page: a finished run replayed in the browser (assumptions E1-E9).
+"""The animation page: a finished run replayed in the browser (assumptions E1-E10).
 
 Python works out what every time step looks like; the page only draws it. The page is one HTML file with
 its drawing code and the step pictures embedded as JSON, so it opens offline with nothing installed.
@@ -17,6 +17,13 @@ WORDS = {
     "arrived": "{arrived} of {total}",
     "end": "Everyone has arrived (step {step}).",
     "event_lines": 6,
+    "follow": {  # the line for the person being followed, by part of their trip (E10)
+        "before": "{p}: calls at step {called} from floor {origin}, going to floor {destination}",
+        "waiting": "{p}: called at {called} from floor {origin}, waiting for {elevator}",
+        "riding": "{p}: called at {called}, got on {elevator} at {boarded}, riding to floor {destination}",
+        "arrived": "{p}: called at {called}, got on {elevator} at {boarded}, got off at floor {destination} at "
+        "{arrived}. Waited {wait}, total {total}",
+    },
 }
 
 RUN_LEGEND = (
@@ -41,7 +48,8 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
     """Each step's picture, kept short because a compare page holds thousands of steps per run:
     elevators [floor, people on board, doors open 0/1, direction -1/0/1], waiting [elevator index, floor, people],
     counters [waiting, in the elevators, arrived, average wait so far or None], events [passenger, line],
-    calls [floors where someone made their first call: each flashes].
+    calls [floors where someone made their first call: each flashes]. Each run also holds every passenger's
+    trip for the Follow box: [origin, destination, [[step called, elevator index], ...], step boarded, step arrived].
     """
     data = {
         "legend": legend,
@@ -130,7 +138,14 @@ def _run_data(name: str, result: SimulationResult) -> dict:
             "events": lines,
             "calls": sorted(calls),
         })
-    return {"scheduler": scheduler_title(name), "names": names, "steps": steps}
+    trips = {
+        p: [record.origin, record.destination, [], record.boarded, record.arrived]
+        for p, record in result.passengers.items()
+    }
+    for event in result.events:
+        if event.kind == "assigned":  # the first call, then each call made again after being left behind
+            trips[event.passenger][2].append([event.time, index[event.elevator]])
+    return {"scheduler": scheduler_title(name), "names": names, "steps": steps, "trips": trips}
 
 
 def _sign(n: int) -> int:
