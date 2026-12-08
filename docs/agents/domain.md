@@ -6,7 +6,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 - **`GLOSSARY.md`** at the repo root, or
 - **`GLOSSARY-MAP.md`** at the repo root if it exists: it points at one `GLOSSARY.md` per context. Read each one relevant to the topic.
-- **`docs/assumptions.md`**: every rule of the simulation (A–D tables), with who settled it and why. Check it before changing behaviour.
+- **`docs/assumptions.md`**: every rule of the simulation (A–D and F tables), with who settled it and why. Check it before changing behaviour.
 - **`docs/display-rules.md`**: how the animation pages and the README's charts look (E rules and F9). They change nothing in the simulation.
 - **`docs/decisions/`**: this repo's ADRs (decision notes): read those that touch the area you're about to work in.
 
