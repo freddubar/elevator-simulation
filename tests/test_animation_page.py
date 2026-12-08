@@ -1,4 +1,4 @@
-"""The animation page, through the command line: what the page will draw at chosen steps (assumptions E1-E10).
+"""The animation page, through the command line: what the page will draw at chosen steps (assumptions E1-E12).
 
 Each test runs `python -m elevator run` on a small file and reads the step pictures embedded in the page.
 """
@@ -115,7 +115,8 @@ def test_the_page_title_and_legend_use_the_approved_wording(tmp_path):
     assert data["legend"] == (
         "Circle: an elevator, with the number of people inside; its ring fills as it fills up and turns red when "
         "full; a white halo means its doors are open. Dot: people waiting, by the door of the elevator they were "
-        "given; bigger and redder means more people. White flash: someone has just called."
+        "given; bigger and redder means more people. White flash: someone has just called. Red flash: someone "
+        "was left behind by a full elevator."
     )
 
 
@@ -207,7 +208,8 @@ def test_compare_writes_one_page_with_a_building_per_scheduler_for_each_traffic_
     assert data["legend"] == "The three buildings get exactly the same people, calling at the same moments. " + (
         "Circle: an elevator, with the number of people inside; its ring fills as it fills up and turns red when "
         "full; a white halo means its doors are open. Dot: people waiting, by the door of the elevator they were "
-        "given; bigger and redder means more people. White flash: someone has just called."
+        "given; bigger and redder means more people. White flash: someone has just called. Red flash: someone "
+        "was left behind by a full elevator."
     )
 
 
@@ -311,3 +313,18 @@ def test_the_follow_line_uses_the_approved_wording_for_each_part_of_the_trip(tmp
         "arrived": "{p}: called at {called}, got on {elevator} at {boarded}, got off at floor {destination} at "
         "{arrived}. Waited {wait}, total {total}",
     }
+
+
+def test_each_step_lists_where_someone_was_left_behind_by_a_full_elevator(tmp_path):
+    # Anna and Ben at floor 1, one elevator of one place: Ben is left behind at its stop at step 1.
+    _, page = run_page(tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,1,3\n", "--elevators", "1", "--capacity", "1")
+    steps = only_run(page_data(page))["steps"]
+    assert steps[1]["left"] == [[0, 1]]  # [elevator index, floor]
+    assert [s for s, picture in enumerate(steps) if picture["left"]] == [1]
+
+    # The owner's case: evening, nearest car. E2 passes floor 20 full at step 836 and leaves p130 behind.
+    _, page = compare_page(tmp_path, "--pattern", "evening")
+    nearest = page_data(page)["sets"][0]["runs"][1]
+    assert nearest["scheduler"] == "Nearest car"
+    assert nearest["steps"][836]["left"] == [[1, 20]]
+    assert nearest["steps"][836]["elevators"][1][1] == 10  # still full: p130 did not get on

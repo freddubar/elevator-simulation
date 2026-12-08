@@ -85,7 +85,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 104 tests, a few seconds
+python3 -m pytest          # 105 tests, a few seconds
 ```
 
 ## How it works
@@ -107,7 +107,7 @@ Code layout ([docs/design.md](docs/design.md)): `model.py` (plain data), `simula
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers) under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step; no elevator carries more than its capacity; people board at their origin and get off at their destination with the elevator there; once on board, a passenger only moves toward their destination; nobody is faster than a private elevator; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 104 tests on every push and pull request.
+- **On every change**: GitHub runs all 105 tests on every push and pull request.
 
 ## Results
 
@@ -138,7 +138,7 @@ Reading:
 
 ## Assumptions, simplifications and trade-offs
 
-Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (49 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md) and the three decisions that took real thought in [docs/decisions/](docs/decisions/). The ones that shape the results most:
+Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (50 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md) and the three decisions that took real thought in [docs/decisions/](docs/decisions/). The ones that shape the results most:
 
 - **A stop costs one time step** (doors open, people off, people on, doors close), and the boarding stop counts as waiting ([decision 0002](docs/decisions/0002-stop-costs-one-time-step.md)). Without it every scheduler would look alike.
 - **Floors 1 to n; every elevator starts at floor 1**; moving one floor takes one time step.

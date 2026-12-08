@@ -135,6 +135,11 @@ function draw(b, clock) {
       ctx.strokeStyle = `rgba(255,255,255,${(1 - age).toFixed(2)})`; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(left + 12, yOf(floor), 4 + 12 * age, 0, 2 * Math.PI); ctx.stroke();
     }
+    for (const [i, floor] of b.run.steps[s].left) {  // left behind by a full elevator: red, by its door (E12)
+      const door = shaftX(i) - R - 8 - Math.min(dotRadius(1, fh * 0.55), lane * 0.24);
+      ctx.strokeStyle = `rgba(255,92,92,${(1 - age).toFixed(2)})`; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(door, yOf(floor), 4 + 12 * age, 0, 2 * Math.PI); ctx.stroke();
+    }
   }
   ctx.lineWidth = 1;
 
