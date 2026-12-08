@@ -98,7 +98,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 139 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 144 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 ## How it works
@@ -113,14 +113,14 @@ The schedulers:
 - **Nearest car**: the closest elevator that is idle or already heading toward the passenger in their direction.
 - **Round robin**: E1, E2, E3, E1, ...
 
-Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 728 lines of Python in all, kept within 800 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); besides them, `__main__.py` is two lines that hand the command line over and `__init__.py` is one line. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs) and the animation pages. The engine imports nothing from it, apart from that two-line hand-over.
+Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 734 lines of Python in all, kept within 800 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); besides them, `__main__.py` is two lines that hand the command line over and `__init__.py` is one line. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs) and the animation pages. The engine imports nothing from it, apart from that two-line hand-over.
 
 ## How the results are checked
 
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers) under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step; no elevator carries more than its capacity; people board at their origin and get off at their destination with the elevator there; once on board, a passenger only moves toward their destination; nobody is faster than a private elevator; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 139 tests on every push and pull request.
+- **On every change**: GitHub runs all 144 tests on every push and pull request.
 
 ## Results
 
@@ -134,16 +134,16 @@ Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the
 | Evening | **lowest added time** | **60.95** | 57.01 | 64.07 | **2.07x** | **123.1** | **10 of 10** |
 | | nearest car | 72.75 | 70.19 | 79.38 | 2.46x | 159.3 | 0 of 10 |
 | | round robin | 85.92 | 82.71 | 91.26 | 2.91x | 150.3 | 0 of 10 |
-| Lunchtime | **lowest added time** | **49.69** | 45.74 | 53.44 | **2.23x** | **96.9** | **10 of 10** |
-| | nearest car | 65.03 | 61.69 | 70.93 | 2.92x | 147.1 | 0 of 10 |
-| | round robin | 79.73 | 75.02 | 85.10 | 3.58x | 141.6 | 0 of 10 |
+| Lunchtime | **lowest added time** | **59.84** | 57.06 | 63.26 | **1.99x** | **111.9** | **10 of 10** |
+| | nearest car | 78.23 | 66.45 | 86.83 | 2.60x | 164.2 | 0 of 10 |
+| | round robin | 87.22 | 83.27 | 91.50 | 2.89x | 150.2 | 0 of 10 |
 
-The best possible average total (own elevator waiting at each passenger's floor) is 30.04 for morning, 29.51 for evening and 22.30 for lunchtime traffic.
+The best possible average total (own elevator waiting at each passenger's floor) is 30.04 for morning, 29.51 for evening and 30.14 for lunchtime traffic.
 
 Reading:
 
 - Lowest added time has the lowest average in all 30 runs. Even its highest run beats the other schedulers' lowest run on every pattern, so the lead is not the luck of one traffic.
-- With 3 elevators shared by 300 people, a trip under lowest added time takes about twice as long as with a private elevator; under nearest car 2.5 to 2.9 times, under round robin 2.9 to 3.6 times. Against nearest car it cuts the average by 16–28%, against round robin by 29–38%.
+- With 3 elevators shared by 300 people, a trip under lowest added time takes about twice as long as with a private elevator; under nearest car 2.5 to 2.7 times, under round robin about 2.9 times. Against nearest car it cuts the average by 16–28%, against round robin by 29–32%.
 - Its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
 - Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone.
 - Round robin ignores where elevators are, so its average is worst, but it shares passengers out evenly and its worst cases are similar to nearest car's.
@@ -154,19 +154,19 @@ Lowest added time weighs the new passenger's own time against the delay their st
 
 | Weight | Morning avg total | p95 wait | p99 wait | worst wait | Evening avg total | p95 wait | p99 wait | worst wait | Lunchtime avg total | p95 wait | p99 wait | worst wait |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 58.21 | 57.5 | 77.8 | 107.4 | 65.00 | 91.2 | 112.4 | 137.8 | 54.53 | 85.5 | 110.4 | 122.4 |
-| 0.25 | **58.14** | **57.1** | 72.9 | 95.3 | 60.70 | 76.4 | 102.1 | 115.2 | 51.83 | 72.5 | 96.2 | 114.9 |
-| 0.5 | 58.46 | 57.5 | **69.9** | 83.5 | **59.77** | **71.1** | 95.0 | 117.3 | 50.68 | 67.7 | 91.1 | 109.8 |
-| **1** | 58.69 | 58.2 | 70.2 | **82.2** | 60.95 | 73.7 | **92.3** | 113.7 | **49.69** | **62.7** | 81.0 | 109.1 |
-| 2 | 59.14 | 60.1 | 74.2 | 96.1 | 61.70 | 74.3 | 93.4 | **107.1** | 50.85 | 63.7 | **78.8** | **92.8** |
-| 4 | 62.91 | 71.0 | 87.0 | 106.3 | 64.51 | 80.2 | 98.1 | 113.1 | 55.03 | 69.5 | 86.9 | 102.3 |
-| 8 | 68.14 | 82.3 | 96.2 | 107.1 | 69.25 | 85.3 | 101.8 | 116.1 | 60.91 | 79.0 | 95.0 | 107.9 |
+| 0 | 58.21 | 57.5 | 77.8 | 107.4 | 65.00 | 91.2 | 112.4 | 137.8 | 61.69 | 75.0 | 108.0 | 135.5 |
+| 0.25 | **58.14** | **57.1** | 72.9 | 95.3 | 60.70 | 76.4 | 102.1 | 115.2 | **59.20** | 64.0 | 92.8 | 112.2 |
+| 0.5 | 58.46 | 57.5 | **69.9** | 83.5 | **59.77** | **71.1** | 95.0 | 117.3 | 60.48 | 66.7 | 89.1 | 108.3 |
+| **1** | 58.69 | 58.2 | 70.2 | **82.2** | 60.95 | 73.7 | **92.3** | 113.7 | 59.84 | **63.3** | **83.5** | **98.4** |
+| 2 | 59.14 | 60.1 | 74.2 | 96.1 | 61.70 | 74.3 | 93.4 | **107.1** | 60.63 | 65.8 | 86.3 | 108.0 |
+| 4 | 62.91 | 71.0 | 87.0 | 106.3 | 64.51 | 80.2 | 98.1 | 113.1 | 63.88 | 75.6 | 95.2 | 111.6 |
+| 8 | 68.14 | 82.3 | 96.2 | 107.1 | 69.25 | 85.3 | 101.8 | 116.1 | 67.58 | 80.5 | 95.6 | 106.6 |
 
 Reading:
 
 - Ignoring the delay to others (weight 0) is worse on every figure in evening and lunchtime traffic: against weight 1, the evening average rises by 4 time steps and the worst wait by 24.
-- Counting the delay too heavily is worse too: at weights 4 and 8 the average and the 95th and 99th percentile waits are higher than at weight 1 on all three patterns. The worst wait is not always higher (evening: 113.1 at weight 4, against 113.7 at weight 1; lunchtime: 102.3 and 107.9, against 109.1).
-- Between weights 0.5 and 2 the average moves by under 2 time steps on every pattern, while the waits move more. The default 1 is within 1.2 time steps of the best average in every pattern, but not always near the best wait figure (lunchtime worst wait: 109.1 at weight 1, 92.8 at weight 2); in the morning it has the lowest worst wait (82.2, against 107.4 at weight 0) for about 0.5 time steps more average than the best. So 1 stays the default; 2 would be the choice if the worst waits at lunchtime mattered most (92.8 against 109.1, for 1.2 time steps more average).
+- Counting the delay too heavily is worse too: at weights 4 and 8 the average and the 95th and 99th percentile waits are higher than at weight 1 on all three patterns. The worst wait is not always higher (evening: 113.1 at weight 4, against 113.7 at weight 1).
+- Between weights 0.5 and 2 the average moves by under 2 time steps on every pattern, while the waits move more. The default 1 is within 1.2 time steps of the best average in every pattern, but not always near the best wait figure (evening worst wait: 113.7 at weight 1, 107.1 at weight 2); in the morning it has the lowest worst wait (82.2, against 107.4 at weight 0) for about 0.5 time steps more average than the best, and at lunchtime the lowest 95th and 99th percentile and worst waits (worst 98.4, against 108.0 at weight 2 and 135.5 at weight 0). So 1 stays the default; 2 would be the choice if the worst waits in the evening mattered most (107.1 against 113.7, for 0.75 time steps more average).
 
 ### Elevators needed
 
@@ -174,17 +174,17 @@ Reading:
 
 | Elevators | Morning: lowest added time | nearest car | round robin | Evening: lowest added time | nearest car | round robin | Lunchtime: lowest added time | nearest car | round robin |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 584.38 | 584.38 | 584.38 | 483.99 | 483.99 | 483.99 | 110.82 | 110.82 | 110.82 |
-| 2 | 78.10 | 107.03 | 97.71 | 76.09 | 96.73 | 99.82 | 68.72 | 79.50 | 86.79 |
-| 3 | **58.69** | 82.02 | 86.48 | **60.95** | 72.75 | 85.92 | **49.69** | 65.03 | 79.73 |
-| 4 | 54.60 | 73.76 | 82.86 | 53.41 | 63.37 | 81.58 | 40.14 | 53.46 | 73.32 |
-| 5 | 53.40 | 66.11 | 78.85 | 50.99 | 58.92 | 77.00 | 35.73 | 45.18 | 66.70 |
-| 6 | 52.60 | 60.56 | 75.22 | 49.87 | 55.95 | 73.56 | 32.83 | 38.72 | 60.45 |
+| 1 | 584.38 | 584.38 | 584.38 | 483.99 | 483.99 | 483.99 | 367.55 | 367.55 | 367.55 |
+| 2 | 78.10 | 107.03 | 97.71 | 76.09 | 96.73 | 99.82 | 76.46 | 104.52 | 98.92 |
+| 3 | **58.69** | 82.02 | 86.48 | **60.95** | 72.75 | 85.92 | **59.84** | 78.23 | 87.22 |
+| 4 | 54.60 | 73.76 | 82.86 | 53.41 | 63.37 | 81.58 | 54.92 | 68.53 | 82.23 |
+| 5 | 53.40 | 66.11 | 78.85 | 50.99 | 58.92 | 77.00 | 52.31 | 61.96 | 79.48 |
+| 6 | 52.60 | 60.56 | 75.22 | 49.87 | 55.95 | 73.56 | 51.76 | 58.63 | 75.70 |
 
 Reading:
 
 - In morning traffic, lowest added time with 3 elevators (58.69) beats nearest car with 5 (66.11) and round robin with 5 (78.85), and both of them even with 6 (60.56 and 75.22): the same service with at least three elevators fewer.
-- In every pattern, lowest added time with 3 elevators beats nearest car with 4 and round robin with 6. In evening and lunchtime traffic nearest car with 5 elevators overtakes it.
+- In every pattern, lowest added time with 3 elevators beats nearest car with 4 and round robin with 6. In evening traffic nearest car with 5 elevators overtakes it; at lunchtime it takes 6 (58.63).
 - With 1 elevator every scheduler gives the same result (every call must go to it), and 300 people are far too many for it. The step from 1 to 2 elevators is the biggest gain; beyond 3, each extra elevator helps lowest added time less and less (morning: 58.69, 54.60, 53.40, 52.60).
 
 ### Breaking point
@@ -193,21 +193,21 @@ Reading:
 
 | Passengers | Morning: lowest added time | nearest car | round robin | Evening: lowest added time | nearest car | round robin | Lunchtime: lowest added time | nearest car | round robin |
 |---|---|---|---|---|---|---|---|---|---|
-| 100 | 52.4 | 87.2 | 86.7 | 58.3 | 77.3 | 87.4 | 38.8 | 59.4 | 72.2 |
-| 200 | 53.6 | 112.2 | 104.4 | 66.8 | 103.9 | 102.7 | 51.2 | 99.3 | 98.6 |
-| 300 | 58.2 | 118.7 | 111.3 | 73.7 | 114.7 | 109.8 | 62.7 | 114.4 | 110.5 |
-| 400 | 75.3 | 163.1 | 116.1 | 82.1 | 132.9 | 117.8 | 67.5 | **125.2** | 117.8 |
-| 500 | 93.0 | **330.2** | 131.2 | 86.3 | **240.7** | 158.8 | 76.7 | 132.5 | 123.8 |
-| 600 | **228.7** | 655.7 | **278.5** | 96.6 | 628.2 | **679.0** | **84.1** | 140.2 | 131.8 |
-| Breaking point | 600 | 500 | 600 | none | 500 | 600 | 600 | 400 | none |
+| 100 | 52.4 | 87.2 | 86.7 | 58.3 | 77.3 | 87.4 | 55.2 | 89.9 | 87.0 |
+| 200 | 53.6 | 112.2 | 104.4 | 66.8 | 103.9 | 102.7 | 60.6 | 108.9 | 105.5 |
+| 300 | 58.2 | 118.7 | 111.3 | 73.7 | 114.7 | 109.8 | 63.3 | 117.7 | 109.2 |
+| 400 | 75.3 | 163.1 | 116.1 | 82.1 | 132.9 | 117.8 | 72.4 | 134.1 | 114.9 |
+| 500 | 93.0 | **330.2** | 131.2 | 86.3 | **240.7** | 158.8 | 92.6 | **257.1** | 133.2 |
+| 600 | **228.7** | 655.7 | **278.5** | 96.6 | 628.2 | **679.0** | **152.7** | 485.3 | **287.0** |
+| Breaking point | 600 | 500 | 600 | none | 500 | 600 | 600 | 500 | 600 |
 
 Bold: the breaking point. The command also prints the median and 99th percentile wait at each load.
 
 Reading:
 
-- Nearest car breaks first in every pattern (400 or 500 passengers): it looks only at distance, not at how many calls an elevator already has.
-- With 3 elevators the morning rush runs away between 500 and 600 people for the other two: the 95th percentile wait goes from 93 to 229 under lowest added time and from 131 to 279 under round robin. Lowest added time still has the lowest 95th percentile wait at every load and in every pattern.
-- A breaking point compares a scheduler with itself in a quiet building. Round robin never doubles at lunchtime because it is already slow when quiet (72.2); lowest added time doubles at 600 (84.1), still well under round robin's 131.8 at that load.
+- Nearest car breaks first in every pattern (at 500 passengers): it looks only at distance, not at how many calls an elevator already has.
+- With 3 elevators the morning rush runs away between 500 and 600 people for the other two: the 95th percentile wait goes from 93 to 229 under lowest added time and from 131 to 279 under round robin; lunchtime does the same (93 to 153 under lowest added time, 133 to 287 under round robin). Lowest added time still has the lowest 95th percentile wait at every load and in every pattern.
+- A breaking point compares a scheduler with itself in a quiet building, so it is not a ranking: lowest added time never doubles in evening traffic (58.3 with 100 passengers, 96.6 with 600), and where it does double, at 600, it still has the lowest 95th percentile wait of the three at that load.
 - The loads stop at 600 because lowest added time slows sharply beyond that (the known limit below); at 600 a run takes about 1 second.
 
 ## Assumptions, simplifications and trade-offs

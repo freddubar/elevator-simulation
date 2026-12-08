@@ -119,7 +119,7 @@ _Avoid_: rotation
 ## Runs and results
 
 **Traffic pattern**:
-A generated set of requests with a typical shape: morning (mostly from floor 1 going up), evening (mostly down to floor 1) or lunchtime (random floor to floor).
+A generated set of requests with a typical shape: morning (mostly from floor 1 going up), evening (mostly down to floor 1) or lunchtime (mostly down to floor 1 in the first half, out to lunch, and mostly up from floor 1 in the second half, back).
 _Avoid_: scenario, workload, load profile
 
 **Positions log**:
