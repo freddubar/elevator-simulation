@@ -138,7 +138,7 @@ python3 -m elevator compare --seeds 10                 # 10 random traffics per 
 python3 -m elevator compare --seeds 10 --weight 0      # lowest added time ignoring the delay to others
 ```
 
-Each table runs all three schedulers on exactly the same requests. `compare` also writes `output/compare.html`: the three schedulers side by side on one clock, with a switch between the traffic patterns (none with `--seeds`). Generated traffic is repeatable: the same seed always gives the same requests. "vs best" compares each average with the best possible one, where every passenger has their own elevator waiting at their floor.
+Each table runs all three schedulers on exactly the same requests. `compare` also writes `output/compare.html`: the three schedulers side by side on one clock, with a switch between the traffic patterns (none with `--seeds`). Generated traffic is repeatable: the same seed always gives the same requests. "vs best" says how many times longer an average trip takes than the best possible one, where every passenger has their own elevator waiting at their floor; [Results](#results) explains it with an example.
 
 ### Experiments
 
@@ -200,12 +200,13 @@ python3 -m pytest          # 156 tests, under a minute (the Chrome ones are skip
 | | nearest car | 78.23 | 66.45 | 86.83 | 2.60x | 164.2 | 0 of 10 |
 | | round robin | 87.22 | 83.27 | 91.50 | 2.89x | 150.2 | 0 of 10 |
 
-The best possible average total (own elevator waiting at each passenger's floor) is 30.04 for morning, 29.51 for evening and 30.14 for lunchtime traffic.
+What "vs best" means: each scheduler's average total time divided by the best possible average total, so it says how many times longer a trip takes than it would at best. At best, a passenger has a private elevator already waiting at their floor, and their trip takes the floors they travel plus 2 steps, one to get on and one to get off: from floor 1 to floor 13, 12 + 2 = 14 steps. Averaged over the passengers, the best possible average total is 30.04 for morning, 29.51 for evening and 30.14 for lunchtime traffic. So lowest added time's 1.95x in the morning is 58.69 ÷ 30.04: a morning trip takes about twice as long as with a private elevator, and under round robin (2.88x) nearly three times as long. No scheduler can reach 1.00x, since 3 elevators cannot give each of 300 passengers their own; how close one could really get is in [Next steps](#next-steps).
 
 Reading:
 
 - Lowest added time has the lowest average in all 30 runs. Even its highest run beats the other schedulers' lowest run on every pattern, so the lead is not the luck of one traffic.
-- With 3 elevators shared by 300 people, a trip under lowest added time takes about twice as long as with a private elevator; under nearest car 2.5 to 2.7 times, under round robin about 2.9 times. Against nearest car it cuts the average by 16–28%, against round robin by 29–32%.
+- Compared with a private elevator (the "vs best" column), the average trip takes about twice as long under lowest added time, 2.5 to 2.7 times as long under nearest car, and about 2.9 times as long under round robin.
+- Lowest added time's average trip is 16 to 28% shorter than nearest car's, depending on the traffic (16% in the evening, 28% in the morning), and 29 to 32% shorter than round robin's. In the morning, for example, the average trip takes 58.69 steps under lowest added time, 82.02 under nearest car and 86.48 under round robin.
 - Its 95th percentile is the lowest too, so the gain is not bought by making a few people wait much longer.
 - Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone.
 - Round robin ignores where elevators are, so its average is worst, but it shares passengers out evenly and its worst cases are similar to nearest car's.
