@@ -547,3 +547,13 @@ def test_the_summary_lists_only_the_five_slowest_passengers():
     result = run(rows)
 
     assert result.summary.slowest == (("p8", 15), ("p7", 13), ("p6", 11), ("p5", 9), ("p4", 7))
+
+
+def test_summary_has_the_best_possible_average_total_time():
+    # Best possible: each passenger with their own elevator waiting at their floor: 1 step to board,
+    # the floors travelled, 1 step to get off. The brief's sample: 50 + 2, 36 + 2, 19 + 2 -> 52, 38, 21.
+    rows = [row(0, "passenger1", 1, 51), row(0, "passenger2", 1, 37), row(10, "passenger3", 20, 1)]
+    summary = run(rows, elevators=3).summary
+
+    assert summary.ideal_average == pytest.approx(37.0)
+    assert summary.total_average / summary.ideal_average == pytest.approx(130 / 111)

@@ -1,0 +1,99 @@
+"""Always-true checks: rules that must hold in every run, checked on many random small buildings.
+
+The hand-worked tests in test_simulation.py pin exact numbers on small cases; these check that big and
+odd runs never break a rule, under every scheduler. Each building is drawn from a fixed seed, so a
+failure names a case that can be run again.
+"""
+
+import random
+import statistics
+from collections import Counter
+
+import pytest
+
+from elevator.schedulers import SCHEDULERS, scheduler_named
+from elevator.simulation import Config, simulate
+
+BUILDINGS = 150
+
+
+def random_building(seed):
+    rng = random.Random(seed)
+    config = Config(elevators=rng.randint(1, 4), floors=rng.randint(2, 15), capacity=rng.randint(1, 4))
+    rows = []
+    for i in range(rng.randint(1, 20)):
+        origin = rng.randint(1, config.floors)
+        destination = rng.choice([f for f in range(1, config.floors + 1) if f != origin])
+        rows.append((rng.randint(0, 30), f"p{i}", origin, destination))
+    return config, rows
+
+
+class Watching:
+    """Wraps a real scheduler and records every call it is shown, with the time it is shown."""
+
+    def __init__(self, name):
+        self.inner = scheduler_named(name)
+        self.shown = []
+
+    def assign(self, call, elevators, now):
+        self.shown.append((now, call, [c.time for view in elevators for c in view.waiting_calls]))
+        return self.inner.assign(call, elevators, now)
+
+
+@pytest.mark.parametrize("name", list(SCHEDULERS))
+def test_every_run_keeps_the_rules_that_must_always_hold(name):
+    for seed in range(BUILDINGS):
+        config, rows = random_building(seed)
+        scheduler = Watching(name)
+        result = simulate(rows, config, scheduler)
+        case = f"{name}, building seed {seed}"
+        records = result.passengers
+        positions = result.positions
+        end = len(positions) - 1
+
+        # Everyone arrives (all rows are valid here).
+        assert len(records) == len(rows) and not result.skipped, case
+        assert all(r.arrived is not None for r in records.values()), case
+
+        # Elevators stay in the building and move at most one floor per time step.
+        for before, after in zip(positions, positions[1:]):
+            assert all(1 <= floor <= config.floors for floor in after), case
+            assert all(abs(a - b) <= 1 for a, b in zip(before, after)), case
+
+        # Nobody is faster than a private elevator waiting at their floor (board, travel, get off).
+        for r in records.values():
+            assert r.wait >= 1 and r.total >= abs(r.destination - r.origin) + 2, case
+            assert r.arrived <= end, case
+
+        # Boarding happens at the origin and arriving at the destination, with the elevator there
+        # for the whole stop; no elevator ever carries more than its capacity.
+        index = {elevator: i for i, elevator in enumerate(result.elevators)}
+        on_board = Counter()
+        for e in result.events:
+            record = records[e.passenger]
+            if e.kind in ("boarded", "arrived"):
+                floor = record.origin if e.kind == "boarded" else record.destination
+                assert e.floor == floor, case
+                assert positions[e.time - 1][index[e.elevator]] == floor == positions[e.time][index[e.elevator]], case
+                on_board[e.elevator] += 1 if e.kind == "boarded" else -1
+                assert 0 <= on_board[e.elevator] <= config.capacity, case
+
+        # Once on board, a passenger only ever moves toward their destination (B2 and the sweep).
+        for r in records.values():
+            track = [floor[index[r.elevator]] for floor in positions[r.boarded : r.arrived + 1]]
+            step = 1 if r.destination > r.origin else -1
+            assert all((b - a) * step >= 0 for a, b in zip(track, track[1:])), case
+
+        # The summary matches the passenger records and the events log.
+        s = result.summary
+        waits = [r.wait for r in records.values()]
+        totals = [r.total for r in records.values()]
+        assert (s.wait_min, s.wait_max, s.total_min, s.total_max) == (min(waits), max(waits), min(totals), max(totals)), case
+        assert s.wait_average == pytest.approx(statistics.mean(waits)), case
+        assert s.total_average == pytest.approx(statistics.mean(totals)), case
+        assert s.left_behind == sum(e.kind == "left_behind" for e in result.events), case
+        assert sum(e.carried for e in s.elevators) == len(records), case
+        assert s.ideal_average == pytest.approx(statistics.mean(abs(d - o) + 2 for _, _, o, d in rows)), case
+
+        # No scheduler sees a call before its time, or a waiting call from the future.
+        assert all(call.time == now and all(t <= now for t in waiting) for now, call, waiting in scheduler.shown), case

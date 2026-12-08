@@ -132,6 +132,7 @@ class Summary:
     total_max: int
     total_average: float
     left_behind: int  # left-behind events, all passengers together (B8)
+    ideal_average: float  # best possible average total: own elevator waiting at each passenger's floor
     wait_median: float
     wait_p95: int
     total_median: float
