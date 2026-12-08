@@ -12,7 +12,7 @@ cd elevator-simulation
 python3 -m elevator run examples/brief_sample.csv
 ```
 
-`examples/brief_sample.csv` holds the brief's three requests (`time,id,source,dest`). The run prints the summary and writes the two logs to `output/`:
+`examples/brief_sample.csv` holds the brief's three requests (`time,id,source,dest`). The run prints the summary and writes the two logs and an animation page to `output/`:
 
 ```text
 Scheduler: lowest-added-time
@@ -31,10 +31,12 @@ Slowest passengers:
   passenger2: total 38
 Positions log: output/positions.csv
 Events log:    output/events.csv
+Animation:     output/animation.html
 ```
 
 - `output/positions.csv`: one row per time step from 0, with every elevator's floor (`time,E1,E2,E3`), as the brief asks.
 - `output/events.csv`: one row per thing that happened to a passenger (`assigned`, `boarded`, `left_behind`, `arrived`), so any passenger's trip can be checked by hand.
+- `output/animation.html`: the run replayed as an animation; double-click it to open it in a browser (it works offline).
 
 Options for `run`:
 
@@ -77,7 +79,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 88 tests, a few seconds
+python3 -m pytest          # 96 tests, a few seconds
 ```
 
 ## How it works
@@ -99,7 +101,7 @@ Code layout ([docs/design.md](docs/design.md)): `model.py` (plain data), `simula
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers) under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step; no elevator carries more than its capacity; people board at their origin and get off at their destination with the elevator there; once on board, a passenger only moves toward their destination; nobody is faster than a private elevator; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 88 tests on every push and pull request.
+- **On every change**: GitHub runs all 96 tests on every push and pull request.
 
 ## Results
 

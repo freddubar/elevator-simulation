@@ -4,6 +4,7 @@ import argparse
 import csv
 from pathlib import Path
 
+from elevator.animation import RUN_LEGEND, PageSet, write_animation_page
 from elevator.comparison import across_runs
 from elevator.inputs import COLUMNS
 from elevator.reports import format_comparison, format_seed_comparison, format_summary, write_events_log, write_positions_log
@@ -25,7 +26,7 @@ def main(argv: list[str] | None = None) -> None:
     run = commands.add_parser("run", parents=[building_options], help="simulate the requests in a CSV file (time,id,source,dest)")
     run.add_argument("requests", type=Path)
     run.add_argument("--scheduler", choices=SCHEDULERS, default="lowest-added-time", help="how calls are assigned")
-    run.add_argument("--out-dir", type=Path, default=Path("output"), help="where the two logs go")
+    run.add_argument("--out-dir", type=Path, default=Path("output"), help="where the two logs and the animation page go")
 
     compare = commands.add_parser(
         "compare", parents=[building_options],
@@ -58,16 +59,24 @@ def _run(args: argparse.Namespace, config: Config, parser: argparse.ArgumentPars
     result = simulate(rows, config, scheduler_named(args.scheduler))
     args.out_dir.mkdir(parents=True, exist_ok=True)
     positions, events = args.out_dir / "positions.csv", args.out_dir / "events.csv"
+    page = args.out_dir / "animation.html"
     write_positions_log(result, positions)
     write_events_log(result, events)
+    title = f"Requests: {args.requests} ({_building_text(config)})"
+    write_animation_page(page, [PageSet(title, [(args.scheduler, result)])], RUN_LEGEND, config)
     print(f"Scheduler: {args.scheduler}")
     print(format_summary(result))
     print(f"Positions log: {positions}")
     print(f"Events log:    {events}")
+    print(f"Animation:     {page}")
+
+
+def _building_text(config: Config) -> str:
+    return f"{config.elevators} elevators, {config.floors} floors, capacity {config.capacity}"
 
 
 def _compare(args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser) -> None:
-    building_text = f"{config.elevators} elevators, {config.floors} floors, capacity {config.capacity}"
+    building_text = _building_text(config)
     traffic = {name: getattr(args, name) for name in ("pattern", "seeds", *TRAFFIC_DEFAULTS)}
     if args.requests is not None:
         if any(value is not None for value in traffic.values()):
