@@ -4,6 +4,7 @@ How each elevator moves within a step lives in sweep.py.
 """
 
 import statistics
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -20,10 +21,24 @@ class Config:
     elevators: int = 3
     floors: int = 60
     capacity: int = 10
+    sky_lobby: int | None = None  # the floor where express, low and high elevators meet (G1); None: no sky lobby
 
     def __post_init__(self) -> None:
         if self.elevators < 1 or self.floors < 2 or self.capacity < 1:
             raise ValueError("need at least 1 elevator, 2 floors and a capacity of 1")
+        if self.sky_lobby is not None and (self.elevators < 3 or not 1 < self.sky_lobby < self.floors):
+            raise ValueError("a sky lobby needs at least 3 elevators and a floor between the ground and the top")
+
+    def stops(self) -> list[range | tuple[int, ...]]:
+        """The floors each elevator stops at: every floor, or with a sky lobby express, low and high in thirds (G1)."""
+        every = range(1, self.floors + 1)
+        if self.sky_lobby is None:
+            return [every] * self.elevators
+        express = self.elevators // 3
+        high = (self.elevators - express) // 2
+        low = self.elevators - express - high
+        lobby = self.sky_lobby
+        return [(1, lobby)] * express + [range(1, lobby + 1)] * low + [range(lobby, self.floors + 1)] * high
 
 
 @dataclass
@@ -48,7 +63,8 @@ def simulate(
     elif isinstance(scheduler, str):
         scheduler = scheduler_named(scheduler)
     requests, skipped = read_requests(rows, config.floors)
-    elevators = [ElevatorState(f"E{i + 1}") for i in range(config.elevators)]
+    stops = config.stops()
+    elevators = [ElevatorState(f"E{i + 1}", min(floors)) for i, floors in enumerate(stops)]  # lowest stop (A2)
     passengers: dict[str, PassengerRecord] = {}
     events: list[Event] = []
     positions = [tuple(e.floor for e in elevators)]
@@ -57,9 +73,15 @@ def simulate(
     idle_steps = [0] * config.elevators
     t = 0
 
+    def able(request: Request) -> list[int]:  # the elevators that stop at both floors of the ride (G2)
+        return [i for i, floors in enumerate(stops) if request.origin in floors and request.destination in floors]
+
     def assign(request: Request) -> None:
+        if not able(request):  # no elevator stops at both floors: ride to the sky lobby and change there (G2)
+            request = Request(request.time, request.passenger, request.origin, config.sky_lobby)
+        offered = able(request)
         call = request.call_at(t)
-        chosen = elevators[scheduler.assign(call, [_view(e, config) for e in elevators], t)]
+        chosen = elevators[offered[scheduler.assign(call, [_view(elevators[i], config) for i in offered], t)]]
         chosen.waiting.append(request)
         passengers[request.passenger].elevator = chosen.name
         events.append(Event(t, request.passenger, "assigned", chosen.name, request.origin))
@@ -84,12 +106,12 @@ def simulate(
         t += 1
         positions.append(tuple(e.floor for e in elevators))
     names = [e.name for e in elevators]
-    summary = _summarize(passengers.values(), names, idle_steps, steps=t)
+    summary = _summarize(passengers.values(), events, names, idle_steps, steps=t)
     return SimulationResult(names, positions, events, passengers, summary, skipped)
 
 
 def _summarize(
-    records: Iterable[PassengerRecord], names: list[str], idle_steps: list[int], steps: int
+    records: Iterable[PassengerRecord], events: list[Event], names: list[str], idle_steps: list[int], steps: int
 ) -> Summary | None:
     records = list(records)
     if not records:
@@ -98,6 +120,7 @@ def _summarize(
     totals = [r.total for r in records]
     # Slowest first; equal totals in order of first call (records are kept in that order).
     slowest = sorted(records, key=lambda r: r.total, reverse=True)[:SLOWEST_SHOWN]
+    got_off = Counter(e.elevator for e in events if e.kind in ("arrived", "changed"))  # carried (D4, G4)
     return Summary(
         passengers=len(records),
         wait_min=min(waits),
@@ -115,7 +138,7 @@ def _summarize(
         total_p95=_nearest_rank(totals, 95),
         total_p99=_nearest_rank(totals, 99),
         elevators=tuple(
-            ElevatorFigures(name, sum(r.elevator == name for r in records), idle / steps)  # steps > 0: someone rode
+            ElevatorFigures(name, got_off[name], idle / steps)  # steps > 0: someone rode
             for name, idle in zip(names, idle_steps)
         ),
         slowest=tuple(SlowPassenger(r.passenger, r.total) for r in slowest),

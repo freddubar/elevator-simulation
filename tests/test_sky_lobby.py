@@ -1,0 +1,160 @@
+"""The sky lobby, through the simulation function: express, low and high elevators, and changing (#63)."""
+
+import pytest
+
+from elevator.schedulers import RoundRobin
+from elevator.simulation import Config, simulate
+
+
+def row(time, passenger, source, dest):
+    return {"time": time, "id": passenger, "source": source, "dest": dest}
+
+
+def run(rows, elevators=3, floors=60, sky_lobby=30, scheduler=None):
+    return simulate(rows, Config(elevators=elevators, floors=floors, sky_lobby=sky_lobby), scheduler or RoundRobin())
+
+
+def test_a_passenger_whose_floors_no_elevator_stops_at_both_changes_at_the_sky_lobby():
+    # 3 elevators: E1 express (1 and 30), E2 low (1-30), E3 high (30-60), which starts at 30.
+    # Anna, 1 -> 45: E1 to floor 30, gets off and changes, E3 to 45.
+    result = run([row(0, "anna", 1, 45)])
+
+    assert result.positions[0] == (1, 1, 30)
+    assert [(e.time, e.kind, e.elevator, e.floor) for e in result.events] == [
+        (0, "assigned", "E1", 1),
+        (1, "boarded", "E1", 1),
+        (31, "changed", "E1", 30),
+        (31, "assigned", "E3", 30),
+        (32, "boarded", "E3", 30),
+        (48, "arrived", "E3", 45),
+    ]
+    anna = result.passengers["anna"]
+    # Wait: 1 at floor 1 plus 1 at the sky lobby; travel: 30 in E1 plus 16 in E3.
+    assert (anna.wait, anna.travel, anna.total) == (2, 46, 48)
+
+
+def test_an_elevator_carried_everyone_who_got_off_it_at_their_floor_or_to_change():
+    # Anna changes from express E1 to high E3; Ben rides low E2 from 1 to 12.
+    result = run([row(0, "anna", 1, 45), row(0, "ben", 1, 12)])
+
+    assert [(e.name, e.carried) for e in result.summary.elevators] == [("E1", 1), ("E2", 1), ("E3", 1)]
+
+
+@pytest.mark.parametrize("elevators, sky_lobby", [(2, 30), (3, 1), (3, 60)])
+def test_a_sky_lobby_needs_3_elevators_and_a_floor_between_the_ground_and_the_top(elevators, sky_lobby):
+    with pytest.raises(ValueError):
+        Config(elevators=elevators, floors=60, sky_lobby=sky_lobby)
+
+
+@pytest.mark.parametrize("sky_lobby", [2, 59])
+def test_the_sky_lobby_can_be_just_above_the_ground_or_just_below_the_top(sky_lobby):
+    assert run([row(0, "anna", 1, 60), row(0, "ben", 60, 1)], sky_lobby=sky_lobby).passengers["anna"].arrived
+
+
+class FirstOffered:
+    """Sends each call to the first elevator offered, and remembers each ride and the elevators offered for it."""
+
+    def __init__(self):
+        self.offered = []
+
+    def assign(self, call, elevators, now):
+        self.offered.append((call.passenger, call.origin, call.destination, [view.name for view in elevators]))
+        return 0
+
+
+@pytest.mark.parametrize(
+    "elevators, start",
+    [(3, (1, 1, 30)), (4, (1, 1, 1, 30)), (5, (1, 1, 1, 30, 30)), (6, (1, 1, 1, 1, 30, 30)), (7, (1,) * 5 + (30, 30))],
+)
+def test_elevators_split_in_thirds_and_each_starts_at_its_lowest_stop(elevators, start):
+    assert run([row(0, "anna", 1, 2)], elevators=elevators).positions[0] == start
+
+
+def test_each_ride_is_offered_only_the_elevators_that_stop_at_both_its_floors():
+    # 6 elevators: E1-E2 express (1 and 30), E3-E4 low (1-30), E5-E6 high (30-60).
+    scheduler = FirstOffered()
+    run(
+        [row(0, "ben", 1, 12), row(0, "cleo", 1, 30), row(0, "dan", 30, 45), row(0, "anna", 1, 45)],
+        elevators=6,
+        scheduler=scheduler,
+    )
+
+    assert scheduler.offered == [
+        ("ben", 1, 12, ["E3", "E4"]),
+        ("cleo", 1, 30, ["E1", "E2", "E3", "E4"]),
+        ("dan", 30, 45, ["E5", "E6"]),
+        ("anna", 1, 30, ["E1", "E2", "E3", "E4"]),
+        ("anna", 30, 45, ["E5", "E6"]),
+    ]
+
+
+def test_going_down_from_a_high_floor_to_a_low_floor_changes_at_the_sky_lobby():
+    # Eva, 45 -> 10: high E3 down to 30, then low E2 (the only elevator stopping at 30 and 10).
+    result = run([row(0, "eva", 45, 10)])
+
+    assert [(e.kind, e.elevator, e.floor) for e in result.events] == [
+        ("assigned", "E3", 45),
+        ("boarded", "E3", 45),
+        ("changed", "E3", 30),
+        ("assigned", "E2", 30),
+        ("boarded", "E2", 30),
+        ("arrived", "E2", 10),
+    ]
+
+
+def test_someone_changing_keeps_their_first_call_time_and_boards_before_a_later_caller_at_the_sky_lobby():
+    # Capacity 1. Gus takes high E3 from 30 up to 40. Fay calls at 30 at step 27 to go up; E3 has left.
+    # Anna (first call at 0) gets off express E1 at 30 at step 31 and also waits for E3. When E3 is back
+    # at 30 both want the one seat: Anna called first (step 0, not 31), so she boards and Fay is left behind.
+    result = simulate(
+        [row(0, "anna", 1, 45), row(25, "gus", 30, 40), row(27, "fay", 30, 35)],
+        Config(elevators=3, floors=60, capacity=1, sky_lobby=30),
+        RoundRobin(),
+    )
+
+    anna, fay = result.passengers["anna"], result.passengers["fay"]
+    assert (anna.changed, anna.boarded_again) == (31, 48)
+    assert fay.times_left_behind == 1
+
+
+@pytest.mark.parametrize(
+    "trip, events",
+    [
+        # Hal, 10 -> 45: low E2 up to 30, high E3 on to 45.
+        ((0, "hal", 10, 45), [(0, "assigned", "E2", 10), (10, "boarded", "E2", 10), (31, "changed", "E2", 30),
+                               (31, "assigned", "E3", 30), (32, "boarded", "E3", 30), (48, "arrived", "E3", 45)]),
+        # Ida, 45 -> 1: high E3 (from 30) up to fetch her and down to 30, then low E2 (round robin's turn) to 1.
+        ((0, "ida", 45, 1), [(0, "assigned", "E3", 45), (16, "boarded", "E3", 45), (32, "changed", "E3", 30),
+                              (32, "assigned", "E2", 30), (62, "boarded", "E2", 30), (92, "arrived", "E2", 1)]),
+    ],
+)
+def test_trips_across_the_sky_lobby_change_there_in_either_direction(trip, events):
+    result = run([trip])
+
+    assert [(e.time, e.kind, e.elevator, e.floor) for e in result.events] == events
+
+
+def test_someone_left_behind_while_changing_calls_again_and_still_arrives():
+    # Capacity 1. Anna (express E1) and Ben (low E2) both reach 30 at step 31 and call for high E3. Anna's call
+    # comes first, so she boards; Ben is left behind, calls again, and E3 collects him on its way back from 45.
+    result = simulate(
+        [row(0, "anna", 1, 45), row(0, "ben", 1, 45)], Config(elevators=3, floors=60, capacity=1, sky_lobby=30), RoundRobin()
+    )
+
+    ben = result.passengers["ben"]
+    assert [(e.time, e.kind) for e in result.events if e.passenger == "ben"][2:] == [
+        (31, "changed"), (31, "assigned"), (32, "left_behind"), (32, "assigned"), (64, "boarded"), (80, "arrived"),
+    ]
+    # Wait: 1 at floor 1 plus 33 at the sky lobby (31 to 64); travel: 30 in E2 plus 16 in E3.
+    assert (ben.times_left_behind, ben.wait, ben.travel, ben.total) == (1, 34, 46, 80)
+
+
+def test_a_change_call_reaches_the_scheduler_before_a_first_call_made_in_the_same_step():
+    # Anna gets off express E1 at 30 at step 31 to change; Cleo first calls at 30 at step 31. Anna's call is
+    # assigned with the calls made again, so it comes first (B11).
+    scheduler = FirstOffered()
+    run([row(0, "anna", 1, 45), row(31, "cleo", 30, 50)], elevators=6, scheduler=scheduler)
+
+    assert [(p, origin, destination) for p, origin, destination, _ in scheduler.offered] == [
+        ("anna", 1, 30), ("anna", 30, 45), ("cleo", 30, 50),
+    ]

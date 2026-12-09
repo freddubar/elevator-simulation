@@ -48,7 +48,7 @@ def test_the_readme_shows_the_brief_first_and_next_steps_last():
     bonus = readme.split("\n## Bonus\n")[1].split("\n## ")[0]
     assert re.findall(r"^### (.+)$", bonus, re.M) == [
         "Other schedulers", "Fairness vs efficiency: the fairness weight", "Elevators needed", "Breaking point",
-        "The animation"]
+        "Express elevators and a sky lobby", "The animation"]
 
 
 def test_every_link_inside_the_readme_leads_to_a_heading():

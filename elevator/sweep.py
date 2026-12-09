@@ -74,7 +74,8 @@ def step(
 ) -> list[Request]:
     """One time step t -> t+1 for one elevator: a stop, a move, or staying put.
 
-    Rules: A3, A4, B2, B3, B6, B9-B12, C3, C4. Returns the passengers left behind, who call again (B7).
+    Rules: A3, A4, B2, B3, B6, B9-B12, C3, C4, G3. Returns those who call again: the passengers left behind
+    (B7) and those changing at the sky lobby, each with a request for the rest of their trip (G3).
     """
 
     def log(kind: str, request: Request) -> None:
@@ -91,15 +92,26 @@ def step(
     )
     room = capacity - len(elevator.onboard) + len(leaving)
     left_behind: list[Request] = []
+    changing: list[Request] = []
     if leaving or (waiting_here and room > 0):
         for request in leaving:  # people get off first (B6)
             elevator.onboard.remove(request)
-            passengers[request.passenger].arrived = t + 1
-            log("arrived", request)
+            record = passengers[request.passenger]
+            if record.destination == here:
+                record.arrived = t + 1
+                log("arrived", request)
+            else:  # at the sky lobby, to change: they call again for the rest of the trip
+                record.changed = t + 1
+                log("changed", request)
+                changing.append(Request(request.time, request.passenger, here, record.destination))
         for request in waiting_here[:room]:
             elevator.waiting.remove(request)
             elevator.onboard.append(request)
-            passengers[request.passenger].boarded = t + 1
+            record = passengers[request.passenger]
+            if record.boarded is None:
+                record.boarded = t + 1
+            else:
+                record.boarded_again = t + 1
             log("boarded", request)
         left_behind = waiting_here[room:]
         elevator.just_left_behind = left_behind
@@ -116,7 +128,7 @@ def step(
         log("left_behind", request)
     if elevator.idle:
         elevator.direction = None
-    return left_behind
+    return left_behind + changing
 
 
 def next_direction(elevator: ElevatorState) -> Direction | None:

@@ -8,6 +8,7 @@ failure names a case that can be run again.
 import random
 import statistics
 from collections import Counter
+from dataclasses import replace
 
 import pytest
 
@@ -18,7 +19,7 @@ from elevator.traffic import generate
 BUILDINGS = 150
 
 
-def random_building(seed):
+def random_building(seed, sky_lobby=False):
     rng = random.Random(seed)
     config = Config(elevators=rng.randint(1, 4), floors=rng.randint(2, 15), capacity=rng.randint(1, 4))
     rows = []
@@ -26,6 +27,8 @@ def random_building(seed):
         origin = rng.randint(1, config.floors)
         destination = rng.choice([f for f in range(1, config.floors + 1) if f != origin])
         rows.append((rng.randint(0, 30), f"p{i}", origin, destination))
+    if sky_lobby and config.elevators >= 3 and config.floors >= 3:  # drawn last: the same building, with a sky lobby
+        config = replace(config, sky_lobby=rng.randint(2, config.floors - 1))
     return config, rows
 
 
@@ -45,7 +48,7 @@ def idle_shares_from_events(result):
             # Everyone assigned to it up to step t (calls at t are assigned before it moves),
             # minus those who left its queue or its car by then.
             busy = sum(1 for e in mine if e.time <= t and e.kind == "assigned")
-            busy -= sum(1 for e in mine if e.time <= t and e.kind in ("arrived", "left_behind"))
+            busy -= sum(1 for e in mine if e.time <= t and e.kind in ("arrived", "left_behind", "changed"))
             idle += busy == 0
         shares.append(idle / steps)
     return shares
@@ -73,11 +76,14 @@ SCHEDULER_MAKERS = {
 
 @pytest.mark.parametrize("name", list(SCHEDULER_MAKERS))
 def test_every_run_keeps_the_rules_that_must_always_hold(name):
-    for seed in range(BUILDINGS):
-        config, rows = random_building(seed)
+    # Every building once as drawn, then again with a sky lobby where it has 3 elevators and 3 floors or more.
+    for seed, sky_lobby in [(seed, False) for seed in range(BUILDINGS)] + [(seed, True) for seed in range(BUILDINGS)]:
+        config, rows = random_building(seed, sky_lobby)
+        if sky_lobby and config.sky_lobby is None:
+            continue
         scheduler = Watching(SCHEDULER_MAKERS[name])
         result = simulate(rows, config, scheduler)
-        case = f"{name}, building seed {seed}"
+        case = f"{name}, building seed {seed}{', with a sky lobby' if sky_lobby else ''}"
         records = result.passengers
         positions = result.positions
         end = len(positions) - 1
@@ -86,9 +92,11 @@ def test_every_run_keeps_the_rules_that_must_always_hold(name):
         assert len(records) == len(rows) and not result.skipped, case
         assert all(r.arrived is not None for r in records.values()), case
 
-        # Elevators stay in the building and move at most one floor per time step.
+        # Elevators stay between the lowest and highest floor they stop at (the whole building without a
+        # sky lobby) and move at most one floor per time step.
+        stops = config.stops()
         for before, after in zip(positions, positions[1:]):
-            assert all(1 <= floor <= config.floors for floor in after), case
+            assert all(min(stops[i]) <= floor <= max(stops[i]) for i, floor in enumerate(after)), case
             assert all(abs(a - b) <= 1 for a, b in zip(before, after)), case
 
         # Nobody is faster than a private elevator waiting at their floor (board, travel, get off).
@@ -96,24 +104,35 @@ def test_every_run_keeps_the_rules_that_must_always_hold(name):
             assert r.wait >= 1 and r.total >= abs(r.destination - r.origin) + 2, case
             assert r.arrived <= end, case
 
-        # Boarding happens at the origin and arriving at the destination, with the elevator there
-        # for the whole stop; no elevator ever carries more than its capacity.
+        # Boarding happens at the origin and arriving at the destination, and changing at the sky lobby,
+        # where the passenger boards again; always at a floor the elevator stops at, with the elevator
+        # there for the whole stop. No elevator ever carries more than its capacity.
         index = {elevator: i for i, elevator in enumerate(result.elevators)}
         on_board = Counter()
         for e in result.events:
             record = records[e.passenger]
-            if e.kind in ("boarded", "arrived"):
-                floor = record.origin if e.kind == "boarded" else record.destination
-                assert e.floor == floor, case
+            if e.kind in ("boarded", "arrived", "changed"):
+                again = e.kind == "boarded" and e.time == record.boarded_again
+                floor = {"boarded": config.sky_lobby if again else record.origin,
+                         "arrived": record.destination, "changed": config.sky_lobby}[e.kind]
+                assert e.floor == floor and floor in stops[index[e.elevator]], case
                 assert positions[e.time - 1][index[e.elevator]] == floor == positions[e.time][index[e.elevator]], case
                 on_board[e.elevator] += 1 if e.kind == "boarded" else -1
                 assert 0 <= on_board[e.elevator] <= config.capacity, case
-
-        # Once on board, a passenger only ever moves toward their destination (B2 and the sweep).
+        # Only someone whose floors no elevator stops at both of changes, and only once.
         for r in records.values():
-            track = [floor[index[r.elevator]] for floor in positions[r.boarded : r.arrived + 1]]
+            one_ride = any(r.origin in floors and r.destination in floors for floors in stops)
+            assert (r.changed is None) == one_ride and (r.changed is None) == (r.boarded_again is None), case
+
+        # Once on board, a passenger only ever moves toward their destination (B2 and the sweep); someone who
+        # changes, in both elevators: toward the sky lobby in the first, from it in the second.
+        rides = {(e.passenger, e.time): e.elevator for e in result.events if e.kind in ("arrived", "changed")}
+        for p, r in records.items():
             step = 1 if r.destination > r.origin else -1
-            assert all((b - a) * step >= 0 for a, b in zip(track, track[1:])), case
+            legs = [(r.boarded, r.arrived)] if r.changed is None else [(r.boarded, r.changed), (r.boarded_again, r.arrived)]
+            for on, off in legs:
+                track = [floor[index[rides[p, off]]] for floor in positions[on : off + 1]]
+                assert all((b - a) * step >= 0 for a, b in zip(track, track[1:])), case
 
         # The summary matches the passenger records and the events log.
         s = result.summary
@@ -126,7 +145,7 @@ def test_every_run_keeps_the_rules_that_must_always_hold(name):
         assert s.wait_p95 == nearest_rank(waits, 95) and s.total_p95 == nearest_rank(totals, 95), case
         assert s.wait_p99 == nearest_rank(waits, 99) and s.total_p99 == nearest_rank(totals, 99), case
         assert s.left_behind == sum(e.kind == "left_behind" for e in result.events), case
-        arrivals = Counter(e.elevator for e in result.events if e.kind == "arrived")
+        arrivals = Counter(e.elevator for e in result.events if e.kind in ("arrived", "changed"))
         assert [(f.name, f.carried) for f in s.elevators] == [(name, arrivals[name]) for name in result.elevators], case
         assert [f.idle_share for f in s.elevators] == pytest.approx(idle_shares_from_events(result)), case
         assert [slow.total for slow in s.slowest] == sorted(totals, reverse=True)[:5], case

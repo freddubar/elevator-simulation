@@ -75,7 +75,7 @@ class Event:
 
     time: int
     passenger: str
-    kind: str  # assigned, boarded, left_behind, arrived
+    kind: str  # assigned, boarded, left_behind, changed, arrived
     elevator: str
     floor: int
 
@@ -92,18 +92,21 @@ class PassengerRecord:
     boarded: int | None = None
     arrived: int | None = None
     times_left_behind: int = 0
+    changed: int | None = None  # when they got off at the sky lobby to change
+    boarded_again: int | None = None  # when they boarded at the sky lobby
 
     @property
     def wait(self) -> int:
-        return self.boarded - self.first_call
+        at_sky_lobby = self.boarded_again - self.changed if self.changed is not None else 0
+        return self.boarded - self.first_call + at_sky_lobby
 
     @property
     def travel(self) -> int:
-        return self.arrived - self.boarded
+        return self.total - self.wait
 
     @property
     def total(self) -> int:
-        return self.wait + self.travel
+        return self.arrived - self.first_call
 
 
 @dataclass(frozen=True)

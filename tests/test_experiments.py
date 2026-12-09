@@ -175,6 +175,47 @@ def test_the_load_experiment_raises_the_passengers_and_marks_each_schedulers_bre
 
 
 
+def test_the_sky_lobby_experiment_runs_lowest_added_time_with_3_and_6_elevators_without_and_with_a_sky_lobby():
+    done = experiment(
+        "sky-lobby", "--pattern", "morning", "--seeds", "2", "--passengers", "40", "--duration", "150", "--floors", "15",
+    )
+    assert done.returncode == 0, done.stderr
+
+    assert "Lowest added time without and with a sky lobby at floor 7 (express, low and high elevators in thirds)." in done.stdout
+    found = tables(done.stdout, "Traffic: morning, 40 passengers over 150 time steps, seeds 1-2 (3 and 6 elevators, 15 floors, capacity 10)")
+    assert list(found) == ["Average total time:", "95th percentile wait:"]
+    expected = {}
+    for count in (3, 6):
+        for sky_lobby in (None, 7):
+            config = Config(elevators=count, floors=15, sky_lobby=sky_lobby)
+            summaries = [simulate(generate("morning", 40, 15, 150, seed), config, LowestAddedTime()).summary for seed in (1, 2)]
+            expected[count, sky_lobby] = (sum(s.total_average for s in summaries) / 2, sum(s.wait_p95 for s in summaries) / 2)
+    assert found["Average total time:"] == [
+        [str(count), f"{expected[count, None][0]:.2f}", f"{expected[count, 7][0]:.2f}"] for count in (3, 6)
+    ]
+    assert found["95th percentile wait:"] == [
+        [str(count), f"{expected[count, None][1]:.1f}", f"{expected[count, 7][1]:.1f}"] for count in (3, 6)
+    ]
+    header = done.stdout.splitlines()[done.stdout.splitlines().index("Average total time:") + 1].split()
+    assert header == ["elevators", "without", "with", "sky", "lobby"]
+
+
+def test_the_sky_lobby_floor_can_be_chosen_and_is_checked():
+    done = experiment("sky-lobby", "--pattern", "evening", "--seeds", "1", "--passengers", "20", "--duration", "60",
+                      "--floors", "15", "--sky-lobby", "10")
+    assert done.returncode == 0, done.stderr
+    assert "with a sky lobby at floor 10 " in done.stdout
+    done = experiment("sky-lobby", "--pattern", "morning", "--seeds", "1", "--passengers", "5", "--duration", "20", "--floors", "3")
+    assert done.returncode == 0, done.stderr
+    assert "with a sky lobby at floor 2 " in done.stdout  # half of 3 floors rounds down to 1, the ground: at least 2
+    refused = experiment("sky-lobby", "--floors", "15", "--sky-lobby", "15")
+    assert refused.returncode == 2 and "a sky lobby needs at least 3 elevators and a floor between the ground and the top" in refused.stderr
+    refused = experiment("sky-lobby", "--elevators", "4")
+    assert refused.returncode == 2 and "experiment sky-lobby tries 3 and 6 elevators: leave out --elevators" in refused.stderr
+    refused = experiment("weights", "--sky-lobby", "30")
+    assert refused.returncode == 2 and "--sky-lobby is for experiment sky-lobby only" in refused.stderr
+
+
 def test_capacity_experiments_refuse_the_setting_they_vary():
     refused = experiment("elevators", "--elevators", "4")
     assert refused.returncode == 2 and "experiment elevators tries 1 to 6 elevators: leave out --elevators" in refused.stderr
