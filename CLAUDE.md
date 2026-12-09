@@ -6,6 +6,10 @@ Python discrete-time simulation of a destination-dispatch elevator system (job-i
 
 The system `python3` here is 3.9; the project needs 3.11: `python3.11 -m venv .venv && .venv/bin/pip install ".[test]" && .venv/bin/pytest -q`.
 
+## Engine size
+
+The engine's current size is the README's line "`elevator/` is the rules engine: N lines of Python in all" (`tests/test_readme.py` keeps it exact); the cap is 800 (`tests/test_size.py`). Read it there before saying how much room is left.
+
 ## Coding standards
 
 `CODING_STANDARDS.md`: the rules reviewers enforce.
