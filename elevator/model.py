@@ -92,13 +92,13 @@ class PassengerRecord:
     boarded: int | None = None
     arrived: int | None = None
     times_left_behind: int = 0
-    changed: int | None = None  # when they got off at the sky lobby to change
-    boarded_again: int | None = None  # when they boarded at the sky lobby
+    changed: int | None = None  # when they last got off to change (at the sky lobby or floor 1)
+    boarded_again: int | None = None  # when they last boarded after a change
+    waited_at_changes: int = 0  # from getting off to boarding again, every change added (G4)
 
     @property
     def wait(self) -> int:
-        at_sky_lobby = self.boarded_again - self.changed if self.changed is not None else 0
-        return self.boarded - self.first_call + at_sky_lobby
+        return self.boarded - self.first_call + self.waited_at_changes
 
     @property
     def travel(self) -> int:
