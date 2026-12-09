@@ -385,8 +385,8 @@ def test_someone_changing_gets_off_waits_at_the_next_door_and_shows_as_one_event
     assert at_change["counters"] == [1, 0, 0, 1.0]  # waiting 1, in elevators 0, arrived 0
     assert at_change["events"] == [["anna", "anna got off E1 at floor 30 to change, given E3"]]
     assert steps[32]["events"] == [["anna", "anna got on E3 at floor 30"]]
-    assert steps[32]["counters"] == [0, 1, 0, 1.0]  # her wait counts once, when she first got on
-    assert steps[48]["counters"] == [0, 0, 1, 1.0]
+    assert steps[32]["counters"] == [0, 1, 0, 2.0]  # her wait at the sky lobby is added when she gets on again (G4)
+    assert steps[48]["counters"] == [0, 0, 1, 2.0]
 
 
 def test_a_trip_with_a_change_holds_both_rides_and_the_follow_box_has_a_line_for_each_part(tmp_path):
@@ -438,3 +438,41 @@ def test_a_sky_lobby_page_is_refused_with_many_seeds_or_a_building_that_cannot_h
         )
         assert done.returncode == 2 and message in done.stderr, args
         assert not (tmp_path / "sky-lobby.html").exists()
+
+
+def test_the_average_wait_so_far_counts_the_wait_at_the_sky_lobby_and_ends_on_the_summarys_average(tmp_path):
+    # Wait includes the time at the sky lobby (G4), so the counter's last value is the comparison table's avg wait.
+    from elevator.schedulers import LowestAddedTime
+    from elevator.simulation import Config, simulate
+    from elevator.traffic import generate
+
+    _, page = sky_lobby_page(tmp_path, "--elevators", "6", "--pattern", "morning", "--passengers", "60", "--duration", "300")
+    [morning] = page_data(page)["sets"]
+    rows = generate("morning", 60, 60, 300, 1)
+    for run, building in zip(morning["runs"], (Config(elevators=6), Config(elevators=6, sky_lobby=30))):
+        expected = simulate(rows, building, LowestAddedTime()).summary.wait_average
+        assert run["steps"][-1]["counters"][3] == round(expected, 1), run["scheduler"]
+
+    # Anna (1 -> 45 alone): on at 1 (waited 1), off at 31 to change, on again at 32 (1 more): 2 once she is on E3.
+    requests = tmp_path / "requests.csv"
+    requests.write_text("time,id,source,dest\n0,anna,1,45\n")
+    _, page = sky_lobby_page(tmp_path, str(requests))
+    steps = page_data(page)["sets"][0]["runs"][1]["steps"]
+    assert [steps[s]["counters"][3] for s in (1, 31, 32, 48)] == [1.0, 1.0, 2.0, 2.0]
+
+
+def test_the_sky_lobby_page_never_links_to_itself_and_names_every_two_stop_elevator_express(tmp_path):
+    _, page = sky_lobby_page(tmp_path)  # default traffic and building, like the page the front page links from
+    assert page_data(page)["note"] is None
+
+    # With the sky lobby at floor 2 an express elevator (floors 1 and 2) and a low one (1 to 2) stop at the same two
+    # floors: every elevator that stops at exactly two floors is labelled express (E13).
+    out = tmp_path / "low"
+    subprocess.run(
+        [sys.executable, "-m", "elevator", "compare", "--sky-lobby", "2", "--elevators", "6", "--passengers", "20",
+         "--duration", "100", "--pattern", "morning", "--out-dir", str(out)],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    )
+    lobby = page_data(out / "sky-lobby.html")["sets"][0]["runs"][1]
+    assert lobby["kinds"] == ["express", "express", "express", "express", "high", "high"]
+    assert lobby["spans"] == [[1, 2]] * 4 + [[2, 60]] * 2

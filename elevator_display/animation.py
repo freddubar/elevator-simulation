@@ -122,7 +122,7 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
 
     waiting: dict[str, tuple[int, int]] = {}  # passenger -> (elevator index, floor), until they board (E2)
     first_call: dict[str, int] = {}
-    changing: dict[str, list] = {}  # passenger -> their change line, until their next call fills in the elevator
+    changing: dict[str, list] = {}  # passenger -> their change line (already listed this step), until their call there
     on_board = [0] * len(names)
     arrived = boarded = wait_sum = 0
     steps = []
@@ -133,8 +133,8 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
         left: set[tuple[int, int]] = set()
         for event in events_by_time.get(t, []):
             i, p, floor = index[event.elevator], event.passenger, event.floor
-            if event.kind == "assigned" and p in changing:  # the call they make on getting off to change (E13)
-                waiting[p] = (i, floor)
+            if event.kind == "assigned" and p in changing:  # the call they make on getting off to change (E13):
+                waiting[p] = (i, floor)                         # it ends their change line instead of a line of its own
                 changing.pop(p)[1] += f", given {event.elevator}"
             elif event.kind == "assigned":
                 again = p in first_call
@@ -150,7 +150,10 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
             elif event.kind == "boarded":
                 waiting.pop(p, None)
                 on_board[i] += 1
-                if result.passengers[p].boarded_again != t:  # a wait counts once, from the first call (E5)
+                record = result.passengers[p]
+                if record.boarded_again == t:  # on again at the sky lobby: that wait is added to theirs (G4, E13)
+                    wait_sum += t - record.changed
+                else:  # first on: their wait from the first call (E5)
                     boarded += 1
                     wait_sum += t - first_call[p]
                 doors_open[i] = 1  # a stop is a step where someone gets on or off (E3)

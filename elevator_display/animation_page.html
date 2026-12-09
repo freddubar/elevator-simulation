@@ -156,7 +156,7 @@ function draw(b, clock) {
     ctx.strokeStyle = "#f6c35b88"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(left, yOf(lobby)); ctx.lineTo(W, yOf(lobby)); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = "#f6c35b"; ctx.textAlign = "right"; ctx.font = "600 10px sans-serif";
-    ctx.fillText("Sky lobby", W - 4, yOf(lobby) - 4);
+    ctx.fillText("Sky lobby", W - 4, yOf(lobby) - R - 6);  // above an elevator standing at the sky lobby
   }
   b.run.names.forEach((name, i) => {
     const x = shaftX(i), [lo, hi] = b.run.spans ? b.run.spans[i] : [1, floors];  // the floors it serves (E13)
@@ -264,8 +264,9 @@ function tripAt(run, step) {  // the followed person's part of the trip at this 
   if (!followed || !Object.hasOwn(run.trips, followed)) return null;
   const trip = run.trips[followed];
   step = Math.min(step, run.steps.length - 1);
-  const [origin, destination, calls, boarded, arrived, changed, boardedAgain, first] = trip;  // the last three:
-  const called = calls[0][0], given = calls.filter(([s]) => s <= step).pop();                // a change (E13)
+  // The last three only for someone who changes at the sky lobby (E13): when they got off, boarded again, first ride.
+  const [origin, destination, calls, boarded, arrived, changed, boardedAgain, first] = trip;
+  const called = calls[0][0], given = calls.filter(([s]) => s <= step).pop();
   let part = step < called ? "before" : step < boarded ? "waiting" : step < arrived ? "riding" : "arrived";
   if (changed !== undefined && part !== "before" && part !== "waiting") {
     part = step < changed ? "riding_to_change" : step < boardedAgain ? "waiting_to_change"
@@ -287,9 +288,9 @@ function followedPlace(run, step) {
 function followText(b, step) {
   const at = tripAt(b.run, step);
   if (!at) { b.followLine.textContent = ""; return; }
-  const atSkyLobby = at.changed === undefined ? 0 : at.boardedAgain - at.changed;  // wait: both waits (G4)
+  const waitAtSkyLobby = at.changed === undefined ? 0 : at.boardedAgain - at.changed;  // wait: both waits (G4)
   const values = { p: followed, called: at.called, origin: at.origin, destination: at.destination, elevator: at.elevator,
-                   boarded: at.boarded, arrived: at.arrived, wait: at.boarded - at.called + atSkyLobby,
+                   boarded: at.boarded, arrived: at.arrived, wait: at.boarded - at.called + waitAtSkyLobby,
                    total: at.arrived - at.called, first: at.first, changed: at.changed, boarded_again: at.boardedAgain,
                    sky_lobby: b.run.sky_lobby };
   b.followLine.textContent = WORDS.follow[at.part].replace(/\{(\w+)\}/g, (_, key) => values[key]);
