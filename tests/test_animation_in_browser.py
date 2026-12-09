@@ -197,7 +197,7 @@ def test_each_try_on_slide_3_counts_the_time_steps_and_names_every_stop():
     # E2 from floor 1 stops at 6 (step 6) and 9 (step 10). Played at 0.4 s a step, so 8 s sees both to the end.
     tries = {
         "#3.1": ("e1", -336, 13, ["Step 4: Cara gets on at floor 6", "Step 8: Cara gets off at floor 9",
-                                  "Step 13: Anna and Ben get off at floor 13"]),
+                                  "Step 13: Anna and Ben get off at floor 13 (step 11 without Cara)"]),
         "#3.2": ("e2", -224, 10, ["Step 6: Cara gets on at floor 6", "Step 10: Cara gets off at floor 9"]),
     }
     for link, (car, offset, last, stops) in tries.items():
@@ -207,3 +207,31 @@ def test_each_try_on_slide_3_counts_the_time_steps_and_names_every_stop():
         assert re.search(rf'id="clock">Time steps since Cara\'s call: {last}<', dom)
         assert re.findall(r'<li>(Step \d+: [^<]*)</li>', dom) == stops
         assert re.search(r'<g id="cara-off" class="on"', dom), "Cara is not shown at floor 9"
+
+
+def test_partway_through_a_try_cara_rides_and_the_elevator_is_at_the_counted_step():
+    e1 = [3, 4, 5, 6, 6, 7, 8, 9, 9, 10, 11, 12, 13, 13]  # E1's floor at each time step since Cara's call (A4)
+    dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#3.1", seconds=2)
+    assert "Uncaught" not in log
+    step = int(re.search(r'id="clock">Time steps since Cara\'s call: (\d+)<', dom).group(1))
+    assert 4 <= step < 8, f"at 0.4 s a step, 2 s in should be while Cara rides, not step {step}"
+    assert re.search(rf'<g id="e1" style="transform: translateY\({-(e1[step] - 1) * 28}px\)', dom)
+    assert re.search(r'<g id="e1"[^>]*>.*?<circle class="aboard on"', dom, re.S), "Cara is not drawn inside E1"
+    assert re.search(r'<g id="cara" class="gone"', dom) and not re.search(r'<g id="cara-off" class="on"', dom)
+
+
+def test_no_step_count_shows_before_a_try_or_once_the_choice_is_made():
+    for link in ("#3", "#3.3"):
+        dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", link)
+        assert '<div id="tries" class=""></div>' in dom, link
+
+
+def test_pressing_on_from_a_try_to_the_choice_clears_the_count(tmp_path):
+    # Two right-arrow presses once E1's try has played: E2's try starts afresh, then the choice shows no count.
+    page = tmp_path / "slides.html"
+    presses = "<script>setTimeout(() => { for (const _ of [1, 2]) dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })); }, 6000);</script>"
+    page.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace("</body>", presses + "</body>"))
+    dom, log = open_in_chrome(page, "#3.1", seconds=7)
+    assert "Uncaught" not in log
+    assert re.search(r'<svg[^>]*class="diagram chosen"', dom)
+    assert '<div id="tries" class=""></div>' in dom

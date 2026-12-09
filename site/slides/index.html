@@ -57,8 +57,7 @@
   .diagram .accent { fill: #4fd1c5; }
   .intro { font-size: 1.35em; }
   /* Slide 3: the steps appear one at a time (right arrow), and the diagram plays the try in E1, then in E2. */
-  [data-step] { opacity: 0; transition: opacity 0.4s; }
-  [data-step].on { opacity: 1; }
+  [data-step]:not(.on) { display: none; }
   .diagram { flex: none; height: 64vh; }
   .diagram text { font: 13px -apple-system, Helvetica, Arial, sans-serif; fill: #9aa6b8; }
   .diagram .car { fill: #1d2433; stroke: #9aa6b8; stroke-width: 1.5; }
@@ -67,8 +66,8 @@
   .try-e1 #e1 .car, .try-e2 #e2 .car { stroke: #4fd1c5; }
   .chosen #e2 .car { fill: #4fd1c5; stroke: #4fd1c5; }
   .chosen #e2 .car-text { fill: #10141c; }
-  .diagram .rider { fill: #e5c07b; opacity: 0; }
-  .diagram .rider.on, #cara-off.on { opacity: 1; }
+  .diagram .aboard { fill: #e5c07b; opacity: 0; }
+  .diagram .aboard.on, #cara-off.on { opacity: 1; }
   #cara.gone { opacity: 0.15; }
   #cara-off { opacity: 0; }
   #clock { font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -123,8 +122,8 @@
       <text x="8" y="396">1</text><text x="8" y="340">3</text><text x="8" y="256">6</text><text x="8" y="172">9</text><text x="2" y="60">13</text>
       <line x1="120" y1="40" x2="120" y2="404" stroke="#ffffff33"/><line x1="230" y1="40" x2="230" y2="404" stroke="#ffffff33"/>
       <text x="111" y="420">E1</text><text x="221" y="420">E2</text>
-      <g id="e1"><rect class="car" x="96" y="380" width="48" height="24" rx="4"/><text class="car-text" x="103" y="397">A B</text><circle class="rider" cx="136" cy="392" r="5"/></g>
-      <g id="e2"><rect class="car" x="206" y="380" width="48" height="24" rx="4"/><circle class="rider" cx="230" cy="392" r="5"/></g>
+      <g id="e1"><rect class="car" x="96" y="380" width="48" height="24" rx="4"/><text class="car-text" x="103" y="397">A B</text><circle class="aboard" cx="136" cy="392" r="5"/></g>
+      <g id="e2"><rect class="car" x="206" y="380" width="48" height="24" rx="4"/><circle class="aboard" cx="230" cy="392" r="5"/></g>
       <g id="cara"><circle class="lobby" cx="318" cy="252" r="9"/><text class="car-text" x="333" y="257">Cara → 9</text></g>
       <g id="cara-off"><circle class="lobby" cx="318" cy="168" r="9"/><text class="car-text" x="333" y="173">Cara, at 9</text></g>
     </svg>
@@ -133,7 +132,7 @@
       <p data-step="1">Try E1: Cara arrives in 8 steps, Anna and Ben 2 steps later each. Added time: 8 + 4 = 12.</p>
       <p data-step="2">Try E2: Cara arrives in 10 steps, nobody else is delayed. Added time: 10.</p>
       <p data-step="3"><b class="accent">Cara gets E2.</b> Nearest car would have sent E1, the closer elevator already heading her way.</p>
-      <div class="card" id="tries" hidden><p id="clock"></p><ul id="stops"></ul></div>
+      <div id="tries"></div>
     </div>
   </div>
 </section>
@@ -154,7 +153,7 @@
     <div class="card">
       <h3>Tests that can fail</h3>
       <p>Every test that passed on its first run was broken on purpose, to see it fail.</p>
-      <p class="muted small">GitHub runs all 232 tests on every change.</p>
+      <p class="muted small">GitHub runs all 236 tests on every change.</p>
     </div>
   </div>
 </section>
@@ -304,7 +303,8 @@
   <ol class="steps-list">
     <li><b>Measure how much is left to win.</b><span>Today a trip takes about twice as long as with a private elevator, but no building gives 300 people their own. The perfect run, the same day planned knowing every call in advance, gives the real target: a solver for a short day, trial and error for a full one.</span></li>
     <li><b>Close the gap.</b><span>Try keeping the elevators spread out, zones and a rush mode, and keep a change only if it wins on traffics never used to tune it.</span></li>
-    <li><b>Make the building more real.</b><span>Starting and stopping take time, which favours long express runs; and the sky lobby's floor tried against the flow of people.</span></li>
+    <li><b>Model the elevators' speed.</b><span>Today every floor takes one time step. A real elevator speeds up after a stop, goes faster between floors, and slows down as it approaches the floor where it stops. That rewards fewer stops and long express runs, and could change the sky lobby result.</span></li>
+    <li><b>Place the sky lobby by the flow of people.</b><span>Try its floor and the split of elevators as settings, measured on the traffic, like the fairness weight.</span></li>
   </ol>
   <p class="muted">Code and results: <a href="https://github.com/freddubar/elevator-simulation">github.com/freddubar/elevator-simulation</a></p>
 </section>
@@ -316,9 +316,9 @@ const slides = [...document.querySelectorAll("section")];
 const DIAGRAM = ["try-none", "try-e1", "try-e2", "chosen"];  // slide 3: what the diagram plays at each step
 // Slide 3: each try's floor at every time step since Cara's call (one step per floor and per stop, A4), and its stops.
 const TRIES = {
-  "try-e1": { car: "e1", floors: [3, 4, 5, 6, 6, 7, 8, 9, 9, 10, 11, 12, 13, 13], on: 4, off: 8,
-              stops: { 4: "Cara gets on at floor 6", 8: "Cara gets off at floor 9", 13: "Anna and Ben get off at floor 13" } },
-  "try-e2": { car: "e2", floors: [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 9], on: 6, off: 10,
+  "try-e1": { elevator: "e1", floors: [3, 4, 5, 6, 6, 7, 8, 9, 9, 10, 11, 12, 13, 13], on: 4, off: 8,
+              stops: { 4: "Cara gets on at floor 6", 8: "Cara gets off at floor 9", 13: "Anna and Ben get off at floor 13 (step 11 without Cara)" } },
+  "try-e2": { elevator: "e2", floors: [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 9], on: 6, off: 10,
               stops: { 6: "Cara gets on at floor 6", 10: "Cara gets off at floor 9" } },
 };
 let current = 0, step = 0, timer;
@@ -340,25 +340,31 @@ function show(n, s = 0) {
   history.replaceState(null, "", `#${current + 1}${step ? "." + step : ""}`);
 }
 
-function place(car, floor) { document.getElementById(car).style.transform = `translateY(${-(floor - 1) * 28}px)`; }
+function place(elevator, floor) { document.getElementById(elevator).style.transform = `translateY(${-(floor - 1) * 28}px)`; }
 
-function play(run) {  // a try on slide 3, at 0.4 s a time step; anything else puts both elevators back where they start
-  place("e1", 3); place("e2", 1);
+function play(run) {  // slide 3: puts both elevators and Cara back where they start, then plays a try, one time step every 0.4 s
   const $ = id => document.getElementById(id);
-  $("tries").hidden = !run;
-  $("stops").replaceChildren();
+  place("e1", 3); place("e2", 1);
+  $("tries").className = run ? "card" : "";
+  $("tries").replaceChildren();  // the count and the stops of any try before go with it
+  $("cara").classList.remove("gone");
+  $("cara-off").classList.remove("on");
+  for (const dot of document.querySelectorAll(".aboard")) dot.classList.remove("on");
+  if (!run) return;
+  const aboard = document.querySelector(`#${run.elevator} .aboard`);
+  $("tries").append(Object.assign(document.createElement("p"), { id: "clock" }), Object.assign(document.createElement("ul"), { id: "stops" }));
   let t = 0;
   const tick = () => {
-    if (run) place(run.car, run.floors[t]);
+    place(run.elevator, run.floors[t]);
     $("clock").textContent = `Time steps since Cara's call: ${t}`;
-    $("cara").classList.toggle("gone", !!run && t >= run.on);
-    $("cara-off").classList.toggle("on", !!run && t >= run.off);
-    for (const rider of document.querySelectorAll(".rider")) rider.classList.toggle("on", !!run && rider.closest("g").id === run.car && t >= run.on && t < run.off);
-    if (run && run.stops[t]) $("stops").append(Object.assign(document.createElement("li"), { textContent: `Step ${t}: ${run.stops[t]}` }));
-    if (!run || ++t === run.floors.length) clearInterval(timer);
+    $("cara").classList.toggle("gone", t >= run.on);
+    aboard.classList.toggle("on", t >= run.on && t < run.off);
+    $("cara-off").classList.toggle("on", t >= run.off);
+    if (run.stops[t]) $("stops").append(Object.assign(document.createElement("li"), { textContent: `Step ${t}: ${run.stops[t]}` }));
+    if (++t === run.floors.length) clearInterval(timer);
   };
   tick();
-  if (run) timer = setInterval(tick, 400);
+  timer = setInterval(tick, 400);
 }
 
 function forward() { if (step < stepsOf(current)) show(current, step + 1); else show(current + 1); }
