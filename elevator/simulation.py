@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from elevator.inputs import Row, read_requests
 from elevator.model import ElevatorFigures, ElevatorView, SlowPassenger, Event, PassengerRecord, Request, SkippedRow, Summary
-from elevator.schedulers import LowestAddedTime, Scheduler, scheduler_named
+from elevator.schedulers import LowestAddedTime, Scheduler, UsesCallHistory, scheduler_named
 from elevator.sweep import ElevatorState, next_direction, step
 
 SLOWEST_SHOWN = 5  # how many of the slowest passengers the summary lists (D4)
@@ -71,6 +71,8 @@ def simulate(
     next_request = 0
     calling_again: list[Request] = []  # left behind during the last step (B7)
     idle_steps = [0] * config.elevators
+    targets, planned_at, planned_for = {}, -10, set()  # where idle elevators head; when worked out, for whom (C11)
+    moves = isinstance(scheduler, UsesCallHistory) and not config.sky_lobby  # idle elevators may move (C11)
     t = 0
 
     def able(request: Request) -> list[int]:  # the elevators that stop at both floors of the ride (G2)
@@ -100,9 +102,13 @@ def simulate(
             assign(request)
         if next_request == len(requests) and all(e.idle for e in elevators):
             break
+        idle = [e.name for e in sorted(elevators, key=lambda e: e.floor) if e.idle]  # lowest first
+        if moves and (t >= planned_at + 10 or planned_for != set(idle)):  # every 10 steps, or idle or busy anew (C11)
+            planned_at, planned_for = t, set(idle)
+            targets = dict(zip(idle, scheduler.idle_targets(len(idle), t)))  # lowest elevator, lowest target (C11)
         for i, elevator in enumerate(elevators):
             idle_steps[i] += elevator.idle
-            calling_again += step(elevator, t, config.capacity, passengers, events)
+            calling_again += step(elevator, t, config.capacity, passengers, events, targets.get(elevator.name))
         t += 1
         positions.append(tuple(e.floor for e in elevators))
     names = [e.name for e in elevators]

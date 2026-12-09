@@ -83,7 +83,7 @@ An elevator's way of serving stops: it keeps its direction while it has stops ah
 _Avoid_: SCAN, LOOK, elevator algorithm (that name is reserved for the scheduler)
 
 **Idle**:
-An elevator with no passengers on board and none assigned to it; it stays where it is.
+An elevator with no passengers on board and none assigned to it; it stays where it is, unless call history is on: then it moves toward the floors people called from recently.
 _Avoid_: parked, free, empty (an empty elevator can still have assigned passengers to collect)
 
 ## Outcomes for a passenger
@@ -123,7 +123,7 @@ For one elevator, the new passenger's estimated total time, plus the delay that 
 _Avoid_: cost, penalty, score
 
 **Call history**:
-Where people called from in the last 300 time steps. A scheduler switched to use it also counts the next callers' delay; without it, each call goes to the elevator best for it as if nobody else will call.
+Where people called from in the last 300 time steps. A scheduler switched to use it also counts the next callers' delay, and its idle elevators move toward the floors people called from; without it, each call goes to the elevator best for it as if nobody else will call, and idle elevators stay where they are.
 _Avoid_: travel history, look-ahead, prediction
 
 **Next callers' delay**:

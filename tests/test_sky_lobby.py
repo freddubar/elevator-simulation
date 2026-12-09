@@ -158,3 +158,14 @@ def test_a_change_call_reaches_the_scheduler_before_a_first_call_made_in_the_sam
     assert [(p, origin, destination) for p, origin, destination, _ in scheduler.offered] == [
         ("anna", 1, 30), ("anna", 30, 45), ("cleo", 30, 50),
     ]
+
+
+def test_with_a_sky_lobby_idle_elevators_stay_where_they_are_even_with_call_history():
+    # Rule C11. 20 floors, sky lobby at 10: E1 express (1, 10), E2 low (1-10), E3 high (10-20). Anna (12 -> 18) rides
+    # E3, which is idle at 18 from step 10; Ben calls from floor 12 at step 40. Without a sky lobby the idle elevators
+    # would head for floor 12; here they stay where they are.
+    from elevator.schedulers import scheduler_named
+
+    result = run([row(0, "anna", 12, 18), row(40, "ben", 12, 14)], floors=20, sky_lobby=10,
+                 scheduler=scheduler_named("lowest-added-time", call_history=True))
+    assert set(result.positions[10:41]) == {(1, 1, 18)}
