@@ -476,3 +476,25 @@ def test_the_sky_lobby_page_never_links_to_itself_and_names_every_two_stop_eleva
     lobby = page_data(out / "sky-lobby.html")["sets"][0]["runs"][1]
     assert lobby["kinds"] == ["express", "express", "express", "express", "high", "high"]
     assert lobby["spans"] == [[1, 2]] * 4 + [[2, 60]] * 2
+
+
+def test_someone_left_behind_at_the_sky_lobby_after_changing_shows_as_left_behind_and_called_again(tmp_path):
+    # Capacity 1. Anna (E1) and Ben (E2) both get off at 30 at step 31 and are given E3; E3 takes Anna at 32 and
+    # leaves Ben behind, who calls again, is given E3 again and gets on when it is back at 64.
+    requests = tmp_path / "requests.csv"
+    requests.write_text("time,id,source,dest\n0,anna,1,45\n0,ben,1,45\n")
+    _, page = sky_lobby_page(tmp_path, str(requests), "--capacity", "1")
+    steps = page_data(page)["sets"][0]["runs"][1]["steps"]
+
+    assert steps[31]["events"] == [
+        ["anna", "anna got off E1 at floor 30 to change, given E3"],
+        ["ben", "ben got off E2 at floor 30 to change, given E3"],
+    ]
+    assert steps[32]["events"] == [
+        ["anna", "anna got on E3 at floor 30"],
+        ["ben", "ben left behind at floor 30: E3 was full"],
+        ["ben", "ben called again at floor 30, given E3"],
+    ]
+    assert steps[32]["left"] == [[2, 30]] and steps[32]["waiting"] == [[2, 30, 1]]
+    # Average wait so far: both waited 1 at floor 1; Anna's 1 at 30 at step 32; Ben's 33 at 30 at step 64 (G4).
+    assert [steps[s]["counters"] for s in (32, 64)] == [[1, 1, 0, 1.5], [0, 1, 1, 18.0]]

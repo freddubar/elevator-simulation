@@ -122,7 +122,8 @@ function draw(b, clock) {
   }
   const ctx = b.canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  const floors = DATA.floors, top = 18, bottom = 44, left = 28;  // room under floor 1 for the names (E7)
+  const floors = DATA.floors, top = 18, left = 28;
+  const bottom = b.run.kinds ? 58 : 44;  // room under floor 1 for the names (E7), and each one's kind (E13)
   const fh = (H - top - bottom) / floors, yOf = f => top + (floors - f + 0.5) * fh;
   const lane = (W - left) / b.run.names.length, shaftX = i => left + lane * (i + 0.6);
   const R = Math.max(10, Math.min(16, lane * 0.16));
