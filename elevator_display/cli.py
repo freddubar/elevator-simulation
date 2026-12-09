@@ -37,7 +37,8 @@ def main(argv: list[str] | None = None) -> None:
     )
     scheduler_options.add_argument(
         "--call-history", action="store_true",
-        help="lowest added time and nearest car: also count a tenth of the next callers' delay (off by default)",
+        help="lowest added time and nearest car: also count a tenth of the next callers' delay and move idle elevators "
+        "toward recent callers (off by default)",
     )
     commands = parser.add_subparsers(dest="command", required=True)
 

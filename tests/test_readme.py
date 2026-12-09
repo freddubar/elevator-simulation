@@ -50,7 +50,7 @@ def test_the_readme_is_numbered_with_the_brief_last():
     results = readme.split("\n## 5. Results\n")[1].split("\n## ")[0]
     assert re.findall(r"^### (.+)$", results, re.M) == [
         "5.1 The three schedulers compared", "5.2 Fairness vs efficiency: the fairness weight", "5.3 Elevators needed",
-        "5.4 Breaking point", "5.5 Express elevators and a sky lobby"]
+        "5.4 Breaking point", "5.5 Express elevators and a sky lobby", "5.6 With call history"]
 
 
 def test_every_link_inside_the_readme_leads_to_a_heading():

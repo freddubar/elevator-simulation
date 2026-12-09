@@ -23,7 +23,7 @@ Every rule the brief leaves open is written down in [docs/assumptions.md](docs/a
 - **Floors 1 to n; every elevator starts at floor 1** (in a building with a sky lobby, high elevators start at the sky lobby); moving one floor takes one time step.
 - **Fixed assignment**: a waiting passenger is never moved to another elevator. If their elevator arrives full they are left behind and call again, and the new call can go to any elevator (assumptions B1 and B3).
 - **Boarding order**: when not everyone fits, those who first called earliest board first; people get off before people get on.
-- **Idle elevators stay where they are**, and head first toward whoever has waited longest (among callers at the same moment, the nearest).
+- **Idle elevators stay where they are**, and head first toward whoever has waited longest (among callers at the same moment, the nearest); with call history on they move toward the floors people called from (see [5.6](#56-with-call-history)).
 - **Bad input rows** (unknown floor, same origin and destination, repeated id, not a whole number, missing value) are skipped and listed with their reason; rows out of time order are run in time order.
 - **Lowest added time's estimate** replays each elevator's route with the simulation's own rules and counts capacity, but it cannot know which elevator a left-behind passenger's next call will get; it assumes the same one (assumption C9).
 
@@ -128,6 +128,7 @@ Options for `run`:
 | `--capacity N` | 10 | most passengers in one elevator |
 | `--scheduler NAME` | `lowest-added-time` | or `nearest-car`, `round-robin` |
 | `--weight W` | 1 | lowest added time only: how much the delay to people already assigned counts (0 = not at all, 2 = twice) |
+| `--call-history` | off | lowest added time and nearest car: use where people called from in the last 300 time steps (see [5.6](#56-with-call-history)) |
 | `--out-dir DIR` | `output` | where the two logs and the animation page go |
 
 ### 4.2 Compare the schedulers: `compare`
@@ -138,6 +139,7 @@ python3 -m elevator compare --pattern morning --passengers 500 --seed 2
 python3 -m elevator compare examples/brief_sample.csv  # or any CSV file
 python3 -m elevator compare --seeds 10                 # 10 random traffics per pattern, summarised
 python3 -m elevator compare --seeds 10 --weight 0      # lowest added time ignoring the delay to others
+python3 -m elevator compare --call-history               # lowest added time and nearest car with call history on
 python3 -m elevator compare --sky-lobby 30 --elevators 6   # lowest added time without and with a sky lobby; writes output/sky-lobby.html
 ```
 
@@ -150,6 +152,7 @@ python3 -m elevator experiment weights                 # lowest added time at we
 python3 -m elevator experiment elevators               # every scheduler with 1 to 6 elevators, about 14 seconds
 python3 -m elevator experiment load                    # every scheduler with 100 to 600 passengers, about 25 seconds
 python3 -m elevator experiment sky-lobby               # lowest added time with 3 and 6 elevators, without and with a sky lobby, about 5 seconds
+python3 -m elevator experiment call-history            # lowest added time and nearest car with call history off and on, about 45 seconds
 python3 -m elevator experiment load --loads 50,100,150 --elevators 2 --pattern morning
 ```
 
@@ -344,6 +347,30 @@ Reading:
 
 Watch it: [the two 6-elevator buildings side by side](https://freddubar.github.io/elevator-simulation/sky-lobby/), with the same people on one clock, morning, evening and lunchtime.
 
+### 5.6 With call history
+
+Off by default, `--call-history` (on `run` and `compare`) makes lowest added time and nearest car use where people called from in the last 300 time steps: each choice also counts a tenth of the delay it is expected to cause people who will call soon (rule C10), and idle elevators move toward the floors people called from instead of staying where they are (rule C11).
+
+`python3 -m elevator experiment call-history` runs both schedulers with call history off and on on the 10 traffics per pattern used everywhere else in this README (seeds 1 to 10), on which its setting was picked, and on 10 more never used to pick it (seeds 21 to 30). The check traffics:
+
+| Traffic | Scheduler | Call history | Avg total | 95th pct wait | Faster than off |
+|---|---|---|---:|---:|---:|
+| Morning | lowest added time | off | 60.45 | 59.5 | |
+| | | **on** | **55.81** | **57.9** | 10 of 10 |
+| | nearest car | off | 82.90 | 119.1 | |
+| | | on | 80.40 | 117.9 | 8 of 10 |
+| Evening | lowest added time | off | 61.20 | 73.4 | |
+| | | **on** | **56.20** | **66.6** | 10 of 10 |
+| | nearest car | off | 71.93 | 114.3 | |
+| | | on | 68.86 | 109.6 | 8 of 10 |
+| Lunchtime | lowest added time | off | 61.63 | 68.8 | |
+| | | **on** | **55.86** | **59.5** | 10 of 10 |
+| | nearest car | off | 78.13 | 117.5 | |
+| | | on | 76.91 | 116.4 | 7 of 10 |
+
+- **On traffics it was never tuned on, it helps both schedulers.** Lowest added time's average trip is 4.6 to 5.8 steps shorter (morning 60.45 → 55.81) and its 95th percentile wait lower on every pattern; nearest car's is 1.2 to 3.1 steps shorter, on 7 or 8 of the 10 days.
+- **Too much is worse than none.** Counted in full, the delay makes lowest added time slower than with call history off on every pattern (evening 69.83 against 61.20).
+
 [↑ Contents](#elevator-simulation)
 
 ## 6. Time spent
@@ -378,7 +405,6 @@ Each one run on the same days as lowest added time, tuned on days 1 to 10, check
 - **Keep the elevators spread out**: elevators bunch up like buses on a route, leaving long gaps with none nearby. When E2 and E3 are both near floor 30, give the next call to the one that keeps them apart.
 - **A zone-based scheduler**: split the building into bands of floors, each elevator serving one band and floor 1, and compare it with lowest added time in the morning rush. Each round trip is shorter, so each elevator is back at floor 1 sooner.
 - **Rush mode**: when the calls show a rush has started (most from floor 1, or most to floor 1), switch to rules made for it, such as sending each elevator that empties straight back to floor 1.
-- **Idle positioning**: learn from past calls where people usually call from, and send idle elevators to wait there. At these loads the elevators are rarely idle, so this helps less than it sounds.
 - **Reassignment before pickup**: lower waits, but people walking to one door would be sent to another; worth measuring against fixed assignment.
 
 ### 7.3 Other improvements
