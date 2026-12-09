@@ -432,7 +432,7 @@ def test_only_the_default_comparison_links_to_the_sky_lobby_page(tmp_path):
         "after": ".",
         "href": "https://freddubar.github.io/elevator-simulation/sky-lobby/",
     }
-    for other in (["--pattern", "evening"], ["--elevators", "4"], ["--seed", "2"], ["--weight", "2"]):
+    for other in (["--pattern", "evening"], ["--elevators", "4"], ["--seed", "2"], ["--weight", "2"], ["--call-history"]):
         _, page = compare_page(tmp_path, *other)
         assert page_data(page)["note"] is None, other
 

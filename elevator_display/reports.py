@@ -108,9 +108,8 @@ def format_weights(points: list[tuple[float, Figures]]) -> str:
 def format_call_history(by_name: dict[str, list[tuple[float, Figures, int]]], runs: int) -> str:
     """A table per scheduler, one row per share of the next callers' delay: its figures, each averaged over the
     runs, and on how many runs its average total time is lower than without call history (F12)."""
-    parts = []
+    parts, header = [], ("next callers", "avg total", "p95 wait", "worst wait", "faster than 0")
     for name, points in by_name.items():
-        header = ("next callers", "avg total", "p95 wait", "worst wait", "faster than 0")
         rows = [header] + [
             (f"{value:g}", f"{f.average_total:.2f}", f"{f.wait_p95:.1f}", f"{f.worst_wait:.1f}", f"{faster}/{runs}")
             for value, f, faster in points

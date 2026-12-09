@@ -2,7 +2,7 @@
 
 import math
 from collections import Counter, deque
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from itertools import count
 from typing import Protocol
 
@@ -96,7 +96,7 @@ class LowestAddedTime:
 
 
 class CallHistory:
-    """Where people called from in the last CALLS_KEPT steps, and the next callers' delay it predicts (C10)."""
+    """Where people called from in the last CALLS_KEPT steps, and the next callers' delay estimated from it (C10)."""
 
     def __init__(self) -> None:
         self._calls: deque[tuple[int, int]] = deque()  # (step, origin) of every call in the last CALLS_KEPT steps
@@ -149,11 +149,7 @@ def _replay(view: ElevatorView, now: int, extra: Call | None = None) -> tuple[di
     return {passenger: record.arrived for passenger, record in records.items()}, (t, state.floor)
 
 
-SCHEDULERS: dict[str, Callable[[], Scheduler]] = {
-    "lowest-added-time": LowestAddedTime,
-    "nearest-car": NearestCar,
-    "round-robin": RoundRobin,
-}
+SCHEDULERS = ("lowest-added-time", "nearest-car", "round-robin")
 
 
 def scheduler_named(name: str, weight: float | None = None, call_history: bool = False) -> Scheduler:

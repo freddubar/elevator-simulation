@@ -16,7 +16,7 @@ WEIGHTS = (0, 0.25, 0.5, 1, 2, 4, 8)  # the fairness weights tried (F2)
 ELEVATOR_COUNTS = (1, 2, 3, 4, 5, 6)  # the buildings tried by the elevators experiment (F5)
 LOADS = (100, 200, 300, 400, 500, 600)  # passengers tried by the load experiment by default (F6)
 SKY_LOBBY_COUNTS = (3, 6)  # the buildings tried without and with a sky lobby (F11)
-NEXT_CALLERS = (0, 0.05, 0.1, 0.15, 1)  # how much of the next callers' delay counts, at each value tried (F12)
+NEXT_CALLERS_SHARES = (0, 0.05, 0.1, 0.15, 1)  # how much of the next callers' delay counts, at each value tried (F12)
 CALL_HISTORY_SCHEDULERS = ("lowest-added-time", "nearest-car")  # the schedulers that can use call history (C10)
 CHECK_SEEDS_FROM = 21  # the call-history experiment's check traffics: seeds never used to pick its share (F12)
 
@@ -109,20 +109,20 @@ def sky_lobby(traffics: Sequence[Traffic], config: Config, floor: int) -> list[d
 
 
 def call_history(traffics: Sequence[Traffic], config: Config) -> list[dict[str, list[tuple[float, Figures, int]]]]:
-    """For each traffic, each scheduler that can use call history at each value in NEXT_CALLERS (F12): its
+    """For each traffic, each scheduler that can use call history at each value in NEXT_CALLERS_SHARES (F12): its
     figures, and on how many of the traffic's seeds its average total time is lower than without it (0)."""
     results = []
     for traffic in traffics:
         seeds = traffic.seed_range
         runs = [_Run(traffic, seed, config, name, next_callers_share=value)
-                for name in CALL_HISTORY_SCHEDULERS for value in NEXT_CALLERS for seed in seeds]
+                for name in CALL_HISTORY_SCHEDULERS for value in NEXT_CALLERS_SHARES for seed in seeds]
         summaries = iter(_summaries(runs))
         by_name = {}
         for name in CALL_HISTORY_SCHEDULERS:
-            by_value = [[next(summaries) for _ in seeds] for _ in NEXT_CALLERS]
+            by_value = [[next(summaries) for _ in seeds] for _ in NEXT_CALLERS_SHARES]
             by_name[name] = [
                 (value, _average(runs), sum(s.total_average < s0.total_average for s, s0 in zip(runs, by_value[0])))
-                for value, runs in zip(NEXT_CALLERS, by_value)
+                for value, runs in zip(NEXT_CALLERS_SHARES, by_value)
             ]
         results.append(by_name)
     return results
