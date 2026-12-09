@@ -2,6 +2,7 @@
 
 import pytest
 
+from elevator.model import Call, Direction, ElevatorView
 from elevator.schedulers import LowestAddedTime, RoundRobin
 from elevator.simulation import Config, simulate
 from elevator.traffic import generate
@@ -586,11 +587,16 @@ def test_the_weight_decides_whether_the_delay_to_others_counts():
     "pattern, totals, waits",
     [("morning", 17592, 7845), ("evening", 17356, 8266), ("lunchtime", 17119, 7899)],
 )
-def test_weight_1_gives_exactly_the_results_from_before_the_weight_existed(pattern, totals, waits):
+def test_weight_1_without_the_next_callers_delay_gives_exactly_the_results_from_before_either_existed(
+    pattern, totals, waits
+):
     # The sums of every passenger's total and wait time on the README's traffic (300 passengers over
     # 1,800 steps, seed 1), recorded from lowest added time before the weight was added (main at 5b677f7).
     # Lunchtime: recorded by running that same code on the out-and-back lunchtime traffic of #40.
-    result = simulate(generate(pattern, 300, 60, 1800, seed=1), Config(), LowestAddedTime(weight=1))
+    # next_callers=0 leaves out the next callers' delay (C10), which came later.
+    result = simulate(
+        generate(pattern, 300, 60, 1800, seed=1), Config(), LowestAddedTime(weight=1, next_callers=0)
+    )
 
     records = result.passengers.values()
     assert (sum(r.total for r in records), sum(r.wait for r in records)) == (totals, waits)
@@ -614,3 +620,60 @@ def test_summary_has_the_99th_percentile_of_wait_and_total_time():
     assert (s.wait_p99, s.total_p99) == (397, 399)
     assert (s.wait_p95, s.total_p95, s.wait_max) == (381, 383, 401)
 
+
+
+def _pia_choice(lobby_calls, scheduler=None, now=300):
+    """Which elevator lowest added time gives Pia (floor 12 -> 2, calling at step `now`) after the given lobby calls.
+
+    E1 is idle at floor 1. E2 is at floor 20 going up, letting someone off at 22 (free again 3 steps later there).
+    On her own Pia takes 23 steps with E1 (11 up, a stop, 10 down, a stop) and 25 with E2 (2 up, a stop, 10 down,
+    a stop, 10 down, a stop); she delays nobody either way.
+    """
+    scheduler = scheduler or LowestAddedTime()
+    idle = ElevatorView("E1", 1, None, None, 10, (), ())
+    for i, time in enumerate(lobby_calls):  # earlier calls only teach where people call; their choice is not looked at
+        scheduler.assign(Call(f"lobby{i}", time, 1, 5), [idle, idle], time)
+    views = [idle, ElevatorView("E2", 20, Direction.UP, Direction.UP, 10, (22,), ())]
+    return ["E1", "E2"][scheduler.assign(Call("pia", now, 12, 2), views, now)]
+
+
+def test_lowest_added_time_keeps_the_lobby_elevator_free_when_the_lobby_is_busy():
+    # Rule C10. 30 lobby calls in the last 300 steps: one every 10. Sending E1 to Pia keeps it busy 23 steps,
+    # and the first elevator able to reach the lobby gets there at step 324 instead of 300: 24 steps later.
+    # Next callers' delay for E1: 30/300 x 23 x 24/2 = 27.6, plus Pia's own floor 12 (1/300 x 23 x 2/2 = 0.08,
+    # E2 now reaching it first, 2 steps later). E1: 23 + 0.1 x 27.68 = 25.77. E2 leaves the lobby to E1
+    # and floor 12 to E1 too: 25 + 0. She gets E2.
+    assert _pia_choice(lobby_calls=range(100, 130)) == "E2"
+
+
+def test_the_next_callers_delay_counts_calls_per_300_steps_even_before_step_300():
+    # Rule C10. At step 50, 20 lobby calls (steps 10 to 29) count as 20 per 300 steps, not 20 in the 51 steps so
+    # far. E1: 23 + 0.1 x (20/300 x 23 x 24/2 + 1/300 x 23 x 2/2) = 23 + 1.85 = 24.85, against E2's 25: E1.
+    assert _pia_choice(lobby_calls=range(10, 30), now=50) == "E1"
+
+
+def test_calls_300_or_more_steps_ago_no_longer_count():
+    # Rule C10. The 30 lobby calls that sent Pia to E2 above, made at step 0 instead: 300 steps before her call,
+    # so they no longer count. Only her own call is left (1/300 x 23 x 2/2 x 0.1 = 0.008): E1, 23.01 against 25.
+    assert _pia_choice(lobby_calls=[0] * 30) == "E1"
+
+
+def test_without_the_next_callers_delay_pia_gets_the_elevator_best_for_her_alone():
+    # Rule C10 left out (next_callers=0): the busy lobby no longer counts, and Pia gets E1 (23 against 25).
+    assert _pia_choice(lobby_calls=range(100, 130), scheduler=LowestAddedTime(next_callers=0)) == "E1"
+
+
+def test_the_next_callers_delay_counts_only_the_extra_steps_a_busy_elevator_is_kept_busy():
+    # Rule C10. E1 is idle at floor 30; E2 is at floor 3 going down to let someone off at floor 1 (free there at
+    # step 303). Pia calls at step 300 from floor 12 to 2. On her own: E1 takes 30 steps (18 down, a stop, 10 down,
+    # a stop); E2 takes 26 (2 down, a stop at 1, 11 up, a stop, 10 down, a stop) and is then free at step 326,
+    # 23 steps later than without her, not 26. With E2 the lobby is first reached at step 327 (E2 from floor 2)
+    # instead of 303: 24 steps later; floor 12 at step 318 (E1) instead of 314: 4 later. 40 lobby calls:
+    # E2: 26 + 0.1 x (40/300 x 23 x 24/2 + 1/300 x 23 x 4/2) = 26 + 3.70 = 29.70 against E1's 30 + 0: E2.
+    # Counting E2's whole 26 steps would give 26 + 4.18 = 30.18: E1.
+    scheduler = LowestAddedTime()
+    idle_at_30 = ElevatorView("E1", 30, None, None, 10, (), ())
+    for i, time in enumerate(range(100, 140)):
+        scheduler.assign(Call(f"lobby{i}", time, 1, 5), [idle_at_30, idle_at_30], time)
+    views = [idle_at_30, ElevatorView("E2", 3, Direction.DOWN, Direction.DOWN, 10, (1,), ())]
+    assert scheduler.assign(Call("pia", 300, 12, 2), views, 300) == 1

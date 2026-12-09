@@ -119,8 +119,12 @@ The rule that chooses which elevator a call is assigned to.
 _Avoid_: dispatcher, controller, strategy
 
 **Added time**:
-For one elevator, the new passenger's estimated total time plus the delay that serving them would add for everyone already assigned to that elevator, times the fairness weight.
+For one elevator, the new passenger's estimated total time, plus the delay that serving them would add for everyone already assigned to that elevator times the fairness weight, plus a tenth of the next callers' delay.
 _Avoid_: cost, penalty, score
+
+**Next callers' delay**:
+For one elevator, the extra waiting that taking a call is expected to cause people who will call while it is busy with it, estimated from where people called in the last 300 time steps.
+_Avoid_: future cost, look-ahead penalty
 
 **Fairness weight**:
 How much the delay to people already assigned counts in the added time: 1 (the default) counts it as much as the new passenger's own time, 0 not at all, 2 twice as much.
