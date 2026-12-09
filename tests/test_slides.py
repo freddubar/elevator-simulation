@@ -25,7 +25,7 @@ def test_each_fairness_weight_button_shows_the_charts_figures():
         for pattern in ("Morning", "Evening", "Lunchtime"):
             total = re.search(rf"{pattern}, weight {re.escape(weight)}: average total ([\d.]+)<", chart).group(1)
             wait = re.search(rf"{pattern}, weight {re.escape(weight)}: mean per-run P95 wait ([\d.]+)<", chart).group(1)
-            line = f"{pattern}: average total {total}, 95th percentile wait {wait}"
+            line = f"{pattern} {total} {wait}"  # a row of the table: average total, 95th percentile wait
             assert line in blocks[weight], f"weight {weight}: the slide does not show {line!r}"
 
 
@@ -41,7 +41,7 @@ def test_every_other_figure_on_the_slides_is_in_the_readme():
 
 
 def test_the_charts_on_the_slides_are_the_readmes_published_beside_them():
-    shown = re.findall(r'<img src="figures/([^"]+)"', SLIDES.read_text(encoding="utf-8"))
+    shown = set(re.findall(r'<(?:img src|image href)="figures/([^"]+)"', SLIDES.read_text(encoding="utf-8")))
     assert sorted(shown) == ["wait-by-load-morning.svg", "weight-tradeoff.svg"]
     for name in shown:
         assert (ROOT / "docs" / "figures" / name).exists(), f"no chart docs/figures/{name}"
