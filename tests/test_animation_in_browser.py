@@ -162,3 +162,10 @@ def test_the_slides_open_on_the_slide_in_the_link_with_weight_1_shown():
     assert re.findall(r'<button aria-pressed="true">([^<]*)</button>', dom) == ["1"]
     visible = re.findall(r'<div data-weight="([^"]+)">', dom)  # a block without "hidden"
     assert visible == ["1"]
+
+
+def test_slide_5_loads_the_front_page_paused_on_the_morning_and_only_when_shown():
+    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#5")
+    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == ["../?set=0&amp;t=0"]
+    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#4")
+    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == []

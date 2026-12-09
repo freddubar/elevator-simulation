@@ -1,7 +1,7 @@
 <!doctype html>
-<!-- The interview slides, published at /slides/ (display rule E11). Every figure here is the README's, or for the fairness
-     weight buttons the chart's (tests/test_slides.py). The charts are copied beside this page under figures/ when the
-     site is published (.github/workflows/pages.yml). Keys: right/left arrow, Space, Page Down/Up; #N in the link opens slide N. -->
+<!-- The interview slides, published at /slides/ (display rules E11, E14). Every figure with a decimal point is stated in the
+     README, or for the fairness weight buttons in the chart (tests/test_slides.py). The charts are copied beside this page
+     under figures/ when the site is published (.github/workflows/pages.yml). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -27,6 +27,7 @@
   th, td { padding: 0.45em 1.1em; text-align: right; border-bottom: 1px solid #ffffff1a; }
   th:first-child, td:first-child { text-align: left; }
   th { color: #9aa6b8; font-weight: 600; }
+  caption { caption-side: bottom; text-align: left; padding-top: 1vh; color: #9aa6b8; }
   td.best { color: #4fd1c5; font-weight: 600; }
   .row { display: flex; gap: 3vw; align-items: flex-start; min-height: 0; flex: 1; }
   .chart { flex: none; background: #fff; border-radius: 10px; padding: 0.4em; }
@@ -76,7 +77,7 @@
     <li>Hand-worked cases: every position and time compared with numbers worked out by hand.</li>
     <li>150 random small buildings under each scheduler, checked after every run: everyone arrives, no elevator over its capacity, no call seen before its time.</li>
     <li>Every test that passed on its first run was broken on purpose to see it fail.</li>
-    <li>227 tests run on every change.</li>
+    <li>229 tests run on every change.</li>
   </ul>
 </section>
 
@@ -89,7 +90,7 @@
 <section>
   <h2>Lowest added time is best in all 30 runs</h2>
   <table>
-    <caption class="muted" style="caption-side: bottom; text-align: left; padding-top: 1vh">Average total time, time steps</caption>
+    <caption>Average total time, time steps</caption>
     <thead><tr><th>Traffic</th><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th></tr></thead>
     <tbody>
       <tr><td>Morning</td><td class="best">58.69</td><td>82.02</td><td>86.48</td></tr>
@@ -103,7 +104,7 @@
 <section>
   <h2>Elevators needed</h2>
   <table>
-    <caption class="muted" style="caption-side: bottom; text-align: left; padding-top: 1vh">Morning traffic, average total time, time steps</caption>
+    <caption>Morning traffic, average total time, time steps</caption>
     <thead><tr><th>Elevators</th><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th></tr></thead>
     <tbody>
       <tr><td>2</td><td>78.10</td><td>107.03</td><td>97.71</td></tr>
@@ -180,7 +181,8 @@ let current = 0;
 function show(n) {
   current = Math.min(slides.length - 1, Math.max(0, n));
   slides.forEach((slide, i) => slide.classList.toggle("shown", i === current));
-  for (const frame of slides[current].querySelectorAll("iframe[data-src]:not([src])")) frame.src = frame.dataset.src;
+  const frame = slides[current].querySelector("iframe:not([src])");  // the front page, loaded when its slide is first shown
+  if (frame) frame.src = frame.dataset.src;
   document.getElementById("count").textContent = `${current + 1} / ${slides.length}`;
   history.replaceState(null, "", `#${current + 1}`);
 }

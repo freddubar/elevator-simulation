@@ -1,5 +1,6 @@
-"""The interview slides (site/slides/index.html, published at /slides/, E11): every figure on them is one the README
-or the fairness weight chart states, so the slides cannot drift from the results they present."""
+"""The interview slides (site/slides/index.html, published at /slides/, E11 and E14): every figure with a decimal point
+is one the README or the fairness weight chart states, so the slides cannot drift from the results they present; and
+the charts they show are the README's, published beside them."""
 
 import re
 from pathlib import Path
@@ -37,3 +38,11 @@ def test_every_other_figure_on_the_slides_is_in_the_readme():
     assert len(figures) > 20, "the slides show too few figures: did the tables go?"
     missing = sorted(f for f in figures if not re.search(rf"(?<![\d.]){re.escape(f)}(?![\d])", readme))
     assert not missing, f"figures on the slides that the README does not state: {missing}"
+
+
+def test_the_charts_on_the_slides_are_the_readmes_published_beside_them():
+    shown = re.findall(r'<img src="figures/([^"]+)"', SLIDES.read_text(encoding="utf-8"))
+    assert sorted(shown) == ["wait-by-load-morning.svg", "weight-tradeoff.svg"]
+    for name in shown:
+        assert (ROOT / "docs" / "figures" / name).exists(), f"no chart docs/figures/{name}"
+    assert "cp -r docs/figures _site/slides/figures" in (ROOT / ".github" / "workflows" / "pages.yml").read_text()
