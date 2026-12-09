@@ -46,3 +46,21 @@ def test_the_charts_on_the_slides_are_the_readmes_published_beside_them():
     for name in shown:
         assert (ROOT / "docs" / "figures" / name).exists(), f"no chart docs/figures/{name}"
     assert "cp -r docs/figures _site/slides/figures" in (ROOT / ".github" / "workflows" / "pages.yml").read_text()
+
+
+def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():
+    # Rule A4: a floor of travel takes one time step, and so does a stop. E1, from floor 3, stops at 6 and 9 for Cara
+    # and at 13 for Anna and Ben; E2, from floor 1, stops at 6 and 9.
+    def route(start, stops):
+        floors, floor = [start], start
+        for stop in stops:
+            while floor != stop:
+                floor += 1
+                floors.append(floor)
+            floors.append(floor)  # the stop itself
+        return floors
+
+    html = SLIDES.read_text(encoding="utf-8")
+    played = {car: [int(f) for f in re.search(rf'elevator: "{car}", floors: \[([\d, ]+)\]', html).group(1).split(", ")]
+              for car in ("e1", "e2")}
+    assert played == {"e1": route(3, [6, 9, 13]), "e2": route(1, [6, 9])}
