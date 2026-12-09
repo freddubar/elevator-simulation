@@ -373,9 +373,9 @@ Every `run` also writes `output/animation.html`, and every `compare` writes `out
 
 ## Time spent
 
-About 3¾ hours of my own time over 7 and 8 December 2026 (about 2½ hours on the 7th, 1¼ on the 8th), reading and answering the questions behind every rule, design decision and line of wording.
+About 5¾ hours of my own time over 7 to 9 December 2026 (about 2½ hours on the 7th, 3 on the 8th and a few minutes on the 9th), reading and answering the questions behind every rule, design decision and line of wording.
 
-I built it with an AI coding assistant (Claude Code): I settled every rule and design decision, and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, about 2 more for the animation, and about 5 more for the work since.
+I built it with an AI coding assistant (Claude Code): I settled every rule and design decision, and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, about 2 more for the animation, and more for the work since, not measured.
 
 ## Next steps
 
