@@ -126,3 +126,28 @@ def test_the_default_comparison_links_to_the_sky_lobby_page_under_its_legend(tmp
     assert "Uncaught" not in log
     assert ('<p class="note" id="note">The same people in a 6-elevator building, with and without '
             '<a href="https://freddubar.github.io/elevator-simulation/sky-lobby/">a sky lobby</a>.</p>') in dom
+
+
+def test_following_someone_who_changes_twice_tells_every_ride_in_the_approved_wording(tmp_path):
+    # p211, 28 -> 35 (#81): low E2 down to 1 (on at 28, off at 56), express E1 to 30 (57 to 87), high E3 to 35 (88 to
+    # 94). Waits: 28 + 1 + 1.
+    requests = tmp_path / "requests.csv"
+    requests.write_text("time,id,source,dest\n0,p211,28,35\n")
+    subprocess.run(
+        [sys.executable, "-m", "elevator", "compare", str(requests), "--sky-lobby", "30", "--out-dir", str(tmp_path)],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    )
+    lines = {}
+    for step in (30, 56, 60, 87, 90, 94):
+        dom, log = open_in_chrome(tmp_path / "sky-lobby.html", f"?t={step}&follow=p211")
+        assert "Uncaught" not in log
+        lines[step] = texts(dom, "follow-line")[1]  # the building with the sky lobby
+    assert lines == {
+        30: "p211: called at 0, got on E2 at 28, riding to floor 1 to change",
+        56: "p211: got off E2 at floor 1 at 56, waiting for E1",
+        60: "p211: got on E1 at floor 1 at 57, riding to floor 30 to change",
+        87: "p211: got off E1 at floor 30 at 87, waiting for E3",
+        90: "p211: got on E3 at floor 30 at 88, riding to floor 35",
+        94: "p211: called at 0, got on E2 at 28, changed to E1 at floor 1 and to E3 at floor 30, got off at floor 35 "
+            "at 94. Waited 30, total 94",
+    }

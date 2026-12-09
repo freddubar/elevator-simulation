@@ -89,7 +89,7 @@ def main(argv: list[str] | None = None) -> None:
         "--loads", type=_loads,
         help=f"load only: passengers to try, comma-separated (default: {','.join(map(str, experiments.LOADS))})",
     )
-    experiment.add_argument("--sky-lobby", type=int, help="sky-lobby: its floor (default: half the floors, at least 2); call-history: a building with one there")
+    experiment.add_argument("--sky-lobby", type=int, help="sky-lobby: its floor (default: half the floors, at least 3); call-history: a building with one there")
     experiment.add_argument(
         "--duration", type=int, default=TRAFFIC_DEFAULTS["duration"],
         help="time steps over which people call (default: %(default)s)",
@@ -261,7 +261,7 @@ def _experiment_defaults(args: argparse.Namespace, parser: argparse.ArgumentPars
     if args.name not in ("sky-lobby", "call-history") and args.sky_lobby is not None:
         parser.error("--sky-lobby is for experiments sky-lobby and call-history only")
     if args.name == "sky-lobby" and args.sky_lobby is None:
-        args.sky_lobby = max(2, args.floors // 2)  # never the ground floor (F11)
+        args.sky_lobby = max(3, args.floors // 2)  # low elevators need two floors below it (F11, G1)
     if args.elevators is None:
         args.elevators = Config.elevators
     if args.passengers is None:

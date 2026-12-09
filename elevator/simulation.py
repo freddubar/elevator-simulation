@@ -21,13 +21,13 @@ class Config:
     elevators: int = 3
     floors: int = 60
     capacity: int = 10
-    sky_lobby: int | None = None  # the floor where express, low and high elevators meet (G1); None: no sky lobby
+    sky_lobby: int | None = None  # the floor where express and high elevators meet (G1); None: no sky lobby
 
     def __post_init__(self) -> None:
         if self.elevators < 1 or self.floors < 2 or self.capacity < 1:
             raise ValueError("need at least 1 elevator, 2 floors and a capacity of 1")
-        if self.sky_lobby is not None and (self.elevators < 3 or not 1 < self.sky_lobby < self.floors):
-            raise ValueError("a sky lobby needs at least 3 elevators and a floor between the ground and the top")
+        if self.sky_lobby is not None and (self.elevators < 3 or not 2 < self.sky_lobby < self.floors):
+            raise ValueError("a sky lobby needs at least 3 elevators and a floor from 3 to one below the top")
 
     def stops(self) -> list[range | tuple[int, ...]]:
         """The floors each elevator stops at: every floor, or with a sky lobby express, low and high in thirds (G1)."""
@@ -38,7 +38,7 @@ class Config:
         high = (self.elevators - express) // 2
         low = self.elevators - express - high
         lobby = self.sky_lobby
-        return [(1, lobby)] * express + [range(1, lobby + 1)] * low + [range(lobby, self.floors + 1)] * high
+        return [(1, lobby)] * express + [range(1, lobby)] * low + [range(lobby, self.floors + 1)] * high
 
 
 @dataclass
@@ -75,13 +75,14 @@ def simulate(
     moves = isinstance(scheduler, UsesCallHistory) and not config.sky_lobby  # idle elevators may move (C11)
     t = 0
 
-    def able(request: Request) -> list[int]:  # the elevators that stop at both floors of the ride (G2)
-        return [i for i, floors in enumerate(stops) if request.origin in floors and request.destination in floors]
+    def able(origin: int, destination: int) -> list[int]:  # the elevators that stop at both floors of a ride (G2)
+        return [i for i, floors in enumerate(stops) if origin in floors and destination in floors]
 
     def assign(request: Request) -> None:
-        if not able(request):  # no elevator stops at both floors: ride to the sky lobby and change there (G2)
-            request = Request(request.time, request.passenger, request.origin, config.sky_lobby)
-        offered = able(request)
+        if not able(request.origin, request.destination):  # change at the sky lobby if one here stops there, else at 1 (G2)
+            lobby, here = config.sky_lobby, request.origin
+            request = Request(request.time, request.passenger, here, lobby if here != lobby and able(here, lobby) else 1)
+        offered = able(request.origin, request.destination)
         call = request.call_at(t)
         chosen = elevators[offered[scheduler.assign(call, [_view(elevators[i], config) for i in offered], t)]]
         chosen.waiting.append(request)
