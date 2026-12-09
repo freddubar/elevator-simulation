@@ -75,7 +75,7 @@ def step(
     """One time step t -> t+1 for one elevator: a stop, a move, or staying put.
 
     Rules: A3, A4, B2, B3, B6, B9-B12, C3, C4, G3. Returns those who call again: the passengers left behind
-    (B7), then those changing at the sky lobby, each with a request for the rest of their trip (G3).
+    (B7) and those changing at the sky lobby, each with a request for the rest of their trip (G3).
     """
 
     def log(kind: str, request: Request) -> None:

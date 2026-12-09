@@ -75,7 +75,7 @@ class Event:
 
     time: int
     passenger: str
-    kind: str  # assigned, boarded, left_behind, arrived
+    kind: str  # assigned, boarded, left_behind, changed, arrived
     elevator: str
     floor: int
 

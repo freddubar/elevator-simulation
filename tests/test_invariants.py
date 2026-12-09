@@ -124,12 +124,15 @@ def test_every_run_keeps_the_rules_that_must_always_hold(name):
             one_ride = any(r.origin in floors and r.destination in floors for floors in stops)
             assert (r.changed is None) == one_ride and (r.changed is None) == (r.boarded_again is None), case
 
-        # Once on board, a passenger only ever moves toward their destination (B2 and the sweep); for
-        # someone who changed, checked in their last elevator.
-        for r in records.values():
-            track = [floor[index[r.elevator]] for floor in positions[r.boarded_again or r.boarded : r.arrived + 1]]
+        # Once on board, a passenger only ever moves toward their destination (B2 and the sweep); someone who
+        # changes, in both elevators: toward the sky lobby in the first, from it in the second.
+        rides = {(e.passenger, e.time): e.elevator for e in result.events if e.kind in ("arrived", "changed")}
+        for p, r in records.items():
             step = 1 if r.destination > r.origin else -1
-            assert all((b - a) * step >= 0 for a, b in zip(track, track[1:])), case
+            legs = [(r.boarded, r.arrived)] if r.changed is None else [(r.boarded, r.changed), (r.boarded_again, r.arrived)]
+            for on, off in legs:
+                track = [floor[index[rides[p, off]]] for floor in positions[on : off + 1]]
+                assert all((b - a) * step >= 0 for a, b in zip(track, track[1:])), case
 
         # The summary matches the passenger records and the events log.
         s = result.summary
