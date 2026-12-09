@@ -172,13 +172,21 @@ def test_slide_6_loads_the_front_page_paused_on_the_morning_and_only_when_shown(
 
 
 def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
-    # "#3.2" opens slide 3 at its second step: trying E1, then trying E2; the third step names the elevator Cara gets.
-    shown = {}
+    # "#3.S" opens slide 3 at step S: 1 tries Cara in E1, 2 tries her in E2, 3 shows the choice, E2.
+    shown, plays = {}, {}
     for step in (0, 1, 2, 3):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", f"#3.{step}")
         assert "Uncaught" not in log
         assert re.search(r'id="count">3 / 12<', dom)
         slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
         shown[step] = re.findall(r'<p data-step="(\d)" class="[^"]*\bon\b', slide)
-        assert ("try-e1" in re.search(r'<svg[^>]*class="([^"]*)"', slide).group(1)) == (step == 1)
+        plays[step] = re.search(r'<svg[^>]*class="diagram ([^"]*)"', slide).group(1)
     assert shown == {0: [], 1: ["1"], 2: ["1", "2"], 3: ["1", "2", "3"]}
+    assert plays == {0: "try-none", 1: "try-e1", 2: "try-e2", 3: "chosen"}
+
+
+def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after():
+    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#1")
+    assert re.search(r'<body class="first">', dom) and 'class="logo"' in dom
+    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#2")
+    assert '<body class="first">' not in dom and '<svg class="corner"' in dom
