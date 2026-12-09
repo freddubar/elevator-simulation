@@ -105,6 +105,17 @@ def format_weights(points: list[tuple[float, Figures]]) -> str:
     return _table(rows)
 
 
+def format_next_callers(points: list[tuple[float, Figures, int]], runs: int) -> str:
+    """One row per value: lowest added time's figures, each averaged over the runs, and on how many runs its average
+    total time is lower than with the next callers' delay left out (F12)."""
+    header = ("next callers", "avg total", "p95 wait", "worst wait", "faster than 0")
+    rows = [header] + [
+        (f"{value:g}", f"{f.average_total:.2f}", f"{f.wait_p95:.1f}", f"{f.worst_wait:.1f}", f"{faster}/{runs}")
+        for value, f, faster in points
+    ]
+    return _table(rows)
+
+
 def format_elevators(lines: dict[str, Line]) -> str:
     """Two tables, rows by number of elevators, a column per scheduler (F5) or per building (F11): average total
     time, 95th percentile wait."""
@@ -149,7 +160,8 @@ def format_load(lines: dict[str, Line], breaking: dict[str, float | None]) -> st
 def traffic_text(experiment: str, traffic: Traffic, config: Config, loads: tuple[int, ...] = ()) -> str:
     """What an experiment ran on: `300 passengers over 1800 time steps, seeds 1-10 (3 elevators, 60 floors, capacity 10)`.
     The elevators and sky-lobby experiments name the elevators they try, the load experiment its range of passengers."""
-    seeds = "seed 1" if traffic.seeds == 1 else f"seeds 1-{traffic.seeds}"
+    first, last = traffic.first_seed, traffic.first_seed + traffic.seeds - 1
+    seeds = f"seed {first}" if first == last else f"seeds {first}-{last}"
     people = f"{loads[0]} to {loads[-1]}" if experiment == "load" else str(traffic.passengers)
     elevators = {
         "elevators": f"{ELEVATOR_COUNTS[0]}-{ELEVATOR_COUNTS[-1]}", "sky-lobby": " and ".join(map(str, SKY_LOBBY_COUNTS))

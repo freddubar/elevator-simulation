@@ -1,12 +1,14 @@
-"""Command line: `python -m elevator run requests.csv`, `compare`, `experiment`, `charts` (assumptions D1, D5, D7, F1, F2, F5-F7; display rule F9)."""
+"""Command line: `python -m elevator run requests.csv`, `compare`, `experiment`, `charts` (assumptions D1, D5, D7, F1, F2, F5-F7, F11, F12; display rule F9)."""
 
 import argparse
 import csv
+from dataclasses import replace
 from pathlib import Path
 
 from elevator.inputs import COLUMNS
 from elevator_display.reports import (
-    format_comparison, format_elevators, format_load, format_seed_comparison, format_summary, format_weights,
+    format_comparison, format_elevators, format_load, format_next_callers, format_seed_comparison, format_summary,
+    format_weights,
     traffic_text, write_events_log, write_positions_log,
 )
 from elevator.schedulers import SCHEDULERS, LowestAddedTime, scheduler_named
@@ -62,7 +64,7 @@ def main(argv: list[str] | None = None) -> None:
     experiment.add_argument(
         "name", choices=EXPERIMENTS,
         help="weights: lowest added time's fairness weight; elevators: 1 to 6 elevators; load: more and more passengers; "
-        "sky-lobby: 3 and 6 elevators without and with a sky lobby",
+        "sky-lobby: 3 and 6 elevators without and with a sky lobby; next-callers: how much of the next callers' delay counts",
     )
     experiment.add_argument("--elevators", type=int, help=f"default {Config.elevators} (not with elevators)")
     experiment.add_argument("--floors", type=int, default=Config.floors)
@@ -76,7 +78,7 @@ def main(argv: list[str] | None = None) -> None:
         "--loads", type=_loads,
         help=f"load only: passengers to try, comma-separated (default: {','.join(map(str, experiments.LOADS))})",
     )
-    experiment.add_argument("--sky-lobby", type=int, help="sky-lobby only: its floor (default: half the floors, at least 2)")
+    experiment.add_argument("--sky-lobby", type=int, help="sky-lobby: its floor (default: half the floors, at least 2); next-callers: a building with one there")
     experiment.add_argument(
         "--duration", type=int, default=TRAFFIC_DEFAULTS["duration"],
         help="time steps over which people call (default: %(default)s)",
@@ -202,7 +204,7 @@ def _compare_seeds(
         print()
 
 
-EXPERIMENTS = ("weights", "elevators", "load", "sky-lobby")
+EXPERIMENTS = ("weights", "elevators", "load", "sky-lobby", "next-callers")
 
 
 def _loads(text: str) -> tuple[int, ...]:
@@ -226,9 +228,9 @@ def _experiment_defaults(args: argparse.Namespace, parser: argparse.ArgumentPars
         parser.error("--loads is for experiment load only")
     if args.name == "sky-lobby" and args.elevators is not None:
         parser.error("experiment sky-lobby tries 3 and 6 elevators: leave out --elevators")
-    if args.name != "sky-lobby" and args.sky_lobby is not None:
-        parser.error("--sky-lobby is for experiment sky-lobby only")
-    if args.sky_lobby is None:
+    if args.name not in ("sky-lobby", "next-callers") and args.sky_lobby is not None:
+        parser.error("--sky-lobby is for experiments sky-lobby and next-callers only")
+    if args.name == "sky-lobby" and args.sky_lobby is None:
         args.sky_lobby = max(2, args.floors // 2)  # never the ground floor (F11)
     if args.elevators is None:
         args.elevators = Config.elevators
@@ -249,7 +251,6 @@ def _experiment(args: argparse.Namespace, config: Config, parser: argparse.Argum
             generate(traffic.pattern, passengers[0], config.floors, traffic.duration, seed=1)
     except ValueError as error:
         parser.error(str(error))
-    text = traffic_text(args.name, traffics[0], config, args.loads)
     if args.name == "weights":
         results = experiments.weights(traffics, config)
         print("Lowest added time at each fairness weight (0: only the new passenger's own time counts; 1: the default).")
@@ -267,14 +268,28 @@ def _experiment(args: argparse.Namespace, config: Config, parser: argparse.Argum
         print(f"Lowest added time without and with a sky lobby at floor {args.sky_lobby} "
               "(express, low and high elevators in thirds).")
         tables = [format_elevators(lines) for lines in results]
-    else:
+    elif args.name == "load":
         results = experiments.load(traffics, args.loads, config)
         breaking = [experiments.breaking_points(lines) for lines in results]
         print(f"Every scheduler with {', '.join(map(str, args.loads))} passengers over the same period.")
         tables = [format_load(lines, points) for lines, points in zip(results, breaking)]
+    else:
+        try:
+            config = replace(config, sky_lobby=args.sky_lobby)  # None: no sky lobby (F12)
+        except ValueError as error:
+            parser.error(str(error))
+        checks = [replace(t, first_seed=experiments.CHECK_SEEDS_FROM) for t in traffics]
+        traffics = [t for pair in zip(traffics, checks) for t in pair]  # each pattern: picking seeds, then check seeds
+        patterns = [t.pattern for t in traffics]
+        results = experiments.next_callers(traffics, config)
+        building = f", with a sky lobby at floor {args.sky_lobby}" if args.sky_lobby else ""
+        print(f"Lowest added time with each share of the next callers' delay counted{building} "
+              "(0: left out; 0.1: the default; 1: counted in full).")
+        print(f"The default was picked on seeds 1-10; seeds from {experiments.CHECK_SEEDS_FROM} were kept for checking it.")
+        tables = [format_next_callers(points, args.seeds) for points in results]
     print("Each figure is the average over the runs.\n")
-    for pattern, table in zip(patterns, tables):
-        print(f"Traffic: {pattern}, {text}")
+    for pattern, traffic, table in zip(patterns, traffics, tables):
+        print(f"Traffic: {pattern}, {traffic_text(args.name, traffic, config, args.loads)}")
         print(table)
         print()
 

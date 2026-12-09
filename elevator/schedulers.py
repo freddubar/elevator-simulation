@@ -1,12 +1,16 @@
 """Schedulers: each assigns a call to one elevator. Interface: assign(call, elevators, now) -> index."""
 
 import math
+from collections import Counter, deque
 from collections.abc import Callable, Sequence
 from itertools import count
 from typing import Protocol
 
 from elevator.model import Call, ElevatorView, PassengerRecord, Request
 from elevator.sweep import ElevatorState, Waiting, skip_to_next_target, step
+
+CALLS_KEPT = 300  # the next callers' delay learns from the calls of the last 300 time steps (C10)
+Spot = tuple[int, int]  # the step and floor where an elevator is free again (C10)
 
 
 class Scheduler(Protocol):
@@ -44,39 +48,60 @@ def _approaching(view: ElevatorView, call: Call) -> bool:
 
 
 class LowestAddedTime:
-    """Assigns each call to the elevator with the smallest added time (C1, C5, C9).
+    """Assigns each call to the elevator with the smallest added time (C1, C5, C9, C10).
 
     Added time = the new passenger's estimated arrival + weight x the delay their stops add for
-    everyone already assigned to that elevator. Both come out of replaying the elevator's route with
-    and without the new call. Weight 1 (the default) weighs both equally; 0 counts only the new
-    passenger. Ties go to the lower number (E1 first).
+    everyone already assigned to that elevator + next_callers_share x the next callers' delay. The first
+    two come out of replaying the elevator's route with and without the new call. Weight 1 (the
+    default) weighs both equally; 0 counts only the new passenger. next_callers_share 0.1 (the default)
+    counts a tenth of the next callers' delay; 0 leaves it out. Ties go to the lower number (E1 first).
     """
 
-    def __init__(self, weight: float = 1) -> None:
+    def __init__(self, weight: float = 1, next_callers_share: float = 0.1) -> None:
         if not (math.isfinite(weight) and weight >= 0):
             raise ValueError(f"the weight must be a number 0 or more, not {weight}")
-        self.weight = weight
-        self._without: dict[ElevatorView, int] = {}  # each elevator's sum without a new call, this step
+        self.weight, self.next_callers_share = weight, next_callers_share
+        self._without: dict[ElevatorView, tuple[int, Spot]] = {}  # this step: (arrivals' sum, where free again)
         self._now: int | None = None
+        self._calls: deque[tuple[int, int]] = deque()  # (step, origin) of every call in the last CALLS_KEPT steps
 
     def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
+        self._calls.append((now, call.origin))
+        while self._calls[0][0] <= now - CALLS_KEPT:
+            self._calls.popleft()
         if len(elevators) == 1:
             return 0  # the only choice: no estimate needed (an overloaded single elevator made it slow)
         if now != self._now:
             self._without, self._now = {}, now
-        added = []
         for view in elevators:
             if view not in self._without:
-                self._without[view] = sum(_arrivals(view, now).values())
-            arrivals = _arrivals(view, now, call)
+                arrivals, free = _replay(view, now)
+                self._without[view] = (sum(arrivals.values()), free)
+        free = [self._without[view][1] for view in elevators]
+        added = []
+        for i, view in enumerate(elevators):
+            arrivals, free_with_call = _replay(view, now, call)
             own = arrivals[call.passenger]
-            delay_to_others = sum(arrivals.values()) - own - self._without[view]
-            added.append(own + self.weight * delay_to_others)
+            delay_to_others = sum(arrivals.values()) - own - self._without[view][0]
+            with_call = [*free[:i], free_with_call, *free[i + 1 :]]
+            next_callers = self._next_callers_delay(free, with_call, free_with_call[0] - free[i][0], now)
+            added.append(own + self.weight * delay_to_others + self.next_callers_share * next_callers)
         return min(range(len(elevators)), key=added.__getitem__)
 
+    def _next_callers_delay(self, free: list[Spot], with_call: list[Spot], busy_longer: int, now: int) -> float:
+        """C10: for each floor called from in the last CALLS_KEPT steps, the calls there / CALLS_KEPT x the
+        steps the elevator is busy longer x half the steps later the first elevator could reach that floor."""
 
-def _arrivals(view: ElevatorView, now: int, extra: Call | None = None) -> dict[str, int]:
-    """The arrival time of everyone on board or assigned (plus `extra`), replaying the route.
+        def soonest(floor: int, spots: list[Spot]) -> int:
+            return min(time - now + abs(at - floor) for time, at in spots)
+
+        calls = Counter(origin for _, origin in self._calls)
+        return sum(n / CALLS_KEPT * busy_longer * (soonest(f, with_call) - soonest(f, free)) / 2 for f, n in calls.items())
+
+
+def _replay(view: ElevatorView, now: int, extra: Call | None = None) -> tuple[dict[str, int], Spot]:
+    """The arrival time of everyone on board or assigned (plus `extra`), replaying the route, and the
+    step and floor where the elevator is free again.
 
     The replay uses the simulation's own movement rules (sweep.py) and the elevator's capacity. It
     can't know whether someone left behind would be given another elevator, so it assumes they wait
@@ -101,7 +126,7 @@ def _arrivals(view: ElevatorView, now: int, extra: Call | None = None) -> dict[s
         for request in step(state, t, view.capacity, records, []):
             state.waiting.append(request)
         t += 1
-    return {passenger: record.arrived for passenger, record in records.items()}
+    return {passenger: record.arrived for passenger, record in records.items()}, (t, state.floor)
 
 
 SCHEDULERS: dict[str, Callable[[], Scheduler]] = {

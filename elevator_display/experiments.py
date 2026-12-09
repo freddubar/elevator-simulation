@@ -1,4 +1,4 @@
-"""Experiments over many runs: what one setting changes, on the same requests (assumptions F1, F2, F5-F7, F11).
+"""Experiments over many runs: what one setting changes, on the same requests (assumptions F1, F2, F5-F7, F11, F12).
 
 Works out the numbers only; reports.py formats the tables.
 """
@@ -8,7 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 
 from elevator.model import Summary
-from elevator.schedulers import SCHEDULERS, scheduler_named
+from elevator.schedulers import SCHEDULERS, LowestAddedTime, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import generate
 
@@ -16,16 +16,23 @@ WEIGHTS = (0, 0.25, 0.5, 1, 2, 4, 8)  # the fairness weights tried (F2)
 ELEVATOR_COUNTS = (1, 2, 3, 4, 5, 6)  # the buildings tried by the elevators experiment (F5)
 LOADS = (100, 200, 300, 400, 500, 600)  # passengers tried by the load experiment by default (F6)
 SKY_LOBBY_COUNTS = (3, 6)  # the buildings tried without and with a sky lobby (F11)
+NEXT_CALLERS = (0, 0.05, 0.1, 0.15, 1)  # how much of the next callers' delay counts, at each value tried (F12)
+CHECK_SEEDS_FROM = 21  # the next-callers experiment's check traffics: seeds never used to pick its default (F12)
 
 
 @dataclass(frozen=True)
 class Traffic:
-    """The generated requests each setting is run on: one traffic per seed, seeds 1 to `seeds`."""
+    """The generated requests each setting is run on: one traffic per seed, `seeds` of them from `first_seed`."""
 
     pattern: str
     passengers: int
     duration: int
     seeds: int
+    first_seed: int = 1
+
+    @property
+    def seed_range(self) -> range:
+        return range(self.first_seed, self.first_seed + self.seeds)
 
 
 @dataclass(frozen=True)
@@ -48,6 +55,7 @@ class _Run:
     config: Config
     scheduler: str
     weight: float | None = None  # lowest added time's weight; None for the scheduler's default
+    next_callers_share: float | None = None  # lowest added time's share of the next callers' delay; None: its default
 
 
 # One scheduler's figures at each value of the setting tried: [(value, figures), ...] in the order tried.
@@ -99,6 +107,23 @@ def sky_lobby(traffics: Sequence[Traffic], config: Config, floor: int) -> list[d
     return [_by_column(buildings, SKY_LOBBY_COUNTS, row) for row in _figures_for(settings)]
 
 
+def next_callers(traffics: Sequence[Traffic], config: Config) -> list[list[tuple[float, Figures, int]]]:
+    """For each traffic, lowest added time at each value in NEXT_CALLERS (F12): its figures, and on how many of
+    the traffic's seeds its average total time is lower than with the next callers' delay left out (0)."""
+    results = []
+    for traffic in traffics:
+        seeds = traffic.seed_range
+        runs = [_Run(traffic, seed, config, "lowest-added-time", next_callers_share=value)
+                for value in NEXT_CALLERS for seed in seeds]
+        summaries = _summaries(runs)
+        by_value = [summaries[i * len(seeds):(i + 1) * len(seeds)] for i in range(len(NEXT_CALLERS))]
+        results.append([
+            (value, _average(runs), sum(s.total_average < s0.total_average for s, s0 in zip(runs, by_value[0])))
+            for value, runs in zip(NEXT_CALLERS, by_value)
+        ])
+    return results
+
+
 def breaking_point(line: Sequence[tuple[float, float]]) -> float | None:
     """The first load whose 95th percentile wait is more than twice its value at the lightest (first) load;
     None if there is none (F7). `line` holds (load, 95th percentile wait) in rising order of load."""
@@ -121,7 +146,7 @@ def _figures_for(settings: list[list[_Run]]) -> list[list[Figures]]:
     """Runs every setting on each of its traffic's seeds, all at once, and averages each setting's runs."""
     runs = [
         replace(setting, seed=seed)
-        for row in settings for setting in row for seed in range(1, setting.traffic.seeds + 1)
+        for row in settings for setting in row for seed in setting.traffic.seed_range
     ]
     summaries = iter(_summaries(runs))
     return [[_average([next(summaries) for _ in range(s.traffic.seeds)]) for s in row] for row in settings]
@@ -136,7 +161,11 @@ def _summaries(runs: list[_Run]) -> list[Summary]:
 def _summary(run: _Run) -> Summary:
     t = run.traffic
     rows = generate(t.pattern, t.passengers, run.config.floors, t.duration, run.seed)
-    return simulate(rows, run.config, scheduler_named(run.scheduler, run.weight)).summary  # never None: generate makes at least 1 passenger
+    if run.next_callers_share is None:
+        scheduler = scheduler_named(run.scheduler, run.weight)
+    else:
+        scheduler = LowestAddedTime(next_callers_share=run.next_callers_share)
+    return simulate(rows, run.config, scheduler).summary  # never None: generate makes at least 1 passenger
 
 
 def _average(summaries: Iterable[Summary]) -> Figures:

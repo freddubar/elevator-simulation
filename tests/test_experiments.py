@@ -213,7 +213,7 @@ def test_the_sky_lobby_floor_can_be_chosen_and_is_checked():
     refused = experiment("sky-lobby", "--elevators", "4")
     assert refused.returncode == 2 and "experiment sky-lobby tries 3 and 6 elevators: leave out --elevators" in refused.stderr
     refused = experiment("weights", "--sky-lobby", "30")
-    assert refused.returncode == 2 and "--sky-lobby is for experiment sky-lobby only" in refused.stderr
+    assert refused.returncode == 2 and "--sky-lobby is for experiments sky-lobby and next-callers only" in refused.stderr
 
 
 def test_capacity_experiments_refuse_the_setting_they_vary():
@@ -256,3 +256,50 @@ def test_without_options_the_experiments_use_300_passengers_and_loads_of_100_to_
     out = run("load")
     title = "Traffic: lunchtime, 100 to 600 passengers over 1800 time steps, seed 1 (3 elevators, 60 floors, capacity 10)"
     assert [row[0] for row in tables(out, title)["lowest-added-time:"]] == ["100", "200", "300", "400", "500", "600"]
+
+
+def test_the_next_callers_experiment_runs_each_share_on_the_tuning_seeds_and_on_seeds_kept_for_checking():
+    done = experiment(
+        "next-callers", "--pattern", "evening", "--seeds", "3", "--passengers", "150", "--duration", "300",
+        "--floors", "20", "--elevators", "3",
+    )
+    assert done.returncode == 0, done.stderr
+
+    config = Config(elevators=3, floors=20)
+    for first in (1, 21):
+        title = f"Traffic: evening, 150 passengers over 300 time steps, seeds {first}-{first + 2} (3 elevators, 20 floors"
+        header, rows = table(done.stdout, title)
+        assert [cell.strip() for cell in header if cell.strip()] == [
+            "next callers", "avg total", "p95 wait", "worst wait", "faster than 0"]
+        runs = {
+            share: [simulate(generate("evening", 150, 20, 300, seed), config, LowestAddedTime(next_callers_share=share)).summary
+                   for seed in range(first, first + 3)]
+            for share in (0, 0.05, 0.1, 0.15, 1)
+        }
+        for (share, summaries), cells in zip(runs.items(), rows, strict=True):
+            def mean(figure):
+                return sum(getattr(s, figure) for s in summaries) / 3
+
+            faster = sum(s.total_average < s0.total_average for s, s0 in zip(summaries, runs[0]))
+            assert cells == [
+                f"{share:g}", f"{mean('total_average'):.2f}", f"{mean('wait_p95'):.1f}", f"{mean('wait_max'):.1f}",
+                f"{faster}/3",
+            ]
+        assert len({tuple(cells[1:4]) for cells in rows}) > 1  # the share changes something on this traffic
+
+
+def test_the_next_callers_experiment_can_run_a_building_with_a_sky_lobby():
+    done = experiment(
+        "next-callers", "--pattern", "morning", "--seeds", "2", "--passengers", "80", "--duration", "200",
+        "--floors", "20", "--elevators", "3", "--sky-lobby", "10",
+    )
+    assert done.returncode == 0, done.stderr
+
+    config = Config(elevators=3, floors=20, sky_lobby=10)
+    _, rows = table(done.stdout, "Traffic: morning, 80 passengers over 200 time steps, seeds 1-2 (3 elevators, 20 floors")
+    for share, cells in zip((0, 0.05, 0.1, 0.15, 1), rows, strict=True):
+        summaries = [
+            simulate(generate("morning", 80, 20, 200, seed), config, LowestAddedTime(next_callers_share=share)).summary
+            for seed in (1, 2)
+        ]
+        assert cells[1] == f"{sum(s.total_average for s in summaries) / 2:.2f}"

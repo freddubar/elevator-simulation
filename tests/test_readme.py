@@ -32,11 +32,11 @@ def test_the_fairness_weight_section_quotes_its_chart():
     section = readme.split("### Fairness vs efficiency: the fairness weight\n")[1].split("\n### ")[0]
     assert "(docs/figures/weight-tradeoff.svg)" in section
     assert "| Traffic | Weight |" not in section  # the chart replaced the table (Fred, 2026-12-08)
-    assert "evening 95th percentile wait is 91 time steps, against 74 at weight 1" in section
-    assert "morning average total time is 68 time steps, against 59 at weight 1" in section
+    assert "evening 95th percentile wait is 90 time steps, against 65 at weight 1" in section
+    assert "morning average total time is 63 time steps, against 58 at weight 1" in section
     chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
-    for label in ("Evening, weight 0: mean per-run P95 wait 91.2<", "Evening, weight 1: mean per-run P95 wait 73.7<",
-                  "Morning, weight 8: average total 68.14<", "Morning, weight 1: average total 58.69<"):
+    for label in ("Evening, weight 0: mean per-run P95 wait 90.4<", "Evening, weight 1: mean per-run P95 wait 65.4<",
+                  "Morning, weight 8: average total 62.55<", "Morning, weight 1: average total 58.04<"):
         assert label in chart
 
 
@@ -47,8 +47,8 @@ def test_the_readme_shows_the_brief_first_and_next_steps_last():
         "How the results are checked", "How to run it", "Results", "Bonus", "Time spent", "Next steps"]
     bonus = readme.split("\n## Bonus\n")[1].split("\n## ")[0]
     assert re.findall(r"^### (.+)$", bonus, re.M) == [
-        "Other schedulers", "Fairness vs efficiency: the fairness weight", "Elevators needed", "Breaking point",
-        "Express elevators and a sky lobby", "The animation"]
+        "Other schedulers", "Fairness vs efficiency: the fairness weight", "Planning for the next callers", "Elevators needed",
+        "Breaking point", "Express elevators and a sky lobby", "The animation"]
 
 
 def test_every_link_inside_the_readme_leads_to_a_heading():
