@@ -51,16 +51,16 @@ class LowestAddedTime:
     """Assigns each call to the elevator with the smallest added time (C1, C5, C9, C10).
 
     Added time = the new passenger's estimated arrival + weight x the delay their stops add for
-    everyone already assigned to that elevator + next_callers x the next callers' delay. The first
+    everyone already assigned to that elevator + next_callers_share x the next callers' delay. The first
     two come out of replaying the elevator's route with and without the new call. Weight 1 (the
-    default) weighs both equally; 0 counts only the new passenger. next_callers 0.1 (the default)
+    default) weighs both equally; 0 counts only the new passenger. next_callers_share 0.1 (the default)
     counts a tenth of the next callers' delay; 0 leaves it out. Ties go to the lower number (E1 first).
     """
 
-    def __init__(self, weight: float = 1, next_callers: float = 0.1) -> None:
+    def __init__(self, weight: float = 1, next_callers_share: float = 0.1) -> None:
         if not (math.isfinite(weight) and weight >= 0):
             raise ValueError(f"the weight must be a number 0 or more, not {weight}")
-        self.weight, self.next_callers = weight, next_callers
+        self.weight, self.next_callers_share = weight, next_callers_share
         self._without: dict[ElevatorView, tuple[int, Spot]] = {}  # this step: (arrivals' sum, where free again)
         self._now: int | None = None
         self._calls: deque[tuple[int, int]] = deque()  # (step, origin) of every call in the last CALLS_KEPT steps
@@ -85,7 +85,7 @@ class LowestAddedTime:
             delay_to_others = sum(arrivals.values()) - own - self._without[view][0]
             with_call = [*free[:i], free_with_call, *free[i + 1 :]]
             next_callers = self._next_callers_delay(free, with_call, free_with_call[0] - free[i][0], now)
-            added.append(own + self.weight * delay_to_others + self.next_callers * next_callers)
+            added.append(own + self.weight * delay_to_others + self.next_callers_share * next_callers)
         return min(range(len(elevators)), key=added.__getitem__)
 
     def _next_callers_delay(self, free: list[Spot], with_call: list[Spot], busy_longer: int, now: int) -> float:

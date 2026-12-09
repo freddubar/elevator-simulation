@@ -30,6 +30,10 @@ class Traffic:
     seeds: int
     first_seed: int = 1
 
+    @property
+    def seed_range(self) -> range:
+        return range(self.first_seed, self.first_seed + self.seeds)
+
 
 @dataclass(frozen=True)
 class Figures:
@@ -51,7 +55,7 @@ class _Run:
     config: Config
     scheduler: str
     weight: float | None = None  # lowest added time's weight; None for the scheduler's default
-    next_callers: float | None = None  # how much of lowest added time's next callers' delay counts; None: its default
+    next_callers_share: float | None = None  # lowest added time's share of the next callers' delay; None: its default
 
 
 # One scheduler's figures at each value of the setting tried: [(value, figures), ...] in the order tried.
@@ -108,8 +112,8 @@ def next_callers(traffics: Sequence[Traffic], config: Config) -> list[list[tuple
     the traffic's seeds its average total time is lower than with the next callers' delay left out (0)."""
     results = []
     for traffic in traffics:
-        seeds = range(traffic.first_seed, traffic.first_seed + traffic.seeds)
-        runs = [_Run(traffic, seed, config, "lowest-added-time", next_callers=value)
+        seeds = traffic.seed_range
+        runs = [_Run(traffic, seed, config, "lowest-added-time", next_callers_share=value)
                 for value in NEXT_CALLERS for seed in seeds]
         summaries = _summaries(runs)
         by_value = [summaries[i * len(seeds):(i + 1) * len(seeds)] for i in range(len(NEXT_CALLERS))]
@@ -142,8 +146,7 @@ def _figures_for(settings: list[list[_Run]]) -> list[list[Figures]]:
     """Runs every setting on each of its traffic's seeds, all at once, and averages each setting's runs."""
     runs = [
         replace(setting, seed=seed)
-        for row in settings for setting in row
-        for seed in range(setting.traffic.first_seed, setting.traffic.first_seed + setting.traffic.seeds)
+        for row in settings for setting in row for seed in setting.traffic.seed_range
     ]
     summaries = iter(_summaries(runs))
     return [[_average([next(summaries) for _ in range(s.traffic.seeds)]) for s in row] for row in settings]
@@ -158,10 +161,10 @@ def _summaries(runs: list[_Run]) -> list[Summary]:
 def _summary(run: _Run) -> Summary:
     t = run.traffic
     rows = generate(t.pattern, t.passengers, run.config.floors, t.duration, run.seed)
-    if run.next_callers is None:
+    if run.next_callers_share is None:
         scheduler = scheduler_named(run.scheduler, run.weight)
     else:
-        scheduler = LowestAddedTime(next_callers=run.next_callers)
+        scheduler = LowestAddedTime(next_callers_share=run.next_callers_share)
     return simulate(rows, run.config, scheduler).summary  # never None: generate makes at least 1 passenger
 
 
