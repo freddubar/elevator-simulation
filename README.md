@@ -2,7 +2,13 @@
 
 A discrete-time simulation of a **destination-dispatch** elevator system: each passenger gives their origin and destination when they call, is assigned one elevator straight away, and the building is simulated one time step at a time until everyone has arrived. Three schedulers can be compared on the same requests; the main one, **lowest added time**, gives the lowest waits and totals on every traffic pattern tried.
 
-**Watch it run:** [the three schedulers side by side](https://freddubar.github.io/elevator-simulation/), replaying the same morning, evening and lunchtime traffic in your browser, with nothing to install.
+> [!NOTE]
+> In short: for each call, lowest added time picks the elevator that adds the least time for the new passenger and for the people already assigned to it. Over 10 random days per traffic pattern, its trips take about twice as long as with a private elevator, against 2.5 to 2.7 times under nearest car and about 2.9 times under round robin; it is the fastest on all 30 days.
+
+> [!TIP]
+> **Watch it run:** [the three schedulers side by side](https://freddubar.github.io/elevator-simulation/), replaying the same morning, evening and lunchtime traffic in your browser, with nothing to install.
+
+**Contents:** [What the brief asked](#what-the-brief-asked-and-where-its-answered) · [Assumptions](#assumptions-simplifications-and-trade-offs) · [How it works](#how-it-works) · [How the results are checked](#how-the-results-are-checked) · [How to run it](#how-to-run-it) · [Results](#results) · [Bonus](#bonus) · [Time spent](#time-spent) · [Next steps](#next-steps)
 
 ## What the brief asked, and where it's answered
 
@@ -30,6 +36,8 @@ Every point of the brief, ✅ where it is delivered and ❌ where it is not, wit
 | ✅ | A README with how to run it, the time spent, the assumptions and trade-offs, and what I'd improve | [How to run it](#how-to-run-it), [Time spent](#time-spent), [Assumptions](#assumptions-simplifications-and-trade-offs), [Next steps](#next-steps) |
 | ✅ | Optional: visualizations or statistics for the presentation | [The animation](#the-animation) (live link at the top) and the charts in [Bonus](#bonus) |
 
+[↑ Contents](#elevator-simulation)
+
 ## Assumptions, simplifications and trade-offs
 
 Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (51 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md). The ones that shape the results most:
@@ -47,6 +55,8 @@ Known limits, also in the assumptions file:
 - **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take 30 to 40 seconds (round robin: under 1 second). Normal loads run in well under a second.
 - **A passenger further along can be passed by a full elevator a few times** while newcomers on floors it reaches first fill it. Example: with one elevator of capacity 1, a passenger waiting at floor 5 from time 0 boards at 65 while newcomers at floor 3 keep boarding first. Everyone is still served once new callers stop.
 - **No upper limit on a request's time.** The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
+
+[↑ Contents](#elevator-simulation)
 
 ## How it works
 
@@ -74,12 +84,16 @@ Where the numbers come from: for each elevator, the scheduler runs a quick what-
 
 Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 814 lines of Python in all, kept within 820 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); besides them, `__main__.py` is two lines that hand the command line over and `__init__.py` is one line. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs), `charts.py` (presentation SVGs) and the animation pages. The engine imports nothing from it, apart from that two-line hand-over.
 
+[↑ Contents](#elevator-simulation)
+
 ## How the results are checked
 
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers), and again with a sky lobby each one with 3 elevators and 3 floors or more, under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at the sky lobby) with the elevator there; once on board, a passenger only moves toward their destination; nobody is faster than a private elevator; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
 - **On every change**: GitHub runs all 203 tests on every push and pull request.
+
+[↑ Contents](#elevator-simulation)
 
 ## How to run it
 
@@ -189,6 +203,8 @@ python3 -m pip install ".[test]"
 python3 -m pytest          # 203 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
+[↑ Contents](#elevator-simulation)
+
 ## Results
 
 `python3 -m elevator compare --seeds 10`: 10 random traffics per pattern (300 passengers over 1,800 time steps each, 3 elevators, 60 floors, capacity 10). Average total time over the 10 runs, the lowest and highest run, and how it compares with the best possible:
@@ -216,6 +232,8 @@ Reading:
 - Nearest car looks only at distance, not at how many stops an elevator already has, so a close but busy elevator can still be the slowest choice for everyone.
 - Round robin ignores where elevators are, so its average is worst, but it shares passengers out evenly and its worst cases are similar to nearest car's.
 - **More random days give the same answer** (a small Monte Carlo check): over 50 random traffics per pattern instead of 10 (`python3 -m elevator compare --seeds 50`), the ranking is the same, lowest added time is best in all 150 runs, and every average total time is within 1.3% of the figure in the table.
+
+[↑ Contents](#elevator-simulation)
 
 ## Bonus
 
@@ -281,7 +299,8 @@ Why a tenth: for lowest added time, counted in full it makes every pattern slowe
 - **It costs under overload.** At 600 passengers it makes the long waits longer: in the morning, lowest added time's 95th percentile wait is 251 time steps against 229 without it, and nearest car's 850 against 656, on the same 10 traffics (`python3 -m elevator experiment call-history --passengers 600`).
 - **With a sky lobby and 3 elevators, it slows lowest added time down in every pattern** (`python3 -m elevator experiment call-history --sky-lobby 30`): it does not know which floors each elevator stops at. With 6 elevators (`--elevators 6`) it helps both schedulers a little.
 
-Lowest added time at each share tried, on the same check traffics:
+<details>
+<summary>Lowest added time at each share tried, on the same check traffics</summary>
 
 | Traffic | Next callers' delay counted | Avg total | 95th pct wait | Faster than without it |
 |---|---|---|---|---|
@@ -297,6 +316,8 @@ Lowest added time at each share tried, on the same check traffics:
 | | 0.05 | 59.13 | 62.1 | 10 of 10 |
 | | **0.1 (call history on)** | **58.93** | **61.6** | **9 of 10** |
 | | 0.15 | 60.23 | 67.3 | 6 of 10 |
+
+</details>
 
 ### Elevators needed
 
@@ -345,7 +366,8 @@ The breaking point is where the lines bend sharply upward: more people call than
 - **Nearest car bends first**: it looks only at distance, not at how many calls an elevator already has.
 - The loads stop at 600 because lowest added time slows sharply beyond that (one of the known limits under [Assumptions](#assumptions-simplifications-and-trade-offs)); at 600 a run takes about 1 second.
 
-95th percentile wait with 3 elevators, the left-hand panels' figures (the command also prints the median and 99th percentile):
+<details>
+<summary>95th percentile wait with 3 elevators, the left-hand panels' figures (the command also prints the median and 99th percentile)</summary>
 
 <table>
 <thead>
@@ -361,6 +383,8 @@ The breaking point is where the lines bend sharply upward: more people call than
 <tr><td align="right">600</td><td align="right">228.7</td><td align="right">655.7</td><td align="right">278.5</td><td align="right">96.6</td><td align="right">628.2</td><td align="right">679.0</td><td align="right">152.7</td><td align="right">485.3</td><td align="right">287.0</td></tr>
 </tbody>
 </table>
+
+</details>
 
 ### Express elevators and a sky lobby
 
@@ -388,11 +412,15 @@ Watch it: [the two 6-elevator buildings side by side](https://freddubar.github.i
 
 Every `run` also writes `output/animation.html`, and every `compare` writes `output/compare.html`: double-click either to replay it in a browser, offline. Each building shows its elevators moving (the number inside is how many people are on board; the ring fills as it fills up), people waiting as dots by the door of the elevator they were given, a flash where someone calls, the counters, the latest events and a "People waiting" chart. On the compare page the three schedulers replay the same people side by side; type a passenger id in "Follow:" (or click a line in the latest events) to follow one trip under each scheduler. Adding `?t=500` to the page's address opens it paused at step 500, and `?follow=p102` follows p102.
 
+[↑ Contents](#elevator-simulation)
+
 ## Time spent
 
 About 5¾ hours of my own time over 7 to 9 December 2026 (about 2½ hours on the 7th, 3 on the 8th and a few minutes on the 9th), reading and answering the questions behind every rule, design decision and line of wording.
 
 I built it with an AI coding assistant (Claude Code): I settled every rule and design decision, and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, about 2 more for the animation, and more for the work since, not measured.
+
+[↑ Contents](#elevator-simulation)
 
 ## Next steps
 
@@ -406,6 +434,9 @@ Where the time goes today: under lowest added time, the ride itself takes only a
 
 Finding that plan is a well-known hard problem, the **dial-a-ride problem** (the one a shared shuttle service solves), a harder cousin of the travelling salesman problem: each passenger is picked up after their call and before being dropped off, each elevator carries at most 10, and the aim is the lowest total time for everyone. Trying every plan is impossible: just choosing an elevator for each of 300 passengers gives 3^300 plans, a number with 144 digits. Working backwards from the last passenger does not work either: the best elevator for them depends on where every elevator is and who is on board when they call, which depends on every earlier choice. Two standard methods, used together:
 
+<details>
+<summary>How to find that plan: an exact solver for small days, and destroy and repair for full days</summary>
+
 - **An exact solver, for small days.** The problem is written as equations (each passenger rides one elevator, boards after their call and before getting off; no elevator holds more than its capacity) and handed to an optimisation solver: a ready-made program that takes equations like these and one number to make as small as possible (here everyone's total time), and searches for the plan that does it. It avoids trying every plan by ruling out whole families of plans at once ("any plan that sends these two passengers in the same elevator is already worse than one found"). It returns the proven best plan when the day is small enough. The largest standard dial-a-ride problem solved this way has 96 passengers and 8 vehicles (Gschwind and Irnich, as reported in [this 2022 paper](https://arxiv.org/pdf/2208.00805v1)), and a 2025 method solved a real-world variant with 849 trips ([Karimi and others](https://ideas.repec.org/a/taf/tjorxx/v76y2025i6p1125-1139.html)); both aim at the shortest routes, while ours aims at everyone's lowest total time, which is usually harder, so whether a full day of 300 passengers is within reach has to be tried. When it is not, the solver still returns a proven lower limit ("no plan can do better than 51", say), far closer than the private-elevator floor of 30.
 - **Destroy and repair (large neighbourhood search), for full days.** Start from lowest added time's own plan for the day, then repeat in rounds:
   1. **Destroy**: take a group of passengers out of the plan, 10 to 20% of them, for example the 40 who call between steps 600 and 700, or the 40 going to floors 30 to 40. The other 260 keep their elevator.
@@ -417,6 +448,8 @@ Finding that plan is a well-known hard problem, the **dial-a-ride problem** (the
 The true best lies between the solver's lower limit and the best plan found, and the narrower that range, the surer the answer to "how much is left to win".
 
 The perfect run can keep the simulation's movement rules (elevators keep their direction while they have stops ahead), so it measures only how well calls are assigned; or it can drop them and let each elevator take its stops in any order. The first says how much a better scheduler could win; the second, how much more new movement rules could add, such as sending elevators back to floor 1 or waiting at a floor.
+
+</details>
 
 ### Then: the changes most likely to close the gap
 
