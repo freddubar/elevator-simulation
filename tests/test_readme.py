@@ -1,6 +1,6 @@
 """The README's figures that drift as the project grows: how many tests, how many rules, the engine's size; the
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
-the README's order (the brief's points first, next steps last), with every link inside it leading to a heading. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
+the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import re
 import subprocess
@@ -29,7 +29,7 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
 
 def test_the_fairness_weight_section_quotes_its_chart():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("### Fairness vs efficiency: the fairness weight\n")[1].split("\n### ")[0]
+    section = readme.split("### 5.2 Fairness vs efficiency: the fairness weight\n")[1].split("\n### ")[0]
     assert "(docs/figures/weight-tradeoff.svg)" in section
     assert "| Traffic | Weight |" not in section  # the chart replaced the table (Fred, 2026-12-08)
     assert "evening 95th percentile wait is 91 time steps, against 74 at weight 1" in section
@@ -40,15 +40,17 @@ def test_the_fairness_weight_section_quotes_its_chart():
         assert label in chart
 
 
-def test_the_readme_shows_the_brief_first_and_next_steps_last():
+def test_the_readme_is_numbered_with_the_brief_last():
+    # Owner, 2026-12-09 (#79): numbered sections, the Bonus parts inside Results, the brief's checklist at the very bottom.
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert re.findall(r"^## (.+)$", readme, re.M) == [
-        "What the brief asked, and where it's answered", "Assumptions, simplifications and trade-offs", "How it works",
-        "How the results are checked", "How to run it", "Results", "Bonus", "Time spent", "Next steps"]
-    bonus = readme.split("\n## Bonus\n")[1].split("\n## ")[0]
-    assert re.findall(r"^### (.+)$", bonus, re.M) == [
-        "Other schedulers", "Fairness vs efficiency: the fairness weight", "With call history", "Elevators needed",
-        "Breaking point", "Express elevators and a sky lobby", "The animation"]
+        "1. Assumptions, simplifications and trade-offs", "2. How it works", "3. How the results are checked",
+        "4. How to run it", "5. Results", "6. Time spent", "7. Next steps",
+        "8. What the brief asked, and where it's answered"]
+    results = readme.split("\n## 5. Results\n")[1].split("\n## ")[0]
+    assert re.findall(r"^### (.+)$", results, re.M) == [
+        "5.1 The three schedulers compared", "5.2 Fairness vs efficiency: the fairness weight", "5.3 Elevators needed",
+        "5.4 Breaking point", "5.5 Express elevators and a sky lobby"]
 
 
 def test_every_link_inside_the_readme_leads_to_a_heading():
