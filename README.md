@@ -32,7 +32,7 @@ Every point of the brief, ✅ where it is delivered and ❌ where it is not, wit
 
 ## Assumptions, simplifications and trade-offs
 
-Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (49 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md). The ones that shape the results most:
+Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (51 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md). The ones that shape the results most:
 
 - **A stop costs one time step** (doors open, people off, people on, doors close), and the boarding stop counts as waiting (assumptions A4 and B5). Without it every scheduler would look alike.
 - **Floors 1 to n; every elevator starts at floor 1** (in a building with a sky lobby, high elevators start at the sky lobby); moving one floor takes one time step.
@@ -73,14 +73,14 @@ Cara arrives 2 steps later than she would have in E1, but Anna and Ben each arri
 
 Where the numbers come from: for each elevator, the scheduler runs a quick what-if (the "replay"), moving a copy of that elevator by the simulation's own rules until everyone in it has arrived, once with Cara and once without, and compares when each person arrives. It counts only people who have already called (here Anna, Ben and Cara) and never sees a later call; it only expects more calls where people have called recently ([Planning for the next callers](#planning-for-the-next-callers)), so a crowd calling a moment later can still make a choice look wrong afterwards.
 
-Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 772 lines of Python in all, kept within 800 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); besides them, `__main__.py` is two lines that hand the command line over and `__init__.py` is one line. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs), `charts.py` (presentation SVGs) and the animation pages. The engine imports nothing from it, apart from that two-line hand-over.
+Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 797 lines of Python in all, kept within 800 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); besides them, `__main__.py` is two lines that hand the command line over and `__init__.py` is one line. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs), `charts.py` (presentation SVGs) and the animation pages. The engine imports nothing from it, apart from that two-line hand-over.
 
 ## How the results are checked
 
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers), and again with a sky lobby each one with 3 elevators and 3 floors or more, under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at the sky lobby) with the elevator there; once on board, a passenger only moves toward their destination; nobody is faster than a private elevator; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 177 tests on every push and pull request.
+- **On every change**: GitHub runs all 183 tests on every push and pull request.
 
 ## How to run it
 
@@ -184,7 +184,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 177 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 183 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 ## Results
@@ -349,17 +349,18 @@ The breaking point is where the lines bend sharply upward: more people call than
 
 | Traffic | Elevators | Average total, without | Average total, with sky lobby | 95th percentile wait, without | 95th percentile wait, with sky lobby |
 |---|---:|---:|---:|---:|---:|
-| Morning | 3 | 58.69 | 74.46 | 58.2 | 82.5 |
-| Morning | 6 | 52.60 | 56.59 | 49.7 | 53.2 |
-| Evening | 3 | 60.95 | 76.45 | 73.7 | 86.9 |
-| Evening | 6 | 49.87 | 56.36 | 54.9 | 56.9 |
-| Lunchtime | 3 | 59.84 | 75.30 | 63.3 | 83.3 |
-| Lunchtime | 6 | 51.76 | 56.68 | 51.6 | 54.4 |
+| Morning | 3 | 58.04 | 78.18 | 56.7 | 86.1 |
+| Morning | 6 | 52.70 | 55.62 | 48.9 | 51.3 |
+| Evening | 3 | 57.42 | 79.64 | 65.4 | 93.9 |
+| Evening | 6 | 49.81 | 55.48 | 54.9 | 56.4 |
+| Lunchtime | 3 | 58.40 | 79.15 | 60.0 | 88.1 |
+| Lunchtime | 6 | 51.16 | 56.33 | 50.6 | 52.3 |
 
 Reading:
 
-- With the same number of elevators, the sky lobby is slower in every pattern. With 3 elevators (one of each kind) the average total time is about a quarter higher (morning: 58.69 without, 74.46 with).
-- With 6 elevators the gap shrinks to 8–13% (morning: 52.60 without, 56.59 with; evening: 49.87 and 56.36), and in the 95th percentile wait to 4–7%.
+- With the same number of elevators, the sky lobby is slower in every pattern. With 3 elevators (one of each kind) the average total time is about a third higher (morning: 58.04 without, 78.18 with).
+- With 6 elevators the gap shrinks to 6–11% (morning: 52.70 without, 55.62 with; evening: 49.81 and 55.48), and in the 95th percentile wait to 3–5%.
+- With 3 elevators, planning for the next callers makes the sky lobby slower than it would be without it: it does not know which floors each elevator stops at. With 6 elevators it still helps a little.
 - Two costs come with it: a second wait at floor 30 for everyone going above it, and fewer elevators to choose from for each call. What it buys a real tower, more usable office space on each floor ([Wikipedia: Sky lobby](https://en.wikipedia.org/wiki/Sky_lobby)), is outside a simulation that measures only time.
 
 ### The animation

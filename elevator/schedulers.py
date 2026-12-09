@@ -10,6 +10,7 @@ from elevator.model import Call, ElevatorView, PassengerRecord, Request
 from elevator.sweep import ElevatorState, Waiting, skip_to_next_target, step
 
 CALLS_KEPT = 300  # the next callers' delay learns from the calls of the last 300 time steps (C10)
+Spot = tuple[int, int]  # the step and floor where an elevator is free again (C10)
 
 
 class Scheduler(Protocol):
@@ -60,7 +61,7 @@ class LowestAddedTime:
         if not (math.isfinite(weight) and weight >= 0):
             raise ValueError(f"the weight must be a number 0 or more, not {weight}")
         self.weight, self.next_callers = weight, next_callers
-        self._without: dict[ElevatorView, tuple[int, tuple[int, int]]] = {}  # this step: (sum, when and where free)
+        self._without: dict[ElevatorView, tuple[int, Spot]] = {}  # this step: (arrivals' sum, where free again)
         self._now: int | None = None
         self._calls: deque[tuple[int, int]] = deque()  # (step, origin) of every call in the last CALLS_KEPT steps
 
@@ -87,23 +88,18 @@ class LowestAddedTime:
             added.append(own + self.weight * delay_to_others + self.next_callers * next_callers)
         return min(range(len(elevators)), key=added.__getitem__)
 
-    def _next_callers_delay(
-        self, free: list[tuple[int, int]], with_call: list[tuple[int, int]], busy_longer: int, now: int
-    ) -> float:
+    def _next_callers_delay(self, free: list[Spot], with_call: list[Spot], busy_longer: int, now: int) -> float:
         """C10: for each floor called from in the last CALLS_KEPT steps, the calls there / CALLS_KEPT x the
         steps the elevator is busy longer x half the steps later the first elevator could reach that floor."""
 
-        def soonest(floor: int, spots: list[tuple[int, int]]) -> int:
+        def soonest(floor: int, spots: list[Spot]) -> int:
             return min(time - now + abs(at - floor) for time, at in spots)
 
         calls = Counter(origin for _, origin in self._calls)
-        return sum(
-            n / CALLS_KEPT * busy_longer * (soonest(floor, with_call) - soonest(floor, free)) / 2
-            for floor, n in calls.items()
-        )
+        return sum(n / CALLS_KEPT * busy_longer * (soonest(f, with_call) - soonest(f, free)) / 2 for f, n in calls.items())
 
 
-def _replay(view: ElevatorView, now: int, extra: Call | None = None) -> tuple[dict[str, int], tuple[int, int]]:
+def _replay(view: ElevatorView, now: int, extra: Call | None = None) -> tuple[dict[str, int], Spot]:
     """The arrival time of everyone on board or assigned (plus `extra`), replaying the route, and the
     step and floor where the elevator is free again.
 
