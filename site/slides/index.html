@@ -1,0 +1,207 @@
+<!doctype html>
+<!-- The interview slides, published at /slides/ (display rules E11, E14). Every figure with a decimal point is stated in the
+     README, or for the fairness weight buttons in the chart (tests/test_slides.py). The charts are copied beside this page
+     under figures/ when the site is published (.github/workflows/pages.yml). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elevator simulation: slides</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #10141c; color: #dde3ee; font: clamp(15px, 1.55vw, 30px)/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; overflow: hidden; }
+  section { display: none; height: 100vh; padding: 6vh 7vw 9vh; flex-direction: column; gap: 2.4vh; }
+  section.shown { display: flex; }
+  h1 { font-size: 2.6em; line-height: 1.15; margin: 0; color: #fff; }
+  h2 { font-size: 1.75em; line-height: 1.2; margin: 0 0 1vh; color: #fff; }
+  p, li { margin: 0; max-width: 60em; }
+  ul { margin: 0; padding-left: 1.2em; display: grid; gap: 1.6vh; }
+  .lead { font-size: 1.3em; }
+  section > h2 + ul { font-size: 1.2em; gap: 3.2vh; margin-top: 2vh; }  /* the slides that are only lines */
+  .muted { color: #9aa6b8; }
+  .opening { justify-content: center; }
+  .accent { color: #4fd1c5; }
+  code { font: 0.9em ui-monospace, Menlo, monospace; background: #1d2433; border-radius: 6px; padding: 0.15em 0.45em; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.45em 1.1em; text-align: right; border-bottom: 1px solid #ffffff1a; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #9aa6b8; font-weight: 600; }
+  caption { caption-side: bottom; text-align: left; padding-top: 1vh; color: #9aa6b8; }
+  td.best { color: #4fd1c5; font-weight: 600; }
+  .row { display: flex; gap: 3vw; align-items: flex-start; min-height: 0; flex: 1; }
+  .chart { flex: none; background: #fff; border-radius: 10px; padding: 0.4em; }
+  .chart img { display: block; height: 62vh; max-width: 52vw; object-fit: contain; }
+  .chart.short img { height: 48vh; }
+  .side { display: grid; gap: 2vh; align-content: start; }
+  .weights { display: flex; gap: 0.4em; flex-wrap: wrap; }
+  button { font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 0.2em 0.8em; cursor: pointer; }
+  .weights button[aria-pressed="true"] { background: #4fd1c5; color: #10141c; border-color: #4fd1c5; font-weight: 600; }
+  [data-weight] { display: grid; gap: 0.6vh; font-variant-numeric: tabular-nums; }
+  [data-weight][hidden] { display: none; }
+  .frame { flex: 1; position: relative; overflow: hidden; border-radius: 10px; }
+  .frame iframe { position: absolute; top: 0; left: 0; width: 142.86%; height: 142.86%; transform: scale(0.7); transform-origin: 0 0; border: 0; background: #10141c; }
+  nav { position: fixed; right: 2vw; bottom: 2vh; display: flex; gap: 0.6em; align-items: center; color: #9aa6b8; font-size: 0.8em; }
+</style>
+</head>
+<body>
+
+<section class="opening">
+  <h1>The same service with three elevators fewer</h1>
+  <p class="lead">Morning traffic: lowest added time with 3 elevators averages <span class="accent">58.69</span> time steps per passenger; nearest car with 6 averages 60.56.</p>
+  <p class="muted">A destination-dispatch elevator simulation in Python. 300 passengers, 60 floors, 10 random traffics per pattern.</p>
+</section>
+
+<section>
+  <h2>The brief</h2>
+  <ul>
+    <li>Destination dispatch: each passenger gives their origin and destination when they call, and is assigned one elevator at once.</li>
+    <li>One time step per floor. The simulation moves one time step at a time and never sees a call before its time.</li>
+    <li>Goals: serve everyone, keep total time (wait + travel) low, respect each elevator's capacity and direction.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Lowest added time: try each elevator, pick the one that adds least</h2>
+  <ul>
+    <li>Cara calls at floor 6, going to floor 9. E1 is at floor 3 going up, with Anna and Ben inside; E2 is empty at floor 1.</li>
+    <li>In E1: Cara arrives in 8 steps, Anna and Ben 2 steps later each. Added time: 8 + 4 = 12.</li>
+    <li>In E2: Cara arrives in 10 steps, nobody else is delayed. Added time: 10.</li>
+    <li>Cara gets E2. Nearest car would have sent E1.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Why the numbers can be trusted</h2>
+  <ul>
+    <li>Hand-worked cases: every position and time compared with numbers worked out by hand.</li>
+    <li>150 random small buildings under each scheduler, checked after every run: everyone arrives, no elevator over its capacity, no call seen before its time.</li>
+    <li>Every test that passed on its first run was broken on purpose to see it fail.</li>
+    <li>229 tests run on every change.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Watch it: the same morning, three schedulers</h2>
+  <!-- the site's front page (E11), opened paused at step 0 on the morning set (E6, E8); loaded when this slide is shown -->
+  <div class="frame"><iframe data-src="../?set=0&amp;t=0" title="The three schedulers replaying the same morning"></iframe></div>
+</section>
+
+<section>
+  <h2>Lowest added time is best in all 30 runs</h2>
+  <table>
+    <caption>Average total time, time steps</caption>
+    <thead><tr><th>Traffic</th><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th></tr></thead>
+    <tbody>
+      <tr><td>Morning</td><td class="best">58.69</td><td>82.02</td><td>86.48</td></tr>
+      <tr><td>Evening</td><td class="best">60.95</td><td>72.75</td><td>85.92</td></tr>
+      <tr><td>Lunchtime</td><td class="best">59.84</td><td>78.23</td><td>87.22</td></tr>
+    </tbody>
+  </table>
+  <p>Even its highest run beats the other schedulers' lowest run, in every pattern.</p>
+</section>
+
+<section>
+  <h2>Elevators needed</h2>
+  <table>
+    <caption>Morning traffic, average total time, time steps</caption>
+    <thead><tr><th>Elevators</th><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th></tr></thead>
+    <tbody>
+      <tr><td>2</td><td>78.10</td><td>107.03</td><td>97.71</td></tr>
+      <tr><td>3</td><td class="best">58.69</td><td>82.02</td><td>86.48</td></tr>
+      <tr><td>4</td><td>54.60</td><td>73.76</td><td>82.86</td></tr>
+      <tr><td>5</td><td>53.40</td><td>66.11</td><td>78.85</td></tr>
+      <tr><td>6</td><td>52.60</td><td>60.56</td><td>75.22</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>3 elevators under lowest added time (58.69) beat 6 under nearest car (60.56) and 6 under round robin (75.22).</li>
+    <li>Beyond 3, each extra elevator helps less: 58.69, 54.60, 53.40, 52.60.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Breaking point: 3 elevators bend, 5 do not</h2>
+  <div class="row">
+    <div class="chart"><img src="figures/wait-by-load-morning.svg" alt="Morning traffic wait percentiles by passenger load and scheduler, with 3 and 5 elevators"></div>
+    <ul class="side">
+      <li>With 3 elevators the 95th percentile wait bends upward from about 400 passengers under nearest car, and from about 500 under the other two.</li>
+      <li>With 5, every scheduler stays under 150 time steps up to 600 passengers.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>The fairness weight</h2>
+  <p><code>added time = the new passenger's own time + weight × the delay to the people already in that elevator</code></p>
+  <div class="row">
+    <div class="chart short"><img src="figures/weight-tradeoff.svg" alt="Average total time and 95th percentile wait at each fairness weight, one line per traffic pattern"></div>
+    <div class="side">
+      <div class="weights" id="weights">
+        <button>0</button><button>0.25</button><button>0.5</button><button>1</button><button>2</button><button>4</button><button>8</button>
+      </div>
+      <div data-weight="0" hidden><p>Morning: average total 58.21, 95th percentile wait 57.5</p><p>Evening: average total 65.00, 95th percentile wait 91.2</p><p>Lunchtime: average total 61.69, 95th percentile wait 75.0</p></div>
+      <div data-weight="0.25" hidden><p>Morning: average total 58.14, 95th percentile wait 57.1</p><p>Evening: average total 60.70, 95th percentile wait 76.4</p><p>Lunchtime: average total 59.20, 95th percentile wait 64.0</p></div>
+      <div data-weight="0.5" hidden><p>Morning: average total 58.46, 95th percentile wait 57.5</p><p>Evening: average total 59.77, 95th percentile wait 71.1</p><p>Lunchtime: average total 60.48, 95th percentile wait 66.7</p></div>
+      <div data-weight="1" hidden><p>Morning: average total 58.69, 95th percentile wait 58.2</p><p>Evening: average total 60.95, 95th percentile wait 73.7</p><p>Lunchtime: average total 59.84, 95th percentile wait 63.3</p></div>
+      <div data-weight="2" hidden><p>Morning: average total 59.14, 95th percentile wait 60.1</p><p>Evening: average total 61.70, 95th percentile wait 74.3</p><p>Lunchtime: average total 60.63, 95th percentile wait 65.8</p></div>
+      <div data-weight="4" hidden><p>Morning: average total 62.91, 95th percentile wait 71.0</p><p>Evening: average total 64.51, 95th percentile wait 80.2</p><p>Lunchtime: average total 63.88, 95th percentile wait 75.6</p></div>
+      <div data-weight="8" hidden><p>Morning: average total 68.14, 95th percentile wait 82.3</p><p>Evening: average total 69.25, 95th percentile wait 85.3</p><p>Lunchtime: average total 67.58, 95th percentile wait 80.5</p></div>
+      <p>A middle weight is best on both. Weight 1 stays the default.</p>
+    </div>
+  </div>
+  <p class="muted">Try it: <code>python3 -m elevator compare --weight 0 --seeds 10 --pattern evening</code></p>
+</section>
+
+<section>
+  <h2>A sky lobby is slower here</h2>
+  <ul>
+    <li>The same 60 floors with a sky lobby at floor 30: express, low and high elevators, a third each.</li>
+    <li>With 3 elevators the average total time is about a third higher (morning: 58.69 without, 81.27 with); with 6, 12 to 18% higher.</li>
+    <li>Why: a wait at every change of elevator, fewer elevators to choose from for each call, and every floor takes one time step, so the express run gains nothing.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>How much is left to win</h2>
+  <ul>
+    <li>Under lowest added time a trip takes about twice as long as with a private elevator, but no building gives 300 people their own.</li>
+    <li>The perfect run: plan the same day knowing every call in advance. No real scheduler may do this; it is a yardstick for the best any could reach.</li>
+    <li>A short day: a solver finds the exact best and proves it. A full day: trial and error, starting from lowest added time's plan.</li>
+    <li>Then try what is most likely to close the gap: keep the elevators spread out, zones, a rush mode.</li>
+  </ul>
+</section>
+
+<nav><button id="back" aria-label="Previous slide">‹</button><span id="count"></span><button id="next" aria-label="Next slide">›</button></nav>
+
+<script>
+const slides = [...document.querySelectorAll("section")];
+let current = 0;
+
+function show(n) {
+  current = Math.min(slides.length - 1, Math.max(0, n));
+  slides.forEach((slide, i) => slide.classList.toggle("shown", i === current));
+  const frame = slides[current].querySelector("iframe:not([src])");  // the front page, loaded when its slide is first shown
+  if (frame) frame.src = frame.dataset.src;
+  document.getElementById("count").textContent = `${current + 1} / ${slides.length}`;
+  history.replaceState(null, "", `#${current + 1}`);
+}
+
+function pickWeight(weight) {
+  for (const button of document.getElementById("weights").children) button.setAttribute("aria-pressed", String(button.textContent === weight));
+  for (const block of document.querySelectorAll("[data-weight]")) block.hidden = block.dataset.weight !== weight;
+}
+
+for (const button of document.getElementById("weights").children) button.onclick = () => { pickWeight(button.textContent); button.blur(); };
+document.getElementById("back").onclick = () => show(current - 1);
+document.getElementById("next").onclick = () => show(current + 1);
+addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(current + 1); }
+  if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(current - 1); }
+});
+
+pickWeight("1");
+show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>

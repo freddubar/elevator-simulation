@@ -20,11 +20,12 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
     readme = (ROOT / "README.md").read_text()
     engine = sum(len(path.read_text(encoding="utf-8").splitlines()) for path in (ROOT / "elevator").rglob("*.py"))
 
-    # When this fails, update the README's numbers: they are written in four places.
+    # When this fails, update the README's numbers: they are written in four places, and the test count once more on the slides.
     assert f"# {tests} tests, under a minute" in readme
     assert f"GitHub runs all {tests} tests" in readme
     assert f"({rules} rules, each with who settled it and why)" in readme
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
+    assert f"<li>{tests} tests run on every change.</li>" in (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
 
 
 def test_the_fairness_weight_section_quotes_its_chart():

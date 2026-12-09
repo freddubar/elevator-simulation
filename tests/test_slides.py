@@ -1,0 +1,48 @@
+"""The interview slides (site/slides/index.html, published at /slides/, E11 and E14): every figure with a decimal point
+is one the README or the fairness weight chart states, so the slides cannot drift from the results they present; and
+the charts they show are the README's, published beside them."""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SLIDES = ROOT / "site" / "slides" / "index.html"
+WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")
+
+
+def weight_blocks() -> dict[str, str]:
+    """What each fairness weight button shows: the block marked data-weight="W", as text."""
+    html = SLIDES.read_text(encoding="utf-8")
+    blocks = re.findall(r'<div data-weight="([^"]+)"[^>]*>(.*?)</div>', html, flags=re.S)
+    return {weight: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)) for weight, body in blocks}
+
+
+def test_each_fairness_weight_button_shows_the_charts_figures():
+    chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
+    blocks = weight_blocks()
+    assert sorted(blocks) == sorted(WEIGHTS)
+    for weight in WEIGHTS:
+        for pattern in ("Morning", "Evening", "Lunchtime"):
+            total = re.search(rf"{pattern}, weight {re.escape(weight)}: average total ([\d.]+)<", chart).group(1)
+            wait = re.search(rf"{pattern}, weight {re.escape(weight)}: mean per-run P95 wait ([\d.]+)<", chart).group(1)
+            line = f"{pattern}: average total {total}, 95th percentile wait {wait}"
+            assert line in blocks[weight], f"weight {weight}: the slide does not show {line!r}"
+
+
+def test_every_other_figure_on_the_slides_is_in_the_readme():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    html = SLIDES.read_text(encoding="utf-8")
+    html = re.sub(r'<div data-weight="[^"]*".*?</div>', " ", html, flags=re.S)  # the weight lines: checked against the chart
+    text = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S))
+    figures = set(re.findall(r"\d+\.\d+", text))
+    assert len(figures) > 20, "the slides show too few figures: did the tables go?"
+    missing = sorted(f for f in figures if not re.search(rf"(?<![\d.]){re.escape(f)}(?![\d])", readme))
+    assert not missing, f"figures on the slides that the README does not state: {missing}"
+
+
+def test_the_charts_on_the_slides_are_the_readmes_published_beside_them():
+    shown = re.findall(r'<img src="figures/([^"]+)"', SLIDES.read_text(encoding="utf-8"))
+    assert sorted(shown) == ["wait-by-load-morning.svg", "weight-tradeoff.svg"]
+    for name in shown:
+        assert (ROOT / "docs" / "figures" / name).exists(), f"no chart docs/figures/{name}"
+    assert "cp -r docs/figures _site/slides/figures" in (ROOT / ".github" / "workflows" / "pages.yml").read_text()
