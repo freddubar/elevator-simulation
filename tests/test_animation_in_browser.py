@@ -89,3 +89,40 @@ def test_the_page_plays_when_opened_and_survives_any_follow_text(evening_page):
     assert "Uncaught" not in log
     assert clock(dom) == "Time 640 / 1975"
     assert set(texts(dom, "follow-line")) == {""}  # one empty line per building
+
+
+@pytest.fixture(scope="module")
+def sky_lobby_page(tmp_path_factory):
+    # Anna, 1 -> 45, changes at the sky lobby: E1 (express) to 30, off at 31 and given E3 (high), on at 32, off at 48.
+    out = tmp_path_factory.mktemp("sky")
+    requests = out / "requests.csv"
+    requests.write_text("time,id,source,dest\n0,anna,1,45\n0,ben,1,12\n")
+    subprocess.run(
+        [sys.executable, "-m", "elevator", "compare", str(requests), "--sky-lobby", "30", "--out-dir", str(out)],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    )
+    return out / "sky-lobby.html"
+
+
+def test_following_someone_who_changes_tells_both_rides_in_the_approved_wording(sky_lobby_page):
+    lines = {}
+    for step in (10, 31, 40, 48):
+        dom, log = open_in_chrome(sky_lobby_page, f"?t={step}&follow=anna")
+        assert "Uncaught" not in log
+        assert clock(dom).startswith(f"Time {step} /")
+        lines[step] = texts(dom, "follow-line")[1]  # the building with the sky lobby
+    assert lines == {
+        10: "anna: called at 0, got on E1 at 1, riding to floor 30 to change",
+        31: "anna: got off E1 at floor 30 at 31, waiting for E3",
+        40: "anna: got on E3 at floor 30 at 32, riding to floor 45",
+        48: "anna: called at 0, got on E1 at 1, changed to E3 at floor 30, got off at floor 45 at 48. Waited 2, total 48",
+    }
+
+
+def test_the_default_comparison_links_to_the_sky_lobby_page_under_its_legend(tmp_path):
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--out-dir", str(tmp_path)],
+                   cwd=ROOT, capture_output=True, text=True, check=True)
+    dom, log = open_in_chrome(tmp_path / "compare.html", "?t=5")
+    assert "Uncaught" not in log
+    assert ('<p class="note" id="note">The same people in a 6-elevator building, with and without '
+            '<a href="https://freddubar.github.io/elevator-simulation/sky-lobby/">a sky lobby</a>.</p>') in dom

@@ -15,7 +15,9 @@ from elevator.schedulers import SCHEDULERS, LowestAddedTime, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import PATTERNS, generate
 from elevator_display import experiments
-from elevator_display.animation import COMPARE_LEGEND, RUN_LEGEND, PageSet, write_animation_page
+from elevator_display.animation import (
+    COMPARE_LEGEND, RUN_LEGEND, SKY_LOBBY_NOTE, PageSet, sky_lobby_legend, write_animation_page,
+)
 from elevator_display.comparison import across_runs
 from elevator_display.charts import write_charts
 
@@ -46,6 +48,10 @@ def main(argv: list[str] | None = None) -> None:
     )
     compare.add_argument("requests", type=Path, nargs="?", help="a CSV file; leave out to use generated traffic")
     compare.add_argument("--pattern", choices=PATTERNS, help="one traffic pattern (default: all three)")
+    compare.add_argument(
+        "--sky-lobby", type=int,
+        help="instead of every scheduler: lowest added time without and with a sky lobby at this floor (sky-lobby.html)",
+    )
     compare.add_argument("--passengers", type=int, help=f"default {TRAFFIC_DEFAULTS['passengers']}")
     compare.add_argument(
         "--duration", type=int, help=f"time steps over which people call (default {TRAFFIC_DEFAULTS['duration']})"
@@ -125,7 +131,7 @@ def _run(args: argparse.Namespace, config: Config, parser: argparse.ArgumentPars
     write_positions_log(result, positions)
     write_events_log(result, events)
     title = f"Requests: {args.requests} ({_building_text(config)})"
-    write_animation_page(page, [PageSet(title, [(_label(args.scheduler, args), result)])], RUN_LEGEND, config)
+    write_animation_page(page, [PageSet(title, [(_label(args.scheduler, args), result, config)])], RUN_LEGEND, config)
     print(f"Scheduler: {_label(args.scheduler, args)}")
     print(format_summary(result))
     print(f"Positions log: {positions}")
@@ -149,6 +155,8 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
     else:
         settings = {name: traffic[name] if traffic[name] is not None else default for name, default in TRAFFIC_DEFAULTS.items()}
         if args.seeds is not None:
+            if args.sky_lobby is not None:
+                parser.error("--sky-lobby writes a page for one traffic per pattern: leave out --seeds")
             _compare_seeds(args, config, parser, settings, building_text)
             return
         try:
@@ -163,19 +171,33 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
             ]
         except ValueError as error:
             parser.error(str(error))
+    if args.sky_lobby is None:  # one building per scheduler
+        columns = [(_label(name, args), config, name) for name in SCHEDULERS]
+        page, legend, first_column = args.out_dir / "compare.html", COMPARE_LEGEND, "scheduler"
+    else:  # lowest added time in the building without and with a sky lobby (E13)
+        try:
+            lobby = replace(config, sky_lobby=args.sky_lobby)
+        except ValueError as error:
+            parser.error(str(error))
+        columns = [("Every elevator stops at every floor", config, "lowest-added-time"),
+                   (f"Sky lobby at floor {args.sky_lobby}", lobby, "lowest-added-time")]
+        page, legend, first_column = args.out_dir / "sky-lobby.html", sky_lobby_legend(lobby), "building"
     page_sets = []
     for title, rows, label in runs:
-        results = [(_label(name, args), simulate(rows, config, scheduler_named(name, args.weight))) for name in SCHEDULERS]
+        results = [(heading, simulate(rows, building, scheduler_named(name, args.weight)), building)
+                   for heading, building, name in columns]
         page_sets.append(PageSet(title, results, label))
         print(title)
-        print(format_comparison(results))
+        print(format_comparison([(heading, result) for heading, result, _ in results], first_column))
         skipped = results[0][1].skipped
         if skipped:
             print(f"Skipped rows: {len(skipped)} (run it with `python -m elevator run` to see why)")
         print()
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    page = args.out_dir / "compare.html"
-    write_animation_page(page, page_sets, COMPARE_LEGEND, config)
+    # The page the site publishes (default traffic and building) links to the sky lobby page, on the same people.
+    published = args.requests is None and all(v is None for v in traffic.values()) and config == Config()
+    note = SKY_LOBBY_NOTE if published and args.sky_lobby is None and args.weight is None else None
+    write_animation_page(page, page_sets, legend, config, note)
     print(f"Animation:     {page}")
 
 

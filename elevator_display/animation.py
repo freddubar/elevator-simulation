@@ -23,6 +23,12 @@ WORDS = {
         "riding": "{p}: called at {called}, got on {elevator} at {boarded}, riding to floor {destination}",
         "arrived": "{p}: called at {called}, got on {elevator} at {boarded}, got off at floor {destination} at "
         "{arrived}. Waited {wait}, total {total}",
+        # someone who changes at the sky lobby ({first}: their first ride's elevator; wait: both waits, G4) (E13)
+        "riding_to_change": "{p}: called at {called}, got on {first} at {boarded}, riding to floor {sky_lobby} to change",
+        "waiting_to_change": "{p}: got off {first} at floor {sky_lobby} at {changed}, waiting for {elevator}",
+        "riding_on": "{p}: got on {elevator} at floor {sky_lobby} at {boarded_again}, riding to floor {destination}",
+        "arrived_after_change": "{p}: called at {called}, got on {first} at {boarded}, changed to {elevator} at floor "
+        "{sky_lobby}, got off at floor {destination} at {arrived}. Waited {wait}, total {total}",
     },
 }
 
@@ -36,16 +42,36 @@ RUN_LEGEND = (
 COMPARE_LEGEND = "The three buildings get exactly the same people, calling at the same moments. " + RUN_LEGEND
 
 
+# Under the default comparison's legend, the one the site publishes: a link to the sky lobby page (E13).
+SKY_LOBBY_NOTE = {
+    "before": "The same people in a 6-elevator building, with and without ",
+    "link": "a sky lobby",
+    "after": ".",
+    "href": "https://freddubar.github.io/elevator-simulation/sky-lobby/",
+}
+
+
+def sky_lobby_legend(building: Config) -> str:
+    """The sky lobby page's legend (E13), for the building with the sky lobby."""
+    lobby, top = building.sky_lobby, building.floors
+    return (
+        "The two buildings get exactly the same people, calling at the same moments. In the building with the sky "
+        f"lobby, express elevators stop only at floors 1 and {lobby}, low elevators at floors 1 to {lobby} and high "
+        f"elevators at floors {lobby} to {top}; anyone going from one half to the other changes at floor {lobby}. "
+        + RUN_LEGEND
+    )
+
+
 @dataclass(frozen=True)
 class PageSet:
     """Runs replayed together on one clock: the same requests under each scheduler."""
 
     title: str
-    runs: list[tuple[str, SimulationResult]]  # (scheduler name, its result)
+    runs: list[tuple[str, SimulationResult, Config]]  # (scheduler name or heading, its result, its building)
     label: str | None = None  # its button on the page's switch (Morning, ...); None for a file: no switch
 
 
-def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: Config) -> None:
+def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: Config, note: dict | None = None) -> None:
     """Each step's picture, kept short because a compare page holds thousands of steps per run:
     elevators [floor, people on board, doors open 0/1, direction -1/0/1], waiting [elevator index, floor, people],
     counters [waiting, in the elevators, arrived, average wait so far or None], events [passenger, line],
@@ -55,6 +81,7 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
     """
     data = {
         "legend": legend,
+        "note": note,
         "words": WORDS,
         "floors": config.floors,
         "capacity": config.capacity,
@@ -71,7 +98,7 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
 
 
 def _set_data(page_set: PageSet) -> dict:
-    runs = [_run_data(name, result) for name, result in page_set.runs]
+    runs = [_run_data(name, result, building) for name, result, building in page_set.runs]
     return {
         "label": page_set.label,
         "title": page_set.title,
@@ -86,7 +113,7 @@ def scheduler_title(name: str) -> str:
     return name.replace("-", " ").capitalize()
 
 
-def _run_data(name: str, result: SimulationResult) -> dict:
+def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
     names = result.elevators
     index = {elevator: i for i, elevator in enumerate(names)}
     events_by_time: dict[int, list] = {}
@@ -95,6 +122,7 @@ def _run_data(name: str, result: SimulationResult) -> dict:
 
     waiting: dict[str, tuple[int, int]] = {}  # passenger -> (elevator index, floor), until they board (E2)
     first_call: dict[str, int] = {}
+    changing: dict[str, list] = {}  # passenger -> their change line, until their next call fills in the elevator
     on_board = [0] * len(names)
     arrived = boarded = wait_sum = 0
     steps = []
@@ -105,7 +133,10 @@ def _run_data(name: str, result: SimulationResult) -> dict:
         left: set[tuple[int, int]] = set()
         for event in events_by_time.get(t, []):
             i, p, floor = index[event.elevator], event.passenger, event.floor
-            if event.kind == "assigned":
+            if event.kind == "assigned" and p in changing:  # the call they make on getting off to change (E13)
+                waiting[p] = (i, floor)
+                changing.pop(p)[1] += f", given {event.elevator}"
+            elif event.kind == "assigned":
                 again = p in first_call
                 first_call.setdefault(p, t)
                 waiting[p] = (i, floor)
@@ -119,8 +150,9 @@ def _run_data(name: str, result: SimulationResult) -> dict:
             elif event.kind == "boarded":
                 waiting.pop(p, None)
                 on_board[i] += 1
-                boarded += 1
-                wait_sum += t - first_call[p]
+                if result.passengers[p].boarded_again != t:  # a wait counts once, from the first call (E5)
+                    boarded += 1
+                    wait_sum += t - first_call[p]
                 doors_open[i] = 1  # a stop is a step where someone gets on or off (E3)
                 lines.append([p, f"{p} got on {event.elevator} at floor {floor}"])
             elif event.kind == "arrived":
@@ -128,6 +160,11 @@ def _run_data(name: str, result: SimulationResult) -> dict:
                 arrived += 1
                 doors_open[i] = 1
                 lines.append([p, f"{p} got off {event.elevator} at floor {floor}"])
+            elif event.kind == "changed":  # getting off at the sky lobby; their next call ends the line (E13)
+                on_board[i] -= 1
+                doors_open[i] = 1
+                changing[p] = [p, f"{p} got off {event.elevator} at floor {floor} to change"]
+                lines.append(changing[p])
         following = result.positions[t + 1] if t + 1 < len(result.positions) else floors
         groups: dict[tuple[int, int], int] = {}
         for place in waiting.values():
@@ -148,9 +185,17 @@ def _run_data(name: str, result: SimulationResult) -> dict:
         for p, record in result.passengers.items()
     }
     for event in result.events:
-        if event.kind == "assigned":  # the first call, then each call made again after being left behind
+        if event.kind == "assigned":  # the first call, each call made again after being left behind, a change
             trips[event.passenger][2].append([event.time, index[event.elevator]])
-    return {"scheduler": scheduler_title(name), "names": names, "steps": steps, "trips": trips}
+        elif event.kind == "changed":  # then: when they got off to change, boarded again, the first ride's elevator
+            trips[event.passenger] += [event.time, result.passengers[event.passenger].boarded_again, index[event.elevator]]
+    run = {"scheduler": scheduler_title(name), "names": names, "steps": steps, "trips": trips}
+    if building.sky_lobby is not None:  # which floors each shaft serves and its kind, for drawing them (E13)
+        lobby = building.sky_lobby
+        run["spans"] = [[min(floors), max(floors)] for floors in building.stops()]
+        run["kinds"] = ["high" if min(f) == lobby else "express" if len(f) == 2 else "low" for f in building.stops()]
+        run["sky_lobby"] = lobby
+    return run
 
 
 def _sign(n: int) -> int:

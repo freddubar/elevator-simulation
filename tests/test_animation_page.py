@@ -306,7 +306,7 @@ def test_the_follow_line_uses_the_approved_wording_for_each_part_of_the_trip(tmp
     _, page = run_page(tmp_path, BRIEF_SAMPLE)
 
     # Filled in on the page, e.g. "p193: called at 398, got on E2 at 412, riding to floor 40".
-    assert page_data(page)["words"]["follow"] == {
+    assert {key: page_data(page)["words"]["follow"][key] for key in ("before", "waiting", "riding", "arrived")} == {
         "before": "{p}: calls at step {called} from floor {origin}, going to floor {destination}",
         "waiting": "{p}: called at {called} from floor {origin}, waiting for {elevator}",
         "riding": "{p}: called at {called}, got on {elevator} at {boarded}, riding to floor {destination}",
@@ -328,3 +328,113 @@ def test_each_step_lists_where_someone_was_left_behind_by_a_full_elevator(tmp_pa
     assert nearest["scheduler"] == "Nearest car"
     assert nearest["steps"][836]["left"] == [[1, 20]]
     assert nearest["steps"][836]["elevators"][1][1] == 10  # still full: p130 did not get on
+
+
+# ---------- the sky lobby page (#68) ----------
+
+def sky_lobby_page(tmp_path, *args):
+    out = tmp_path / "out"
+    done = subprocess.run(
+        [sys.executable, "-m", "elevator", "compare", "--sky-lobby", "30", *args, "--out-dir", str(out)],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    )
+    return done.stdout, out / "sky-lobby.html"
+
+
+def test_compare_with_a_sky_lobby_writes_its_own_page_with_the_building_without_and_with_it(tmp_path):
+    stdout, page = sky_lobby_page(tmp_path, "--elevators", "6", "--passengers", "20", "--duration", "200")
+
+    assert f"Animation:     {page}" in stdout
+    assert not (tmp_path / "out" / "compare.html").exists()
+    data = page_data(page)
+    assert [s["label"] for s in data["sets"]] == ["Morning", "Evening", "Lunchtime"]
+    assert data["sets"][0]["title"] == (
+        "Traffic: morning, 20 passengers over 200 time steps, seed 1 (6 elevators, 60 floors, capacity 10)"
+    )
+    for page_set in data["sets"]:
+        plain, lobby = page_set["runs"]
+        assert [plain["scheduler"], lobby["scheduler"]] == ["Every elevator stops at every floor", "Sky lobby at floor 30"]
+        assert first_calls(plain) == first_calls(lobby) and len(first_calls(plain)) == 20  # the same people
+        # Only the sky lobby building says which floors each shaft serves, what kind it is, and where it changes.
+        assert "spans" not in plain and "kinds" not in plain and "sky_lobby" not in plain
+        assert lobby["spans"] == [[1, 30], [1, 30], [1, 30], [1, 30], [30, 60], [30, 60]]
+        assert lobby["kinds"] == ["express", "express", "low", "low", "high", "high"]
+        assert lobby["sky_lobby"] == 30
+    assert data["legend"].startswith(
+        "The two buildings get exactly the same people, calling at the same moments. In the building with the sky "
+        "lobby, express elevators stop only at floors 1 and 30, low elevators at floors 1 to 30 and high elevators at "
+        "floors 30 to 60; anyone going from one half to the other changes at floor 30. Circle: an elevator,"
+    )
+    table = stdout.split("\n")[1:4]  # under the first title: header, then a row per building
+    assert table[0].split()[:3] == ["building", "avg", "wait"]
+    assert table[1].startswith("Every elevator stops at every floor") and table[2].startswith("Sky lobby at floor 30")
+
+
+def test_someone_changing_gets_off_waits_at_the_next_door_and_shows_as_one_event_line(tmp_path):
+    # Anna, 1 -> 45, sky lobby at 30, 3 elevators (E1 express, E2 low, E3 high, which waits at 30): E1 takes her
+    # up, she gets off at 30 at step 31 and is given E3, which boards her at 32 and lets her off at 45 at 48.
+    requests = tmp_path / "requests.csv"
+    requests.write_text("time,id,source,dest\n0,anna,1,45\n")
+    _, page = sky_lobby_page(tmp_path, str(requests))
+    [page_set] = page_data(page)["sets"]
+    steps = page_set["runs"][1]["steps"]
+
+    at_change = steps[31]
+    assert at_change["elevators"][0][:3] == [30, 0, 1]  # E1 at 30, nobody inside, doors open
+    assert at_change["waiting"] == [[2, 30, 1]]  # her dot at E3's door at floor 30
+    assert at_change["counters"] == [1, 0, 0, 1.0]  # waiting 1, in elevators 0, arrived 0
+    assert at_change["events"] == [["anna", "anna got off E1 at floor 30 to change, given E3"]]
+    assert steps[32]["events"] == [["anna", "anna got on E3 at floor 30"]]
+    assert steps[32]["counters"] == [0, 1, 0, 1.0]  # her wait counts once, when she first got on
+    assert steps[48]["counters"] == [0, 0, 1, 1.0]
+
+
+def test_a_trip_with_a_change_holds_both_rides_and_the_follow_box_has_a_line_for_each_part(tmp_path):
+    requests = tmp_path / "requests.csv"
+    requests.write_text("time,id,source,dest\n0,anna,1,45\n0,ben,1,12\n")
+    _, page = sky_lobby_page(tmp_path, str(requests))
+    data = page_data(page)
+    plain, lobby = data["sets"][0]["runs"]
+
+    # [origin, destination, calls, boarded, arrived], then for a change: [got off to change, boarded again,
+    # index of the first ride's elevator]. Anna: E1 to 30, off at 31 and given E3, on at 32, at 45 at 48.
+    assert lobby["trips"]["anna"] == [1, 45, [[0, 0], [31, 2]], 1, 48, 31, 32, 0]
+    assert len(lobby["trips"]["ben"]) == 5 and len(plain["trips"]["anna"]) == 5  # one ride: as before
+
+    # Filled in on the page, e.g. "p211: got off E1 at floor 30 at 1321, waiting for E5".
+    follow = data["words"]["follow"]
+    assert {key: follow[key] for key in ("riding_to_change", "waiting_to_change", "riding_on", "arrived_after_change")} == {
+        "riding_to_change": "{p}: called at {called}, got on {first} at {boarded}, riding to floor {sky_lobby} to change",
+        "waiting_to_change": "{p}: got off {first} at floor {sky_lobby} at {changed}, waiting for {elevator}",
+        "riding_on": "{p}: got on {elevator} at floor {sky_lobby} at {boarded_again}, riding to floor {destination}",
+        "arrived_after_change": "{p}: called at {called}, got on {first} at {boarded}, changed to {elevator} at floor "
+        "{sky_lobby}, got off at floor {destination} at {arrived}. Waited {wait}, total {total}",
+    }
+
+
+def test_only_the_default_comparison_links_to_the_sky_lobby_page(tmp_path):
+    # The site publishes `compare` with its defaults; the sky lobby page runs the same traffic (E11, E13).
+    _, page = compare_page(tmp_path)
+    assert page_data(page)["note"] == {
+        "before": "The same people in a 6-elevator building, with and without ",
+        "link": "a sky lobby",
+        "after": ".",
+        "href": "https://freddubar.github.io/elevator-simulation/sky-lobby/",
+    }
+    for other in (["--pattern", "evening"], ["--elevators", "4"], ["--seed", "2"], ["--weight", "2"]):
+        _, page = compare_page(tmp_path, *other)
+        assert page_data(page)["note"] is None, other
+
+
+def test_a_sky_lobby_page_is_refused_with_many_seeds_or_a_building_that_cannot_have_one(tmp_path):
+    for args, message in (
+        (["--seeds", "2"], "--sky-lobby writes a page for one traffic per pattern: leave out --seeds"),
+        (["--elevators", "2"], "a sky lobby needs at least 3 elevators and a floor between the ground and the top"),
+        (["--floors", "30"], "a sky lobby needs at least 3 elevators and a floor between the ground and the top"),
+    ):
+        done = subprocess.run(
+            [sys.executable, "-m", "elevator", "compare", "--sky-lobby", "30", *args, "--out-dir", str(tmp_path)],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        assert done.returncode == 2 and message in done.stderr, args
+        assert not (tmp_path / "sky-lobby.html").exists()
