@@ -25,7 +25,7 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
     assert f"GitHub runs all {tests} tests" in readme
     assert f"({rules} rules, each with who settled it and why)" in readme
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
-    assert f"<li>{tests} tests run on every change.</li>" in (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
+    assert f"GitHub runs all {tests} tests on every change." in (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
 
 
 def test_the_fairness_weight_section_quotes_its_chart():
