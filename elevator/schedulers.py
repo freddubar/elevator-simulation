@@ -30,7 +30,15 @@ class RoundRobin:
         return chosen
 
 
-class NearestCar:
+class UsesCallHistory:
+    """A scheduler that can use call history (C10): on when its next_callers_share is above 0."""
+
+    def idle_targets(self, idle: int) -> list[int]:
+        """C11: the floors the idle elevators head for, lowest first; none with call history off."""
+        return self._history.targets(idle) if self.next_callers_share else []
+
+
+class NearestCar(UsesCallHistory):
     """Assigns each call to the closest elevator that is idle or heading toward the passenger's origin
     in their direction; if there is none, to the closest elevator. Ties go to the lower number (E1 first).
     With call history on, the distance also counts next_callers_share x the next callers' delay (C10).
@@ -56,7 +64,7 @@ def _approaching(view: ElevatorView, call: Call) -> bool:
     return view.direction == call.direction and (call.origin - view.floor) * call.direction.value >= 0
 
 
-class LowestAddedTime:
+class LowestAddedTime(UsesCallHistory):
     """Assigns each call to the elevator with the smallest added time (C1, C5, C9, C10).
 
     Added time = the new passenger's estimated arrival + weight x the delay their stops add for
@@ -117,6 +125,15 @@ class CallHistory:
         busy_longer = free_with_call[0] - free[i][0]
         calls = Counter(origin for _, origin in self._calls)
         return sum(n / CALLS_KEPT * busy_longer * (soonest(f, with_call) - soonest(f, free)) / 2 for f, n in calls.items())
+
+    def targets(self, idle: int) -> list[int]:
+        """C11: one floor per idle elevator, each placed in turn at the floor called from that most lowers the sum of
+        calls there x floors to the nearest target (ties: the lowest floor); lowest first."""
+        calls, chosen = Counter(origin for _, origin in self._calls), []
+        for _ in range(idle if calls else 0):
+            cost = lambda x: sum(n * min(abs(f - c) for c in [*chosen, x]) for f, n in calls.items())
+            chosen.append(min(sorted(calls), key=cost))
+        return sorted(chosen)
 
 
 def _replay(view: ElevatorView, now: int, extra: Call | None = None) -> tuple[dict[str, int], Spot]:
