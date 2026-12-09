@@ -12,7 +12,7 @@ Each rule line the change adds or touches states what the code does, checked by 
 
 ## README results match the commands
 
-When a change alters traffic, a scheduler or a default, every figure in the README's Results and Bonus sections, and every Reading line that quotes or compares one, is re-derived from the command named above its table. On #40 two Reading lines overstated the numbers: "still well under the other two" for 229 against 279, and "less sharply" for a round-robin jump as large as the morning's.
+When a change alters traffic, a scheduler or a default, every figure in the README's Results section, and every Reading line that quotes or compares one, is re-derived from the command named above its table. On #40 two Reading lines overstated the numbers: "still well under the other two" for 229 against 279, and "less sharply" for a round-robin jump as large as the morning's.
 
 ## Prefer deleting to adding
 
