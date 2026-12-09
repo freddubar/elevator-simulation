@@ -29,6 +29,8 @@ When your output names a domain concept (in an issue title, a refactor proposal,
 
 If the concept you need isn't in the glossary yet, that's a signal: either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
 
+Every line you add to `GLOSSARY.md` or change in it is approved wording, like a README line: the interviewers read the glossary. Quote each one whole to the owner, in the same round as the effort's other wording, before it is committed. On #63 three new terms and two changed definitions reached him only at review.
+
 ## Flag rule conflicts
 
 If your output contradicts a settled rule (the ADRs of other repos), surface it explicitly rather than silently overriding:
