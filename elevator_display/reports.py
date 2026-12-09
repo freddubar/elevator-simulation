@@ -105,15 +105,18 @@ def format_weights(points: list[tuple[float, Figures]]) -> str:
     return _table(rows)
 
 
-def format_next_callers(points: list[tuple[float, Figures, int]], runs: int) -> str:
-    """One row per value: lowest added time's figures, each averaged over the runs, and on how many runs its average
-    total time is lower than with the next callers' delay left out (F12)."""
-    header = ("next callers", "avg total", "p95 wait", "worst wait", "faster than 0")
-    rows = [header] + [
-        (f"{value:g}", f"{f.average_total:.2f}", f"{f.wait_p95:.1f}", f"{f.worst_wait:.1f}", f"{faster}/{runs}")
-        for value, f, faster in points
-    ]
-    return _table(rows)
+def format_call_history(by_name: dict[str, list[tuple[float, Figures, int]]], runs: int) -> str:
+    """A table per scheduler, one row per share of the next callers' delay: its figures, each averaged over the
+    runs, and on how many runs its average total time is lower than without call history (F12)."""
+    parts = []
+    for name, points in by_name.items():
+        header = ("next callers", "avg total", "p95 wait", "worst wait", "faster than 0")
+        rows = [header] + [
+            (f"{value:g}", f"{f.average_total:.2f}", f"{f.wait_p95:.1f}", f"{f.worst_wait:.1f}", f"{faster}/{runs}")
+            for value, f, faster in points
+        ]
+        parts += [f"{name}:", _table(rows)]
+    return "\n".join(parts)
 
 
 def format_elevators(lines: dict[str, Line]) -> str:

@@ -277,8 +277,8 @@ def test_the_waiting_charts_of_a_set_share_the_largest_number_waiting_in_any_of_
     assert [s["waiting_peak"] for s in sets] == [21, 21, 19]  # each set its own scale, not the page's
     lunchtime = sets[2]
 
-    # Most waiting at once: 13 (lowest added time), 18 (nearest car), 19 (round robin); at most 10 ride at once.
-    assert [max(picture["counters"][0] for picture in run["steps"]) for run in lunchtime["runs"]] == [13, 18, 19]
+    # Most waiting at once: 12 (lowest added time), 18 (nearest car), 19 (round robin); at most 10 ride at once.
+    assert [max(picture["counters"][0] for picture in run["steps"]) for run in lunchtime["runs"]] == [12, 18, 19]
     assert lunchtime["waiting_peak"] == 19
 
 

@@ -33,8 +33,7 @@ class RoundRobin:
 class NearestCar:
     """Assigns each call to the closest elevator that is idle or heading toward the passenger's origin
     in their direction; if there is none, to the closest elevator. Ties go to the lower number (E1 first).
-    With call history on (next_callers_share above 0), each one's distance also counts next_callers_share x
-    its next callers' delay (C10).
+    With call history on, the distance also counts next_callers_share x the next callers' delay (C10).
     """
 
     def __init__(self, next_callers_share: float = 0) -> None:
@@ -42,20 +41,14 @@ class NearestCar:
 
     def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
         self._history.add(call, now)
+        free = [_replay(view, now)[1] for view in elevators] if self.next_callers_share and len(elevators) > 1 else []
 
-        def distance(index: int) -> int:
-            return abs(elevators[index].floor - call.origin)
+        def distance(i: int) -> float:
+            delay = self._history.next_callers_delay(free, i, _replay(elevators[i], now, call)[1], now) if free else 0
+            return abs(elevators[i].floor - call.origin) + self.next_callers_share * delay
 
         suitable = [i for i, view in enumerate(elevators) if view.idle or _approaching(view, call)]
-        if not self.next_callers_share or len(elevators) == 1:
-            return min(suitable or range(len(elevators)), key=distance)
-        free = [_replay(view, now)[1] for view in elevators]
-
-        def added(i: int) -> float:
-            delay = self._history.next_callers_delay(free, i, _replay(elevators[i], now, call)[1], now)
-            return distance(i) + self.next_callers_share * delay
-
-        return min(suitable or range(len(elevators)), key=added)
+        return min(suitable or range(len(elevators)), key=distance)
 
 
 def _approaching(view: ElevatorView, call: Call) -> bool:
@@ -69,8 +62,8 @@ class LowestAddedTime:
     Added time = the new passenger's estimated arrival + weight x the delay their stops add for
     everyone already assigned to that elevator + next_callers_share x the next callers' delay. The first
     two come out of replaying the elevator's route with and without the new call. Weight 1 (the
-    default) weighs both equally; 0 counts only the new passenger. next_callers_share 0.1 (the default)
-    counts a tenth of the next callers' delay; 0 leaves it out. Ties go to the lower number (E1 first).
+    default) weighs both equally; 0 counts only the new passenger. next_callers_share 0 (the default)
+    leaves the next callers' delay out; call history on counts a tenth. Ties go to the lower number (E1 first).
     """
 
     def __init__(self, weight: float = 1, next_callers_share: float = 0) -> None:
@@ -114,9 +107,8 @@ class CallHistory:
             self._calls.popleft()
 
     def next_callers_delay(self, free: list[Spot], i: int, free_with_call: Spot, now: int) -> float:
-        """C10, if elevator i takes the call: for each floor called from in the last CALLS_KEPT steps, the calls
-        there / CALLS_KEPT x the steps it is busy longer x half the steps later the first elevator could reach
-        that floor. `free` holds where each elevator is free again without the call."""
+        """C10, if elevator i takes the call (`free`: where each is free again without it): for each floor called from,
+        the calls there / CALLS_KEPT x the steps i is busy longer x half the steps later the first elevator gets there."""
         with_call = [*free[:i], free_with_call, *free[i + 1 :]]
 
         def soonest(floor: int, spots: list[Spot]) -> int:
@@ -167,15 +159,12 @@ SCHEDULERS: dict[str, Callable[[], Scheduler]] = {
 def scheduler_named(name: str, weight: float | None = None, call_history: bool = False) -> Scheduler:
     """A new scheduler of the named kind; ValueError lists the known names.
 
-    `weight` is lowest added time's fairness weight (C5); None keeps its default of 1. The other
-    schedulers have no weight and ignore it, so `compare --weight` runs them as usual.
-    `call_history` switches on call history (C10): a tenth of the next callers' delay counts.
+    `weight` is lowest added time's fairness weight (C5); None keeps its default of 1. `call_history` counts a
+    tenth of the next callers' delay (C10). Round robin uses neither and ignores both, so `compare` runs it as usual.
     """
     if name not in SCHEDULERS:
         raise ValueError(f"unknown scheduler {name!r}; choose one of: {', '.join(SCHEDULERS)}")
     share = CALL_HISTORY_SHARE if call_history else 0
     if name == "lowest-added-time":
-        return LowestAddedTime(weight=1 if weight is None else weight, next_callers_share=share)
-    if name == "nearest-car":
-        return NearestCar(next_callers_share=share)
-    return SCHEDULERS[name]()
+        return LowestAddedTime(1 if weight is None else weight, share)
+    return NearestCar(share) if name == "nearest-car" else RoundRobin()
