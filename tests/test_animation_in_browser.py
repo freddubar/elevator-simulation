@@ -40,13 +40,13 @@ def evening_page(tmp_path_factory):
     return out / "compare.html"
 
 
-def open_in_chrome(page: Path, query: str = "") -> tuple[str, str]:
-    """The page as Chrome shows it after 3 seconds of virtual time, and Chrome's log (page errors land there)."""
+def open_in_chrome(page: Path, query: str = "", seconds: int = 3) -> tuple[str, str]:
+    """The page as Chrome shows it after `seconds` of virtual time, and Chrome's log (page errors land there)."""
     assert CHROME, "Chrome is missing on this test machine"
     done = subprocess.run(
         [
             CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--enable-logging=stderr", "--v=0",
-            "--window-size=1440,900", "--virtual-time-budget=3000", "--dump-dom", page.as_uri() + query,
+            "--window-size=1440,900", f"--virtual-time-budget={seconds * 1000}", "--dump-dom", page.as_uri() + query,
         ],
         capture_output=True, text=True, timeout=60,
     )
@@ -190,3 +190,20 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after():
     assert re.search(r'<body class="first">', dom) and 'class="logo"' in dom
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#2")
     assert '<body class="first">' not in dom and '<svg class="corner"' in dom
+
+
+def test_each_try_on_slide_3_counts_the_time_steps_and_names_every_stop():
+    # One time step per floor and per stop (A4): E1 from floor 3 stops at 6 (step 4), 9 (step 8) and 13 (step 13);
+    # E2 from floor 1 stops at 6 (step 6) and 9 (step 10). Played at 0.4 s a step, so 8 s sees both to the end.
+    tries = {
+        "#3.1": ("e1", -336, 13, ["Step 4: Cara gets on at floor 6", "Step 8: Cara gets off at floor 9",
+                                  "Step 13: Anna and Ben get off at floor 13"]),
+        "#3.2": ("e2", -224, 10, ["Step 6: Cara gets on at floor 6", "Step 10: Cara gets off at floor 9"]),
+    }
+    for link, (car, offset, last, stops) in tries.items():
+        dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", link, seconds=8)
+        assert "Uncaught" not in log
+        assert re.search(rf'<g id="{car}" style="transform: translateY\({offset}px\)', dom), f"{car} did not end at its last floor"
+        assert re.search(rf'id="clock">Time steps since Cara\'s call: {last}<', dom)
+        assert re.findall(r'<li>(Step \d+: [^<]*)</li>', dom) == stops
+        assert re.search(r'<g id="cara-off" class="on"', dom), "Cara is not shown at floor 9"

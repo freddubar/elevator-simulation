@@ -77,7 +77,7 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers), and again with a sky lobby each one with 3 elevators and 4 floors or more, under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at floor 1 or the sky lobby) with the elevator there; on every ride, the elevator only moves toward the floor where the passenger gets off; nobody is faster than a private elevator; each passenger's wait is all their waits added; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 231 tests on every push and pull request.
+- **On every change**: GitHub runs all 232 tests on every push and pull request.
 
 [↑ Contents](#elevator-simulation)
 
@@ -192,7 +192,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 231 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 232 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 [↑ Contents](#elevator-simulation)
