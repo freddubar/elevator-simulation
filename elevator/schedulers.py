@@ -33,9 +33,12 @@ class RoundRobin:
 class UsesCallHistory:
     """A scheduler that can use call history (C10): on when its next_callers_share is above 0."""
 
-    def idle_targets(self, idle: int) -> list[int]:
+    def __init__(self, next_callers_share: float = 0) -> None:
+        self.next_callers_share, self._history = next_callers_share, CallHistory()
+
+    def idle_targets(self, idle: int, now: int) -> list[int]:
         """C11: the floors the idle elevators head for, lowest first; none with call history off."""
-        return self._history.targets(idle) if self.next_callers_share else []
+        return self._history.targets(idle, now) if self.next_callers_share else []
 
 
 class NearestCar(UsesCallHistory):
@@ -43,9 +46,6 @@ class NearestCar(UsesCallHistory):
     in their direction; if there is none, to the closest elevator. Ties go to the lower number (E1 first).
     With call history on, the distance also counts next_callers_share x the next callers' delay (C10).
     """
-
-    def __init__(self, next_callers_share: float = 0) -> None:
-        self.next_callers_share, self._history = next_callers_share, CallHistory()
 
     def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
         self._history.add(call, now)
@@ -77,10 +77,10 @@ class LowestAddedTime(UsesCallHistory):
     def __init__(self, weight: float = 1, next_callers_share: float = 0) -> None:
         if not (math.isfinite(weight) and weight >= 0):
             raise ValueError(f"the weight must be a number 0 or more, not {weight}")
-        self.weight, self.next_callers_share = weight, next_callers_share
+        super().__init__(next_callers_share)
+        self.weight = weight
         self._without: dict[ElevatorView, tuple[int, Spot]] = {}  # this step: (arrivals' sum, where free again)
         self._now: int | None = None
-        self._history = CallHistory()
 
     def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
         self._history.add(call, now)
@@ -126,10 +126,10 @@ class CallHistory:
         calls = Counter(origin for _, origin in self._calls)
         return sum(n / CALLS_KEPT * busy_longer * (soonest(f, with_call) - soonest(f, free)) / 2 for f, n in calls.items())
 
-    def targets(self, idle: int) -> list[int]:
+    def targets(self, idle: int, now: int) -> list[int]:
         """C11: one floor per idle elevator, each placed in turn at the floor called from that most lowers the sum of
         calls there x floors to the nearest target (ties: the lowest floor); lowest first."""
-        calls, chosen = Counter(origin for _, origin in self._calls), []
+        calls, chosen = Counter(origin for time, origin in self._calls if time > now - CALLS_KEPT), []
         for _ in range(idle if calls else 0):
             cost = lambda x: sum(n * min(abs(f - c) for c in [*chosen, x]) for f, n in calls.items())
             chosen.append(min(sorted(calls), key=cost))
