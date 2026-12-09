@@ -12,6 +12,7 @@
   header { padding: 12px 18px 4px; display: grid; gap: 8px; }
   h1 { font-size: 15px; margin: 0; font-weight: 600; }
   .legend { color: #9aa6b8; max-width: 1100px; margin: 0; }
+  .note { margin: 0; } .note a { color: #4fd1c5; }
   .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .controls input[type=range] { flex: 1; min-width: 200px; accent-color: #4fd1c5; }
   .clock { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 110px; }
@@ -43,6 +44,7 @@
   <div class="patterns" id="patterns"></div>
   <h1 id="title"></h1>
   <p class="legend" id="legend"></p>
+  <p class="note" id="note" hidden></p>
   <div class="controls">
     <button id="play">▶ Play</button>
     <label>speed <select id="speed">
@@ -66,6 +68,10 @@ const WORDS = DATA.words;
 let set = DATA.sets[0];
 const $ = id => document.getElementById(id);
 $("legend").textContent = DATA.legend;
+if (DATA.note) {  // the default comparison links to the sky lobby page (E13)
+  const link = document.createElement("a"); link.href = DATA.note.href; link.textContent = DATA.note.link;
+  $("note").append(DATA.note.before, link, DATA.note.after); $("note").hidden = false;
+}
 
 // ---------- one building per run ----------
 let buildings = [], lastStep = 0;
@@ -116,7 +122,8 @@ function draw(b, clock) {
   }
   const ctx = b.canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  const floors = DATA.floors, top = 18, bottom = 44, left = 28;  // room under floor 1 for the names (E7)
+  const floors = DATA.floors, top = 18, left = 28;
+  const bottom = b.run.kinds ? 58 : 44;  // room under floor 1 for the names (E7), and each one's kind (E13)
   const fh = (H - top - bottom) / floors, yOf = f => top + (floors - f + 0.5) * fh;
   const lane = (W - left) / b.run.names.length, shaftX = i => left + lane * (i + 0.6);
   const R = Math.max(10, Math.min(16, lane * 0.16));
@@ -145,12 +152,24 @@ function draw(b, clock) {
     ctx.fillStyle = "#5b6577"; ctx.fillText(f, left - 8, yOf(f) + 3);
     ctx.strokeStyle = "#ffffff0c"; ctx.beginPath(); ctx.moveTo(left, yOf(f)); ctx.lineTo(W, yOf(f)); ctx.stroke();
   }
+  const lobby = b.run.sky_lobby;  // a building with a sky lobby: a dashed line across it, named (E13)
+  if (lobby) {
+    ctx.strokeStyle = "#f6c35b88"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(left, yOf(lobby)); ctx.lineTo(W, yOf(lobby)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#f6c35b"; ctx.textAlign = "right"; ctx.font = "600 10px sans-serif";
+    ctx.fillText("Sky lobby", W - 4, yOf(lobby) - R - 6);  // above an elevator standing at the sky lobby
+  }
   b.run.names.forEach((name, i) => {
-    const x = shaftX(i);
+    const x = shaftX(i), [lo, hi] = b.run.spans ? b.run.spans[i] : [1, floors];  // the floors it serves (E13)
     ctx.strokeStyle = "#ffffff22"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, yOf(1) + fh / 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, hi === floors ? top : yOf(hi) - fh / 2); ctx.lineTo(x, yOf(lo) + fh / 2); ctx.stroke();
+    if (b.run.kinds && b.run.kinds[i] === "express") {  // an express elevator stops only at its two ends
+      ctx.fillStyle = "#ffffff55"; for (const f of [lo, hi]) ctx.fillRect(x - 6, yOf(f) - 1, 12, 2);
+    }
     ctx.fillStyle = "#8995a8"; ctx.textAlign = "center"; ctx.font = "600 11px sans-serif";
-    ctx.fillText(name, x, H - 8);
+    if (b.run.kinds) {  // its kind under its name
+      ctx.fillText(name, x, H - 22); ctx.font = "10px sans-serif"; ctx.fillText(b.run.kinds[i], x, H - 8);
+    } else ctx.fillText(name, x, H - 8);
   });
   const place = followedPlace(b.run, frac > 0 ? base + 1 : base);
   for (const [i, floor, n] of now.waiting) {  // waiting people, by the door of their elevator (E2)
@@ -246,24 +265,35 @@ function tripAt(run, step) {  // the followed person's part of the trip at this 
   if (!followed || !Object.hasOwn(run.trips, followed)) return null;
   const trip = run.trips[followed];
   step = Math.min(step, run.steps.length - 1);
-  const [origin, destination, calls, boarded, arrived] = trip;
+  // The last three only for someone who changes at the sky lobby (E13): when they got off, boarded again, first ride.
+  const [origin, destination, calls, boarded, arrived, changed, boardedAgain, first] = trip;
   const called = calls[0][0], given = calls.filter(([s]) => s <= step).pop();
-  const part = step < called ? "before" : step < boarded ? "waiting" : step < arrived ? "riding" : "arrived";
-  const index = (part === "waiting" ? given : calls[calls.length - 1])[1];  // waiting: their latest call's elevator
-  return { part, origin, destination, called, boarded, arrived, index, elevator: run.names[index] };
+  let part = step < called ? "before" : step < boarded ? "waiting" : step < arrived ? "riding" : "arrived";
+  if (changed !== undefined && part !== "before" && part !== "waiting") {
+    part = step < changed ? "riding_to_change" : step < boardedAgain ? "waiting_to_change"
+         : step < arrived ? "riding_on" : "arrived_after_change";
+  }
+  const waits = part === "waiting" || part === "waiting_to_change";
+  const index = part === "riding_to_change" ? first : (waits ? given : calls[calls.length - 1])[1];  // waiting: latest call's
+  return { part, origin, destination, called, boarded, arrived, changed, boardedAgain, index, elevator: run.names[index],
+           first: run.names[first] };
 }
 function followedPlace(run, step) {
   const at = tripAt(run, step);
   if (!at) return null;
   if (at.part === "waiting") return { waiting: at.index, floor: at.origin };
-  if (at.part === "riding") return { riding: at.index };
+  if (at.part === "waiting_to_change") return { waiting: at.index, floor: run.sky_lobby };
+  if (["riding", "riding_to_change", "riding_on"].includes(at.part)) return { riding: at.index };
   return null;
 }
 function followText(b, step) {
   const at = tripAt(b.run, step);
   if (!at) { b.followLine.textContent = ""; return; }
+  const waitAtSkyLobby = at.changed === undefined ? 0 : at.boardedAgain - at.changed;  // wait: both waits (G4)
   const values = { p: followed, called: at.called, origin: at.origin, destination: at.destination, elevator: at.elevator,
-                   boarded: at.boarded, arrived: at.arrived, wait: at.boarded - at.called, total: at.arrived - at.called };
+                   boarded: at.boarded, arrived: at.arrived, wait: at.boarded - at.called + waitAtSkyLobby,
+                   total: at.arrived - at.called, first: at.first, changed: at.changed, boarded_again: at.boardedAgain,
+                   sky_lobby: b.run.sky_lobby };
   b.followLine.textContent = WORDS.follow[at.part].replace(/\{(\w+)\}/g, (_, key) => values[key]);
 }
 

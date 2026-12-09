@@ -62,9 +62,9 @@ def format_summary(result: SimulationResult) -> str:
 BEST_POSSIBLE = "Best possible average total: {:.2f} (each passenger with their own elevator{})"
 
 
-def format_comparison(results: list[tuple[str, SimulationResult]]) -> str:
-    """One row per scheduler, all run on the same requests."""
-    header = ("scheduler", "avg wait", "p95 wait", "avg total", "vs best", "p95 total", "max total", "left behind")
+def format_comparison(results: list[tuple[str, SimulationResult]], first_column: str = "scheduler") -> str:
+    """One row per scheduler (or per building), all run on the same requests."""
+    header = (first_column, "avg wait", "p95 wait", "avg total", "vs best", "p95 total", "max total", "left behind")
     rows = [header]
     for name, result in results:
         s = result.summary

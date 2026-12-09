@@ -80,7 +80,7 @@ Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers), and again with a sky lobby each one with 3 elevators and 3 floors or more, under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at the sky lobby) with the elevator there; once on board, a passenger only moves toward their destination; nobody is faster than a private elevator; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 185 tests on every push and pull request.
+- **On every change**: GitHub runs all 195 tests on every push and pull request.
 
 ## How to run it
 
@@ -137,6 +137,7 @@ python3 -m elevator compare --pattern morning --passengers 500 --seed 2
 python3 -m elevator compare examples/brief_sample.csv  # or any CSV file
 python3 -m elevator compare --seeds 10                 # 10 random traffics per pattern, summarised
 python3 -m elevator compare --seeds 10 --weight 0      # lowest added time ignoring the delay to others
+python3 -m elevator compare --sky-lobby 30 --elevators 6   # lowest added time without and with a sky lobby; writes output/sky-lobby.html
 ```
 
 Each table runs all three schedulers on exactly the same requests. `compare` also writes `output/compare.html`: the three schedulers side by side on one clock, with a switch between the traffic patterns (none with `--seeds`). Generated traffic is repeatable: the same seed always gives the same requests. "vs best" says how many times longer an average trip takes than the best possible one, where every passenger has their own elevator waiting at their floor; [Results](#results) explains it with an example.
@@ -184,7 +185,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 185 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 195 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 ## Results
@@ -362,6 +363,9 @@ Reading:
 - With 6 elevators the gap shrinks to 6–11% (morning: 52.70 without, 55.62 with; evening: 49.81 and 55.48), and in the 95th percentile wait to 3–5%.
 - With 3 elevators, planning for the next callers makes the sky lobby slower than it would be without it (`python3 -m elevator experiment next-callers --sky-lobby 30 --elevators 3`): it does not know which floors each elevator stops at. With 6 elevators it still helps a little.
 - Two costs come with it: a second wait at floor 30 for everyone going above it, and fewer elevators to choose from for each call. What it buys a real tower, more usable office space on each floor ([Wikipedia: Sky lobby](https://en.wikipedia.org/wiki/Sky_lobby)), is outside a simulation that measures only time.
+- It also gives every floor the same time, so the express elevators' long run without stops gains nothing over many short ones; see [Other improvements](#other-improvements).
+
+Watch it: [the two 6-elevator buildings side by side](https://freddubar.github.io/elevator-simulation/sky-lobby/), with the same people on one clock, morning, evening and lunchtime.
 
 ### The animation
 
@@ -413,3 +417,4 @@ Each one run on the same days as lowest added time, tuned on days 1 to 10, check
 - **Test my own guesses (a fuller Monte Carlo)**: run hundreds of random days where the things I chose also vary, such as the share of trips to or from floor 1 and the number of people, and check that lowest added time still wins.
 - **A faster estimate** for lowest added time (jump between stops with a cheaper queue estimate), so heavy overload runs as fast as normal loads.
 - **Keep room** for someone further along who called earlier, so nobody can be passed over repeatedly.
+- **Starting and stopping take time**: today every floor takes one time step, whether the elevator is speeding up, slowing down or passing at full speed (the brief's rule). A real elevator covers a floor faster at full speed than when it starts or stops, so a long run without stops gains the most, and that is the express elevators' run from floor 1 to floor 30. This simulation ignores it, and modelling it could change the [sky lobby result](#express-elevators-and-a-sky-lobby).

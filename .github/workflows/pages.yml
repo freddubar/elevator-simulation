@@ -2,7 +2,7 @@ name: pages
 
 # The online comparison (display rule E11, docs/display-rules.md): on every push to main, generate the default `compare` page from the
 # code and publish it with GitHub Pages as the site's front page. Pull requests build it without publishing.
-# Any files in site/slides/ are published beside it, under /slides/.
+# The sky lobby page (E13) is published beside it, under /sky-lobby/; any files in site/slides/ under /slides/.
 
 on:
   push:
@@ -27,12 +27,15 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install .
       - run: python -m elevator compare --out-dir build-site
+      - run: python -m elevator compare --sky-lobby 30 --elevators 6 --out-dir build-site
       - name: Arrange the site
         run: |
           mkdir -p _site
           cp build-site/compare.html _site/index.html
+          mkdir -p _site/sky-lobby && cp build-site/sky-lobby.html _site/sky-lobby/index.html
           if [ -d site/slides ]; then cp -r site/slides _site/slides; fi
           test "$(wc -c < _site/index.html)" -gt 100000  # never publish an empty or cut-off page
+          test "$(wc -c < _site/sky-lobby/index.html)" -gt 100000
           ls -la _site
       - uses: actions/upload-pages-artifact@v3
         with:
