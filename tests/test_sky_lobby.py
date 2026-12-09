@@ -15,7 +15,7 @@ def run(rows, elevators=3, floors=60, sky_lobby=30, scheduler=None):
 
 
 def test_a_passenger_whose_floors_no_elevator_stops_at_both_changes_at_the_sky_lobby():
-    # 3 elevators: E1 express (1 and 30), E2 low (1-30), E3 high (30-60), which starts at 30.
+    # 3 elevators: E1 express (1 and 30), E2 low (1-29), E3 high (30-60), which starts at 30.
     # Anna, 1 -> 45: E1 to floor 30, gets off and changes, E3 to 45.
     result = run([row(0, "anna", 1, 45)])
 
@@ -111,7 +111,7 @@ def test_someone_changing_keeps_their_first_call_time_and_boards_before_a_later_
     )
 
     anna, fay = result.passengers["anna"], result.passengers["fay"]
-    assert (anna.changed, anna.boarded_again) == (31, 48)
+    assert (anna.changed, anna.wait) == (31, 1 + 17)  # on E3 at 48: 17 steps after getting off at 31
     assert fay.times_left_behind == 1
 
 
@@ -185,3 +185,24 @@ def test_from_a_low_floor_to_a_high_floor_one_rides_down_to_floor_1_then_express
     ]
     p211 = result.passengers["p211"]
     assert (p211.wait, p211.travel, p211.total) == (30, 64, 94)
+
+
+@pytest.mark.parametrize(
+    "trip, events",
+    [
+        # Kim, 28 -> 30: low E2 down to 1, express E1 up to 30 (low elevators no longer reach 30).
+        ((0, "kim", 28, 30), [(0, "assigned", "E2", 28), (28, "boarded", "E2", 28), (56, "changed", "E2", 1),
+                               (56, "assigned", "E1", 1), (57, "boarded", "E1", 1), (87, "arrived", "E1", 30)]),
+        # Lou, 30 -> 28: express E1 (up from 1 for him) down to 1, low E2 up to 28.
+        ((0, "lou", 30, 28), [(0, "assigned", "E1", 30), (30, "boarded", "E1", 30), (60, "changed", "E1", 1),
+                               (60, "assigned", "E2", 1), (61, "boarded", "E2", 1), (89, "arrived", "E2", 28)]),
+        # Max, 1 -> 30: one express ride.
+        ((0, "max", 1, 30), [(0, "assigned", "E1", 1), (1, "boarded", "E1", 1), (31, "arrived", "E1", 30)]),
+        # Ned, 5 -> 12: one low ride.
+        ((0, "ned", 5, 12), [(0, "assigned", "E2", 5), (5, "boarded", "E2", 5), (13, "arrived", "E2", 12)]),
+    ],
+)
+def test_trips_to_or_from_the_sky_lobby_and_within_the_low_floors_take_the_routes_of_the_rule(trip, events):
+    # G2 (#81): one ride when one elevator stops at both floors, else to the sky lobby when an elevator here stops
+    # there, else to floor 1.
+    assert [(e.time, e.kind, e.elevator, e.floor) for e in run([trip]).events] == events

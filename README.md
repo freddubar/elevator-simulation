@@ -41,7 +41,7 @@ Every time step: calls made at that step are assigned (no scheduler ever sees a 
 
 Wait time runs from the first call to the end of the stop where the passenger boards; travel time from then to the end of the stop where they arrive; total time is the sum. The brief's anchor: one elevator, a passenger from floor 1 to floor 5 at time 0 waits 1 and travels 5 (total 6).
 
-Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 842 lines of Python in all, kept within 850 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); besides them, `__main__.py` is two lines that hand the command line over and `__init__.py` is one line. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs), `charts.py` (presentation SVGs) and the animation pages. The engine imports nothing from it, apart from that two-line hand-over.
+Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 840 lines of Python in all, kept within 850 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); besides them, `__main__.py` is two lines that hand the command line over and `__init__.py` is one line. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs), `charts.py` (presentation SVGs) and the animation pages. The engine imports nothing from it, apart from that two-line hand-over.
 
 ### 2.1 Lowest added time
 
@@ -77,7 +77,7 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers), and again with a sky lobby each one with 3 elevators and 4 floors or more, under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at floor 1 or the sky lobby) with the elevator there; on every ride, the elevator only moves toward the floor where the passenger gets off; nobody is faster than a private elevator; each passenger's wait is all their waits added; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 220 tests on every push and pull request.
+- **On every change**: GitHub runs all 224 tests on every push and pull request.
 
 [↑ Contents](#elevator-simulation)
 
@@ -192,7 +192,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 220 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 224 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 [↑ Contents](#elevator-simulation)

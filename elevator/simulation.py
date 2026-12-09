@@ -21,7 +21,7 @@ class Config:
     elevators: int = 3
     floors: int = 60
     capacity: int = 10
-    sky_lobby: int | None = None  # the floor where express, low and high elevators meet (G1); None: no sky lobby
+    sky_lobby: int | None = None  # the floor where express and high elevators meet (G1); None: no sky lobby
 
     def __post_init__(self) -> None:
         if self.elevators < 1 or self.floors < 2 or self.capacity < 1:

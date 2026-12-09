@@ -93,7 +93,6 @@ class PassengerRecord:
     arrived: int | None = None
     times_left_behind: int = 0
     changed: int | None = None  # when they last got off to change (at the sky lobby or floor 1)
-    boarded_again: int | None = None  # when they last boarded after a change
     waited_at_changes: int = 0  # from getting off to boarding again, every change added (G4)
 
     @property

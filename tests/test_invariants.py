@@ -133,7 +133,7 @@ def test_every_run_keeps_the_rules_that_must_always_hold(name):
         for p, r in records.items():
             one_ride = any(r.origin in floors and r.destination in floors for floors in stops)
             assert (changes[p] == 0) == one_ride and changes[p] <= 2, case
-            assert (r.changed is None) == one_ride and (r.changed is None) == (r.boarded_again is None), case
+            assert (r.changed is None) == one_ride, case
             assert r.wait == waited[p], case
 
         # On every ride the elevator only moves toward the floor where the passenger gets off (B2 and the sweep).

@@ -195,12 +195,11 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
         p: [record.origin, record.destination, [], record.boarded, record.arrived]
         for p, record in result.passengers.items()
     }
+    rides: dict[str, list] = {}  # someone who changes: [[elevator index, step on, step off, floor off], ...] (E13)
     for event in result.events:
         if event.kind == "assigned":  # the first call, each call made again after being left behind, a change
             trips[event.passenger][2].append([event.time, index[event.elevator]])
-    rides: dict[str, list] = {}  # someone who changes: [[elevator index, step on, step off, floor off], ...] (E13)
-    for event in result.events:
-        if event.kind == "boarded":
+        elif event.kind == "boarded":
             rides.setdefault(event.passenger, []).append([index[event.elevator], event.time])
         elif event.kind in ("changed", "arrived"):
             rides[event.passenger][-1] += [event.time, event.floor]

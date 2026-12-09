@@ -111,8 +111,7 @@ def step(
             record = passengers[request.passenger]
             if record.boarded is None:
                 record.boarded = t + 1
-            else:
-                record.boarded_again = t + 1
+            else:  # boarding again after a change (G4)
                 record.waited_at_changes += t + 1 - record.changed
             log("boarded", request)
         left_behind = waiting_here[room:]
