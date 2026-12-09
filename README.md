@@ -300,7 +300,10 @@ Lowest added time at each share tried, on the same check traffics:
 
 ### Elevators needed
 
-`python3 -m elevator experiment elevators`: every scheduler with 1 to 6 elevators on the same 10 traffics per pattern (300 passengers over 1,800 time steps, 60 floors, capacity 10). Average total time over the 10 runs:
+`python3 -m elevator experiment elevators`: every scheduler with 1 to 6 elevators on the same 10 traffics per pattern (300 passengers over 1,800 time steps, 60 floors, capacity 10).
+
+<details>
+<summary>Average total time over the 10 runs, with 1 to 6 elevators</summary>
 
 <table>
 <thead>
@@ -316,6 +319,8 @@ Lowest added time at each share tried, on the same check traffics:
 <tr><td align="right">6</td><td align="right">52.60</td><td align="right">60.56</td><td align="right">75.22</td><td align="right">49.87</td><td align="right">55.95</td><td align="right">73.56</td><td align="right">51.76</td><td align="right">58.63</td><td align="right">75.70</td></tr>
 </tbody>
 </table>
+
+</details>
 
 Reading:
 
