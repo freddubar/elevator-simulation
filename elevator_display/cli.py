@@ -30,20 +30,24 @@ def main(argv: list[str] | None = None) -> None:
     building_options.add_argument("--elevators", type=int, default=Config.elevators)
     building_options.add_argument("--floors", type=int, default=Config.floors)
     building_options.add_argument("--capacity", type=int, default=Config.capacity)
-    weight_option = argparse.ArgumentParser(add_help=False)
-    weight_option.add_argument(
+    scheduler_options = argparse.ArgumentParser(add_help=False)
+    scheduler_options.add_argument(
         "--weight", type=float,
         help="lowest added time only: how much the delay to people already assigned counts (default 1; 0 = not at all)",
     )
+    scheduler_options.add_argument(
+        "--call-history", action="store_true",
+        help="lowest added time and nearest car: also count a tenth of the next callers' delay (off by default)",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
 
-    run = commands.add_parser("run", parents=[building_options, weight_option], help="simulate the requests in a CSV file (time,id,source,dest)")
+    run = commands.add_parser("run", parents=[building_options, scheduler_options], help="simulate the requests in a CSV file (time,id,source,dest)")
     run.add_argument("requests", type=Path)
     run.add_argument("--scheduler", choices=SCHEDULERS, default="lowest-added-time", help="how calls are assigned")
     run.add_argument("--out-dir", type=Path, default=Path("output"), help="where the two logs and the animation page go")
 
     compare = commands.add_parser(
-        "compare", parents=[building_options, weight_option],
+        "compare", parents=[building_options, scheduler_options],
         help="run every scheduler on the same requests: a CSV file, or generated traffic (all patterns by default)",
     )
     compare.add_argument("requests", type=Path, nargs="?", help="a CSV file; leave out to use generated traffic")
@@ -105,6 +109,8 @@ def main(argv: list[str] | None = None) -> None:
     except ValueError as error:
         parser.error(str(error))
     _check_weight(args, parser)
+    if getattr(args, "call_history", False) and getattr(args, "scheduler", None) == "round-robin":
+        parser.error("--call-history applies to lowest-added-time and nearest-car only")
     if args.command == "run":
         _run(args, config, parser)
     elif args.command == "compare":
@@ -124,7 +130,7 @@ def _charts(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
 
 def _run(args: argparse.Namespace, config: Config, parser: argparse.ArgumentParser) -> None:
     rows = _read_csv(args.requests, parser)
-    result = simulate(rows, config, scheduler_named(args.scheduler, args.weight))
+    result = simulate(rows, config, scheduler_named(args.scheduler, args.weight, args.call_history))
     args.out_dir.mkdir(parents=True, exist_ok=True)
     positions, events = args.out_dir / "positions.csv", args.out_dir / "events.csv"
     page = args.out_dir / "animation.html"
@@ -184,7 +190,7 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
         page, legend, first_column = args.out_dir / "sky-lobby.html", sky_lobby_legend(lobby), "building"
     page_sets = []
     for title, rows, label in runs:
-        results = [(heading, simulate(rows, building, scheduler_named(name, args.weight)), building)
+        results = [(heading, simulate(rows, building, scheduler_named(name, args.weight, args.call_history)), building)
                    for heading, building, name in columns]
         page_sets.append(PageSet(title, results, label))
         print(title)
@@ -196,7 +202,7 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
     args.out_dir.mkdir(parents=True, exist_ok=True)
     # The page the site publishes (default traffic and building) links to the sky lobby page, on the same people.
     published = args.requests is None and all(v is None for v in traffic.values()) and config == Config()
-    note = SKY_LOBBY_NOTE if published and args.sky_lobby is None and args.weight is None else None
+    note = SKY_LOBBY_NOTE if published and args.sky_lobby is None and args.weight is None and not args.call_history else None
     write_animation_page(page, page_sets, legend, config, note)
     print(f"Animation:     {page}")
 
@@ -215,7 +221,7 @@ def _compare_seeds(
         except ValueError as error:
             parser.error(str(error))
         runs = [
-            [(_label(name, args), simulate(rows, config, scheduler_named(name, args.weight))) for name in SCHEDULERS]
+            [(_label(name, args), simulate(rows, config, scheduler_named(name, args.weight, args.call_history))) for name in SCHEDULERS]
             for rows in traffics
         ]
         print(
@@ -329,10 +335,11 @@ def _check_weight(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
 
 
 def _label(name: str, args: argparse.Namespace) -> str:
-    """The scheduler's name, with the weight when --weight was given: `lowest-added-time (weight 0.5)`."""
-    if name == "lowest-added-time" and args.weight is not None:
-        return f"{name} (weight {args.weight:g})"
-    return name
+    """The scheduler's name, with the settings given: `lowest-added-time (weight 0.5, call history)`."""
+    settings = [f"weight {args.weight:g}"] if name == "lowest-added-time" and args.weight is not None else []
+    if name != "round-robin" and args.call_history:
+        settings.append("call history")
+    return f"{name} ({', '.join(settings)})" if settings else name
 
 
 def _read_csv(path: Path, parser: argparse.ArgumentParser) -> list[list[str]]:
