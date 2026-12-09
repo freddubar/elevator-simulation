@@ -1,4 +1,4 @@
-"""The animation page in Chrome, for what only the browser does: playing, following one person.
+"""The animation page in Chrome, for what only the browser does: playing, following one person; and the interview slides.
 
 The page is written through the command line, then opened in headless Chrome, which prints the page as it
 stands after a few seconds of play. Skipped where no Chrome is installed (GitHub's test machines have one).
@@ -151,3 +151,14 @@ def test_following_someone_who_changes_twice_tells_every_ride_in_the_approved_wo
         94: "p211: called at 0, got on E2 at 28, changed to E1 at floor 1 and to E3 at floor 30, got off at floor 35 "
             "at 94. Waited 30, total 94",
     }
+
+
+def test_the_slides_open_on_the_slide_in_the_link_with_weight_1_shown():
+    dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#9")
+    assert "Uncaught" not in log
+    shown = re.findall(r'<section class="[^"]*shown[^"]*">\s*<h2>([^<]*)</h2>', dom)
+    assert shown == ["The fairness weight"]
+    assert re.search(r'id="count">9 / 11<', dom)
+    assert re.findall(r'<button aria-pressed="true">([^<]*)</button>', dom) == ["1"]
+    visible = re.findall(r'<div data-weight="([^"]+)">', dom)  # a block without "hidden"
+    assert visible == ["1"]
