@@ -205,11 +205,11 @@ def test_the_sky_lobby_floor_can_be_chosen_and_is_checked():
                       "--floors", "15", "--sky-lobby", "10")
     assert done.returncode == 0, done.stderr
     assert "with a sky lobby at floor 10 " in done.stdout
-    done = experiment("sky-lobby", "--pattern", "morning", "--seeds", "1", "--passengers", "5", "--duration", "20", "--floors", "3")
+    done = experiment("sky-lobby", "--pattern", "morning", "--seeds", "1", "--passengers", "5", "--duration", "20", "--floors", "4")
     assert done.returncode == 0, done.stderr
-    assert "with a sky lobby at floor 2 " in done.stdout  # half of 3 floors rounds down to 1, the ground: at least 2
+    assert "with a sky lobby at floor 3 " in done.stdout  # half of 4 floors is 2: at least 3, so low elevators get 1 and 2
     refused = experiment("sky-lobby", "--floors", "15", "--sky-lobby", "15")
-    assert refused.returncode == 2 and "a sky lobby needs at least 3 elevators and a floor between the ground and the top" in refused.stderr
+    assert refused.returncode == 2 and "a sky lobby needs at least 3 elevators and a floor from 3 to one below the top" in refused.stderr
     refused = experiment("sky-lobby", "--elevators", "4")
     assert refused.returncode == 2 and "experiment sky-lobby tries 3 and 6 elevators: leave out --elevators" in refused.stderr
     refused = experiment("weights", "--sky-lobby", "30")

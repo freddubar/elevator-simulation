@@ -263,37 +263,40 @@ function follow(p) { $("follow").value = p; setFollowed(p); }
 
 function tripAt(run, step) {  // the followed person's part of the trip at this step (clamped to the run), or null
   if (!followed || !Object.hasOwn(run.trips, followed)) return null;
-  const trip = run.trips[followed];
   step = Math.min(step, run.steps.length - 1);
-  // The last three only for someone who changes at the sky lobby (E13): when they got off, boarded again, first ride.
-  const [origin, destination, calls, boarded, arrived, changed, boardedAgain, first] = trip;
+  // rides: only for someone who changes (E13), [[elevator index, step on, step off, floor off], ...]
+  const [origin, destination, calls, boarded, arrived, rides] = run.trips[followed];
   const called = calls[0][0], given = calls.filter(([s]) => s <= step).pop();
-  let part = step < called ? "before" : step < boarded ? "waiting" : step < arrived ? "riding" : "arrived";
-  if (changed !== undefined && part !== "before" && part !== "waiting") {
-    part = step < changed ? "riding_to_change" : step < boardedAgain ? "waiting_to_change"
-         : step < arrived ? "riding_on" : "arrived_after_change";
+  const at = { origin, destination, called, boarded, arrived, index: calls[calls.length - 1][1] };
+  if (step < called) at.part = "before";
+  else if (step < boarded) Object.assign(at, { part: "waiting", index: given[1] });  // their latest call's elevator
+  else if (!rides) at.part = step < arrived ? "riding" : "arrived";
+  else {
+    const k = rides.findIndex(([, , off]) => step < off);  // the ride under way or waited for; -1: arrived
+    const names = rides.map(([i]) => run.names[i]);
+    Object.assign(at, { first: names[0], second: names[1], floor: rides[0][3], floor2: rides[1][3],
+      wait: rides.reduce((sum, [, on], j) => sum + on - (j ? rides[j - 1][2] : called), 0) });  // every wait (G4)
+    if (k === -1) at.part = rides.length > 2 ? "arrived_after_two_changes" : "arrived_after_change";
+    else if (step < rides[k][1]) Object.assign(at, { part: "waiting_to_change", index: given[1], last: names[k - 1],
+                                                     floor: rides[k - 1][3], changed: rides[k - 1][2] });
+    else Object.assign(at, { part: k === 0 ? "riding_to_change" : k === rides.length - 1 ? "riding_on" : "riding_middle",
+                             index: rides[k][0], start: k ? rides[k - 1][3] : origin, on: rides[k][1], floor: rides[k][3] });
   }
-  const waits = part === "waiting" || part === "waiting_to_change";
-  const index = part === "riding_to_change" ? first : (waits ? given : calls[calls.length - 1])[1];  // waiting: latest call's
-  return { part, origin, destination, called, boarded, arrived, changed, boardedAgain, index, elevator: run.names[index],
-           first: run.names[first] };
+  at.elevator = run.names[at.index];
+  return at;
 }
 function followedPlace(run, step) {
   const at = tripAt(run, step);
   if (!at) return null;
   if (at.part === "waiting") return { waiting: at.index, floor: at.origin };
-  if (at.part === "waiting_to_change") return { waiting: at.index, floor: run.sky_lobby };
-  if (["riding", "riding_to_change", "riding_on"].includes(at.part)) return { riding: at.index };
+  if (at.part === "waiting_to_change") return { waiting: at.index, floor: at.floor };
+  if (at.part.startsWith("riding")) return { riding: at.index };
   return null;
 }
 function followText(b, step) {
   const at = tripAt(b.run, step);
   if (!at) { b.followLine.textContent = ""; return; }
-  const waitAtSkyLobby = at.changed === undefined ? 0 : at.boardedAgain - at.changed;  // wait: both waits (G4)
-  const values = { p: followed, called: at.called, origin: at.origin, destination: at.destination, elevator: at.elevator,
-                   boarded: at.boarded, arrived: at.arrived, wait: at.boarded - at.called + waitAtSkyLobby,
-                   total: at.arrived - at.called, first: at.first, changed: at.changed, boarded_again: at.boardedAgain,
-                   sky_lobby: b.run.sky_lobby };
+  const values = { p: followed, ...at, wait: at.wait ?? at.boarded - at.called, total: at.arrived - at.called };
   b.followLine.textContent = WORDS.follow[at.part].replace(/\{(\w+)\}/g, (_, key) => values[key]);
 }
 

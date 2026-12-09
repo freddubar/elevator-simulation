@@ -23,12 +23,17 @@ WORDS = {
         "riding": "{p}: called at {called}, got on {elevator} at {boarded}, riding to floor {destination}",
         "arrived": "{p}: called at {called}, got on {elevator} at {boarded}, got off at floor {destination} at "
         "{arrived}. Waited {wait}, total {total}",
-        # someone who changes at the sky lobby ({first}: their first ride's elevator; wait: both waits, G4) (E13)
-        "riding_to_change": "{p}: called at {called}, got on {first} at {boarded}, riding to floor {sky_lobby} to change",
-        "waiting_to_change": "{p}: got off {first} at floor {sky_lobby} at {changed}, waiting for {elevator}",
-        "riding_on": "{p}: got on {elevator} at floor {sky_lobby} at {boarded_again}, riding to floor {destination}",
+        # someone who changes, at floor 1 or the sky lobby, once or twice ({first}, {second}: their first and second
+        # rides' elevators; {floor}, {floor2}: where they changed or will; wait: every wait added, G4) (E13)
+        "riding_to_change": "{p}: called at {called}, got on {first} at {boarded}, riding to floor {floor} to change",
+        "waiting_to_change": "{p}: got off {last} at floor {floor} at {changed}, waiting for {elevator}",
+        "riding_middle": "{p}: got on {elevator} at floor {start} at {on}, riding to floor {floor} to change",
+        "riding_on": "{p}: got on {elevator} at floor {start} at {on}, riding to floor {destination}",
         "arrived_after_change": "{p}: called at {called}, got on {first} at {boarded}, changed to {elevator} at floor "
-        "{sky_lobby}, got off at floor {destination} at {arrived}. Waited {wait}, total {total}",
+        "{floor}, got off at floor {destination} at {arrived}. Waited {wait}, total {total}",
+        "arrived_after_two_changes": "{p}: called at {called}, got on {first} at {boarded}, changed to {second} at floor "
+        "{floor} and to {elevator} at floor {floor2}, got off at floor {destination} at {arrived}. Waited {wait}, "
+        "total {total}",
     },
 }
 
@@ -56,8 +61,10 @@ def sky_lobby_legend(building: Config) -> str:
     lobby, top = building.sky_lobby, building.floors
     return (
         "The two buildings get exactly the same people, calling at the same moments. In the building with the sky "
-        f"lobby, express elevators stop only at floors 1 and {lobby}, low elevators at floors 1 to {lobby} and high "
-        f"elevators at floors {lobby} to {top}; anyone going from one half to the other changes at floor {lobby}. "
+        f"lobby, express elevators stop only at floors 1 and {lobby}, low elevators at floors 1 to {lobby - 1} and high "
+        f"elevators at floors {lobby} to {top}; low and high elevators never meet, so a trip between their floors takes "
+        f"a low elevator to floor 1, an express to floor {lobby} and a high elevator from there, or the same the other "
+        "way. "
         + RUN_LEGEND
     )
 
@@ -123,6 +130,7 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
     waiting: dict[str, tuple[int, int]] = {}  # passenger -> (elevator index, floor), until they board (E2)
     first_call: dict[str, int] = {}
     changing: dict[str, list] = {}  # passenger -> their change line (already listed this step), until their call there
+    got_off: dict[str, int] = {}  # passenger -> when they got off to change, until they board again
     on_board = [0] * len(names)
     arrived = boarded = wait_sum = 0
     steps = []
@@ -150,9 +158,8 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
             elif event.kind == "boarded":
                 waiting.pop(p, None)
                 on_board[i] += 1
-                record = result.passengers[p]
-                if record.boarded_again == t:  # on again at the sky lobby: that wait is added to theirs (G4, E13)
-                    wait_sum += t - record.changed
+                if p in got_off:  # on again after a change: that wait is added to theirs (G4, E13)
+                    wait_sum += t - got_off.pop(p)
                 else:  # first on: their wait from the first call (E5)
                     boarded += 1
                     wait_sum += t - first_call[p]
@@ -163,7 +170,8 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
                 arrived += 1
                 doors_open[i] = 1
                 lines.append([p, f"{p} got off {event.elevator} at floor {floor}"])
-            elif event.kind == "changed":  # getting off at the sky lobby; their next call ends the line (E13)
+            elif event.kind == "changed":  # getting off to change; their next call ends the line (E13)
+                got_off[p] = t
                 on_board[i] -= 1
                 doors_open[i] = 1
                 changing[p] = [p, f"{p} got off {event.elevator} at floor {floor} to change"]
@@ -190,13 +198,20 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
     for event in result.events:
         if event.kind == "assigned":  # the first call, each call made again after being left behind, a change
             trips[event.passenger][2].append([event.time, index[event.elevator]])
-        elif event.kind == "changed":  # then: when they got off to change, boarded again, the first ride's elevator
-            trips[event.passenger] += [event.time, result.passengers[event.passenger].boarded_again, index[event.elevator]]
+    rides: dict[str, list] = {}  # someone who changes: [[elevator index, step on, step off, floor off], ...] (E13)
+    for event in result.events:
+        if event.kind == "boarded":
+            rides.setdefault(event.passenger, []).append([index[event.elevator], event.time])
+        elif event.kind in ("changed", "arrived"):
+            rides[event.passenger][-1] += [event.time, event.floor]
+    for p, trip in rides.items():
+        if len(trip) > 1:
+            trips[p].append(trip)
     run = {"scheduler": scheduler_title(name), "names": names, "steps": steps, "trips": trips}
     if building.sky_lobby is not None:  # which floors each shaft serves and its kind, for drawing them (E13)
         lobby = building.sky_lobby
         run["spans"] = [[min(floors), max(floors)] for floors in building.stops()]
-        run["kinds"] = ["high" if min(f) == lobby else "express" if len(f) == 2 else "low" for f in building.stops()]
+        run["kinds"] = ["high" if min(f) == lobby else "express" if lobby in f else "low" for f in building.stops()]
         run["sky_lobby"] = lobby
     return run
 
