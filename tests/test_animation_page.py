@@ -372,6 +372,15 @@ def test_compare_with_a_sky_lobby_writes_its_own_page_with_the_building_without_
     assert table[1].startswith("Every elevator stops at every floor") and table[2].startswith("Sky lobby at floor 30")
 
 
+def test_compare_with_a_sky_lobby_and_call_history_says_so_in_each_buildings_heading(tmp_path):
+    stdout, page = sky_lobby_page(tmp_path, "--passengers", "20", "--duration", "200", "--call-history")
+
+    headings = ["Every elevator stops at every floor (call history)", "Sky lobby at floor 30 (call history)"]
+    assert [run["scheduler"] for run in page_data(page)["sets"][0]["runs"]] == headings
+    table = stdout.split("\n")[1:4]
+    assert table[1].startswith(headings[0]) and table[2].startswith(headings[1])
+
+
 def test_someone_changing_gets_off_waits_at_the_next_door_and_shows_as_one_event_line(tmp_path):
     # Anna, 1 -> 45, sky lobby at 30, 3 elevators (E1 express, E2 low, E3 high, which waits at 30): E1 takes her
     # up, she gets off at 30 at step 31 and is given E3, which boards her at 32 and lets her off at 45 at 48.

@@ -185,8 +185,9 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
             lobby = replace(config, sky_lobby=args.sky_lobby)
         except ValueError as error:
             parser.error(str(error))
-        columns = [("Every elevator stops at every floor", config, "lowest-added-time"),
-                   (f"Sky lobby at floor {args.sky_lobby}", lobby, "lowest-added-time")]
+        with_history = " (call history)" if args.call_history else ""
+        columns = [(f"Every elevator stops at every floor{with_history}", config, "lowest-added-time"),
+                   (f"Sky lobby at floor {args.sky_lobby}{with_history}", lobby, "lowest-added-time")]
         page, legend, first_column = args.out_dir / "sky-lobby.html", sky_lobby_legend(lobby), "building"
     page_sets = []
     for title, rows, label in runs:
