@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 
 BRIEF_SAMPLE = """time,id,source,dest
@@ -498,3 +500,28 @@ def test_someone_left_behind_at_the_sky_lobby_after_changing_shows_as_left_behin
     assert steps[32]["left"] == [[2, 30]] and steps[32]["waiting"] == [[2, 30, 1]]
     # Average wait so far: both waited 1 at floor 1; Anna's 1 at 30 at step 32; Ben's 33 at 30 at step 64 (G4).
     assert [steps[s]["counters"] for s in (32, 64)] == [[1, 1, 0, 1.5], [0, 1, 1, 18.0]]
+
+
+@pytest.mark.parametrize("options", [[], ["--sky-lobby", "30", "--elevators", "6"]], ids=["front page", "sky lobby page"])
+def test_every_buildings_last_counters_agree_with_its_summary(tmp_path, options):
+    # Always true: by its last step a building shows everyone arrived and the summary's average wait (E5, G4).
+    # On #68 a counter that left out the wait at the sky lobby ended on 16.8 against the table's 26.26.
+    from elevator.simulation import Config, simulate
+    from elevator.schedulers import scheduler_named
+    from elevator.traffic import generate
+
+    out = tmp_path / "out"
+    subprocess.run([sys.executable, "-m", "elevator", "compare", *options, "--out-dir", str(out)],
+                   cwd=ROOT, capture_output=True, text=True, check=True)
+    page = out / ("sky-lobby.html" if options else "compare.html")
+    buildings = (
+        [(Config(elevators=6), "lowest-added-time"), (Config(elevators=6, sky_lobby=30), "lowest-added-time")]
+        if options else [(Config(), name) for name in ("lowest-added-time", "nearest-car", "round-robin")]
+    )
+    for page_set, pattern in zip(page_data(page)["sets"], ("morning", "evening", "lunchtime")):
+        rows = generate(pattern, 300, 60, 1800, 1)
+        for run, (building, name) in zip(page_set["runs"], buildings):
+            summary = simulate(rows, building, scheduler_named(name)).summary
+            waiting, riding, arrived, average_wait = run["steps"][-1]["counters"]
+            assert (waiting, riding, arrived) == (0, 0, summary.passengers), (pattern, run["scheduler"])
+            assert average_wait == round(summary.wait_average, 1), (pattern, run["scheduler"])
