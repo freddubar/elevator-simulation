@@ -2,7 +2,7 @@
 
 import math
 from collections import Counter, deque
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from itertools import count
 from typing import Protocol
 
@@ -10,6 +10,7 @@ from elevator.model import Call, ElevatorView, PassengerRecord, Request
 from elevator.sweep import ElevatorState, Waiting, skip_to_next_target, step
 
 CALLS_KEPT = 300  # the next callers' delay learns from the calls of the last 300 time steps (C10)
+CALL_HISTORY_SHARE = 0.1  # with call history on, a tenth of the next callers' delay counts (C10)
 Spot = tuple[int, int]  # the step and floor where an elevator is free again (C10)
 
 
@@ -32,11 +33,19 @@ class RoundRobin:
 class NearestCar:
     """Assigns each call to the closest elevator that is idle or heading toward the passenger's origin
     in their direction; if there is none, to the closest elevator. Ties go to the lower number (E1 first).
+    With call history on, the distance also counts next_callers_share x the next callers' delay (C10).
     """
 
+    def __init__(self, next_callers_share: float = 0) -> None:
+        self.next_callers_share, self._history = next_callers_share, CallHistory()
+
     def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
-        def distance(index: int) -> int:
-            return abs(elevators[index].floor - call.origin)
+        self._history.add(call, now)
+        free = [_replay(view, now)[1] for view in elevators] if self.next_callers_share and len(elevators) > 1 else []
+
+        def distance(i: int) -> float:
+            delay = self._history.next_callers_delay(free, i, _replay(elevators[i], now, call)[1], now) if free else 0
+            return abs(elevators[i].floor - call.origin) + self.next_callers_share * delay
 
         suitable = [i for i, view in enumerate(elevators) if view.idle or _approaching(view, call)]
         return min(suitable or range(len(elevators)), key=distance)
@@ -53,22 +62,20 @@ class LowestAddedTime:
     Added time = the new passenger's estimated arrival + weight x the delay their stops add for
     everyone already assigned to that elevator + next_callers_share x the next callers' delay. The first
     two come out of replaying the elevator's route with and without the new call. Weight 1 (the
-    default) weighs both equally; 0 counts only the new passenger. next_callers_share 0.1 (the default)
-    counts a tenth of the next callers' delay; 0 leaves it out. Ties go to the lower number (E1 first).
+    default) weighs both equally; 0 counts only the new passenger. next_callers_share 0 (the default)
+    leaves the next callers' delay out; call history on counts a tenth. Ties go to the lower number (E1 first).
     """
 
-    def __init__(self, weight: float = 1, next_callers_share: float = 0.1) -> None:
+    def __init__(self, weight: float = 1, next_callers_share: float = 0) -> None:
         if not (math.isfinite(weight) and weight >= 0):
             raise ValueError(f"the weight must be a number 0 or more, not {weight}")
         self.weight, self.next_callers_share = weight, next_callers_share
         self._without: dict[ElevatorView, tuple[int, Spot]] = {}  # this step: (arrivals' sum, where free again)
         self._now: int | None = None
-        self._calls: deque[tuple[int, int]] = deque()  # (step, origin) of every call in the last CALLS_KEPT steps
+        self._history = CallHistory()
 
     def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
-        self._calls.append((now, call.origin))
-        while self._calls[0][0] <= now - CALLS_KEPT:
-            self._calls.popleft()
+        self._history.add(call, now)
         if len(elevators) == 1:
             return 0  # the only choice: no estimate needed (an overloaded single elevator made it slow)
         if now != self._now:
@@ -83,18 +90,31 @@ class LowestAddedTime:
             arrivals, free_with_call = _replay(view, now, call)
             own = arrivals[call.passenger]
             delay_to_others = sum(arrivals.values()) - own - self._without[view][0]
-            with_call = [*free[:i], free_with_call, *free[i + 1 :]]
-            next_callers = self._next_callers_delay(free, with_call, free_with_call[0] - free[i][0], now)
+            next_callers = self._history.next_callers_delay(free, i, free_with_call, now) if self.next_callers_share else 0
             added.append(own + self.weight * delay_to_others + self.next_callers_share * next_callers)
         return min(range(len(elevators)), key=added.__getitem__)
 
-    def _next_callers_delay(self, free: list[Spot], with_call: list[Spot], busy_longer: int, now: int) -> float:
-        """C10: for each floor called from in the last CALLS_KEPT steps, the calls there / CALLS_KEPT x the
-        steps the elevator is busy longer x half the steps later the first elevator could reach that floor."""
+
+class CallHistory:
+    """Where people called from in the last CALLS_KEPT steps, and the next callers' delay estimated from it (C10)."""
+
+    def __init__(self) -> None:
+        self._calls: deque[tuple[int, int]] = deque()  # (step, origin) of every call in the last CALLS_KEPT steps
+
+    def add(self, call: Call, now: int) -> None:
+        self._calls.append((now, call.origin))
+        while self._calls[0][0] <= now - CALLS_KEPT:
+            self._calls.popleft()
+
+    def next_callers_delay(self, free: list[Spot], i: int, free_with_call: Spot, now: int) -> float:
+        """C10, if elevator i takes the call (`free`: where each is free again without it): for each floor called from,
+        the calls there / CALLS_KEPT x the steps i is busy longer x half the steps later the first elevator gets there."""
+        with_call = [*free[:i], free_with_call, *free[i + 1 :]]
 
         def soonest(floor: int, spots: list[Spot]) -> int:
             return min(time - now + abs(at - floor) for time, at in spots)
 
+        busy_longer = free_with_call[0] - free[i][0]
         calls = Counter(origin for _, origin in self._calls)
         return sum(n / CALLS_KEPT * busy_longer * (soonest(f, with_call) - soonest(f, free)) / 2 for f, n in calls.items())
 
@@ -129,21 +149,18 @@ def _replay(view: ElevatorView, now: int, extra: Call | None = None) -> tuple[di
     return {passenger: record.arrived for passenger, record in records.items()}, (t, state.floor)
 
 
-SCHEDULERS: dict[str, Callable[[], Scheduler]] = {
-    "lowest-added-time": LowestAddedTime,
-    "nearest-car": NearestCar,
-    "round-robin": RoundRobin,
-}
+SCHEDULERS = ("lowest-added-time", "nearest-car", "round-robin")
 
 
-def scheduler_named(name: str, weight: float | None = None) -> Scheduler:
+def scheduler_named(name: str, weight: float | None = None, call_history: bool = False) -> Scheduler:
     """A new scheduler of the named kind; ValueError lists the known names.
 
-    `weight` is lowest added time's fairness weight (C5); None keeps its default of 1. The other
-    schedulers have no weight and ignore it, so `compare --weight` runs them as usual.
+    `weight` is lowest added time's fairness weight (C5); None keeps its default of 1. `call_history` counts a
+    tenth of the next callers' delay (C10). Round robin uses neither and ignores both, so `compare` runs it as usual.
     """
     if name not in SCHEDULERS:
         raise ValueError(f"unknown scheduler {name!r}; choose one of: {', '.join(SCHEDULERS)}")
-    if name == "lowest-added-time" and weight is not None:
-        return LowestAddedTime(weight=weight)
-    return SCHEDULERS[name]()
+    share = CALL_HISTORY_SHARE if call_history else 0
+    if name == "lowest-added-time":
+        return LowestAddedTime(1 if weight is None else weight, share)
+    return NearestCar(share) if name == "nearest-car" else RoundRobin()

@@ -358,3 +358,49 @@ def test_compare_runs_lowest_added_time_with_the_chosen_weight(tmp_path):
         averages = [simulate(generate("evening", 20, 60, 150, seed), Config(), name).summary.total_average for seed in (1, 2)]
         line = next(line for line in out.splitlines() if line.startswith(name + "  "))
         assert line.split()[1] == f"{sum(averages) / 2:.2f}"
+
+
+def test_run_takes_call_history_for_lowest_added_time_and_nearest_car_and_refuses_it_for_round_robin(tmp_path):
+    requests = tmp_path / "crowded.csv"
+    requests.write_text(CROWDED)
+
+    def run(*options):
+        return subprocess.run(
+            [sys.executable, "-m", "elevator", "run", str(requests), "--elevators", "2", *options,
+             "--out-dir", str(tmp_path / "out")],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+
+    done = run("--call-history")
+    assert done.returncode == 0, done.stderr
+    assert "Scheduler: lowest-added-time (call history)\n" in done.stdout
+    assert "Scheduler: lowest-added-time (weight 0.5, call history)\n" in run("--weight", "0.5", "--call-history").stdout
+    assert "Scheduler: nearest-car (call history)\n" in run("--scheduler", "nearest-car", "--call-history").stdout
+    refused = run("--scheduler", "round-robin", "--call-history")
+    assert refused.returncode == 2
+    assert "--call-history applies to lowest-added-time and nearest-car only" in refused.stderr
+
+
+def test_compare_runs_lowest_added_time_and_nearest_car_with_call_history_and_round_robin_as_usual():
+    from elevator.schedulers import scheduler_named
+    from elevator.simulation import Config, simulate
+    from elevator.traffic import generate
+
+    out = subprocess.run(
+        [sys.executable, "-m", "elevator", "compare", "--pattern", "evening", "--passengers", "60", "--duration", "300",
+         "--seeds", "2", "--call-history"],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    ).stdout
+
+    def average(name, call_history):
+        return sum(
+            simulate(generate("evening", 60, 60, 300, seed), Config(), scheduler_named(name, call_history=call_history))
+            .summary.total_average for seed in (1, 2)
+        ) / 2
+
+    for name in ("lowest-added-time", "nearest-car"):
+        line = next(line for line in out.splitlines() if line.startswith(f"{name} (call history)"))
+        assert line.split()[3] == f"{average(name, True):.2f}"
+        assert average(name, True) != average(name, False)  # call history changed the row
+    line = next(line for line in out.splitlines() if line.startswith("round-robin  "))
+    assert line.split()[1] == f"{average('round-robin', False):.2f}"

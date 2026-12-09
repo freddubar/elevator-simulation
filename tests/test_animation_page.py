@@ -277,8 +277,8 @@ def test_the_waiting_charts_of_a_set_share_the_largest_number_waiting_in_any_of_
     assert [s["waiting_peak"] for s in sets] == [21, 21, 19]  # each set its own scale, not the page's
     lunchtime = sets[2]
 
-    # Most waiting at once: 13 (lowest added time), 18 (nearest car), 19 (round robin); at most 10 ride at once.
-    assert [max(picture["counters"][0] for picture in run["steps"]) for run in lunchtime["runs"]] == [13, 18, 19]
+    # Most waiting at once: 12 (lowest added time), 18 (nearest car), 19 (round robin); at most 10 ride at once.
+    assert [max(picture["counters"][0] for picture in run["steps"]) for run in lunchtime["runs"]] == [12, 18, 19]
     assert lunchtime["waiting_peak"] == 19
 
 
@@ -372,6 +372,15 @@ def test_compare_with_a_sky_lobby_writes_its_own_page_with_the_building_without_
     assert table[1].startswith("Every elevator stops at every floor") and table[2].startswith("Sky lobby at floor 30")
 
 
+def test_compare_with_a_sky_lobby_and_call_history_says_so_in_each_buildings_heading(tmp_path):
+    stdout, page = sky_lobby_page(tmp_path, "--passengers", "20", "--duration", "200", "--call-history")
+
+    headings = ["Every elevator stops at every floor (call history)", "Sky lobby at floor 30 (call history)"]
+    assert [run["scheduler"] for run in page_data(page)["sets"][0]["runs"]] == headings
+    table = stdout.split("\n")[1:4]
+    assert table[1].startswith(headings[0]) and table[2].startswith(headings[1])
+
+
 def test_someone_changing_gets_off_waits_at_the_next_door_and_shows_as_one_event_line(tmp_path):
     # Anna, 1 -> 45, sky lobby at 30, 3 elevators (E1 express, E2 low, E3 high, which waits at 30): E1 takes her
     # up, she gets off at 30 at step 31 and is given E3, which boards her at 32 and lets her off at 45 at 48.
@@ -423,7 +432,7 @@ def test_only_the_default_comparison_links_to_the_sky_lobby_page(tmp_path):
         "after": ".",
         "href": "https://freddubar.github.io/elevator-simulation/sky-lobby/",
     }
-    for other in (["--pattern", "evening"], ["--elevators", "4"], ["--seed", "2"], ["--weight", "2"]):
+    for other in (["--pattern", "evening"], ["--elevators", "4"], ["--seed", "2"], ["--weight", "2"], ["--call-history"]):
         _, page = compare_page(tmp_path, *other)
         assert page_data(page)["note"] is None, other
 

@@ -3,7 +3,7 @@
 import pytest
 
 from elevator.model import Call, Direction, ElevatorView
-from elevator.schedulers import LowestAddedTime, RoundRobin
+from elevator.schedulers import LowestAddedTime, RoundRobin, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import generate
 
@@ -623,13 +623,14 @@ def test_summary_has_the_99th_percentile_of_wait_and_total_time():
 
 
 def _pia_choice(lobby_calls, scheduler=None, now=300):
-    """Which elevator lowest added time gives Pia (floor 12 -> 2, calling at step `now`) after the given lobby calls.
+    """Which elevator lowest added time (call history on, unless another scheduler is given) gives Pia (floor 12 -> 2,
+    calling at step `now`) after the given lobby calls.
 
     E1 is idle at floor 1. E2 is at floor 20 going up, letting someone off at 22 (free again 3 steps later there).
     On her own Pia takes 23 steps with E1 (11 up, a stop, 10 down, a stop) and 25 with E2 (2 up, a stop, 10 down,
     a stop, 10 down, a stop); she delays nobody either way.
     """
-    scheduler = scheduler or LowestAddedTime()
+    scheduler = scheduler or scheduler_named("lowest-added-time", call_history=True)
     idle = ElevatorView("E1", 1, None, None, 10, (), ())
     for i, time in enumerate(lobby_calls):  # earlier calls only teach where people call; their choice is not looked at
         scheduler.assign(Call(f"lobby{i}", time, 1, 5), [idle, idle], time)
@@ -658,9 +659,9 @@ def test_calls_300_or_more_steps_ago_no_longer_count():
     assert _pia_choice(lobby_calls=[0] * 30) == "E1"
 
 
-def test_without_the_next_callers_delay_pia_gets_the_elevator_best_for_her_alone():
-    # Rule C10 left out (next_callers_share=0): the busy lobby no longer counts, and Pia gets E1 (23 against 25).
-    assert _pia_choice(lobby_calls=range(100, 130), scheduler=LowestAddedTime(next_callers_share=0)) == "E1"
+def test_by_default_call_history_is_off_and_pia_gets_the_elevator_best_for_her_alone():
+    # Rule C10: call history is off by default, so the busy lobby does not count, and Pia gets E1 (23 against 25).
+    assert _pia_choice(lobby_calls=range(100, 130), scheduler=LowestAddedTime()) == "E1"
 
 
 def test_the_next_callers_delay_counts_only_the_extra_steps_a_busy_elevator_is_kept_busy():
@@ -671,7 +672,7 @@ def test_the_next_callers_delay_counts_only_the_extra_steps_a_busy_elevator_is_k
     # instead of 303: 24 steps later; floor 12 at step 318 (E1) instead of 314: 4 later. 42 lobby calls:
     # E2: 26 + 0.1 x (42/300 x 23 x 24/2 + 1/300 x 23 x 4/2) = 26 + 3.88 = 29.88 against E1's 30 + 0: E2.
     # Counting 24 extra steps would give 26 + 4.05 = 30.05, and E2's whole 26 steps 26 + 4.39 = 30.39: E1 both times.
-    scheduler = LowestAddedTime()
+    scheduler = scheduler_named("lowest-added-time", call_history=True)
     idle_at_30 = ElevatorView("E1", 30, None, None, 10, (), ())
     for i, time in enumerate(range(100, 142)):
         scheduler.assign(Call(f"lobby{i}", time, 1, 5), [idle_at_30, idle_at_30], time)
@@ -683,3 +684,33 @@ def test_a_tenth_of_the_next_callers_delay_decides_a_close_choice():
     # Rule C10, its share. 24 lobby calls: E1 for Pia counts 23 + 0.1 x (24/300 x 23 x 24/2 + 1/300 x 23 x 2/2)
     # = 23 + 2.22 = 25.22 against E2's 25: E2. At 0.08 it would be 23 + 1.77 = 24.77: E1.
     assert _pia_choice(lobby_calls=range(100, 124)) == "E2"
+
+
+def _nearest_car_choice(busy_floor_calls, call_history):
+    """Which elevator nearest car gives Pia (floor 12 -> 2, calling at step 300) after people called from floor 20.
+
+    E1 is idle at floor 1, E2 idle at floor 20: both suitable (C8), E2 closer (8 floors against 11).
+    """
+    scheduler = scheduler_named("nearest-car", call_history=call_history)
+    views = [ElevatorView("E1", 1, None, None, 10, (), ()), ElevatorView("E2", 20, None, None, 10, (), ())]
+    for i, time in enumerate(busy_floor_calls):  # earlier calls only teach where people call
+        scheduler.assign(Call(f"top{i}", time, 20, 25), views, time)
+    return ["E1", "E2"][scheduler.assign(Call("pia", 300, 12, 2), views, 300)]
+
+
+def test_nearest_car_with_call_history_keeps_the_elevator_at_a_busy_floor_free():
+    # Rule C10. 60 calls from floor 20 in the last 300 steps. Sending E2 to Pia keeps it busy 20 steps (8 down, a
+    # stop, 10 down, a stop), and floor 20 is then first reached by E1 from floor 1, 19 steps later; floor 12 by
+    # E1 at step 311 instead of E2 at 308, 3 later. E2: 8 + 0.1 x (60/300 x 20 x 19/2 + 1/300 x 20 x 3/2) = 11.81.
+    # E1 leaves both to E2: 11 + 0. She gets E1.
+    assert _nearest_car_choice(range(100, 160), call_history=True) == "E1"
+
+
+def test_nearest_car_without_call_history_takes_the_closest_elevator():
+    # Rule C8: call history off, so the busy floor does not count, and Pia gets E2 (8 floors against 11).
+    assert _nearest_car_choice(range(100, 160), call_history=False) == "E2"
+
+
+def test_nearest_car_with_call_history_still_takes_the_closest_when_the_other_floor_is_quiet():
+    # Rule C10. 47 calls from floor 20: E2 is 8 + 0.1 x (47/300 x 20 x 19/2 + 1/300 x 20 x 3/2) = 10.99, under E1's 11.
+    assert _nearest_car_choice(range(100, 147), call_history=True) == "E2"
