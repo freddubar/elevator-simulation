@@ -35,6 +35,10 @@ Every line you add to `GLOSSARY.md` or change in it is approved wording, like a 
 
 When a change makes a rule say something new, `git grep` the docs for that rule's id (`G4`, `E13`) and recheck every line that cites it: on #81 the change at floor 1 left the "carried" rule (D4, "…to change at the sky lobby (G4)") and the Follow-box rule (E10, "…their call at the sky lobby, E13") saying the old thing, and only the reviewers found them.
 
+## Rules whose computation changes
+
+When a change alters what a rule computes (a new term in added time, a new cost), the lines that describe the computation in their own words cite no rule id, so the grep above misses them. `git grep -n -i` the computation's defining words (for added time: "weight ×", "added time", "delay to") across `README.md`, `docs/`, `GLOSSARY.md` and `site/slides/`, and put every line found into the effort's wording round. On #110 rule C12 changed added time; C5's "With weight 1 every result is exactly what it was before the weight existed", the glossary's Added time and `docs/design.md`'s scheduler seam kept the old formula until review.
+
 ## Flag rule conflicts
 
 If your output contradicts a settled rule (the ADRs of other repos), surface it explicitly rather than silently overriding:
