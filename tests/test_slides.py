@@ -94,10 +94,16 @@ def test_the_slides_and_the_readme_say_what_the_model_leaves_out_in_the_same_wor
         assert line in plain(section), f"README: {line[:30]}"
 
 
-def test_the_call_history_bars_with_the_switch_off_are_the_results_tables_lowest_added_time():
+def test_the_call_history_bars_are_the_results_tables_traffics_as_the_readme_states_them():
+    # Off is slide 5's lowest added time on the same traffics; off and on are README 5.6's "X to Y (pattern)".
     html = SLIDES.read_text(encoding="utf-8")
-    table = {pattern: total for pattern, total in
-             re.findall(r'<tr><td>(\w+)</td><td class="best">([\d.]+)</td>', html)}
-    bars = dict(re.findall(r"<span>(\w+), off</span><div class=\"bar\">([\d.]+)</div>", html))
-    assert sorted(table) == sorted(bars) == ["Evening", "Lunchtime", "Morning"]
-    assert bars == table, "the call history slide's bars with the switch off are other traffics than the results table's"
+    table = dict(re.findall(r'<tr><td>(\w+)</td><td class="best">([\d.]+)</td>', html))
+    bars = {(pattern, switch): figure for pattern, switch, figure in
+            re.findall(r'<span>(\w+), (off|on)</span><div class="bar[^"]*">([\d.]+)</div>', html)}
+    readme = (ROOT / "README.md").read_text(encoding="utf-8").split("### 5.6 With call history\n")[1].split("\n### ")[0]
+    stated = {pattern.capitalize(): (off, on) for off, on, pattern in
+              re.findall(r"([\d.]+) to ([\d.]+) \((morning|evening|lunchtime)\)", readme)}
+    assert sorted(table) == sorted(stated) == ["Evening", "Lunchtime", "Morning"]
+    for pattern in table:
+        assert bars[pattern, "off"] == table[pattern], f"{pattern}: the bar with the switch off is not the results table's"
+        assert (bars[pattern, "off"], bars[pattern, "on"]) == stated[pattern], f"{pattern}: the bars are not README 5.6's"

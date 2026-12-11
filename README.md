@@ -360,7 +360,7 @@ Watch it: [the two 6-elevator buildings side by side](https://freddubar.github.i
 
 Off by default, `--call-history` (on `run` and `compare`) makes lowest added time and nearest car use where people called from in the last 300 time steps: each choice also counts a tenth of the delay it is expected to cause people who will call soon (rule C10), and idle elevators move toward the floors people called from instead of staying where they are (rule C11).
 
-`python3 -m elevator experiment call-history` runs both schedulers with call history off and on on the 10 traffics per pattern used everywhere else in this README (seeds 1 to 10), on which its setting was picked, and on 10 more never used to pick it (seeds 21 to 30). On the 10 traffics used everywhere else, lowest added time's average total time goes from 58.69 to 56.06 (morning), 60.95 to 55.93 (evening) and 59.84 to 55.99 (lunchtime). The check traffics:
+`python3 -m elevator experiment call-history` runs both schedulers with call history off and on on the 10 traffics per pattern used everywhere else in this README (seeds 1 to 10), on which its setting was picked, and on 10 more never used to pick it (seeds 21 to 30). On the first 10 (seeds 1 to 10), lowest added time's average total time goes from 58.69 to 56.06 (morning), 60.95 to 55.93 (evening) and 59.84 to 55.99 (lunchtime); it is faster on 29 of the 30 traffics, and its 95th percentile wait is lower in every pattern. The check traffics:
 
 | Traffic | Scheduler | Call history | Avg total | 95th pct wait | Faster than off |
 |---|---|---|---:|---:|---:|
