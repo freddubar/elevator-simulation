@@ -10,9 +10,10 @@ from elevator_display import experiments
 from elevator_display.animation import run_data
 from elevator_display.experiments import Line, Traffic
 
-PALETTE = ("#1677b8", "#c45132", "#16846b")  # the first, second and third line of every chart
+PALETTE = ("#4fd1c5", "#f6c35b", "#9aa6b8")  # the first, second and third line of every chart: the animation page's teal, gold and grey
 MORE_ELEVATORS = 2  # the load charts' right-hand column: the same schedulers with this many more elevators
-GREY = "#596579"
+GREY = "#9aa6b8"
+FONT = "-apple-system, Helvetica, Arial, sans-serif"
 SCHEDULER_NAMES = {"lowest-added-time": "Lowest added time", "nearest-car": "Nearest car", "round-robin": "Round robin"}
 WEIGHT_PANELS = (("Average total time", "average total", "average_total", ".2f"),
                  ("95th percentile wait", "mean per-run P95 wait", "wait_p95", ".1f"))
@@ -104,8 +105,8 @@ def _start(height: int, title: str, description: str, heading: str, subtitle: st
         'role="img" aria-labelledby="title description">',
         f'<title id="title">{escape(title)}</title>',
         f'<desc id="description">{escape(description)}</desc>',
-        '<rect width="100%" height="100%" fill="#ffffff"/>',
-        '<g font-family="Arial, Helvetica, sans-serif" fill="#182230">',
+        '<rect width="100%" height="100%" fill="#10141c"/>',
+        f'<g font-family="{FONT}" fill="#dde3ee">',
         _text(WIDTH / 2, 35, heading, 21, "bold", "middle"),
         _text(WIDTH / 2, 61, subtitle, 13, anchor="middle", color=GREY),
     ]
@@ -122,20 +123,20 @@ def _panel(top: float, height: float, series: Series, x_domain: tuple[float, flo
     parts = ['<g class="panel">', _text(left, top - 12, heading, 14, "bold")] if heading else ['<g class="panel">']
     for i in range(y_ticks + 1):
         value = y0 + (y1 - y0) * i / y_ticks
-        parts += [_line(left, y(value), left + width, y(value), "#e5e9ef", 1),
+        parts += [_line(left, y(value), left + width, y(value), "#ffffff14", 1),
                   _text(left - 10, y(value) + 4, f"{value:.0f}", 10, anchor="end", color=GREY)]
     for i in range(x_ticks + 1):
         value = x0 + (x1 - x0) * i / x_ticks
-        parts += [_line(x(value), top, x(value), bottom, "#f0f2f5", 1),
+        parts += [_line(x(value), top, x(value), bottom, "#ffffff0c", 1),
                   _text(x(value), bottom + 18, x_names[i] if x_names else f"{value:.0f}", 11, anchor="middle", color=GREY)]
-    parts += [_line(left, bottom, left + width, bottom, "#697586", 1.2, "axis"),
-              _line(left, top, left, bottom, "#697586", 1.2, "axis"),
+    parts += [_line(left, bottom, left + width, bottom, "#5b6577", 1.2, "axis"),
+              _line(left, top, left, bottom, "#5b6577", 1.2, "axis"),
               _text(left + width / 2, bottom + 36, x_label, 12, anchor="middle")]
     for colour, points in zip(PALETTE, series.values()):
         coords = " ".join(f"{x(px):.2f},{y(py):.2f}" for px, py, *_ in points)
         parts.append(f'<polyline points="{coords}" fill="none" stroke="{colour}" stroke-width="2.5" stroke-linejoin="round"/>')
         for px, py, label in points:
-            parts.append(f'<circle cx="{x(px):.2f}" cy="{y(py):.2f}" r="5" fill="{colour}" stroke="white" stroke-width="1.5" '
+            parts.append(f'<circle cx="{x(px):.2f}" cy="{y(py):.2f}" r="5" fill="{colour}" stroke="#10141c" stroke-width="1.5" '
                          f'aria-label="{escape(label)}"><title>{escape(label)}</title></circle>')
     return parts + ["</g>"]
 
@@ -156,7 +157,7 @@ def _domain(values: list[float], from_zero: bool = False) -> tuple[float, float]
 
 
 def _text(x: float, y: float, text: str, size: int = 12, weight: str = "normal", anchor: str = "start",
-          color: str = "#182230", rotate: int | None = None) -> str:
+          color: str = "#dde3ee", rotate: int | None = None) -> str:
     turn = f' transform="rotate({rotate} {x:.2f} {y:.2f})"' if rotate is not None else ""
     return (f'<text x="{x:.2f}" y="{y:.2f}" font-size="{size}" font-weight="{weight}" text-anchor="{anchor}" '
             f'fill="{color}"{turn}>{escape(text)}</text>')

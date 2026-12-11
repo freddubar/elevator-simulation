@@ -29,21 +29,27 @@ Every rule the brief leaves open is written down in [docs/assumptions.md](docs/a
 - **Bad input rows** (unknown floor, same origin and destination, repeated id, not a whole number, missing value) are skipped and listed with their reason; rows out of time order are run in time order.
 - **Lowest added time's estimate** replays each elevator's route with the simulation's own rules and counts capacity, but it cannot know which elevator a left-behind passenger's next call will get; it assumes the same one (assumption [C9](docs/assumptions.md#c9 "C9: Lowest added time estimates by replaying each elevator's route with the same movement rules as the simulation (sweep.py), from the direction it is really heading, once with the new call and once without, and comparing everyone's arrival times (the new passenger's own arrival, plus everyone else's delay times the weight, C5 and C12). The replay counts capacity; someone it would leave behind is assumed to wait for the same elevator's next visit, since the replay can't know which elevator their call made again would get. A call made again is replayed with the time of that call. Ties go to the lower number (E1 first).")).
 
-Known limits, also in the assumptions file:
-
-- **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take about 30 seconds (round robin: under 1 second). Normal loads run in well under a second.
-- **Under round robin, at weight 0 or with a single elevator, someone further along can be passed again and again** while new callers keep coming: the elevators fill up on the floors they reach before hers. Everyone is served once new callers stop; in every case tested, lowest added time with 2 or more elevators gets them on board ([2.3](#23-how-lowest-added-time-meets-the-brief)).
-- **No upper limit on a request's time.** The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
-
 [↑ Contents](#elevator-simulation)
 
 ## 2. How it works
 
-Every time step: calls made at that step are assigned (no scheduler ever sees a later request), then each elevator either **moves** one floor, **stops** (doors open, people get off, people get on, doors close: one time step in all), or stays put when idle. Elevators **sweep**: they keep their direction while they have stops ahead, then turn. A passenger boards only an elevator heading their way, or an idle one. When an elevator is full, whoever doesn't fit is **left behind** and calls again at once; their wait still counts from their first call.
+Each time step, in this order:
 
-Wait time runs from the first call to the end of the stop where the passenger boards; travel time from then to the end of the stop where they arrive; total time is the sum. The brief's anchor: one elevator, a passenger from floor 1 to floor 5 at time 0 waits 1 and travels 5 (total 6).
+- **Calls are assigned.** Each call made at this time step goes to one elevator straight away. No scheduler sees a call before it is made.
+- **Each elevator does one thing**: it moves one floor, or stops at a floor (doors open, people get off, people get on, doors close, all in one time step), or stays where it is when idle.
 
-Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the rules engine: 845 lines of Python in all, kept within 850 by a test. To understand the simulation, read its six rule files: `model.py` (plain data), `inputs.py` (checking input rows), `sweep.py` (how one elevator moves in a step), `simulation.py` (the time-step loop), `schedulers.py` (the three schedulers) and `traffic.py` (generated traffic); besides them, `__main__.py` is two lines that hand the command line over and `__init__.py` is one line. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics: `cli.py` (the command line), `reports.py` (summary text, tables and logs), `comparison.py` (figures over several runs), `experiments.py` (settings over many runs), `charts.py` (presentation SVGs) and the animation pages. The engine imports nothing from it, apart from that two-line hand-over.
+The rules the elevators follow:
+
+- **They sweep**: an elevator keeps going one way while it has stops ahead, then turns.
+- **A passenger boards only an elevator going their way**, or an idle one.
+- **When an elevator is full**, whoever does not fit is left behind and calls again at once. Their wait still counts from their first call.
+
+How a passenger's time is counted:
+
+- **Wait**: from their first call to the end of the stop where they board.
+- **Travel**: from then to the end of the stop where they get off.
+- **Total time**: wait + travel.
+- **The brief's example**: one elevator, and a passenger going from floor 1 to floor 5 at time 0, waits 1 time step and travels 5: 6 in all.
 
 ### 2.1 Lowest added time
 
@@ -117,15 +123,15 @@ The brief sets the scheduler three goals and one rule:
 
 ## 3. How the results are checked
 
-256 tests, run by GitHub on every push and pull request. They check that the simulation follows its rules; whether a scheduler is good is measured in [Results](#5-results), not tested.
+259 tests, run by GitHub on every push and pull request. They check that the simulation follows its rules; whether a scheduler is good is measured in [Results](#5-results), not tested.
 
 | Kind of test | How many | What it proves | What it does not prove |
 |---|---|---|---|
 | **Worked out by hand** | 123 | With a few passengers in a small building, every position, stop and time matches numbers worked out by hand from the rules, and each scheduler picks the elevator its rule names. | That the rules are the right ones, or that a scheduler is good. |
-| **Always true** | 8 | The computer makes up 150 small buildings at random, runs every scheduler in each, and after every run checks the rules that must always hold (listed below); then it runs the same buildings again with the sky lobby option on, where a building is big enough for one (3 elevators and 4 floors or more). | Bigger buildings (more than 4 elevators, 15 floors or 20 passengers), runs with call history on, and how long anyone waits: the checks prove everyone arrives, not how soon (see [Known limits](#1-assumptions-simplifications-and-trade-offs)). |
+| **Always true** | 8 | The computer makes up 150 small buildings at random, runs every scheduler in each, and after every run checks the rules that must always hold (listed below); then it runs the same buildings again with the sky lobby option on, where a building is big enough for one (3 elevators and 4 floors or more). | Bigger buildings (more than 4 elevators, 15 floors or 20 passengers), runs with call history on, and how long anyone waits: the checks prove everyone arrives, not how soon (see [Known limits](#58-known-limits)). |
 | **Generated traffic** | 19 | The same seed always gives the same requests, and each pattern has its shape (in the morning, most trips start at floor 1 going up). | That the traffic is like a real building's: its shares are assumptions ([D7](docs/assumptions.md#d7 "D7: The algorithms are compared on three generated traffic patterns plus the brief's 3-row sample: morning (about 80% of trips start at floor 1 going up), evening (most trips go down to floor 1) and lunchtime (people going out to lunch and coming back: in the first half of the period about 80% of trips go down to floor 1, in the second half about 80% start at floor 1 going up; the one going back up is not tied to anyone who went down, since the elevators see only the flow). Generation uses a fixed random seed so results can be repeated. How: call times are drawn at random across the period (at lunchtime, the lobby trips' within their half; with an odd number of steps the middle step belongs to both halves); in every pattern the other 20% of trips are random floor-to-floor, at any time; each pattern draws its own random numbers, so morning and evening are independent samples; ids are p1, p2, … in time order, zero-padded to the width of the passenger count (p001–p300 for 300); at least 1 passenger, 1 time step and 2 floors. The random 20% can also start or end at floor 1, so in a very small building the share is higher (morning, 2 floors: about 90%; 60 floors: about 80%). python -m elevator compare runs all three patterns by default with 300 passengers over 1,800 time steps and seed 1 (--pattern, --passengers, --duration, --seed to change), or the requests in a CSV file (not both), and then says how many rows were skipped. --seeds N runs N traffics (seeds --seed to --seed+N-1) and shows, for each scheduler, the average over the runs, the lowest and highest run, the average 95th percentile, and in how many runs it had the lowest average (ties count for each); at least 1 run, and not together with a CSV file.")). |
-| **What is shown** | 84 | The command line, tables, charts and animation pages show the engine's own figures in the approved wording, and refuse settings they cannot run. | How a page looks: that is checked by eye on screenshots. The 13 that play a page in Chrome are skipped on a computer without Chrome. |
-| **Documents and size** | 22 | The README's counts, its fairness weight table, the result at its top and on the first slide against the Results tables, and every decimal figure on the slides match the code or the README; every link leads somewhere, and every rule the README names links to its row with the rule's text shown on hover; the engine stays within 850 lines. | That the other Results tables match a fresh run: they are copied from the commands they name. |
+| **What is shown** | 85 | The command line, tables, charts and animation pages show the engine's own figures in the approved wording, and refuse settings they cannot run. | How a page looks: that is checked by eye on screenshots. The 13 that play a page in Chrome are skipped on a computer without Chrome. |
+| **Documents and size** | 24 | The README's counts, its fairness weight table, the result at its top and on the first slide against the Results tables, and every decimal figure on the slides match the code or the README; every link leads somewhere, and every rule the README names links to its row with the rule's text shown on hover; the engine stays within 850 lines. | That the other Results tables match a fresh run: they are copied from the commands they name. |
 
 - **The always-true rules** (`tests/test_invariants.py`): everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at floor 1 or the sky lobby) with the elevator there; on every ride, the elevator only moves toward the floor where the passenger gets off; nobody is faster than a private elevator; each passenger's wait is all their waits added; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **How much of the engine the tests run**: 517 of the 522 lines the measuring tool counts (99%), measured on 10 December. The 5 left are safety exits (a run with no passengers, an elevator with nowhere left to go) and the two-line hand-over to the command line, whose tests run it as a separate program. To measure it again: `pip install coverage`, then `coverage run --source=elevator -m pytest` and `coverage report`. The measuring tool slows every test down, so the slowest ones, such as the overload test, can run past their 10-second limit and fail; that is expected.
@@ -247,6 +253,29 @@ python3 -m pip install ".[test]"
 python3 -m pytest          # under a minute (the Chrome ones are skipped without Chrome)
 ```
 
+### 4.8 Where the code is
+
+Two packages ([docs/design.md](docs/design.md)). `elevator/` is the rules engine: 845 lines of Python in all, kept within 850 by a test. `elevator_display/` only shows or summarises results, and the engine imports nothing from it apart from the two-line hand-over to the command line.
+
+```text
+elevator/               the rules engine: read these six files to understand the simulation
+  model.py              plain data
+  inputs.py             checking input rows
+  sweep.py              how one elevator moves in a step
+  simulation.py         the time-step loop
+  schedulers.py         the three schedulers
+  traffic.py            generated traffic
+  __main__.py           two lines that hand over to the command line
+  __init__.py           one line
+elevator_display/       everything that only shows results
+  cli.py                the command line
+  reports.py            summary text, tables and logs
+  comparison.py         figures over several runs
+  experiments.py        settings over many runs
+  charts.py             the README's charts and drawing
+  the animation pages
+```
+
 [↑ Contents](#elevator-simulation)
 
 ## 5. Results
@@ -355,7 +384,7 @@ The breaking point is the first load at which the 95th percentile wait is more t
 - **3 elevators bend, 5 do not.** With 3 elevators (left), the 95th percentile wait more than doubles from its value at 100 passengers by 500 passengers under nearest car in every pattern, and by 600 under round robin and, in morning and lunchtime traffic, lowest added time (morning: 93 time steps at 500 passengers, 231 at 600); in evening traffic lowest added time's never doubles. With 5 elevators (right), every scheduler's 95th percentile wait stays under 150 time steps up to 600 passengers, and lowest added time's between 49 and 59.
 - **Lowest added time bends least.** It has the lowest 95th percentile wait at every load in every pattern, and in evening traffic it barely bends even with 3 elevators (58 with 100 passengers, 96 with 600).
 - **Nearest car bends first**: it looks only at distance, not at how many calls an elevator already has.
-- The loads stop at 600 because lowest added time slows sharply beyond that (one of the known limits under [Assumptions](#1-assumptions-simplifications-and-trade-offs)); at 600 a run takes about 1 second.
+- The loads stop at 600 because lowest added time slows sharply beyond that (one of the [known limits](#58-known-limits)); at 600 a run takes about 1 second.
 
 <details>
 <summary>95th percentile wait with 3 elevators, the left-hand panels' figures (the command also prints the median and 99th percentile)</summary>
@@ -437,6 +466,14 @@ The habits usually expected when results are measured in data and AI work, and w
 | A difference bigger than chance | ⚠️ Lowest added time has the lowest average total time on all 30 traffics, each compared on the same requests, and on all 150 with 50 per pattern; no spread or confidence figure is printed. |
 | Real data | ❌ The traffic is generated (morning: about 80% of trips start at floor 1); no real building's calls, and no check of how the results move if that mix changes. |
 | How far from the best possible schedule | ❌ The perfect-run yardstick is only planned ([7.1](#71-first-find-out-how-much-better-it-could-get)). |
+
+### 5.8 Known limits
+
+Found by running the schedulers, not chosen in advance; [docs/assumptions.md](docs/assumptions.md) notes them too.
+
+- **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take about 30 seconds (round robin: under 1 second). Normal loads run in well under a second.
+- **Under round robin, at weight 0 or with a single elevator, someone further along can be passed again and again** while new callers keep coming: the elevators fill up on the floors they reach before hers. Everyone is served once new callers stop; in every case tested, lowest added time with 2 or more elevators gets them on board ([2.3](#23-how-lowest-added-time-meets-the-brief)).
+- **No upper limit on a request's time.** The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
 
 [↑ Contents](#elevator-simulation)
 
