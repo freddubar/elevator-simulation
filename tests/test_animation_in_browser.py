@@ -124,7 +124,7 @@ def test_the_default_comparison_links_to_the_sky_lobby_page_under_its_legend(tmp
                    cwd=ROOT, capture_output=True, text=True, check=True)
     dom, log = open_in_chrome(tmp_path / "compare.html", "?t=5")
     assert "Uncaught" not in log
-    assert ('<p class="note" id="note">The same people in a 6-elevator building, with and without '
+    assert ('<p class="note" id="note">The same people in a 6-elevator building under lowest added time, with and without '
             '<a href="https://freddubar.github.io/elevator-simulation/sky-lobby/">a sky lobby</a>.</p>') in dom
 
 

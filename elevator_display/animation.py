@@ -49,7 +49,7 @@ COMPARE_LEGEND = "The three buildings get exactly the same people, calling at th
 
 # Under the default comparison's legend, the one the site publishes: a link to the sky lobby page (E13).
 SKY_LOBBY_NOTE = {
-    "before": "The same people in a 6-elevator building, with and without ",
+    "before": "The same people in a 6-elevator building under lowest added time, with and without ",
     "link": "a sky lobby",
     "after": ".",
     "href": "https://freddubar.github.io/elevator-simulation/sky-lobby/",
@@ -60,7 +60,8 @@ def sky_lobby_legend(building: Config) -> str:
     """The sky lobby page's legend (E13), for the building with the sky lobby."""
     lobby, top = building.sky_lobby, building.floors
     return (
-        "The two buildings get exactly the same people, calling at the same moments. In the building with the sky "
+        "The two buildings get exactly the same people, calling at the same moments, and both use lowest added time. "
+        "In the building with the sky "
         f"lobby, express elevators stop only at floors 1 and {lobby}, low elevators at floors 1 to {lobby - 1} and high "
         f"elevators at floors {lobby} to {top}; low and high elevators never meet, so a trip between their floors takes "
         f"a low elevator to floor 1, an express to floor {lobby} and a high elevator from there, or the same the other "
