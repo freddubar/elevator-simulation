@@ -363,7 +363,8 @@ def test_compare_with_a_sky_lobby_writes_its_own_page_with_the_building_without_
         assert lobby["kinds"] == ["express", "express", "low", "low", "high", "high"]
         assert lobby["sky_lobby"] == 30
     assert data["legend"].startswith(
-        "The two buildings get exactly the same people, calling at the same moments. In the building with the sky "
+        "The two buildings get exactly the same people, calling at the same moments, and both use lowest added time. "
+        "In the building with the sky "
         "lobby, express elevators stop only at floors 1 and 30, low elevators at floors 1 to 29 and high elevators at "
         "floors 30 to 60; low and high elevators never meet, so a trip between their floors takes a low elevator to "
         "floor 1, an express to floor 30 and a high elevator from there, or the same the other way. Circle: an elevator,"
@@ -434,7 +435,7 @@ def test_only_the_default_comparison_links_to_the_sky_lobby_page(tmp_path):
     # The site publishes `compare` with its defaults; the sky lobby page runs the same traffic (E11, E13).
     _, page = compare_page(tmp_path)
     assert page_data(page)["note"] == {
-        "before": "The same people in a 6-elevator building, with and without ",
+        "before": "The same people in a 6-elevator building under lowest added time, with and without ",
         "link": "a sky lobby",
         "after": ".",
         "href": "https://freddubar.github.io/elevator-simulation/sky-lobby/",
