@@ -175,18 +175,24 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
             assert max(r.wait for who, r in passengers.items() if who != "Pia") <= 2
             waits.append(passengers["Pia"].wait)
         assert waits == [306, 1008], name
-    readme = readme_as_read()
-    assert ("The example: 2 elevators of capacity 4, 10 floors; 8 people call from floor 2 at time 0 and every 18 time "
-            "steps until time 1,000, and Pia from floor 3 at time 1, all going to floor 10. Under round robin she waits "
-            "1,008 time steps (3,006 if the groups go on to time 3,000); under lowest added time, which counts a delay "
-            "to someone who has waited over 118 time steps more and more (C12), 237. [Watch it]"
-            "(https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia).") in readme
-    assert ("At weight 0 (C5) lowest added time does the same as round robin, and with a single elevator no scheduler can "
-            "help her: there is no other elevator to send newcomers to.") in readme
+    readme = readme_as_read()  # #120: the example moved to 2.3, in bullets, under the brief's goal it tests
+    for line in [
+        "- **The building**: 2 elevators of capacity 4, 10 floors.",
+        "- **The crowd**: 8 people call from floor 2 at time 0 and every 18 time steps until time 1,000, all going to floor "
+        "10. 18 steps is one elevator's round trip, so whenever an elevator is back at floor 2, a new group is waiting there.",
+        "- **Pia** calls from floor 3 at time 1, also going to floor 10.",
+        "She waits 1,008 time steps, until the groups stop; if they went on to time 3,000, she would wait 3,006.",
+        "She boards at time 238, having waited 237 time steps, and still 237 if the groups go on to time 3,000.",
+        "- **Where it cannot help**: at weight 0 the delay to others counts nothing, so lowest added time does the same as "
+        "round robin (C5); with a single elevator no scheduler can help her: there is no other elevator to send newcomers to.",
+        "**Someone whose elevator keeps arriving full** ([watch it]"
+        "(https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia)):",
+    ]:
+        assert line in readme, line
 
 
-def test_the_long_wait_example_in_section_2_1_is_what_the_run_does():
-    # Owner, 11 Dec: the formula and its multiplier written out, shown on the passed-over example. The run decides who
+def test_the_long_wait_example_in_section_2_3_is_what_the_run_does():
+    # Owner, 11 Dec: the formula and its multiplier written out (2.1), shown on the passed-over example (2.3, #120). The run decides who
     # goes where: the 8th of the group at 216 fills E1 (Pia waited 215: x 1.82, 11 + 27.3 - 3 = 35.3 < 36, worked by
     # hand), the 8th at 234 goes to E2 (233: x 1.97, 37.6 > 36) and Pia boards E1 at 238.
     from elevator.simulation import Config, simulate

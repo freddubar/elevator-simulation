@@ -1,11 +1,13 @@
 """SVG charts of the experiments for the README (display rule F9, docs/display-rules.md): the fairness weight, and waits as load grows."""
 
+import math
 from dataclasses import replace
 from html import escape
 from pathlib import Path
 
 from elevator.simulation import Config, simulate
 from elevator_display import experiments
+from elevator_display.animation import run_data
 from elevator_display.experiments import Line, Traffic
 
 PALETTE = ("#1677b8", "#c45132", "#16846b")  # the first, second and third line of every chart
@@ -173,7 +175,11 @@ PASSED_OVER_CAPTIONS = (  # the owner's approved words, one per frame
     ("a new group fills them again:", "Pia waits as long as groups come"),
     ("Pia has waited long: one newcomer", "fewer for her elevator, a seat for her"),
 )
-BACKGROUND, ELEVATOR_FILL, ACCENT, PIA_COLOUR, TEXT, MUTED = "#10141c", "#2a3444", "#4fd1c5", "#f6ad55", "#e6e9ef", "#9aa6b8"
+# The animation page's colours (elevator_display/animation_page.html), so a frame reads like a paused page (#120)
+BACKGROUND, CARD, TEXT, MUTED, FLOOR_NUMBER = "#10141c", "#171d29", "#dde3ee", "#9aa6b8", "#5b6577"
+ROOM, FULL, LEFT_BEHIND = "#4fd1c5", "#ff5c5c", "#ff5c5c"
+FRAME_WIDTH, FRAME_HEIGHT, BUILDING_TOP, BUILDING_HEIGHT = 450, 470, 64, 300  # two frames a row, like the page's cards
+DOT_UNIT = 0.36  # of a floor's height: smaller than the page's 0.55, so dots on neighbouring floors stay apart
 
 
 def passed_over_requests(until: int = 1000) -> list[tuple[int, str, int, int]]:
@@ -183,51 +189,101 @@ def passed_over_requests(until: int = 1000) -> list[tuple[int, str, int, int]]:
 
 
 def passed_over_drawing() -> str:
-    """Four frames of the example (display rule F13): under round robin at the start and at Pia's first two left-behinds,
-    and under lowest added time the step before she boards. Every position and count is read from the two runs."""
+    """Four frames of the example (display rule F13): under round robin when Pia has called and at her first two
+    left-behinds, and under lowest added time the step before she boards. Each is the animation page's picture of
+    that step, drawn from the same step data."""
     runs = {name: simulate(passed_over_requests(), PASSED_OVER, name) for name in ("round-robin", "lowest-added-time")}
     passed = [e.time for e in runs["round-robin"].events if e.passenger == "Pia" and e.kind == "left_behind"]
-    frames = [("round-robin", 0, "time 0"), ("round-robin", passed[0], f"time {passed[0]}"),
+    frames = [("round-robin", 1, "time 1"), ("round-robin", passed[0], f"time {passed[0]}"),
               ("round-robin", passed[1], f"time {passed[1]}, and every trip after")]
     boards = runs["lowest-added-time"].passengers["Pia"].boarded
     frames.append(("lowest-added-time", boards - 1, f"time {boards - 1}"))
-    width, height, frame_width = 1000, 380, 250
+    width, height = FRAME_WIDTH * 2, FRAME_HEIGHT * ((len(frames) + 1) // 2)
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img" '
              'font-family="-apple-system, Helvetica, Arial, sans-serif">',
              "<title>Pia passed again and again under round robin; a seat for her under lowest added time</title>",
              f'<rect width="{width}" height="{height}" fill="{BACKGROUND}"/>']
     for k, ((name, t, when), caption) in enumerate(zip(frames, PASSED_OVER_CAPTIONS)):
-        parts += _passed_over_frame(k * frame_width, SCHEDULER_NAMES[name], when, runs[name], t, caption)
+        run = run_data(name, runs[name], PASSED_OVER)
+        pia = _waiting_place(runs[name], "Pia", t)
+        parts += _passed_over_frame(k % 2 * FRAME_WIDTH, k // 2 * FRAME_HEIGHT, run, t, when, pia, caption)
     return "\n".join(parts + ["</svg>"]) + "\n"
 
 
-def _passed_over_frame(x0: int, title: str, when: str, result, t: int, caption: tuple[str, str]) -> list[str]:
-    def y(floor: float) -> float:
-        return 300 - (floor - 1) * 24
-
-    out = [f'<g class="frame">', _text(x0 + 12, 28, title, 15, "600", color=ACCENT), _text(x0 + 12, 46, when, 12, color=MUTED)]
-    for floor in (1, 2, 3, 10):
-        out += [_text(x0 + 14, y(floor) + 4, str(floor), 11, color=MUTED), _line(x0 + 30, y(floor), x0 + 150, y(floor), "#ffffff22", 1)]
-    onboard = {name: 0 for name in result.elevators}
+def _waiting_place(result, passenger: str, t: int) -> tuple[int, int] | None:
+    """(elevator index, floor) of the call `passenger` is waiting on at step t, or None once they have boarded."""
+    place = None
     for event in result.events:
-        if event.time <= t and event.kind == "boarded":
-            onboard[event.elevator] += 1
-        elif event.time <= t and event.kind in ("arrived", "changed"):
-            onboard[event.elevator] -= 1
-    for i, name in enumerate(result.elevators):
-        floor, x = result.positions[t][i], x0 + 70 + i * 45
-        moved = floor - result.positions[t - 1][i] if t else 0
-        way = " going up" if moved > 0 else " going down" if moved < 0 else ""
-        people = f"{onboard[name]} people" if onboard[name] else "empty"
-        arrow = "▲" if moved > 0 else "▼" if moved < 0 else ""
-        out += [_line(x, y(10) - 10, x, y(1) + 10, "#ffffff33", 1),
-                f'<g class="elevator"><title>{name} at floor {floor}{way}, {people}</title>'
-                f'<rect x="{x - 16}" y="{y(floor) - 11}" width="32" height="22" rx="4" fill="{ELEVATOR_FILL}" stroke="{ACCENT}"/>',
-                _text(x, y(floor) + 4, f"{onboard[name] or ''}{arrow}", 12, anchor="middle", color=TEXT), "</g>",
-                _text(x, y(1) + 26, name, 11, anchor="middle", color=MUTED)]
-    waiting = [p for p in result.passengers.values() if p.origin == 2 and p.first_call <= t and (p.boarded is None or p.boarded > t)]
-    out += [f'<circle class="waiting" cx="{x0 + 162 + k * 9}" cy="{y(2)}" r="3.5" fill="{TEXT}"/>' for k in range(len(waiting))]
-    out += [f'<circle class="pia" cx="{x0 + 162}" cy="{y(3)}" r="5" fill="{PIA_COLOUR}"/>',
-            _text(x0 + 172, y(3) + 4, "Pia → 10", 12, color=PIA_COLOUR)]
-    out += [_text(x0 + 12, 340 + j * 16, line, 12, color=TEXT) for j, line in enumerate(caption)]
+        if event.time > t:
+            break
+        if event.passenger == passenger:
+            place = (result.elevators.index(event.elevator), event.floor) if event.kind == "assigned" else None
+    return place
+
+
+def _passed_over_frame(x0: int, y0: int, run: dict, t: int, when: str, pia: tuple[int, int] | None, caption: tuple[str, str]) -> list[str]:
+    """One step as the animation page draws it (display rules E2-E4, E10, E12), at rest between steps."""
+    step, floors, capacity = run["steps"][t], PASSED_OVER.floors, PASSED_OVER.capacity
+    left, top, card = x0 + 38, y0 + BUILDING_TOP, x0 + 6
+    fh = BUILDING_HEIGHT / floors
+    lane = (x0 + FRAME_WIDTH - 10 - left) / len(run["names"])
+    radius = max(10, min(16, lane * 0.16))
+
+    def y(floor: float) -> float:
+        return top + (floors - floor + 0.5) * fh
+
+    def shaft(i: int) -> float:
+        return left + lane * (i + 0.6)
+
+    def dot(n: int) -> float:
+        return min(fh * DOT_UNIT * (0.5 + 0.65 * n ** 0.5), lane * 0.24)
+
+    def door(i: int, r: float) -> float:
+        return shaft(i) - radius - 8 - r
+
+    out = ['<g class="frame">', f'<rect x="{card}" y="{y0 + 6}" width="{FRAME_WIDTH - 12}" height="{FRAME_HEIGHT - 12}" rx="10" fill="{CARD}"/>',
+           _words(card + 12, y0 + 30, run["scheduler"], 14, "600", color=TEXT), _words(card + 12, y0 + 48, when, 12, color=MUTED)]
+    for f in range(1, floors + 1):
+        out += [_text(left - 8, y(f) + 3, str(f), 10, anchor="end", color=FLOOR_NUMBER), _line(left, y(f), x0 + FRAME_WIDTH - 10, y(f), "#ffffff0c", 1)]
+    for i, name in enumerate(run["names"]):
+        out += [_line(shaft(i), top, shaft(i), y(1) + fh / 2, "#ffffff22", 2), _text(shaft(i), top + BUILDING_HEIGHT + 22, name, 11, "600", "middle", "#8995a8")]
+    for i, floor, n in step["waiting"]:
+        r, someone = dot(n), "Pia" if (i, floor) == pia and n == 1 else str(n)
+        cx, cy, colour = door(i, r), y(floor), _crowd_colour(n)
+        out += [f'<g class="waiting"><title>{someone} waiting at floor {floor} for {run["names"][i]}</title>',
+                f'<circle class="crowd" cx="{cx:.2f}" cy="{cy:.2f}" r="{r:.2f}" fill="{colour}"/>',
+                _text(cx, cy + 3.5, str(n), max(8, min(12, round(r))), "700", "middle", BACKGROUND)]
+        if (i, floor) == pia:  # the person followed (E10): a white ring and their name above
+            out += [f'<circle class="followed" cx="{cx:.2f}" cy="{cy:.2f}" r="{r + 4:.2f}" fill="none" stroke="#fff" stroke-width="2"/>',
+                    _text(cx, cy - r - 8, "Pia", 11, "600", "middle", "#fff")]
+        out.append("</g>")
+    for i, floor in step["left"]:  # left behind by a full elevator this step (E12)
+        out += [f'<g class="left-behind"><title>Left behind at floor {floor}: {run["names"][i]} was full</title>',
+                f'<circle cx="{door(i, dot(1)):.2f}" cy="{y(floor):.2f}" r="{dot(1) + 3:.2f}" fill="none" stroke="{LEFT_BEHIND}" stroke-width="2.5"/></g>']
+    for i, (floor, load, _, way) in enumerate(step["elevators"]):  # no frame shows open doors
+        x, cy, colour = shaft(i), y(floor), FULL if load >= capacity else ROOM
+        people = f"{load} people (full)" if load >= capacity else f"{load} people" if load else "empty"
+        going = {1: ", going up", -1: ", going down"}.get(way, "")
+        arc = math.tau * radius
+        out += [f'<g class="elevator"><title>{run["names"][i]} at floor {floor}, {people}{going}</title>',
+                f'<circle cx="{x:.2f}" cy="{cy:.2f}" r="{radius:.2f}" fill="{CARD}" stroke="#ffffff18" stroke-width="4"/>',
+                f'<circle class="load" cx="{x:.2f}" cy="{cy:.2f}" r="{radius:.2f}" fill="none" stroke="{colour}" stroke-width="4" '
+                f'stroke-dasharray="{arc * min(1, load / capacity):.2f} {arc:.2f}" transform="rotate(-90 {x:.2f} {cy:.2f})"/>']
+        out.append(_text(x, cy + 4, str(load), 12, "700", "middle", "#fff"))
+        if way:  # the way it moves in the next step (E4)
+            tip = cy - way * (radius + 9)
+            out.append(f'<path class="arrow" d="M{x:.2f} {tip - way * 5:.2f} L{x - 5:.2f} {tip + way * 3:.2f} L{x + 5:.2f} {tip + way * 3:.2f} Z" fill="{colour}"/>')
+        out.append("</g>")
+    out += [_words(card + 12, y0 + FRAME_HEIGHT - 44 + j * 16, line, 12, color=TEXT) for j, line in enumerate(caption)]
     return out + ["</g>"]
+
+
+def _words(x: float, y: float, text: str, size: int, weight: str = "normal", color: str = TEXT) -> str:
+    """A frame's title, time or caption: the text a reader reads, apart from the floor numbers and names."""
+    return _text(x, y, text, size, weight, color=color).replace("<text ", '<text class="words" ', 1)
+
+
+def _crowd_colour(n: int) -> str:
+    """The page's dot colour: pale yellow for one person, redder up to 20 (crowdColour in animation_page.html)."""
+    f = min(1.0, math.log2(n) / math.log2(20))
+    return "rgb({})".format(",".join(str(round(a + (b - a) * f)) for a, b in zip((255, 224, 130), (214, 48, 49))))

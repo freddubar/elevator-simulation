@@ -32,11 +32,7 @@ Every rule the brief leaves open is written down in [docs/assumptions.md](docs/a
 Known limits, also in the assumptions file:
 
 - **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take about 30 seconds (round robin: under 1 second). Normal loads run in well under a second.
-- **Under round robin, someone further along can be passed again and again**, because the elevators fill up on the floors they reach before hers; everyone is served once new callers stop.
-
-  ![Four frames. Round robin: at time 0, 8 people call from floor 2 and Pia from floor 3; at time 4 both elevators pass Pia full; at time 22 one passes her full again. Lowest added time, time 237: her elevator reaches floor 3 with a seat free.](docs/figures/passed-over.svg)
-
-  The example: 2 elevators of capacity 4, 10 floors; 8 people call from floor 2 at time 0 and every 18 time steps until time 1,000, and Pia from floor 3 at time 1, all going to floor 10. Under round robin she waits 1,008 time steps (3,006 if the groups go on to time 3,000); under lowest added time, which counts a delay to someone who has waited over 118 time steps more and more ([C12](docs/assumptions.md#c12 "C12: Lowest added time counts more the delay its choice would cause to a passenger assigned to that elevator and still waiting for it who has waited more than 118 time steps since their first call (an elevator's round trip in the default building, 59 floors up and 59 down): their delay counts weight × their wait ÷ 118 instead of weight × 1 (C5), so twice after 236 time steps and three times after 354. With weight 0 it counts nothing, as in C5. Someone already on board counts once, as in C5.")), 237. [Watch it](https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia). At weight 0 ([C5](docs/assumptions.md#c5 "C5: \"Lowest added time\" weighs the new passenger's time and the delay to others equally (1:1) by default. The weight is a setting: added time = the new passenger's estimated arrival + weight × (the sum of everyone else's estimated arrivals with the new call − without it), and C12 counts a long wait more. Any number 0 or more (not infinity); 0 counts only the new passenger's own time, 2 counts the delay to others twice. --weight W on run and compare (lowest added time only: run refuses it with another --scheduler; compare gives it to the lowest added time row, labelled lowest-added-time (weight W), and runs the other two as usual); in Python LowestAddedTime(weight=W) or scheduler_named(\"lowest-added-time\", W) (the other schedulers have no weight and ignore it). With weight 1 every result is exactly what it was before the weight existed, except where someone waits more than 118 time steps (C12). When --weight is given, the summary's first line reads Scheduler: lowest-added-time (weight W).")) lowest added time does the same as round robin, and with a single elevator no scheduler can help her: there is no other elevator to send newcomers to.
+- **Under round robin, at weight 0 or with a single elevator, someone further along can be passed again and again** while new callers keep coming: the elevators fill up on the floors they reach before hers. Everyone is served once new callers stop; in every case tested, lowest added time with 2 or more elevators gets them on board ([2.3](#23-how-lowest-added-time-meets-the-brief)).
 - **No upper limit on a request's time.** The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
 
 [↑ Contents](#elevator-simulation)
@@ -51,7 +47,18 @@ Code layout ([docs/design.md](docs/design.md)): two packages. `elevator/` is the
 
 ### 2.1 Lowest added time
 
-The scheduler, **lowest added time**: for each elevator, replay its route with and without the new passenger, using the simulation's own movement rules, and pick the elevator where the new passenger's total time plus the delay to everyone already assigned is smallest (weighted 1:1 by default; `--weight` changes it, see [the fairness weight](#52-fairness-vs-efficiency-the-fairness-weight)). A delay to someone who has already waited more than 118 time steps counts more, the longer they have waited (assumption [C12](docs/assumptions.md#c12 "C12: Lowest added time counts more the delay its choice would cause to a passenger assigned to that elevator and still waiting for it who has waited more than 118 time steps since their first call (an elevator's round trip in the default building, 59 floors up and 59 down): their delay counts weight × their wait ÷ 118 instead of weight × 1 (C5), so twice after 236 time steps and three times after 354. With weight 0 it counts nothing, as in C5. Someone already on board counts once, as in C5.")). Two simpler schedulers, for comparison, are under [Other schedulers](#22-the-other-two-schedulers).
+The scheduler, **lowest added time**: for each elevator, replay its route with and without the new passenger, using the simulation's own movement rules, and pick the elevator where the new passenger's total time plus the delay to everyone already assigned is smallest (weighted 1:1 by default; `--weight` changes it, see [the fairness weight](#52-fairness-vs-efficiency-the-fairness-weight)). In full:
+
+```text
+added time = the new passenger's time + weight × (each other passenger's delay × their multiplier, added up)
+multiplier = 1, or their wait ÷ 118 once they have waited more than 118 time steps
+```
+
+- **The weight** is 1 by default ([C5](docs/assumptions.md#c5 "C5: \"Lowest added time\" weighs the new passenger's time and the delay to others equally (1:1) by default. The weight is a setting: added time = the new passenger's estimated arrival + weight × (the sum of everyone else's estimated arrivals with the new call − without it), and C12 counts a long wait more. Any number 0 or more (not infinity); 0 counts only the new passenger's own time, 2 counts the delay to others twice. --weight W on run and compare (lowest added time only: run refuses it with another --scheduler; compare gives it to the lowest added time row, labelled lowest-added-time (weight W), and runs the other two as usual); in Python LowestAddedTime(weight=W) or scheduler_named(\"lowest-added-time\", W) (the other schedulers have no weight and ignore it). With weight 1 every result is exactly what it was before the weight existed, except where someone waits more than 118 time steps (C12). When --weight is given, the summary's first line reads Scheduler: lowest-added-time (weight W).")); `--weight` changes it.
+- **The multiplier** makes a delay to someone who has waited long count more and more, so they are not passed forever ([C12](docs/assumptions.md#c12 "C12: Lowest added time counts more the delay its choice would cause to a passenger assigned to that elevator and still waiting for it who has waited more than 118 time steps since their first call (an elevator's round trip in the default building, 59 floors up and 59 down): their delay counts weight × their wait ÷ 118 instead of weight × 1 (C5), so twice after 236 time steps and three times after 354. With weight 0 it counts nothing, as in C5. Someone already on board counts once, as in C5."); the example is in [2.3](#23-how-lowest-added-time-meets-the-brief)). Someone already on board counts once.
+- **Call history is off** in this standard version, which every figure in this README uses except [5.6](#56-with-call-history). Switched on (`--call-history`), it adds a third part to the added time: 0.1 × the delay the choice is expected to cause people who will call soon ([C10](docs/assumptions.md#c10 "C10: Call history is off by default: each scheduler runs as in C1, C5, C8 and C9, and Results compare them that way. --call-history on run and compare switches it on for lowest added time and nearest car; run refuses it with round robin, and compare runs round robin as usual. With it on, lowest added time's added time also counts 0.1 × the next callers' delay, and nearest car picks, among its suitable elevators (C8), the one with the smallest distance + 0.1 × the next callers' delay. For each floor where people called in the last 300 time steps, the next callers' delay adds: the calls there in those steps ÷ 300 × how many steps longer the elevator would be busy with the new call × half of how many steps later the first elevator could reach that floor. An elevator could reach a floor once everyone on board or assigned to it has arrived (from the same replay as C9), then going straight there; an idle elevator at once. With one elevator it is not counted. With it on, idle elevators also move toward the floors people called from (C11).")).
+
+Two simpler schedulers, for comparison, are under [Other schedulers](#22-the-other-two-schedulers).
 
 An example with 2 elevators. At step 1, Anna and Ben get into E1 at floor 1, both going to floor 13. At step 4, Cara calls from floor 6, going to floor 9. The scheduler tries her in each elevator and adds up what it would cost:
 
@@ -69,28 +76,42 @@ Cara arrives 2 steps later than she would have in E1, but Anna and Ben each arri
 
 Where the numbers come from: for each elevator, the scheduler runs a quick what-if (the "replay"), moving a copy of that elevator by the simulation's own rules until everyone in it has arrived, once with Cara and once without, and compares when each person arrives. It counts only people who have already called (here Anna, Ben and Cara) and never sees a later call, so a crowd calling a moment later can still make a choice look wrong afterwards.
 
-**Someone who has waited a long time** ([C12](docs/assumptions.md#c12 "C12: Lowest added time counts more the delay its choice would cause to a passenger assigned to that elevator and still waiting for it who has waited more than 118 time steps since their first call (an elevator's round trip in the default building, 59 floors up and 59 down): their delay counts weight × their wait ÷ 118 instead of weight × 1 (C5), so twice after 236 time steps and three times after 354. With weight 0 it counts nothing, as in C5. Someone already on board counts once, as in C5.")). For each elevator the scheduler works out:
-
-```text
-added time = the new passenger's time + weight × (each other passenger's delay × their multiplier, added up)
-multiplier = 1, or their wait ÷ 118 once they have waited more than 118 time steps
-```
-
-| At time 234, the 8th person of a group calls at floor 2 | Put them in E1 | Put them in E2 |
-|---|---|---|
-| Their own time | arrive in 11 steps | E2 is full: they wait for its next trip and arrive in 36 |
-| Pia, waiting at floor 3 for E1 for 233 steps | E1 is full at her floor: 15 steps later, × 233 ÷ 118 = 1.97: 29.6 | not delayed: 0 |
-| The three already assigned to E1 | 1 step sooner each (no stop at floor 3): −3 | 0 |
-| **Added time** | **11 + 29.6 − 3 = 37.6** | **36** |
-
-36 is less: E2 gets them, and E1 reaches Pia with a seat free. At time 216 she had waited 215 steps: × 1.82 gave E1 35.3, under 36, and she was passed again.
-
 ### 2.2 The other two schedulers
 
 Two simpler schedulers, run on exactly the same requests and compared with lowest added time in [Results](#5-results):
 
 - **Nearest car**: the closest elevator that is idle or already heading toward the passenger in their direction.
 - **Round robin**: E1, E2, E3, E1, ...
+
+### 2.3 How lowest added time meets the brief
+
+The brief sets the scheduler three goals and one rule:
+
+- **Minimise each passenger's total time**: each call goes to the elevator where it adds the least to everyone's total time. On the same people, the average trip was 16–28% shorter than with nearest car, and lowest added time had the lowest average in all 30 test traffics ([Results](#5-results)).
+- **Honour capacity and direction**: the elevators follow those rules whatever the scheduler decides, and every random run checks them ([How the results are checked](#3-how-the-results-are-checked)). The estimate replays the same rules, so it knows when an elevator will arrive full.
+- **Never look ahead**: each call is assigned at the time step it is made, seeing only the calls made so far; every random run checks this too.
+- **Serve every passenger eventually**: the multiplier in [2.1](#21-lowest-added-time). Below is the case it is there for, and how round robin fails it.
+
+**Someone whose elevator keeps arriving full** ([watch it](https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia)):
+
+- **The building**: 2 elevators of capacity 4, 10 floors.
+- **The crowd**: 8 people call from floor 2 at time 0 and every 18 time steps until time 1,000, all going to floor 10. 18 steps is one elevator's round trip, so whenever an elevator is back at floor 2, a new group is waiting there.
+- **Pia** calls from floor 3 at time 1, also going to floor 10.
+
+![Four frames of the animation. Round robin: at time 1, a group of 8 waits at floor 2 and Pia at floor 3; at time 4 both elevators pass Pia full; at time 22 one passes her full again. Lowest added time, time 237: her elevator reaches floor 3 with 3 people, a seat free.](docs/figures/passed-over.svg)
+
+- **Round robin passes her again and again.** It hands out calls in turn (E1, E2, E1, E2), so 4 of each group go to each elevator. Both fill up at floor 2 and pass Pia full. On the way down they cannot take her: she is going up, and a passenger boards only an elevator going their way ([B2](docs/assumptions.md#b2 "B2: A passenger boards only an elevator that is heading their way (or idle). If their elevator stops on their floor going the other way, they stay and wait for it to come back.")). She waits 1,008 time steps, until the groups stop; if they went on to time 3,000, she would wait 3,006.
+- **Lowest added time gets her on board.** This is the standard version from [2.1](#21-lowest-added-time), call history off. For each newcomer it counts the delay Pia would suffer, × her multiplier, max(1, waited ÷ 118). At first, filling her elevator still wins; once she has waited long enough, it adds more than sending the newcomer to the other elevator:
+
+  | At time 234, the 8th person of a group calls at floor 2 | Put them in E1 | Put them in E2 |
+  |---|---|---|
+  | Their own time | arrive in 11 steps | E2 is full: they wait for its next trip and arrive in 36 |
+  | Pia, waiting at floor 3 for E1 for 233 steps | E1 is full at her floor: 15 steps later, × 233 ÷ 118 = 1.97: 29.6 | not delayed: 0 |
+  | The three already assigned to E1 | 1 step sooner each (no stop at floor 3): −3 | 0 |
+  | **Added time** | **11 + 29.6 − 3 = 37.6** | **36** |
+
+  36 is less: E2 gets them, and E1 reaches Pia with a seat free. At time 216 she had waited 215 steps: × 1.82 gave E1 35.3, under 36, and she was passed again. She boards at time 238, having waited 237 time steps, and still 237 if the groups go on to time 3,000.
+- **Where it cannot help**: at weight 0 the delay to others counts nothing, so lowest added time does the same as round robin ([C5](docs/assumptions.md#c5 "C5: \"Lowest added time\" weighs the new passenger's time and the delay to others equally (1:1) by default. The weight is a setting: added time = the new passenger's estimated arrival + weight × (the sum of everyone else's estimated arrivals with the new call − without it), and C12 counts a long wait more. Any number 0 or more (not infinity); 0 counts only the new passenger's own time, 2 counts the delay to others twice. --weight W on run and compare (lowest added time only: run refuses it with another --scheduler; compare gives it to the lowest added time row, labelled lowest-added-time (weight W), and runs the other two as usual); in Python LowestAddedTime(weight=W) or scheduler_named(\"lowest-added-time\", W) (the other schedulers have no weight and ignore it). With weight 1 every result is exactly what it was before the weight existed, except where someone waits more than 118 time steps (C12). When --weight is given, the summary's first line reads Scheduler: lowest-added-time (weight W).")); with a single elevator no scheduler can help her: there is no other elevator to send newcomers to.
 
 [↑ Contents](#elevator-simulation)
 
@@ -475,7 +496,7 @@ Every point of the brief, ✅ where it is delivered, ⚠️ where only partly an
 |---|---|---|
 | ✅ | Destination dispatch: each passenger gives their origin and destination when they call, is assigned an elevator straight away, and cannot change their destination | [How it works](#2-how-it-works) |
 | ✅ | Time in steps: one time step per floor travelled, and the simulation moves one time step at a time even when the requests skip ahead | [How it works](#2-how-it-works); `output/positions.csv` has a row for every time step |
-| ⚠️ | Every passenger is served eventually: everyone arrives in every run; with lowest added time and 2 or more elevators, a delay to someone who has waited long counts more and more, so in the cases tested their wait stops growing; under round robin, at weight 0, or with a single elevator, a passenger further along can still be passed again and again while new callers keep coming | [How the results are checked](#3-how-the-results-are-checked); the limit and its fix under [Assumptions](#1-assumptions-simplifications-and-trade-offs) |
+| ⚠️ | Every passenger is served eventually: everyone arrives in every run; with lowest added time and 2 or more elevators, a delay to someone who has waited long counts more and more, so in the cases tested their wait stops growing; under round robin, at weight 0, or with a single elevator, a passenger further along can still be passed again and again while new callers keep coming | [How the results are checked](#3-how-the-results-are-checked); the example in [How lowest added time meets the brief](#23-how-lowest-added-time-meets-the-brief) |
 | ✅ | Total time per passenger (wait plus travel) kept low | [Results](#5-results): lowest added time has the lowest average total time in all 30 runs |
 | ✅ | Each elevator's capacity and direction respected | [How it works](#2-how-it-works) and [How the results are checked](#3-how-the-results-are-checked) |
 | ✅ | The number of elevators, the number of floors and the capacity can be set | [How to run it](#4-how-to-run-it): `--elevators`, `--floors`, `--capacity`; `Config` [from Python](#46-from-python) |
