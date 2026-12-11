@@ -185,6 +185,32 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
             "help her: there is no other elevator to send newcomers to.") in readme
 
 
+def test_the_long_wait_example_in_section_2_1_is_what_the_run_does():
+    # Owner, 11 Dec: the formula and its multiplier written out, shown on the passed-over example. The run decides who
+    # goes where: the 8th of the group at 216 fills E1 (Pia waited 215: x 1.82, 11 + 27.3 - 3 = 35.3 < 36, worked by
+    # hand), the 8th at 234 goes to E2 (233: x 1.97, 37.6 > 36) and Pia boards E1 at 238.
+    from elevator.simulation import Config, simulate
+    from elevator_display.charts import passed_over_requests
+
+    result = simulate(passed_over_requests(), Config(elevators=2, floors=10, capacity=4), "lowest-added-time")
+    first = {e.passenger: e.elevator for e in result.events if e.kind == "assigned" and e.time in (216, 234)}
+    assert (first["g13-8"], first["g14-8"]) == ("E1", "E2")
+    assert (result.passengers["Pia"].elevator, result.passengers["Pia"].boarded) == ("E1", 238)
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for line in [
+        "added time = the new passenger's time + weight × (each other passenger's delay × their multiplier, added up)",
+        "multiplier = 1, or their wait ÷ 118 once they have waited more than 118 time steps",
+        "| Their own time | arrive in 11 steps | E2 is full: they wait for its next trip and arrive in 36 |",
+        "| Pia, waiting at floor 3 for E1 for 233 steps | E1 is full at her floor: 15 steps later, × 233 ÷ 118 = 1.97: "
+        "29.6 | not delayed: 0 |",
+        "| The three already assigned to E1 | 1 step sooner each (no stop at floor 3): −3 | 0 |",
+        "| **Added time** | **11 + 29.6 − 3 = 37.6** | **36** |",
+        "36 is less: E2 gets them, and E1 reaches Pia with a seat free. At time 216 she had waited 215 steps: × 1.82 gave "
+        "E1 35.3, under 36, and she was passed again.",
+    ]:
+        assert line in readme, line
+
+
 def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():
     # F7 on the 3-elevator table in 5.4; the sentences once read the chart by eye ("from about 400", #99).
     from elevator_display.experiments import breaking_point

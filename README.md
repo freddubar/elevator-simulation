@@ -69,6 +69,22 @@ Cara arrives 2 steps later than she would have in E1, but Anna and Ben each arri
 
 Where the numbers come from: for each elevator, the scheduler runs a quick what-if (the "replay"), moving a copy of that elevator by the simulation's own rules until everyone in it has arrived, once with Cara and once without, and compares when each person arrives. It counts only people who have already called (here Anna, Ben and Cara) and never sees a later call, so a crowd calling a moment later can still make a choice look wrong afterwards.
 
+**Someone who has waited a long time** ([C12](docs/assumptions.md#c12 "C12: Lowest added time counts more the delay its choice would cause to a passenger assigned to that elevator and still waiting for it who has waited more than 118 time steps since their first call (an elevator's round trip in the default building, 59 floors up and 59 down): their delay counts weight × their wait ÷ 118 instead of weight × 1 (C5), so twice after 236 time steps and three times after 354. With weight 0 it counts nothing, as in C5. Someone already on board counts once, as in C5.")). For each elevator the scheduler works out:
+
+```text
+added time = the new passenger's time + weight × (each other passenger's delay × their multiplier, added up)
+multiplier = 1, or their wait ÷ 118 once they have waited more than 118 time steps
+```
+
+| At time 234, the 8th person of a group calls at floor 2 | Put them in E1 | Put them in E2 |
+|---|---|---|
+| Their own time | arrive in 11 steps | E2 is full: they wait for its next trip and arrive in 36 |
+| Pia, waiting at floor 3 for E1 for 233 steps | E1 is full at her floor: 15 steps later, × 233 ÷ 118 = 1.97: 29.6 | not delayed: 0 |
+| The three already assigned to E1 | 1 step sooner each (no stop at floor 3): −3 | 0 |
+| **Added time** | **11 + 29.6 − 3 = 37.6** | **36** |
+
+36 is less: E2 gets them, and E1 reaches Pia with a seat free. At time 216 she had waited 215 steps: × 1.82 gave E1 35.3, under 36, and she was passed again.
+
 ### 2.2 The other two schedulers
 
 Two simpler schedulers, run on exactly the same requests and compared with lowest added time in [Results](#5-results):
@@ -80,7 +96,7 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 
 ## 3. How the results are checked
 
-255 tests, run by GitHub on every push and pull request. They check that the simulation follows its rules; whether a scheduler is good is measured in [Results](#5-results), not tested.
+256 tests, run by GitHub on every push and pull request. They check that the simulation follows its rules; whether a scheduler is good is measured in [Results](#5-results), not tested.
 
 | Kind of test | How many | What it proves | What it does not prove |
 |---|---|---|---|
@@ -88,7 +104,7 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 | **Always true** | 8 | The computer makes up 150 small buildings at random, runs every scheduler in each, and after every run checks the rules that must always hold (listed below); then it runs the same buildings again with the sky lobby option on, where a building is big enough for one (3 elevators and 4 floors or more). | Bigger buildings (more than 4 elevators, 15 floors or 20 passengers), runs with call history on, and how long anyone waits: the checks prove everyone arrives, not how soon (see [Known limits](#1-assumptions-simplifications-and-trade-offs)). |
 | **Generated traffic** | 19 | The same seed always gives the same requests, and each pattern has its shape (in the morning, most trips start at floor 1 going up). | That the traffic is like a real building's: its shares are assumptions ([D7](docs/assumptions.md#d7 "D7: The algorithms are compared on three generated traffic patterns plus the brief's 3-row sample: morning (about 80% of trips start at floor 1 going up), evening (most trips go down to floor 1) and lunchtime (people going out to lunch and coming back: in the first half of the period about 80% of trips go down to floor 1, in the second half about 80% start at floor 1 going up; the one going back up is not tied to anyone who went down, since the elevators see only the flow). Generation uses a fixed random seed so results can be repeated. How: call times are drawn at random across the period (at lunchtime, the lobby trips' within their half; with an odd number of steps the middle step belongs to both halves); in every pattern the other 20% of trips are random floor-to-floor, at any time; each pattern draws its own random numbers, so morning and evening are independent samples; ids are p1, p2, … in time order, zero-padded to the width of the passenger count (p001–p300 for 300); at least 1 passenger, 1 time step and 2 floors. The random 20% can also start or end at floor 1, so in a very small building the share is higher (morning, 2 floors: about 90%; 60 floors: about 80%). python -m elevator compare runs all three patterns by default with 300 passengers over 1,800 time steps and seed 1 (--pattern, --passengers, --duration, --seed to change), or the requests in a CSV file (not both), and then says how many rows were skipped. --seeds N runs N traffics (seeds --seed to --seed+N-1) and shows, for each scheduler, the average over the runs, the lowest and highest run, the average 95th percentile, and in how many runs it had the lowest average (ties count for each); at least 1 run, and not together with a CSV file.")). |
 | **What is shown** | 84 | The command line, tables, charts and animation pages show the engine's own figures in the approved wording, and refuse settings they cannot run. | How a page looks: that is checked by eye on screenshots. The 13 that play a page in Chrome are skipped on a computer without Chrome. |
-| **Documents and size** | 21 | The README's counts, its fairness weight table, the result at its top and on the first slide against the Results tables, and every decimal figure on the slides match the code or the README; every link leads somewhere, and every rule the README names links to its row with the rule's text shown on hover; the engine stays within 850 lines. | That the other Results tables match a fresh run: they are copied from the commands they name. |
+| **Documents and size** | 22 | The README's counts, its fairness weight table, the result at its top and on the first slide against the Results tables, and every decimal figure on the slides match the code or the README; every link leads somewhere, and every rule the README names links to its row with the rule's text shown on hover; the engine stays within 850 lines. | That the other Results tables match a fresh run: they are copied from the commands they name. |
 
 - **The always-true rules** (`tests/test_invariants.py`): everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at floor 1 or the sky lobby) with the elevator there; on every ride, the elevator only moves toward the floor where the passenger gets off; nobody is faster than a private elevator; each passenger's wait is all their waits added; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **How much of the engine the tests run**: 517 of the 522 lines the measuring tool counts (99%), measured on 10 December. The 5 left are safety exits (a run with no passengers, an elevator with nowhere left to go) and the two-line hand-over to the command line, whose tests run it as a separate program. To measure it again: `pip install coverage`, then `coverage run --source=elevator -m pytest` and `coverage report`. The measuring tool slows every test down, so the slowest ones, such as the overload test, can run past their 10-second limit and fail; that is expected.
