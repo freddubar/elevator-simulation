@@ -51,7 +51,8 @@ def test_the_readme_is_numbered_with_the_brief_last():
     results = readme.split("\n## 5. Results\n")[1].split("\n## ")[0]
     assert re.findall(r"^### (.+)$", results, re.M) == [
         "5.1 The three schedulers compared", "5.2 Fairness vs efficiency: the fairness weight", "5.3 Elevators needed",
-        "5.4 Breaking point", "5.5 Express elevators and a sky lobby", "5.6 With call history"]
+        "5.4 Breaking point", "5.5 Express elevators and a sky lobby", "5.6 With call history",
+        "5.7 Compared with the usual ways of checking results"]
 
 
 def test_every_link_inside_the_readme_leads_to_a_heading():
@@ -101,3 +102,38 @@ def test_the_readme_replay_example_gives_cara_e2_and_saves_two_steps_over_neares
         "Anna": ("E1", 15, 14), "Ben": ("E1", 15, 14), "Cara": ("E2", 14, 10)}
     assert {p: (r.elevator, r.arrived, r.total) for p, r in nearest.items()} == {
         "Anna": ("E1", 17, 16), "Ben": ("E1", 17, 16), "Cara": ("E1", 12, 8)}
+
+
+def test_the_known_limits_example_of_a_passenger_passed_again_and_again_is_what_the_default_building_does():
+    # Independent review, 10 Dec (#99): "a few times" understated it; in the default building nothing bounds her wait.
+    from elevator.simulation import Config, simulate
+
+    requests = ([(0, f"x{i}", 1, 60) for i in range(30)] + [(1, "Pia", 5, 60)]
+                + [(t, f"n{t}_{i}", 3, 60) for t in range(0, 1500, 118) for i in range(30)])
+    passengers = simulate(requests, Config()).passengers
+    others = max(r.wait for name, r in passengers.items() if name.startswith("n"))
+    assert (passengers["Pia"].times_left_behind, passengers["Pia"].wait, others) == (14, 1624, 119)
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "she is left behind 14 times and waits 1,624 time steps, while no one else waits more than 119" in readme
+
+
+def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():
+    # F7 on the 3-elevator table in 5.4; the sentences once read the chart by eye ("from about 400", #99).
+    from elevator_display.experiments import breaking_point
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("### 5.4 Breaking point\n")[1].split("\n### ")[0]
+    rows = [[float(cell) for cell in re.findall(r'<td align="right">([\d.]+)</td>', row)]
+            for row in re.findall(r"<tr><td.*?</tr>", section)]
+    columns = [f"{pattern} {name}" for pattern in ("morning", "evening", "lunchtime")
+               for name in ("lowest added time", "nearest car", "round robin")]
+    points = {column: breaking_point([(row[0], row[i + 1]) for row in rows]) for i, column in enumerate(columns)}
+    assert points == {
+        "morning lowest added time": 600, "morning nearest car": 500, "morning round robin": 600,
+        "evening lowest added time": None, "evening nearest car": 500, "evening round robin": 600,
+        "lunchtime lowest added time": 600, "lunchtime nearest car": 500, "lunchtime round robin": 600}
+    assert ("more than doubles from its value at 100 passengers by 500 passengers under nearest car in every pattern, "
+            "and by 600 under round robin and, in morning and lunchtime traffic, lowest added time") in section
+    assert "in evening traffic lowest added time's never doubles" in section
+    slides = (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
+    assert "more than doubles by 500 passengers under nearest car, and by 600 under the other two" in slides

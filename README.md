@@ -30,7 +30,7 @@ Every rule the brief leaves open is written down in [docs/assumptions.md](docs/a
 Known limits, also in the assumptions file:
 
 - **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take 30 to 40 seconds (round robin: under 1 second). Normal loads run in well under a second.
-- **A passenger further along can be passed by a full elevator a few times** while newcomers on floors it reaches first fill it. Example: with one elevator of capacity 1, a passenger waiting at floor 5 from time 0 boards at 65 while newcomers at floor 3 keep boarding first. Everyone is still served once new callers stop.
+- **A passenger further along can be passed by full elevators again and again** while newcomers on floors the elevators reach first keep filling them, even in the default building. Example: 3 elevators of capacity 10 and 60 floors; Pia calls at floor 5 at time 1 while 30 people call from floor 3 every 118 time steps; she is left behind 14 times and waits 1,624 time steps, while no one else waits more than 119. Her first call is remembered, but it only puts her first among the people at her own floor and first to be assigned again; nothing holds a seat for her. Everyone is served once new callers stop. The fix, not built: keep room for someone further along who called earlier ([Next steps 7.3](#73-other-improvements)).
 - **No upper limit on a request's time.** The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
 
 [↑ Contents](#elevator-simulation)
@@ -77,7 +77,7 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers), and again with a sky lobby each one with 3 elevators and 4 floors or more, under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at floor 1 or the sky lobby) with the elevator there; on every ride, the elevator only moves toward the floor where the passenger gets off; nobody is faster than a private elevator; each passenger's wait is all their waits added; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 236 tests on every push and pull request.
+- **On every change**: GitHub runs all 238 tests on every push and pull request.
 
 [↑ Contents](#elevator-simulation)
 
@@ -192,7 +192,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 236 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 238 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 [↑ Contents](#elevator-simulation)
@@ -298,9 +298,9 @@ Reading:
 
 `python3 -m elevator experiment load`: every scheduler with 100 to 600 passengers over the same 1,800 time steps, 10 traffics per load and pattern, 60 floors, capacity 10; `--elevators 5` gives the right-hand panels.
 
-The breaking point is where the lines bend sharply upward: more people call than the elevators can carry, and the long waits run away.
+The breaking point is the first load at which the 95th percentile wait is more than twice its value at 100 passengers: more people call than the elevators can carry, and the long waits run away.
 
-- **3 elevators bend, 5 do not.** With 3 elevators (left), the 95th percentile wait bends upward from about 400 passengers under nearest car, and from about 500 under round robin and, in morning and lunchtime traffic, lowest added time (morning: 93 time steps at 500 passengers, 229 at 600). With 5 elevators (right), every scheduler's 95th percentile wait stays under 150 time steps up to 600 passengers, and lowest added time's between 49 and 59.
+- **3 elevators bend, 5 do not.** With 3 elevators (left), the 95th percentile wait more than doubles from its value at 100 passengers by 500 passengers under nearest car in every pattern, and by 600 under round robin and, in morning and lunchtime traffic, lowest added time (morning: 93 time steps at 500 passengers, 229 at 600); in evening traffic lowest added time's never doubles. With 5 elevators (right), every scheduler's 95th percentile wait stays under 150 time steps up to 600 passengers, and lowest added time's between 49 and 59.
 - **Lowest added time bends least.** It has the lowest 95th percentile wait at every load in every pattern, and in evening traffic it barely bends even with 3 elevators (58 with 100 passengers, 97 with 600).
 - **Nearest car bends first**: it looks only at distance, not at how many calls an elevator already has.
 - The loads stop at 600 because lowest added time slows sharply beyond that (one of the known limits under [Assumptions](#1-assumptions-simplifications-and-trade-offs)); at 600 a run takes about 1 second.
@@ -371,11 +371,26 @@ Off by default, `--call-history` (on `run` and `compare`) makes lowest added tim
 - **On traffics it was never tuned on, it helps both schedulers.** Lowest added time's average trip is 4.6 to 5.8 steps shorter (morning 60.45 → 55.81) and its 95th percentile wait lower on every pattern; nearest car's is 1.2 to 3.1 steps shorter, on 7 or 8 of the 10 days.
 - **Too much is worse than none.** Counted in full, the delay makes lowest added time slower than with call history off on every pattern (evening 69.83 against 61.20).
 
+### 5.7 Compared with the usual ways of checking results
+
+The habits usually expected when results are measured in data and AI work, and where this project stands (✅ done, ⚠️ partly, ❌ not done):
+
+| Habit | Here |
+|---|---|
+| Compare with simple baselines | ✅ Round robin and nearest car run on exactly the same requests, and every run prints the best possible average total (each passenger with their own elevator). |
+| More than one run | ✅ 10 random traffics per pattern; over 50 the ranking is the same ([5.1](#51-the-three-schedulers-compared)). |
+| Same input, same result | ✅ Traffics come from fixed seeds, so every results table can be re-run exactly. |
+| More than the average | ✅ Median, 95th and 99th percentile, worst wait and the slowest passengers. |
+| Checked on traffics never used for tuning | ⚠️ Call history's 0.1 was picked on seeds 1 to 10 and checked on 21 to 30 ([5.6](#56-with-call-history)), but 11 to 20 were looked at while picking it. |
+| A difference bigger than chance | ⚠️ Lowest added time has the lowest average total time on all 30 traffics, each compared on the same requests, and on all 150 with 50 per pattern; no spread or confidence figure is printed. |
+| Real data | ❌ The traffic is generated (morning: about 80% of trips start at floor 1); no real building's calls, and no check of how the results move if that mix changes. |
+| How far from the best possible schedule | ❌ The perfect-run yardstick is only planned ([7.1](#71-first-find-out-how-much-better-it-could-get)). |
+
 [↑ Contents](#elevator-simulation)
 
 ## 6. Time spent
 
-About 5¾ hours of my own time over 7 to 9 December 2026 (about 2½ hours on the 7th, 3 on the 8th and a few minutes on the 9th), reading and answering the questions behind every rule, design decision and line of wording.
+About 8 hours of my own time over 7 to 10 December 2026 (about 2½ hours on the 7th, 3 on the 8th, 2¼ on the 9th and a few minutes on the 10th), reading and answering the questions behind every rule, design decision, line of wording and slide. Everything the brief asks for was merged on the first day, about 3½ hours after the first commit; the rest are extras I chose: the animation, the sky lobby (a bonus in the brief), call history and the slides.
 
 I built it with an AI coding assistant (Claude Code): I settled every rule and design decision, and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, about 2 more for the animation, and more for the work since, not measured.
 
@@ -416,13 +431,13 @@ Each one run on the same days as lowest added time, tuned on days 1 to 10, check
 
 ## 8. What the brief asked, and where it's answered
 
-Every point of the brief, ✅ where it is delivered and ❌ where it is not, with where to see it.
+Every point of the brief, ✅ where it is delivered, ⚠️ where only partly and ❌ where it is not, with where to see it.
 
 | | The brief asked for | Where to see it |
 |---|---|---|
 | ✅ | Destination dispatch: each passenger gives their origin and destination when they call, is assigned an elevator straight away, and cannot change their destination | [How it works](#2-how-it-works) |
 | ✅ | Time in steps: one time step per floor travelled, and the simulation moves one time step at a time even when the requests skip ahead | [How it works](#2-how-it-works); `output/positions.csv` has a row for every time step |
-| ✅ | Every passenger is served eventually: nobody waits forever to board or to arrive | [How the results are checked](#3-how-the-results-are-checked): everyone arrives in every random run; one limit under heavy overload in [Assumptions](#1-assumptions-simplifications-and-trade-offs) |
+| ⚠️ | Every passenger is served eventually: everyone arrives in every run, but while new callers keep coming a passenger further along can be passed again and again, with no upper limit | [How the results are checked](#3-how-the-results-are-checked); the limit and its fix under [Assumptions](#1-assumptions-simplifications-and-trade-offs) |
 | ✅ | Total time per passenger (wait plus travel) kept low | [Results](#5-results): lowest added time has the lowest average total time in all 30 runs |
 | ✅ | Each elevator's capacity and direction respected | [How it works](#2-how-it-works) and [How the results are checked](#3-how-the-results-are-checked) |
 | ✅ | The number of elevators, the number of floors and the capacity can be set | [How to run it](#4-how-to-run-it): `--elevators`, `--floors`, `--capacity`; `Config` [from Python](#46-from-python) |
