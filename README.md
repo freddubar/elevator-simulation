@@ -74,10 +74,19 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 
 ## 3. How the results are checked
 
-- **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
-- **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers), and again with a sky lobby each one with 3 elevators and 4 floors or more, under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at floor 1 or the sky lobby) with the elevator there; on every ride, the elevator only moves toward the floor where the passenger gets off; nobody is faster than a private elevator; each passenger's wait is all their waits added; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
-- **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 237 tests on every push and pull request.
+238 tests, run by GitHub on every push and pull request. They check that the simulation follows its rules; whether a scheduler is good is measured in [Results](#5-results), not tested.
+
+| Kind of test | How many | What it proves | What it does not prove |
+|---|---|---|---|
+| **Worked out by hand** | 117 | With a few passengers in a small building, every position, stop and time matches numbers worked out by hand from the rules, and each scheduler picks the elevator its rule names. | That the rules are the right ones, or that a scheduler is good. |
+| **Always true** | 8 | The computer makes up 150 small buildings at random, runs every scheduler in each, and after every run checks the rules that must always hold (listed below); then it runs the same buildings again with the sky lobby option on, where a building is big enough for one (3 elevators and 4 floors or more). | Bigger buildings (more than 4 elevators, 15 floors or 20 passengers), runs with call history on, and how long anyone waits: the checks prove everyone arrives, not how soon (see [Known limits](#1-assumptions-simplifications-and-trade-offs)). |
+| **Generated traffic** | 19 | The same seed always gives the same requests, and each pattern has its shape (in the morning, most trips start at floor 1 going up). | That the traffic is like a real building's: its shares are assumptions (D7). |
+| **What is shown** | 79 | The command line, tables, charts and animation pages show the engine's own figures in the approved wording, and refuse settings they cannot run. | How a page looks: that is checked by eye on screenshots. The 13 that play a page in Chrome are skipped on a computer without Chrome. |
+| **Documents and size** | 15 | The README's counts, its fairness weight table and every decimal figure on the slides match the code or the README; every link leads somewhere; the engine stays within 850 lines. | That the other Results tables match a fresh run: they are copied from the commands they name. |
+
+- **The always-true rules** (`tests/test_invariants.py`): everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at floor 1 or the sky lobby) with the elevator there; on every ride, the elevator only moves toward the floor where the passenger gets off; nobody is faster than a private elevator; each passenger's wait is all their waits added; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
+- **How much of the engine the tests run**: 517 of the 522 lines the measuring tool counts (99%), measured on 10 December. The 5 left are safety exits (a run with no passengers, an elevator with nowhere left to go) and the two-line hand-over to the command line, whose tests run it as a separate program. To measure it again: `pip install coverage`, then `coverage run --source=elevator -m pytest` and `coverage report`. The measuring tool slows every test down, so the slowest ones, such as the overload test, can run past their 10-second limit and fail; that is expected.
+- **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing it fail. Most pull requests that add tests list the breaks tried: [#20](https://github.com/freddubar/elevator-simulation/pull/20) lists twelve, such as an elevator carrying one more than its capacity and a passenger boarding against the elevator's direction.
 
 [↑ Contents](#elevator-simulation)
 
@@ -192,7 +201,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 237 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 238 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 [↑ Contents](#elevator-simulation)
