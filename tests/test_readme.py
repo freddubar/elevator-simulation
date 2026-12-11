@@ -13,6 +13,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RULE_ROW = r"^\| ([A-Z]\d+) \|"  # a rule's row in docs/assumptions.md or docs/display-rules.md
+RULE_LINK = re.compile(r'\[([A-G]\d+)\]\(docs/assumptions\.md#([a-z]\d+) "((?:[^"\\]|\\.)*)"\)')  # [A4](…#a4 "A4: rule")
+
+
+def readme_as_read() -> str:
+    """The README with each rule link shown as its code, as a reader sees it."""
+    return RULE_LINK.sub(r"\1", (ROOT / "README.md").read_text(encoding="utf-8"))
 
 
 @functools.cache
@@ -155,7 +161,7 @@ def test_the_known_limits_example_of_a_passenger_passed_again_and_again_holds_un
     assert pia("lowest-added-time")[:2] == (3, 353)
     assert pia("lowest-added-time", until=4000)[:2] == (3, 353)  # her wait stops growing
     assert pia(LowestAddedTime(weight=0))[1] == 1624
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = readme_as_read()
     assert ("60 floors, everyone going to floor 60; 30 people call from floor 1 at time 0, Pia calls at floor 5 at time 1, "
             "and 30 people call from floor 3 at time 0 and every 118 time steps after, the last at time 1,416; under round robin she is left behind 14 times and waits 1,624 time steps, while no one else waits "
             "more than 119. Lowest added time counts a delay to someone who has waited over 118 time steps more and more "
@@ -183,3 +189,21 @@ def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():
     assert "in evening traffic lowest added time's never doubles" in section
     slides = (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
     assert "more than doubles by 500 passengers under nearest car, and by 600 under the other two" in slides
+
+
+def test_every_rule_the_readme_names_links_to_its_row_with_the_whole_rule_as_hover_text():
+    # Owner, 11 Dec: hovering a rule code in the README shows the rule; clicking it opens its row in the rules file.
+    rules = (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
+    text = {code: re.sub(r"[`*]", "", rule).strip()
+            for code, anchor, rule in re.findall(r'^\| ([A-G]\d+) \| <a id="([a-z]\d+)"></a>([^|]*)\|', rules, re.M)
+            if anchor == code.lower()}
+    assert len(text) == len(re.findall(RULE_ROW, rules, re.M)), "every rule's row starts its text with <a id=\"its code\">"
+    readme = re.sub(r"```.*?```", "", (ROOT / "README.md").read_text(encoding="utf-8"), flags=re.S)
+    links = RULE_LINK.findall(readme)
+    assert links, "the README names no rule"
+    for code, anchor, title in links:
+        assert anchor == code.lower() and code in text, f"{code} links to #{anchor}"
+        expected = f"{code}: {text[code]}".replace("\\", "\\\\").replace('"', '\\"')
+        assert title == expected, f"{code}'s hover text is not the rule as it reads now: {expected}"
+    bare = re.findall(r"(?<![\w#/\[-])([A-DFG]\d{1,2})(?![\w\]])", RULE_LINK.sub("", readme))
+    assert [code for code in bare if code in text] == [], "a rule named without its link"
