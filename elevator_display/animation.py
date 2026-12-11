@@ -109,7 +109,7 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
 
 
 def _set_data(page_set: PageSet) -> dict:
-    runs = [_run_data(name, result, building) for name, result, building in page_set.runs]
+    runs = [run_data(name, result, building) for name, result, building in page_set.runs]
     return {
         "label": page_set.label,
         "title": page_set.title,
@@ -124,7 +124,7 @@ def scheduler_title(name: str) -> str:
     return name.replace("-", " ").capitalize()
 
 
-def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
+def run_data(name: str, result: SimulationResult, building: Config) -> dict:
     names = result.elevators
     index = {elevator: i for i, elevator in enumerate(names)}
     events_by_time: dict[int, list] = {}
