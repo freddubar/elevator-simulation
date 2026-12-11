@@ -138,18 +138,29 @@ def test_the_readme_replay_example_gives_cara_e2_and_saves_two_steps_over_neares
         "Anna": ("E1", 17, 16), "Ben": ("E1", 17, 16), "Cara": ("E1", 12, 8)}
 
 
-def test_the_known_limits_example_of_a_passenger_passed_again_and_again_is_what_the_default_building_does():
-    # Independent review, 10 Dec (#99): "a few times" understated it; in the default building nothing bounds her wait.
+def test_the_known_limits_example_of_a_passenger_passed_again_and_again_holds_under_round_robin_only():
+    # Independent review, 10 Dec (#99): in the default building nothing bounded her wait. #110 (C12): lowest added
+    # time now bounds it, unless weight 0 switches C12 off; round robin still passes her again and again.
+    from elevator.schedulers import LowestAddedTime
     from elevator.simulation import Config, simulate
 
-    requests = ([(0, f"x{i}", 1, 60) for i in range(30)] + [(1, "Pia", 5, 60)]
-                + [(t, f"n{t}_{i}", 3, 60) for t in range(0, 1500, 118) for i in range(30)])
-    passengers = simulate(requests, Config()).passengers
-    others = max(r.wait for name, r in passengers.items() if name != "Pia")
-    assert (passengers["Pia"].times_left_behind, passengers["Pia"].wait, others) == (14, 1624, 119)
+    def pia(scheduler, until=1500):
+        requests = ([(0, f"x{i}", 1, 60) for i in range(30)] + [(1, "Pia", 5, 60)]
+                    + [(t, f"n{t}_{i}", 3, 60) for t in range(0, until, 118) for i in range(30)])
+        passengers = simulate(requests, Config(), scheduler).passengers
+        others = max(r.wait for name, r in passengers.items() if name != "Pia")
+        return passengers["Pia"].times_left_behind, passengers["Pia"].wait, others
+
+    assert pia("round-robin") == (14, 1624, 119)
+    assert pia("lowest-added-time")[:2] == (3, 353)
+    assert pia("lowest-added-time", until=4000)[:2] == (3, 353)  # her wait stops growing
+    assert pia(LowestAddedTime(weight=0))[1] == 1624
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert ("30 people call from floor 1 at time 0, Pia calls at floor 5 at time 1, and 30 people call from floor 3 every 118 "
-            "time steps; she is left behind 14 times and waits 1,624 time steps, while no one else waits more than 119") in readme
+            "time steps; under round robin she is left behind 14 times and waits 1,624 time steps, while no one else waits "
+            "more than 119. Lowest added time counts a delay to someone who has waited over 118 time steps more and more "
+            "(assumption C12): in the same example she is left behind 3 times and waits 353. With weight 0 (assumption C5) "
+            "that is switched off and she waits 1,624 again.") in readme
 
 
 def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():

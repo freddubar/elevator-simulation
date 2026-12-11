@@ -214,6 +214,7 @@
 <section>
   <h2>The fairness weight</h2>
   <p class="small"><code>added time = the new passenger's own time + weight × the delay to the people already in that elevator</code></p>
+  <p class="small">A delay to someone who has already waited over 118 time steps counts their wait ÷ 118 times.</p>
   <div class="row">
     <div class="chart big"><img src="figures/weight-tradeoff.svg" alt="Average total time and 95th percentile wait at each fairness weight, one line per traffic pattern"></div>
     <div class="side small">
@@ -228,6 +229,7 @@
       <div data-weight="4" hidden><table class="readout"><thead><tr><th>Weight 4</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>62.91</td><td>71.0</td></tr><tr><td>Evening</td><td>64.51</td><td>80.2</td></tr><tr><td>Lunchtime</td><td>63.88</td><td>75.6</td></tr></tbody></table></div>
       <div data-weight="8" hidden><table class="readout"><thead><tr><th>Weight 8</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>68.14</td><td>82.3</td></tr><tr><td>Evening</td><td>69.25</td><td>85.3</td></tr><tr><td>Lunchtime</td><td>67.58</td><td>80.5</td></tr></tbody></table></div>
       <p>A middle weight is best on both. Weight 1 stays the default.</p>
+      <p class="small">Weight 0.25 has a slightly lower average (under 1 time step less in every pattern); weight 1 has the shorter 95th percentile wait in evening and lunchtime traffic. I kept 1 rather than choose the best value on the same days these results come from.</p>
     </div>
   </div>
   <p class="muted small">Try it: <code>python3 -m elevator compare --weight 0 --seeds 10 --pattern evening</code></p>

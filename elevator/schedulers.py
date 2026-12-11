@@ -11,6 +11,7 @@ from elevator.sweep import ElevatorState, Waiting, skip_to_next_target, step
 
 CALLS_KEPT = 300  # the next callers' delay learns from the calls of the last 300 time steps (C10)
 CALL_HISTORY_SHARE = 0.1  # with call history on, a tenth of the next callers' delay counts (C10)
+LONG_WAIT = 118  # a delay to someone who has waited longer counts their wait / LONG_WAIT times (C12)
 Spot = tuple[int, int]  # the step and floor where an elevator is free again (C10)
 
 
@@ -70,7 +71,8 @@ class LowestAddedTime(UsesCallHistory):
     Added time = the new passenger's estimated arrival + weight x the delay their stops add for
     everyone already assigned to that elevator + next_callers_share x the next callers' delay. The first
     two come out of replaying the elevator's route with and without the new call. Weight 1 (the
-    default) weighs both equally; 0 counts only the new passenger. next_callers_share 0 (the default)
+    default) weighs both equally; 0 counts only the new passenger. A delay to someone who has waited
+    over LONG_WAIT steps since their first call counts their wait / LONG_WAIT times (C12). next_callers_share 0 (the default)
     leaves the next callers' delay out; call history on counts a tenth. Ties go to the lower number (E1 first).
     """
 
@@ -79,7 +81,7 @@ class LowestAddedTime(UsesCallHistory):
             raise ValueError(f"the weight must be a number 0 or more, not {weight}")
         super().__init__(next_callers_share)
         self.weight = weight
-        self._without: dict[ElevatorView, tuple[int, Spot]] = {}  # this step: (arrivals' sum, where free again)
+        self._without: dict[ElevatorView, tuple[dict[str, int], Spot]] = {}  # this step: (arrivals, where free again)
         self._now: int | None = None
 
     def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
@@ -90,14 +92,15 @@ class LowestAddedTime(UsesCallHistory):
             self._without, self._now = {}, now
         for view in elevators:
             if view not in self._without:
-                arrivals, free = _replay(view, now)
-                self._without[view] = (sum(arrivals.values()), free)
+                self._without[view] = _replay(view, now)
         free = [self._without[view][1] for view in elevators]
         added = []
         for i, view in enumerate(elevators):
             arrivals, free_with_call = _replay(view, now, call)
             own = arrivals[call.passenger]
-            delay_to_others = sum(arrivals.values()) - own - self._without[view][0]
+            waited = {c.passenger: now - c.time for c in view.waiting_calls}  # on board: counted once (C12)
+            delay_to_others = sum((arrivals[p] - before) * max(1, waited.get(p, 0) / LONG_WAIT)
+                                  for p, before in self._without[view][0].items())
             next_callers = self._history.next_callers_delay(free, i, free_with_call, now) if self.next_callers_share else 0
             added.append(own + self.weight * delay_to_others + self.next_callers_share * next_callers)
         return min(range(len(elevators)), key=added.__getitem__)
