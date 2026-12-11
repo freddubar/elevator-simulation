@@ -32,7 +32,7 @@ Every rule the brief leaves open is written down in [docs/assumptions.md](docs/a
 Known limits, also in the assumptions file:
 
 - **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take about 30 seconds (round robin: under 1 second). Normal loads run in well under a second.
-- **Under round robin, at weight 0 or with a single elevator, someone further along can be passed again and again** while new callers keep coming: the elevators fill up on the floors they reach before hers. Everyone is served once new callers stop; lowest added time with 2 or more elevators gets them on board ([2.3](#23-how-lowest-added-time-meets-the-brief)).
+- **Under round robin, at weight 0 or with a single elevator, someone further along can be passed again and again** while new callers keep coming: the elevators fill up on the floors they reach before hers. Everyone is served once new callers stop; in every case tested, lowest added time with 2 or more elevators gets them on board ([2.3](#23-how-lowest-added-time-meets-the-brief)).
 - **No upper limit on a request's time.** The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
 
 [↑ Contents](#elevator-simulation)
@@ -101,14 +101,14 @@ The brief sets the scheduler three goals and one rule:
 ![Four frames of the animation. Round robin: at time 1, a group of 8 waits at floor 2 and Pia at floor 3; at time 4 both elevators pass Pia full; at time 22 one passes her full again. Lowest added time, time 237: her elevator reaches floor 3 with 3 people, a seat free.](docs/figures/passed-over.svg)
 
 - **Round robin passes her again and again.** It hands out calls in turn (E1, E2, E1, E2), so 4 of each group go to each elevator. Both fill up at floor 2 and pass Pia full. On the way down they cannot take her: she is going up, and a passenger boards only an elevator going their way ([B2](docs/assumptions.md#b2 "B2: A passenger boards only an elevator that is heading their way (or idle). If their elevator stops on their floor going the other way, they stay and wait for it to come back.")). She waits 1,008 time steps, until the groups stop; if they went on to time 3,000, she would wait 3,006.
-- **Lowest added time gets her on board.** For each newcomer it counts the delay Pia would suffer, × her multiplier. At first, filling her elevator still wins; once she has waited long enough, it adds more than sending the newcomer to the other elevator:
+- **Lowest added time gets her on board.** This is the standard version from [2.1](#21-lowest-added-time), call history off. For each newcomer it counts the delay Pia would suffer, × her multiplier, max(1, waited ÷ 118). At first, filling her elevator still wins; once she has waited long enough, it adds more than sending the newcomer to the other elevator:
 
-| At time 234, the 8th person of a group calls at floor 2 | Put them in E1 | Put them in E2 |
-|---|---|---|
-| Their own time | arrive in 11 steps | E2 is full: they wait for its next trip and arrive in 36 |
-| Pia, waiting at floor 3 for E1 for 233 steps | E1 is full at her floor: 15 steps later, × 233 ÷ 118 = 1.97: 29.6 | not delayed: 0 |
-| The three already assigned to E1 | 1 step sooner each (no stop at floor 3): −3 | 0 |
-| **Added time** | **11 + 29.6 − 3 = 37.6** | **36** |
+  | At time 234, the 8th person of a group calls at floor 2 | Put them in E1 | Put them in E2 |
+  |---|---|---|
+  | Their own time | arrive in 11 steps | E2 is full: they wait for its next trip and arrive in 36 |
+  | Pia, waiting at floor 3 for E1 for 233 steps | E1 is full at her floor: 15 steps later, × 233 ÷ 118 = 1.97: 29.6 | not delayed: 0 |
+  | The three already assigned to E1 | 1 step sooner each (no stop at floor 3): −3 | 0 |
+  | **Added time** | **11 + 29.6 − 3 = 37.6** | **36** |
 
   36 is less: E2 gets them, and E1 reaches Pia with a seat free. At time 216 she had waited 215 steps: × 1.82 gave E1 35.3, under 36, and she was passed again. She boards at time 238, having waited 237 time steps, and still 237 if the groups go on to time 3,000.
 - **Where it cannot help**: at weight 0 the delay to others counts nothing, so lowest added time does the same as round robin ([C5](docs/assumptions.md#c5 "C5: \"Lowest added time\" weighs the new passenger's time and the delay to others equally (1:1) by default. The weight is a setting: added time = the new passenger's estimated arrival + weight × (the sum of everyone else's estimated arrivals with the new call − without it), and C12 counts a long wait more. Any number 0 or more (not infinity); 0 counts only the new passenger's own time, 2 counts the delay to others twice. --weight W on run and compare (lowest added time only: run refuses it with another --scheduler; compare gives it to the lowest added time row, labelled lowest-added-time (weight W), and runs the other two as usual); in Python LowestAddedTime(weight=W) or scheduler_named(\"lowest-added-time\", W) (the other schedulers have no weight and ignore it). With weight 1 every result is exactly what it was before the weight existed, except where someone waits more than 118 time steps (C12). When --weight is given, the summary's first line reads Scheduler: lowest-added-time (weight W).")); with a single elevator no scheduler can help her: there is no other elevator to send newcomers to.

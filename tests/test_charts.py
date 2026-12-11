@@ -250,6 +250,31 @@ def test_the_passed_over_drawing_shows_the_readme_example_at_the_steps_the_runs_
         [], ["Left behind at floor 3: E1 was full"], ["Left behind at floor 3: E2 was full"], []]
     rings = [[c.get("stroke") for c in frame.iter(f"{SVG}circle") if c.get("class") == "load"] for frame in frames]
     assert rings == [["#4fd1c5", "#4fd1c5"], ["#ff5c5c", "#ff5c5c"], ["#4fd1c5", "#ff5c5c"], ["#4fd1c5", "#4fd1c5"]]
+    # How full each ring is drawn: its coloured arc over the whole ring, as on the page (load / capacity 4).
+    filled = [[round(float(c.get("stroke-dasharray").split()[0]) / float(c.get("stroke-dasharray").split()[1]), 2)
+               for c in frame.iter(f"{SVG}circle") if c.get("class") == "load"] for frame in frames]
+    assert filled == [[0, 0], [1, 1], [0, 1], [0.75, 0]]
+    # The arrow is on the side the elevator moves next: above it going up, below going down; none when it stops next.
+    sides = []
+    for frame in frames:
+        ring_y = {c.get("cx"): float(c.get("cy")) for c in frame.iter(f"{SVG}circle") if c.get("class") == "load"}
+        tips = [(p.get("d").split()[0][1:], float(p.get("d").split()[1])) for p in frame.iter(f"{SVG}path")
+                if p.get("class") == "arrow"]  # each arrow's tip: "M<x of its elevator> <y>"
+        sides.append(["above" if y < ring_y[x] else "below" for x, y in tips])
+    assert sides == [[], ["above", "above"], ["below", "above"], ["below"]]
+    # Pia, and only Pia, has the white ring and her name; a dot's size and colour follow the page's, with a smaller unit
+    # (F13: 0.36 of a floor's 30 units): one person 30 x 0.36 x (0.5 + 0.65) = 12.42, pale yellow; 4 people 19.44 and
+    # 5 people 21.10, redder (the page's mix from rgb(255,224,130) towards rgb(214,48,49) by log2(n) / log2(20)).
+    for frame in frames:
+        for g in frame.iter(f"{SVG}g"):
+            if g.get("class") == "waiting":
+                pia = g.find(f"{SVG}title").text.startswith("Pia")
+                ring = g.find(f"{SVG}circle[@class='followed']")
+                assert (ring is not None and ring.get("stroke") == "#fff") == pia
+                assert ("Pia" in [t.text for t in g.iter(f"{SVG}text")]) == pia
+    dots = {(round(float(c.get("r")), 2), c.get("fill")) for frame in frames for c in frame.iter(f"{SVG}circle")
+            if c.get("class") == "crowd"}
+    assert dots == {(12.42, "rgb(255,224,130)"), (19.44, "rgb(236,143,93)"), (21.1, "rgb(233,129,86)")}
 
 
 def test_the_published_passed_over_drawing_is_the_one_the_runs_give_today():

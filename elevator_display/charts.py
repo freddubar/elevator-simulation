@@ -251,30 +251,28 @@ def _passed_over_frame(x0: int, y0: int, run: dict, t: int, when: str, pia: tupl
         r, someone = dot(n), "Pia" if (i, floor) == pia and n == 1 else str(n)
         cx, cy, colour = door(i, r), y(floor), _crowd_colour(n)
         out += [f'<g class="waiting"><title>{someone} waiting at floor {floor} for {run["names"][i]}</title>',
-                f'<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r:.2f}" fill="{colour}"/>',
+                f'<circle class="crowd" cx="{cx:.2f}" cy="{cy:.2f}" r="{r:.2f}" fill="{colour}"/>',
                 _text(cx, cy + 3.5, str(n), max(8, min(12, round(r))), "700", "middle", BACKGROUND)]
         if (i, floor) == pia:  # the person followed (E10): a white ring and their name above
-            out += [f'<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r + 4:.2f}" fill="none" stroke="#fff" stroke-width="2"/>',
+            out += [f'<circle class="followed" cx="{cx:.2f}" cy="{cy:.2f}" r="{r + 4:.2f}" fill="none" stroke="#fff" stroke-width="2"/>',
                     _text(cx, cy - r - 8, "Pia", 11, "600", "middle", "#fff")]
         out.append("</g>")
     for i, floor in step["left"]:  # left behind by a full elevator this step (E12)
         out += [f'<g class="left-behind"><title>Left behind at floor {floor}: {run["names"][i]} was full</title>',
                 f'<circle cx="{door(i, dot(1)):.2f}" cy="{y(floor):.2f}" r="{dot(1) + 3:.2f}" fill="none" stroke="{LEFT_BEHIND}" stroke-width="2.5"/></g>']
-    for i, (floor, load, doors_open, way) in enumerate(step["elevators"]):
+    for i, (floor, load, _, way) in enumerate(step["elevators"]):  # no frame shows open doors
         x, cy, colour = shaft(i), y(floor), FULL if load >= capacity else ROOM
         people = f"{load} people (full)" if load >= capacity else f"{load} people" if load else "empty"
         going = {1: ", going up", -1: ", going down"}.get(way, "")
-        arc = 2 * 3.14159265 * radius
+        arc = math.tau * radius
         out += [f'<g class="elevator"><title>{run["names"][i]} at floor {floor}, {people}{going}</title>',
                 f'<circle cx="{x:.2f}" cy="{cy:.2f}" r="{radius:.2f}" fill="{CARD}" stroke="#ffffff18" stroke-width="4"/>',
                 f'<circle class="load" cx="{x:.2f}" cy="{cy:.2f}" r="{radius:.2f}" fill="none" stroke="{colour}" stroke-width="4" '
                 f'stroke-dasharray="{arc * min(1, load / capacity):.2f} {arc:.2f}" transform="rotate(-90 {x:.2f} {cy:.2f})"/>']
-        if doors_open:
-            out.append(f'<circle cx="{x:.2f}" cy="{cy:.2f}" r="{radius + 5:.2f}" fill="none" stroke="#ffffffcc" stroke-width="1.5"/>')
         out.append(_text(x, cy + 4, str(load), 12, "700", "middle", "#fff"))
         if way:  # the way it moves in the next step (E4)
             tip = cy - way * (radius + 9)
-            out.append(f'<path d="M{x:.2f} {tip - way * 5:.2f} L{x - 5:.2f} {tip + way * 3:.2f} L{x + 5:.2f} {tip + way * 3:.2f} Z" fill="{colour}"/>')
+            out.append(f'<path class="arrow" d="M{x:.2f} {tip - way * 5:.2f} L{x - 5:.2f} {tip + way * 3:.2f} L{x + 5:.2f} {tip + way * 3:.2f} Z" fill="{colour}"/>')
         out.append("</g>")
     out += [_words(card + 12, y0 + FRAME_HEIGHT - 44 + j * 16, line, 12, color=TEXT) for j, line in enumerate(caption)]
     return out + ["</g>"]
