@@ -109,7 +109,7 @@ def test_the_call_history_bars_are_the_results_tables_traffics_as_the_readme_sta
         assert (bars[pattern, "off"], bars[pattern, "on"]) == stated[pattern], f"{pattern}: the bars are not README 5.6's"
 
 
-HEADLINE = ("the average trip, wait plus travel, was 16–28% shorter than with nearest car, and in morning traffic "
+HEADLINE = ("with lowest added time the average trip, wait plus travel, was 16–28% shorter than with nearest car, and in morning traffic "
             "3 elevators under lowest added time did better than 6 under nearest car")  # the owner's approved words (#113)
 
 
@@ -132,10 +132,16 @@ def test_the_headline_on_slide_1_and_atop_the_readme_follows_the_results_tables(
     assert f"**The result:** on the same people in the same building, {HEADLINE} ([Results](#5-results))." in top
 
 
-def test_the_ai_slide_follows_how_i_know_its_right_and_counts_the_rules_in_the_rules_file():
+def test_the_ai_slide_follows_how_i_know_its_right_and_counts_who_settled_the_rules_in_the_rules_file():
     html = SLIDES.read_text(encoding="utf-8")
     titles = re.findall(r"<section[^>]*>\s*(?:<[^h][^>]*>\s*)*<h2>([^<]*)</h2>", html)
     i = titles.index("How I know it's right")
     assert titles[i + 1] == "How I built it with an AI assistant"
-    rules = len(re.findall(r"^\| [A-G]\d+ \|", (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8"), re.M))
-    assert f"({rules} rules, each with who settled it and why)" in html
+    who = [row.split("|")[3] for row in re.findall(r"^\| [A-Z]\d+ \|.*$", (ROOT / "docs" / "assumptions.md").read_text(
+        encoding="utf-8"), re.M)]  # the "Settled by" cell of every rule
+    mine = sum("Fred" in w for w in who)
+    partly = sum("Fred" in w and "Default" in w for w in who)
+    defaults = sum("Default" in w and "Fred" not in w for w in who)
+    brief = len(who) - mine - defaults
+    assert (f"{len(who)} rules, each written down with who settled it and why: {mine} settled by me ({partly} of them with "
+            f"details left to defaults), {defaults} defaults the assistant chose, open to change, and {brief} from the brief.") in html
