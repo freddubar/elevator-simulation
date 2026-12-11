@@ -1,6 +1,8 @@
 """The README's figures that drift as the project grows: how many tests, how many rules, the engine's size; the
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
-the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
+the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
+examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
+worked out by rule F7 from the section's own table. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import re
 import subprocess
@@ -111,10 +113,11 @@ def test_the_known_limits_example_of_a_passenger_passed_again_and_again_is_what_
     requests = ([(0, f"x{i}", 1, 60) for i in range(30)] + [(1, "Pia", 5, 60)]
                 + [(t, f"n{t}_{i}", 3, 60) for t in range(0, 1500, 118) for i in range(30)])
     passengers = simulate(requests, Config()).passengers
-    others = max(r.wait for name, r in passengers.items() if name.startswith("n"))
+    others = max(r.wait for name, r in passengers.items() if name != "Pia")
     assert (passengers["Pia"].times_left_behind, passengers["Pia"].wait, others) == (14, 1624, 119)
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "she is left behind 14 times and waits 1,624 time steps, while no one else waits more than 119" in readme
+    assert ("30 people call from floor 1 at time 0, Pia calls at floor 5 at time 1, and 30 people call from floor 3 every 118 "
+            "time steps; she is left behind 14 times and waits 1,624 time steps, while no one else waits more than 119") in readme
 
 
 def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():
