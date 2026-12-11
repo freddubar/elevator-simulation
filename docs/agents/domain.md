@@ -31,6 +31,10 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 
 Every line you add to `GLOSSARY.md` or change in it is approved wording, like a README line: the interviewers read the glossary. Quote each one whole to the owner, in the same round as the effort's other wording, before it is committed. On #63 three new terms and two changed definitions reached him only at review.
 
+## Rules that cite a changed rule
+
+When a change makes a rule say something new, `git grep` the docs for that rule's id (`G4`, `E13`) and recheck every line that cites it: on #81 the change at floor 1 left the "carried" rule (D4, "…to change at the sky lobby (G4)") and the Follow-box rule (E10, "…their call at the sky lobby, E13") saying the old thing, and only the reviewers found them.
+
 ## Flag rule conflicts
 
 If your output contradicts a settled rule (the ADRs of other repos), surface it explicitly rather than silently overriding:
