@@ -44,7 +44,10 @@ RUN_LEGEND = (
     "behind by a full elevator."
 )
 
-COMPARE_LEGEND = "The three buildings get exactly the same people, calling at the same moments. " + RUN_LEGEND
+def compare_legend(buildings: int) -> str:
+    """The comparison page's legend: the buildings, one per scheduler, get the same people (E13, E15)."""
+    count = {2: "two", 3: "three"}[buildings]
+    return f"The {count} buildings get exactly the same people, calling at the same moments. " + RUN_LEGEND
 
 
 # Under the default comparison's legend, the one the site publishes: a link to the sky lobby page (E13).

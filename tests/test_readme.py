@@ -144,29 +144,45 @@ def test_the_readme_replay_example_gives_cara_e2_and_saves_two_steps_over_neares
         "Anna": ("E1", 17, 16), "Ben": ("E1", 17, 16), "Cara": ("E1", 12, 8)}
 
 
-def test_the_known_limits_example_of_a_passenger_passed_again_and_again_holds_under_round_robin_only():
-    # Independent review, 10 Dec (#99): in the default building nothing bounded her wait. #110 (C12): lowest added
-    # time now bounds it, unless weight 0 switches C12 off; round robin still passes her again and again.
+def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin_weight_0_and_one_elevator_only():
+    # Independent review, 10 Dec (#99): nothing bounded her wait. #110 (C12): lowest added time now bounds it with 2 or
+    # more elevators; #117: the README's small example, drawn and published, run from the README's own words.
+    import csv
     from elevator.schedulers import LowestAddedTime
     from elevator.simulation import Config, simulate
 
-    def pia(scheduler, until=1500):
-        requests = ([(0, f"x{i}", 1, 60) for i in range(30)] + [(1, "Pia", 5, 60)]
-                    + [(t, f"n{t}_{i}", 3, 60) for t in range(0, until, 118) for i in range(30)])
-        passengers = simulate(requests, Config(), scheduler).passengers
-        others = max(r.wait for name, r in passengers.items() if name != "Pia")
-        return passengers["Pia"].times_left_behind, passengers["Pia"].wait, others
+    def requests(until):
+        groups = [(t, f"g{k}-{i}", 2, 10) for k, t in enumerate(range(0, until, 18), start=1) for i in range(1, 9)]
+        return sorted(groups + [(1, "Pia", 3, 10)], key=lambda row: row[0])
 
-    assert pia("round-robin") == (14, 1624, 119)
-    assert pia("lowest-added-time")[:2] == (3, 353)
-    assert pia("lowest-added-time", until=4000)[:2] == (3, 353)  # her wait stops growing
-    assert pia(LowestAddedTime(weight=0))[1] == 1624
+    def pia_waits(scheduler, until=1000, elevators=2):
+        return simulate(requests(until), Config(elevators=elevators, floors=10, capacity=4), scheduler).passengers["Pia"].wait
+
+    with open(ROOT / "examples" / "pia-passed-over.csv", newline="") as file:
+        rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(file)]
+    assert rows == requests(1000)
+    assert (pia_waits("round-robin"), pia_waits("round-robin", until=3000)) == (1008, 3006)
+    assert (pia_waits("lowest-added-time"), pia_waits("lowest-added-time", until=3000)) == (237, 237)
+    assert pia_waits(LowestAddedTime(weight=0)) == 1008
+    # One elevator, with groups of 4 so it keeps up (8 every 18 steps would be too many for anyone): every scheduler gives
+    # it every call, nobody else waits more than 2, and Pia's wait grows with the run: no other elevator to send them to.
+    for name in ("round-robin", "nearest-car", "lowest-added-time"):
+        waits = []
+        for until in (300, 1000):
+            groups = [(t, f"g{k}-{i}", 2, 10) for k, t in enumerate(range(0, until, 18), start=1) for i in range(1, 5)]
+            passengers = simulate(sorted(groups + [(1, "Pia", 3, 10)], key=lambda row: row[0]), Config(elevators=1, floors=10,
+                                  capacity=4), name).passengers
+            assert max(r.wait for who, r in passengers.items() if who != "Pia") <= 2
+            waits.append(passengers["Pia"].wait)
+        assert waits == [306, 1008], name
     readme = readme_as_read()
-    assert ("60 floors, everyone going to floor 60; 30 people call from floor 1 at time 0, Pia calls at floor 5 at time 1, "
-            "and 30 people call from floor 3 at time 0 and every 118 time steps after, the last at time 1,416; under round robin she is left behind 14 times and waits 1,624 time steps, while no one else waits "
-            "more than 119. Lowest added time counts a delay to someone who has waited over 118 time steps more and more "
-            "(assumption C12): in the same example she is left behind 3 times and waits 353. With weight 0 (assumption C5) "
-            "that is switched off and she waits 1,624 again.") in readme
+    assert ("The example: 2 elevators of capacity 4, 10 floors; 8 people call from floor 2 at time 0 and every 18 time "
+            "steps until time 1,000, and Pia from floor 3 at time 1, all going to floor 10. Under round robin she waits "
+            "1,008 time steps (3,006 if the groups go on to time 3,000); under lowest added time, which counts a delay "
+            "to someone who has waited over 118 time steps more and more (C12), 237. [Watch it]"
+            "(https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia).") in readme
+    assert ("At weight 0 (C5) lowest added time does the same as round robin, and with a single elevator no scheduler can "
+            "help her: there is no other elevator to send newcomers to.") in readme
 
 
 def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():

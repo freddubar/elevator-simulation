@@ -97,9 +97,9 @@ def assert_linear(values, positions, rising):
     return lambda position: v0 + (position - p0) / scale
 
 
-def test_charts_command_writes_four_titled_svgs(charts):
+def test_charts_command_writes_five_titled_svgs(charts):
     printed, svgs = charts
-    names = ["weight-tradeoff.svg"] + [f"wait-by-load-{pattern}.svg" for pattern in PATTERNS]
+    names = ["weight-tradeoff.svg", "passed-over.svg"] + [f"wait-by-load-{pattern}.svg" for pattern in PATTERNS]
     assert sorted(svgs) == sorted(names)
     assert all(name in printed for name in names)
 
@@ -209,3 +209,47 @@ def test_every_weight_is_written_along_the_bottom_evenly_spaced_under_its_points
         for x, _, _, label in points(panel):
             w = WEIGHT_POINT.fullmatch(label).group(2)
             assert x == pytest.approx(ticks["1 (default)" if w == "1" else w], abs=0.01)
+
+
+def test_the_passed_over_drawing_shows_the_readme_example_at_the_steps_the_runs_give(charts):
+    # #117, the owner's approved frames. Positions traced by hand from the runs of examples/pia-passed-over.csv:
+    # round robin, Pia left behind at 4 (both elevators at floor 4, full) and at 22 (E2 at 4, full; E1 at 6 coming down
+    # empty from floor 10 for the 4 others of the group called at 18);
+    # lowest added time, at 237 E1 reaches floor 3 with 3 people (3 newcomers sent to it at 234, not 4), E2 at 7 going down.
+    _, svgs = charts
+    frames = [g for g in svgs["passed-over.svg"].iter(f"{SVG}g") if g.get("class") == "frame"]
+    texts = [[t.text for t in frame.iter(f"{SVG}text")] for frame in frames]
+    assert [t[:2] for t in texts] == [["Round robin", "time 0"], ["Round robin", "time 4"],
+                                      ["Round robin", "time 22, and every trip after"], ["Lowest added time", "time 237"]]
+    assert [" ".join(t[-2:]) for t in texts] == [
+        "8 people call from floor 2, Pia from floor 3 a step later, all to floor 10",
+        "both elevators fill up at floor 2 and pass Pia full",
+        "a new group fills them again: Pia waits as long as groups come",
+        "Pia has waited long: one newcomer fewer for her elevator, a seat for her",
+    ]
+    cars = [[c.find(f"{SVG}title").text for c in frame.iter(f"{SVG}g") if c.get("class") == "elevator"] for frame in frames]
+    assert cars == [
+        ["E1 at floor 1, empty", "E2 at floor 1, empty"],
+        ["E1 at floor 4 going up, 4 people", "E2 at floor 4 going up, 4 people"],
+        ["E1 at floor 6 going down, empty", "E2 at floor 4 going up, 4 people"],
+        ["E1 at floor 3 going up, 3 people", "E2 at floor 7 going down, empty"],
+    ]
+    waiting = [len([c for c in frame.iter(f"{SVG}circle") if c.get("class") == "waiting"]) for frame in frames]
+    assert waiting == [8, 0, 4, 5]  # at 22, 4 wait for E1; at 237, 5 of the group called at 234 wait for E2
+    assert all(any(c.get("class") == "pia" for c in frame.iter(f"{SVG}circle")) for frame in frames)
+
+
+def test_the_published_passed_over_drawing_is_the_one_the_runs_give_today():
+    from elevator_display.charts import passed_over_drawing
+
+    assert (ROOT / "docs" / "figures" / "passed-over.svg").read_text(encoding="utf-8") == passed_over_drawing()
+
+
+def test_the_drawings_example_is_the_example_file():
+    import csv
+
+    from elevator_display.charts import passed_over_requests
+
+    with open(ROOT / "examples" / "pia-passed-over.csv", newline="") as file:
+        rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(file)]
+    assert rows == passed_over_requests()

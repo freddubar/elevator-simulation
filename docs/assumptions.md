@@ -5,7 +5,7 @@ Every rule the brief leaves open is recorded here, with who settled it and why.
 Later these feed the README's "Assumptions, simplifications and trade-offs" section.
 Terms are defined in [GLOSSARY.md](../GLOSSARY.md).
 
-How the animation pages and the README's charts look (rules E1–E12 and F9) is in [display-rules.md](display-rules.md).
+How the animation pages and the README's charts look (rules E1–E15, F9 and F13) is in [display-rules.md](display-rules.md).
 
 ## Building and time
 
@@ -96,7 +96,11 @@ Express elevators that skip floors (the brief's bonus), as a building with a sky
 
 ## Improvements for later (README "with more time")
 
-- **Known limit (Fred, 2026-12-07: left as is; 2026-12-11: rule C12 added for lowest added time):** Under round robin, a passenger further along can be passed by full elevators again and again while newcomers on floors the elevators reach first keep filling them. Example: 3 elevators of capacity 10 and 60 floors, everyone going to floor 60; 30 people call from floor 1 at time 0, Pia calls at floor 5 at time 1, and 30 people call from floor 3 at time 0 and every 118 time steps after, the last at time 1,416; under round robin she is left behind 14 times and waits 1,624 time steps, while no one else waits more than 119. Lowest added time counts a delay to someone who has waited over 118 time steps more and more (assumption C12): in the same example she is left behind 3 times and waits 353. With weight 0 (assumption C5) that is switched off and she waits 1,624 again. Everyone is served once new callers stop.
+- **Known limit (Fred, 2026-12-07: left as is; 2026-12-11: rule C12 added for lowest added time):** Under round robin, someone further along can be passed again and again, because the elevators fill up on the floors they reach before hers; everyone is served once new callers stop.
+
+  ![Four frames. Round robin: at time 0, 8 people call from floor 2 and Pia from floor 3; at time 4 both elevators pass Pia full; at time 22 one passes her full again. Lowest added time, time 237: her elevator reaches floor 3 with a seat free.](figures/passed-over.svg)
+
+  The example: 2 elevators of capacity 4, 10 floors; 8 people call from floor 2 at time 0 and every 18 time steps until time 1,000, and Pia from floor 3 at time 1, all going to floor 10. Under round robin she waits 1,008 time steps (3,006 if the groups go on to time 3,000); under lowest added time, which counts a delay to someone who has waited over 118 time steps more and more (C12), 237. [Watch it](https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia). At weight 0 (C5) lowest added time does the same as round robin, and with a single elevator no scheduler can help her: there is no other elevator to send newcomers to.
 - **Known limit (speed):** lowest added time replays each elevator's whole remaining route for every call, so it slows down sharply when far more people call than the elevators can carry and queues grow long. On the owner's Mac, 1,000 people over 3,000 time steps take under 1 s, but 600 people over 600 steps of morning rush take about 30 s (round robin: 0.6 s). Limiting how far ahead the replay looks was tried: it made such runs only 2–3 times faster and the results worse, so it was left out. A faster replay (jumping between stops with a cheaper estimate of queues) is the next step.
 - Zone-based scheduling (brief bonus; outside the 4–6 hour budget unless time remains). Express elevators that skip floors were built as the sky lobby (G1-G4).
 
