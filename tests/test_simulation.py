@@ -602,6 +602,24 @@ def test_weight_1_without_the_next_callers_delay_gives_exactly_the_results_from_
     assert (sum(r.total for r in records), sum(r.wait for r in records)) == (totals, waits)
 
 
+@pytest.mark.parametrize(
+    "pia_waited, e2_floor, weight, chosen",
+    [(118, 12, 1, "E1"), (176, 12, 1, "E1"), (180, 12, 1, "E2"), (236, 12, 1, "E2"), (236, 12, 0, "E1"), (30, 10, 1, "E2")],
+)
+def test_a_delay_to_someone_who_has_waited_over_118_steps_counts_more(pia_waited, e2_floor, weight, chosen):
+    # Rule C12. At step 300 Neo calls at floor 5 for 6. E1 is at floor 1 with Pia assigned (floor 10 -> 20).
+    # Neo on E1: 4 up, a stop, 1 up, a stop: he arrives at 307, and his two stops delay Pia by 2.
+    # Neo on idle E2 at floor 12: 7 down, a stop, 1 up, a stop: he arrives at 310, delaying nobody (from floor 10: 308).
+    # Her delay counts weight x 2 x (her wait / 118, at least 1):
+    # waited 118: 307 + 2 = 309 against 310, E1.     waited 176: 307 + 2.98 against 310, E1.
+    # waited 180: 307 + 3.05 against 310, E2.        waited 236: 307 + 4 = 311 against 310, E2.
+    # Weight 0 counts no delay to others, however long they have waited: 307 against 310, E1.
+    # A short wait still counts once: waited 30, E2 at floor 10: 307 + 2 = 309 against 308, E2.
+    pia = Call("pia", 300 - pia_waited, 10, 20)
+    views = [ElevatorView("E1", 1, None, None, 10, (), (pia,)), ElevatorView("E2", e2_floor, None, None, 10, (), ())]
+    assert ["E1", "E2"][LowestAddedTime(weight=weight).assign(Call("neo", 300, 5, 6), views, 300)] == chosen
+
+
 @pytest.mark.parametrize("weight", [-0.5, float("nan"), float("inf")])
 def test_the_weight_must_be_a_number_0_or_more(weight):
     with pytest.raises(ValueError, match="the weight must be a number 0 or more"):
