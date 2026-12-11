@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" role="img" font-family="-apple-system, Helvetica, Arial, sans-serif">
+<title>Pia passed again and again under round robin; a seat for her under lowest added time</title>
+<rect width="1000" height="380" fill="#10141c"/>
+<g class="frame">
+<text x="12.00" y="28.00" font-size="15" font-weight="600" text-anchor="start" fill="#4fd1c5">Round robin</text>
+<text x="12.00" y="46.00" font-size="12" font-weight="normal" text-anchor="start" fill="#9aa6b8">time 0</text>
+<text x="14.00" y="304.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">1</text>
+<line x1="30.00" y1="300.00" x2="150.00" y2="300.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="14.00" y="280.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">2</text>
+<line x1="30.00" y1="276.00" x2="150.00" y2="276.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="14.00" y="256.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">3</text>
+<line x1="30.00" y1="252.00" x2="150.00" y2="252.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="14.00" y="88.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">10</text>
+<line x1="30.00" y1="84.00" x2="150.00" y2="84.00" stroke="#ffffff22" stroke-width="1"/>
+<line x1="70.00" y1="74.00" x2="70.00" y2="310.00" stroke="#ffffff33" stroke-width="1"/>
+<g class="car"><title>E1 at floor 1, empty</title><rect x="54" y="289" width="32" height="22" rx="4" fill="#2a3444" stroke="#4fd1c5"/>
+<text x="70.00" y="304.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#e6e9ef"></text>
+</g>
+<text x="70.00" y="326.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">E1</text>
+<line x1="115.00" y1="74.00" x2="115.00" y2="310.00" stroke="#ffffff33" stroke-width="1"/>
+<g class="car"><title>E2 at floor 1, empty</title><rect x="99" y="289" width="32" height="22" rx="4" fill="#2a3444" stroke="#4fd1c5"/>
+<text x="115.00" y="304.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#e6e9ef"></text>
+</g>
+<text x="115.00" y="326.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">E2</text>
+<circle class="waiting" cx="162" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="171" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="180" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="189" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="198" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="207" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="216" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="225" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="pia" cx="162" cy="252" r="5" fill="#f6ad55"/>
+<text x="172.00" y="256.00" font-size="12" font-weight="normal" text-anchor="start" fill="#f6ad55">Pia → 10</text>
+<text x="12.00" y="340.00" font-size="12" font-weight="normal" text-anchor="start" fill="#e6e9ef">8 people call from floor 2, Pia from</text>
+<text x="12.00" y="356.00" font-size="12" font-weight="normal" text-anchor="start" fill="#e6e9ef">floor 3 a step later, all to floor 10</text>
+</g>
+<g class="frame">
+<text x="262.00" y="28.00" font-size="15" font-weight="600" text-anchor="start" fill="#4fd1c5">Round robin</text>
+<text x="262.00" y="46.00" font-size="12" font-weight="normal" text-anchor="start" fill="#9aa6b8">time 4</text>
+<text x="264.00" y="304.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">1</text>
+<line x1="280.00" y1="300.00" x2="400.00" y2="300.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="264.00" y="280.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">2</text>
+<line x1="280.00" y1="276.00" x2="400.00" y2="276.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="264.00" y="256.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">3</text>
+<line x1="280.00" y1="252.00" x2="400.00" y2="252.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="264.00" y="88.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">10</text>
+<line x1="280.00" y1="84.00" x2="400.00" y2="84.00" stroke="#ffffff22" stroke-width="1"/>
+<line x1="320.00" y1="74.00" x2="320.00" y2="310.00" stroke="#ffffff33" stroke-width="1"/>
+<g class="car"><title>E1 at floor 4 going up, 4 people</title><rect x="304" y="217" width="32" height="22" rx="4" fill="#2a3444" stroke="#4fd1c5"/>
+<text x="320.00" y="232.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#e6e9ef">4▲</text>
+</g>
+<text x="320.00" y="326.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">E1</text>
+<line x1="365.00" y1="74.00" x2="365.00" y2="310.00" stroke="#ffffff33" stroke-width="1"/>
+<g class="car"><title>E2 at floor 4 going up, 4 people</title><rect x="349" y="217" width="32" height="22" rx="4" fill="#2a3444" stroke="#4fd1c5"/>
+<text x="365.00" y="232.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#e6e9ef">4▲</text>
+</g>
+<text x="365.00" y="326.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">E2</text>
+<circle class="pia" cx="412" cy="252" r="5" fill="#f6ad55"/>
+<text x="422.00" y="256.00" font-size="12" font-weight="normal" text-anchor="start" fill="#f6ad55">Pia → 10</text>
+<text x="262.00" y="340.00" font-size="12" font-weight="normal" text-anchor="start" fill="#e6e9ef">both elevators fill up at floor 2</text>
+<text x="262.00" y="356.00" font-size="12" font-weight="normal" text-anchor="start" fill="#e6e9ef">and pass Pia full</text>
+</g>
+<g class="frame">
+<text x="512.00" y="28.00" font-size="15" font-weight="600" text-anchor="start" fill="#4fd1c5">Round robin</text>
+<text x="512.00" y="46.00" font-size="12" font-weight="normal" text-anchor="start" fill="#9aa6b8">time 22, and every trip after</text>
+<text x="514.00" y="304.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">1</text>
+<line x1="530.00" y1="300.00" x2="650.00" y2="300.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="514.00" y="280.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">2</text>
+<line x1="530.00" y1="276.00" x2="650.00" y2="276.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="514.00" y="256.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">3</text>
+<line x1="530.00" y1="252.00" x2="650.00" y2="252.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="514.00" y="88.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">10</text>
+<line x1="530.00" y1="84.00" x2="650.00" y2="84.00" stroke="#ffffff22" stroke-width="1"/>
+<line x1="570.00" y1="74.00" x2="570.00" y2="310.00" stroke="#ffffff33" stroke-width="1"/>
+<g class="car"><title>E1 at floor 6 going down, empty</title><rect x="554" y="169" width="32" height="22" rx="4" fill="#2a3444" stroke="#4fd1c5"/>
+<text x="570.00" y="184.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#e6e9ef">▼</text>
+</g>
+<text x="570.00" y="326.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">E1</text>
+<line x1="615.00" y1="74.00" x2="615.00" y2="310.00" stroke="#ffffff33" stroke-width="1"/>
+<g class="car"><title>E2 at floor 4 going up, 4 people</title><rect x="599" y="217" width="32" height="22" rx="4" fill="#2a3444" stroke="#4fd1c5"/>
+<text x="615.00" y="232.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#e6e9ef">4▲</text>
+</g>
+<text x="615.00" y="326.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">E2</text>
+<circle class="waiting" cx="662" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="671" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="680" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="689" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="pia" cx="662" cy="252" r="5" fill="#f6ad55"/>
+<text x="672.00" y="256.00" font-size="12" font-weight="normal" text-anchor="start" fill="#f6ad55">Pia → 10</text>
+<text x="512.00" y="340.00" font-size="12" font-weight="normal" text-anchor="start" fill="#e6e9ef">a new group fills them again:</text>
+<text x="512.00" y="356.00" font-size="12" font-weight="normal" text-anchor="start" fill="#e6e9ef">Pia waits as long as groups come</text>
+</g>
+<g class="frame">
+<text x="762.00" y="28.00" font-size="15" font-weight="600" text-anchor="start" fill="#4fd1c5">Lowest added time</text>
+<text x="762.00" y="46.00" font-size="12" font-weight="normal" text-anchor="start" fill="#9aa6b8">time 237</text>
+<text x="764.00" y="304.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">1</text>
+<line x1="780.00" y1="300.00" x2="900.00" y2="300.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="764.00" y="280.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">2</text>
+<line x1="780.00" y1="276.00" x2="900.00" y2="276.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="764.00" y="256.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">3</text>
+<line x1="780.00" y1="252.00" x2="900.00" y2="252.00" stroke="#ffffff22" stroke-width="1"/>
+<text x="764.00" y="88.00" font-size="11" font-weight="normal" text-anchor="start" fill="#9aa6b8">10</text>
+<line x1="780.00" y1="84.00" x2="900.00" y2="84.00" stroke="#ffffff22" stroke-width="1"/>
+<line x1="820.00" y1="74.00" x2="820.00" y2="310.00" stroke="#ffffff33" stroke-width="1"/>
+<g class="car"><title>E1 at floor 3 going up, 3 people</title><rect x="804" y="241" width="32" height="22" rx="4" fill="#2a3444" stroke="#4fd1c5"/>
+<text x="820.00" y="256.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#e6e9ef">3▲</text>
+</g>
+<text x="820.00" y="326.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">E1</text>
+<line x1="865.00" y1="74.00" x2="865.00" y2="310.00" stroke="#ffffff33" stroke-width="1"/>
+<g class="car"><title>E2 at floor 7 going down, empty</title><rect x="849" y="145" width="32" height="22" rx="4" fill="#2a3444" stroke="#4fd1c5"/>
+<text x="865.00" y="160.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#e6e9ef">▼</text>
+</g>
+<text x="865.00" y="326.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">E2</text>
+<circle class="waiting" cx="912" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="921" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="930" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="939" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="waiting" cx="948" cy="276" r="3.5" fill="#e6e9ef"/>
+<circle class="pia" cx="912" cy="252" r="5" fill="#f6ad55"/>
+<text x="922.00" y="256.00" font-size="12" font-weight="normal" text-anchor="start" fill="#f6ad55">Pia → 10</text>
+<text x="762.00" y="340.00" font-size="12" font-weight="normal" text-anchor="start" fill="#e6e9ef">Pia has waited long: one newcomer</text>
+<text x="762.00" y="356.00" font-size="12" font-weight="normal" text-anchor="start" fill="#e6e9ef">fewer for her elevator, a seat for her</text>
+</g>
+</svg>

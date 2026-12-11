@@ -4,7 +4,7 @@ from dataclasses import replace
 from html import escape
 from pathlib import Path
 
-from elevator.simulation import Config
+from elevator.simulation import Config, simulate
 from elevator_display import experiments
 from elevator_display.experiments import Line, Traffic
 
@@ -23,8 +23,9 @@ Series = dict[str, list[tuple[float, float, str]]]
 
 
 def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list[Path]:
-    """Run the weight and load experiments on the traffics (one per pattern) and write their charts."""
-    charts = {"weight-tradeoff.svg": _weight_chart(experiments.weights(traffics, config), traffics, config)}
+    """Run the weight and load experiments on the traffics (one per pattern) and write their charts, and the drawing."""
+    charts = {"weight-tradeoff.svg": _weight_chart(experiments.weights(traffics, config), traffics, config),
+              "passed-over.svg": passed_over_drawing()}
     more = replace(config, elevators=config.elevators + MORE_ELEVATORS)
     for traffic, lines, more_lines in zip(traffics, experiments.load(traffics, experiments.LOADS, config),
                                           experiments.load(traffics, experiments.LOADS, more)):
@@ -162,3 +163,71 @@ def _text(x: float, y: float, text: str, size: int = 12, weight: str = "normal",
 def _line(x1: float, y1: float, x2: float, y2: float, color: str, width: float, role: str = "") -> str:
     marked = f' class="{role}"' if role else ""
     return f'<line{marked} x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="{color}" stroke-width="{width}"/>'
+
+
+# The README's passed-over example (#117): Pia, floor 3 to 10, behind groups of 8 calling from floor 2 every 18 steps.
+PASSED_OVER = Config(elevators=2, floors=10, capacity=4)
+PASSED_OVER_CAPTIONS = (  # the owner's approved words, one per frame
+    ("8 people call from floor 2, Pia from", "floor 3 a step later, all to floor 10"),
+    ("both elevators fill up at floor 2", "and pass Pia full"),
+    ("a new group fills them again:", "Pia waits as long as groups come"),
+    ("Pia has waited long: one newcomer", "fewer for her elevator, a seat for her"),
+)
+BACKGROUND, CAR_FILL, ACCENT, PIA_COLOUR, TEXT, MUTED = "#10141c", "#2a3444", "#4fd1c5", "#f6ad55", "#e6e9ef", "#9aa6b8"
+
+
+def passed_over_requests(until: int = 1000) -> list[tuple[int, str, int, int]]:
+    """examples/pia-passed-over.csv: 8 people from floor 2 at 0 and every 18 steps before `until`, Pia at 1, all to 10."""
+    groups = [(t, f"g{k}-{i}", 2, 10) for k, t in enumerate(range(0, until, 18), start=1) for i in range(1, 9)]
+    return sorted(groups + [(1, "Pia", 3, 10)], key=lambda row: row[0])
+
+
+def passed_over_drawing() -> str:
+    """Four frames of the example (display rule F10): under round robin at the start and at Pia's first two left-behinds,
+    and under lowest added time the step before she boards. Every position and count is read from the two runs."""
+    runs = {name: simulate(passed_over_requests(), PASSED_OVER, name) for name in ("round-robin", "lowest-added-time")}
+    passed = [e.time for e in runs["round-robin"].events if e.passenger == "Pia" and e.kind == "left_behind"]
+    frames = [("round-robin", 0, "time 0"), ("round-robin", passed[0], f"time {passed[0]}"),
+              ("round-robin", passed[1], f"time {passed[1]}, and every trip after")]
+    boards = runs["lowest-added-time"].passengers["Pia"].boarded
+    frames.append(("lowest-added-time", boards - 1, f"time {boards - 1}"))
+    width, height, frame_width = 1000, 380, 250
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img" '
+             'font-family="-apple-system, Helvetica, Arial, sans-serif">',
+             "<title>Pia passed again and again under round robin; a seat for her under lowest added time</title>",
+             f'<rect width="{width}" height="{height}" fill="{BACKGROUND}"/>']
+    for k, ((name, t, when), caption) in enumerate(zip(frames, PASSED_OVER_CAPTIONS)):
+        parts += _passed_over_frame(k * frame_width, SCHEDULER_NAMES[name], when, runs[name], t, caption)
+    return "\n".join(parts + ["</svg>"]) + "\n"
+
+
+def _passed_over_frame(x0: int, title: str, when: str, result, t: int, caption: tuple[str, str]) -> list[str]:
+    def y(floor: float) -> float:
+        return 300 - (floor - 1) * 24
+
+    out = [f'<g class="frame">', _text(x0 + 12, 28, title, 15, "600", color=ACCENT), _text(x0 + 12, 46, when, 12, color=MUTED)]
+    for floor in (1, 2, 3, 10):
+        out += [_text(x0 + 14, y(floor) + 4, str(floor), 11, color=MUTED), _line(x0 + 30, y(floor), x0 + 150, y(floor), "#ffffff22", 1)]
+    onboard = {name: 0 for name in result.elevators}
+    for event in result.events:
+        if event.time <= t and event.kind == "boarded":
+            onboard[event.elevator] += 1
+        elif event.time <= t and event.kind in ("arrived", "changed"):
+            onboard[event.elevator] -= 1
+    for i, name in enumerate(result.elevators):
+        floor, x = result.positions[t][i], x0 + 70 + i * 45
+        moved = floor - result.positions[t - 1][i] if t else 0
+        heading = " going up" if moved > 0 else " going down" if moved < 0 else ""
+        people = f"{onboard[name]} people" if onboard[name] else "empty"
+        arrow = "▲" if moved > 0 else "▼" if moved < 0 else ""
+        out += [_line(x, y(10) - 10, x, y(1) + 10, "#ffffff33", 1),
+                f'<g class="car"><title>{name} at floor {floor}{heading}, {people}</title>'
+                f'<rect x="{x - 16}" y="{y(floor) - 11}" width="32" height="22" rx="4" fill="{CAR_FILL}" stroke="{ACCENT}"/>',
+                _text(x, y(floor) + 4, f"{onboard[name] or ''}{arrow}", 12, anchor="middle", color=TEXT), "</g>",
+                _text(x, y(1) + 26, name, 11, anchor="middle", color=MUTED)]
+    waiting = [p for p in result.passengers.values() if p.origin == 2 and p.first_call <= t and (p.boarded is None or p.boarded > t)]
+    out += [f'<circle class="waiting" cx="{x0 + 162 + k * 9}" cy="{y(2)}" r="3.5" fill="{TEXT}"/>' for k in range(len(waiting))]
+    out += [f'<circle class="pia" cx="{x0 + 162}" cy="{y(3)}" r="5" fill="{PIA_COLOUR}"/>',
+            _text(x0 + 172, y(3) + 4, "Pia → 10", 12, color=PIA_COLOUR)]
+    out += [_text(x0 + 12, 340 + j * 16, line, 12, color=TEXT) for j, line in enumerate(caption)]
+    return out + ["</g>"]

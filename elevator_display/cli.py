@@ -16,7 +16,7 @@ from elevator.simulation import Config, simulate
 from elevator.traffic import PATTERNS, generate
 from elevator_display import experiments
 from elevator_display.animation import (
-    COMPARE_LEGEND, RUN_LEGEND, SKY_LOBBY_NOTE, PageSet, sky_lobby_legend, write_animation_page,
+    RUN_LEGEND, compare_legend, SKY_LOBBY_NOTE, PageSet, sky_lobby_legend, write_animation_page,
 )
 from elevator_display.comparison import across_runs
 from elevator_display.charts import write_charts
@@ -56,6 +56,9 @@ def main(argv: list[str] | None = None) -> None:
     compare.add_argument(
         "--sky-lobby", type=int,
         help="instead of every scheduler: lowest added time without and with a sky lobby at this floor (sky-lobby.html)",
+    )
+    compare.add_argument(
+        "--schedulers", help="two or three of " + ", ".join(SCHEDULERS) + ", comma-separated, in the order shown (default: all)"
     )
     compare.add_argument("--passengers", type=int, help=f"default {TRAFFIC_DEFAULTS['passengers']}")
     compare.add_argument(
@@ -178,10 +181,13 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
             ]
         except ValueError as error:
             parser.error(str(error))
-    if args.sky_lobby is None:  # one building per scheduler
-        columns = [(_label(name, args), config, name) for name in SCHEDULERS]
-        page, legend, first_column = args.out_dir / "compare.html", COMPARE_LEGEND, "scheduler"
+    if args.sky_lobby is None:  # one building per scheduler (E15: only those named)
+        names = _schedulers(args, parser)
+        columns = [(_label(name, args), config, name) for name in names]
+        page, legend, first_column = args.out_dir / "compare.html", compare_legend(len(names)), "scheduler"
     else:  # lowest added time in the building without and with a sky lobby (E13)
+        if args.schedulers is not None:
+            parser.error("--sky-lobby compares buildings under lowest added time: leave out --schedulers")
         try:
             lobby = replace(config, sky_lobby=args.sky_lobby)
         except ValueError as error:
@@ -334,6 +340,16 @@ def _check_weight(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         LowestAddedTime(weight=args.weight)
     except ValueError as error:
         parser.error(f"--weight: {error}")
+
+
+def _schedulers(args: argparse.Namespace, parser: argparse.ArgumentParser) -> list[str]:
+    """The schedulers `compare` shows: those named with --schedulers, in that order, or all three."""
+    if args.schedulers is None:
+        return list(SCHEDULERS)
+    names = [name.strip() for name in args.schedulers.split(",")]
+    if any(name not in SCHEDULERS for name in names) or len(set(names)) != len(names) or len(names) < 2:
+        parser.error(f"--schedulers takes two or three of {', '.join(SCHEDULERS)}, each once")
+    return names
 
 
 def _label(name: str, args: argparse.Namespace) -> str:

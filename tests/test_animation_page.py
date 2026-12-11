@@ -334,6 +334,28 @@ def test_each_step_lists_where_someone_was_left_behind_by_a_full_elevator(tmp_pa
 
 # ---------- the sky lobby page (#68) ----------
 
+def test_compare_can_show_chosen_schedulers_only_and_its_legend_counts_the_buildings(tmp_path):
+    # #117: the published passed-over page shows round robin and lowest added time, in that order.
+    stdout, page = compare_page(tmp_path, str(ROOT / "examples" / "pia-passed-over.csv"), "--elevators", "2", "--floors",
+                                "10", "--capacity", "4", "--schedulers", "round-robin,lowest-added-time")
+    data = page_data(page)
+    [page_set] = data["sets"]
+    assert [run["scheduler"] for run in page_set["runs"]] == ["Round robin", "Lowest added time"]
+    assert data["legend"].startswith("The two buildings get exactly the same people, calling at the same moments. Circle:")
+    assert stdout.split("\n")[2].startswith("round-robin") and stdout.split("\n")[3].startswith("lowest-added-time")
+    site = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")  # published at /passed-over/ (E15)
+    assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
+            "round-robin,lowest-added-time --out-dir build-site/passed-over") in site
+    assert "cp build-site/passed-over/compare.html _site/passed-over/index.html" in site
+
+
+def test_compare_refuses_an_unknown_scheduler_or_fewer_than_two(tmp_path):
+    for choice in ("round-robin,fastest", "round-robin"):
+        done = subprocess.run([sys.executable, "-m", "elevator", "compare", "--schedulers", choice, "--out-dir", str(tmp_path)],
+                              cwd=ROOT, capture_output=True, text=True)
+        assert done.returncode == 2 and "--schedulers" in done.stderr
+
+
 def sky_lobby_page(tmp_path, *args):
     out = tmp_path / "out"
     done = subprocess.run(
