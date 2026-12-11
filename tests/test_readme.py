@@ -30,11 +30,11 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
     readme = (ROOT / "README.md").read_text()
     engine = sum(len(path.read_text(encoding="utf-8").splitlines()) for path in (ROOT / "elevator").rglob("*.py"))
 
-    # When this fails, update the README's numbers. The test count is written once, in section 3, so that two branches
-    # that each add a test collide on one line, not four (retro of #89).
+    # When this fails, update the README's numbers. The total test count is written once, in section 3 (beside the count
+    # of each kind), so two branches that each add a test collide on two lines rather than four (retro of #89).
     assert f"{tests} tests, run by GitHub on every push and pull request." in readme
     slides = (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
-    assert re.findall(r"\b\d+ tests\b", readme + slides) == [f"{tests} tests"], "the test count is stated more than once"
+    assert re.findall(r"\b\d+ tests\b", readme + slides) == [f"{tests} tests"], "an \"N tests\" phrase outside section 3's total: the README and the slides state the test count only there"
     assert f"({rules} rules, each with who settled it and why)" in readme
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
 
