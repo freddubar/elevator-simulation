@@ -29,7 +29,7 @@ Every rule the brief leaves open is written down in [docs/assumptions.md](docs/a
 
 Known limits, also in the assumptions file:
 
-- **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take 30 to 35 seconds (round robin: under 1 second). Normal loads run in well under a second.
+- **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take about 30 seconds (round robin: under 1 second). Normal loads run in well under a second.
 - **Under round robin, a passenger further along can be passed by full elevators again and again** while newcomers on floors the elevators reach first keep filling them. Example: 3 elevators of capacity 10 and 60 floors, everyone going to floor 60; 30 people call from floor 1 at time 0, Pia calls at floor 5 at time 1, and 30 people call from floor 3 at time 0 and every 118 time steps after, the last at time 1,416; under round robin she is left behind 14 times and waits 1,624 time steps, while no one else waits more than 119. Lowest added time counts a delay to someone who has waited over 118 time steps more and more (assumption C12): in the same example she is left behind 3 times and waits 353. With weight 0 (assumption C5) that is switched off and she waits 1,624 again. Everyone is served once new callers stop.
 - **No upper limit on a request's time.** The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
 
@@ -246,7 +246,7 @@ Lowest added time makes that trade-off at every call. For each elevator it works
 added time = the new passenger's own time + weight × the delay to the people already in that elevator
 ```
 
-and gives the call to the elevator with the lowest added time. Weight 0 ignores the delay to others; 1 (the default) counts it as much as the new passenger's own time; 8 counts it eight times. A delay to someone who has already waited more than 118 time steps is also multiplied by their wait ÷ 118 (assumption C12); in the traffics below nobody waits that long for it to change a figure.
+and gives the call to the elevator with the lowest added time. Weight 0 ignores the delay to others; 1 (the default) counts it as much as the new passenger's own time; 8 counts it eight times. A delay to someone who has already waited more than 118 time steps is also multiplied by their wait ÷ 118 (assumption C12); in the weight experiment below nobody waits that long for it to change a figure.
 
 This is a choice made one call at a time, not an optimisation of the day: the scheduler never sees the average total time or the 95th percentile wait. At weight 1, the added time is the scheduler's estimate of how much the call adds to everyone's total time, counting only people who have already called (not people who call later), so it is the efficiency goal applied one call at a time. Fairness is not in the formula; the weight only decides whom to favour: below 1 the new passenger, above 1 the people already assigned. The experiment below tries 7 weights and measures both goals at each.
 
