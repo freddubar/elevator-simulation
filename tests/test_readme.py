@@ -156,8 +156,8 @@ def test_the_known_limits_example_of_a_passenger_passed_again_and_again_holds_un
     assert pia("lowest-added-time", until=4000)[:2] == (3, 353)  # her wait stops growing
     assert pia(LowestAddedTime(weight=0))[1] == 1624
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert ("30 people call from floor 1 at time 0, Pia calls at floor 5 at time 1, and 30 people call from floor 3 every 118 "
-            "time steps; under round robin she is left behind 14 times and waits 1,624 time steps, while no one else waits "
+    assert ("60 floors, everyone going to floor 60; 30 people call from floor 1 at time 0, Pia calls at floor 5 at time 1, "
+            "and 30 people call from floor 3 at time 0 and every 118 time steps after, the last at time 1,416; under round robin she is left behind 14 times and waits 1,624 time steps, while no one else waits "
             "more than 119. Lowest added time counts a delay to someone who has waited over 118 time steps more and more "
             "(assumption C12): in the same example she is left behind 3 times and waits 353. With weight 0 (assumption C5) "
             "that is switched off and she waits 1,624 again.") in readme

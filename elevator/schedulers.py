@@ -71,9 +71,10 @@ class LowestAddedTime(UsesCallHistory):
     Added time = the new passenger's estimated arrival + weight x the delay their stops add for
     everyone already assigned to that elevator + next_callers_share x the next callers' delay. The first
     two come out of replaying the elevator's route with and without the new call. Weight 1 (the
-    default) weighs both equally; 0 counts only the new passenger. A delay to someone who has waited
-    over LONG_WAIT steps since their first call counts their wait / LONG_WAIT times (C12). next_callers_share 0 (the default)
-    leaves the next callers' delay out; call history on counts a tenth. Ties go to the lower number (E1 first).
+    default) weighs both equally; 0 counts only the new passenger. A delay to someone still waiting who
+    has waited over LONG_WAIT steps since their first call counts their wait / LONG_WAIT times (C12).
+    next_callers_share 0 (the default) leaves the next callers' delay out; call history on counts a tenth.
+    Ties go to the lower number (E1 first).
     """
 
     def __init__(self, weight: float = 1, next_callers_share: float = 0) -> None:
@@ -98,7 +99,8 @@ class LowestAddedTime(UsesCallHistory):
         for i, view in enumerate(elevators):
             arrivals, free_with_call = _replay(view, now, call)
             own = arrivals[call.passenger]
-            waited = {c.passenger: now - c.time for c in view.waiting_calls}  # on board: counted once (C12)
+            # How long each passenger still waiting has waited; people on board stopped waiting: they count once (C12).
+            waited = {c.passenger: now - c.time for c in view.waiting_calls}
             delay_to_others = sum((arrivals[p] - before) * max(1, waited.get(p, 0) / LONG_WAIT)
                                   for p, before in self._without[view][0].items())
             next_callers = self._history.next_callers_delay(free, i, free_with_call, now) if self.next_callers_share else 0
