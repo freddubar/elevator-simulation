@@ -2,7 +2,7 @@ name: pages
 
 # The online comparison (display rule E11, docs/display-rules.md): on every push to main, generate the default `compare` page from the
 # code and publish it with GitHub Pages as the site's front page. Pull requests build it without publishing.
-# The sky lobby page (E13) is published beside it, under /sky-lobby/; the slides in site/slides/ under /slides/, with the README's charts (docs/figures) beside them in /slides/figures/.
+# The sky lobby page (E13) is published beside it, under /sky-lobby/, and the README's passed-over example (E15) under /passed-over/; the slides in site/slides/ under /slides/, with the README's charts (docs/figures) beside them in /slides/figures/.
 
 on:
   push:
@@ -38,6 +38,7 @@ jobs:
           cp -r site/slides _site/slides && cp -r docs/figures _site/slides/figures
           test "$(wc -c < _site/index.html)" -gt 100000  # never publish an empty or cut-off page
           test "$(wc -c < _site/sky-lobby/index.html)" -gt 100000
+          test "$(wc -c < _site/passed-over/index.html)" -gt 100000
           ls -la _site
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -164,9 +164,17 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
     assert (pia_waits("round-robin"), pia_waits("round-robin", until=3000)) == (1008, 3006)
     assert (pia_waits("lowest-added-time"), pia_waits("lowest-added-time", until=3000)) == (237, 237)
     assert pia_waits(LowestAddedTime(weight=0)) == 1008
-    # One elevator: every scheduler gives it every call, and her wait grows with the run (shorter runs: its queue never ends).
-    assert len({pia_waits(name, 300, elevators=1) for name in ("round-robin", "nearest-car", "lowest-added-time")}) == 1
-    assert pia_waits("lowest-added-time", 600, elevators=1) > pia_waits("lowest-added-time", 300, elevators=1) + 200
+    # One elevator, with groups of 4 so it keeps up (8 every 18 steps would be too many for anyone): every scheduler gives
+    # it every call, nobody else waits more than 2, and Pia's wait grows with the run: no other elevator to send them to.
+    for name in ("round-robin", "nearest-car", "lowest-added-time"):
+        waits = []
+        for until in (300, 1000):
+            groups = [(t, f"g{k}-{i}", 2, 10) for k, t in enumerate(range(0, until, 18), start=1) for i in range(1, 5)]
+            passengers = simulate(sorted(groups + [(1, "Pia", 3, 10)], key=lambda row: row[0]), Config(elevators=1, floors=10,
+                                  capacity=4), name).passengers
+            assert max(r.wait for who, r in passengers.items() if who != "Pia") <= 2
+            waits.append(passengers["Pia"].wait)
+        assert waits == [306, 1008], name
     readme = readme_as_read()
     assert ("The example: 2 elevators of capacity 4, 10 floors; 8 people call from floor 2 at time 0 and every 18 time "
             "steps until time 1,000, and Pia from floor 3 at time 1, all going to floor 10. Under round robin she waits "

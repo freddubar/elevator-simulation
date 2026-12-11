@@ -173,7 +173,7 @@ PASSED_OVER_CAPTIONS = (  # the owner's approved words, one per frame
     ("a new group fills them again:", "Pia waits as long as groups come"),
     ("Pia has waited long: one newcomer", "fewer for her elevator, a seat for her"),
 )
-BACKGROUND, CAR_FILL, ACCENT, PIA_COLOUR, TEXT, MUTED = "#10141c", "#2a3444", "#4fd1c5", "#f6ad55", "#e6e9ef", "#9aa6b8"
+BACKGROUND, ELEVATOR_FILL, ACCENT, PIA_COLOUR, TEXT, MUTED = "#10141c", "#2a3444", "#4fd1c5", "#f6ad55", "#e6e9ef", "#9aa6b8"
 
 
 def passed_over_requests(until: int = 1000) -> list[tuple[int, str, int, int]]:
@@ -183,7 +183,7 @@ def passed_over_requests(until: int = 1000) -> list[tuple[int, str, int, int]]:
 
 
 def passed_over_drawing() -> str:
-    """Four frames of the example (display rule F10): under round robin at the start and at Pia's first two left-behinds,
+    """Four frames of the example (display rule F13): under round robin at the start and at Pia's first two left-behinds,
     and under lowest added time the step before she boards. Every position and count is read from the two runs."""
     runs = {name: simulate(passed_over_requests(), PASSED_OVER, name) for name in ("round-robin", "lowest-added-time")}
     passed = [e.time for e in runs["round-robin"].events if e.passenger == "Pia" and e.kind == "left_behind"]
@@ -217,12 +217,12 @@ def _passed_over_frame(x0: int, title: str, when: str, result, t: int, caption: 
     for i, name in enumerate(result.elevators):
         floor, x = result.positions[t][i], x0 + 70 + i * 45
         moved = floor - result.positions[t - 1][i] if t else 0
-        heading = " going up" if moved > 0 else " going down" if moved < 0 else ""
+        way = " going up" if moved > 0 else " going down" if moved < 0 else ""
         people = f"{onboard[name]} people" if onboard[name] else "empty"
         arrow = "▲" if moved > 0 else "▼" if moved < 0 else ""
         out += [_line(x, y(10) - 10, x, y(1) + 10, "#ffffff33", 1),
-                f'<g class="car"><title>{name} at floor {floor}{heading}, {people}</title>'
-                f'<rect x="{x - 16}" y="{y(floor) - 11}" width="32" height="22" rx="4" fill="{CAR_FILL}" stroke="{ACCENT}"/>',
+                f'<g class="elevator"><title>{name} at floor {floor}{way}, {people}</title>'
+                f'<rect x="{x - 16}" y="{y(floor) - 11}" width="32" height="22" rx="4" fill="{ELEVATOR_FILL}" stroke="{ACCENT}"/>',
                 _text(x, y(floor) + 4, f"{onboard[name] or ''}{arrow}", 12, anchor="middle", color=TEXT), "</g>",
                 _text(x, y(1) + 26, name, 11, anchor="middle", color=MUTED)]
     waiting = [p for p in result.passengers.values() if p.origin == 2 and p.first_call <= t and (p.boarded is None or p.boarded > t)]

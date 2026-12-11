@@ -349,11 +349,14 @@ def test_compare_can_show_chosen_schedulers_only_and_its_legend_counts_the_build
     assert "cp build-site/passed-over/compare.html _site/passed-over/index.html" in site
 
 
-def test_compare_refuses_an_unknown_scheduler_or_fewer_than_two(tmp_path):
-    for choice in ("round-robin,fastest", "round-robin"):
-        done = subprocess.run([sys.executable, "-m", "elevator", "compare", "--schedulers", choice, "--out-dir", str(tmp_path)],
+def test_compare_refuses_an_unknown_or_repeated_scheduler_fewer_than_two_or_with_a_sky_lobby_or_many_seeds(tmp_path):
+    for options in (["--schedulers", "round-robin,fastest"], ["--schedulers", "round-robin"],
+                    ["--schedulers", "round-robin,round-robin"], ["--schedulers", "round-robin, nearest-car"],
+                    ["--schedulers", "round-robin,nearest-car", "--sky-lobby", "30", "--elevators", "6"],
+                    ["--schedulers", "round-robin,nearest-car", "--seeds", "2"]):
+        done = subprocess.run([sys.executable, "-m", "elevator", "compare", *options, "--out-dir", str(tmp_path)],
                               cwd=ROOT, capture_output=True, text=True)
-        assert done.returncode == 2 and "--schedulers" in done.stderr
+        assert done.returncode == 2 and "--schedulers" in done.stderr, options
 
 
 def sky_lobby_page(tmp_path, *args):

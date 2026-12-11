@@ -50,7 +50,6 @@ def compare_legend(buildings: int) -> str:
     return f"The {count} buildings get exactly the same people, calling at the same moments. " + RUN_LEGEND
 
 
-
 # Under the default comparison's legend, the one the site publishes: a link to the sky lobby page (E13).
 SKY_LOBBY_NOTE = {
     "before": "The same people in a 6-elevator building under lowest added time, with and without ",

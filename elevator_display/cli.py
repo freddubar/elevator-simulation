@@ -16,7 +16,7 @@ from elevator.simulation import Config, simulate
 from elevator.traffic import PATTERNS, generate
 from elevator_display import experiments
 from elevator_display.animation import (
-    RUN_LEGEND, compare_legend, SKY_LOBBY_NOTE, PageSet, sky_lobby_legend, write_animation_page,
+    RUN_LEGEND, SKY_LOBBY_NOTE, PageSet, compare_legend, sky_lobby_legend, write_animation_page,
 )
 from elevator_display.comparison import across_runs
 from elevator_display.charts import write_charts
@@ -167,6 +167,8 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
         if args.seeds is not None:
             if args.sky_lobby is not None:
                 parser.error("--sky-lobby writes a page for one traffic per pattern: leave out --seeds")
+            if args.schedulers is not None:
+                parser.error("--seeds compares all three schedulers: leave out --schedulers")
             _compare_seeds(args, config, parser, settings, building_text)
             return
         try:
@@ -346,7 +348,7 @@ def _schedulers(args: argparse.Namespace, parser: argparse.ArgumentParser) -> li
     """The schedulers `compare` shows: those named with --schedulers, in that order, or all three."""
     if args.schedulers is None:
         return list(SCHEDULERS)
-    names = [name.strip() for name in args.schedulers.split(",")]
+    names = args.schedulers.split(",")
     if any(name not in SCHEDULERS for name in names) or len(set(names)) != len(names) or len(names) < 2:
         parser.error(f"--schedulers takes two or three of {', '.join(SCHEDULERS)}, each once")
     return names

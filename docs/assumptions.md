@@ -5,7 +5,7 @@ Every rule the brief leaves open is recorded here, with who settled it and why.
 Later these feed the README's "Assumptions, simplifications and trade-offs" section.
 Terms are defined in [GLOSSARY.md](../GLOSSARY.md).
 
-How the animation pages and the README's charts look (rules E1–E12 and F9) is in [display-rules.md](display-rules.md).
+How the animation pages and the README's charts look (rules E1–E15, F9 and F13) is in [display-rules.md](display-rules.md).
 
 ## Building and time
 

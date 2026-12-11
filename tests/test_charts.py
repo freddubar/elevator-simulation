@@ -227,7 +227,7 @@ def test_the_passed_over_drawing_shows_the_readme_example_at_the_steps_the_runs_
         "a new group fills them again: Pia waits as long as groups come",
         "Pia has waited long: one newcomer fewer for her elevator, a seat for her",
     ]
-    cars = [[c.find(f"{SVG}title").text for c in frame.iter(f"{SVG}g") if c.get("class") == "car"] for frame in frames]
+    cars = [[c.find(f"{SVG}title").text for c in frame.iter(f"{SVG}g") if c.get("class") == "elevator"] for frame in frames]
     assert cars == [
         ["E1 at floor 1, empty", "E2 at floor 1, empty"],
         ["E1 at floor 4 going up, 4 people", "E2 at floor 4 going up, 4 people"],
@@ -243,3 +243,13 @@ def test_the_published_passed_over_drawing_is_the_one_the_runs_give_today():
     from elevator_display.charts import passed_over_drawing
 
     assert (ROOT / "docs" / "figures" / "passed-over.svg").read_text(encoding="utf-8") == passed_over_drawing()
+
+
+def test_the_drawings_example_is_the_example_file():
+    import csv
+
+    from elevator_display.charts import passed_over_requests
+
+    with open(ROOT / "examples" / "pia-passed-over.csv", newline="") as file:
+        rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(file)]
+    assert rows == passed_over_requests()
