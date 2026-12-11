@@ -5,6 +5,7 @@ the README's order (numbered sections, the brief's checklist last), with every l
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,10 +23,34 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
 
     # When this fails, update the README's numbers: they are written in four places, and the test count once more on the slides.
     assert f"# {tests} tests, under a minute" in readme
-    assert f"GitHub runs all {tests} tests" in readme
+    assert f"{tests} tests, run by GitHub on every push and pull request." in readme
     assert f"({rules} rules, each with who settled it and why)" in readme
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
     assert f"GitHub runs all {tests} tests on every change." in (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
+
+
+KINDS_OF_TEST = {  # README section 3's table (Fred, 2026-12-10, #92): each kind and the test files it counts
+    "Worked out by hand": ("test_simulation.py", "test_sky_lobby.py"),
+    "Always true": ("test_invariants.py",),
+    "Generated traffic": ("test_traffic.py",),
+    "What is shown": ("test_animation_in_browser.py", "test_animation_page.py", "test_charts.py",
+                      "test_command_line.py", "test_experiments.py"),
+    "Documents and size": ("test_readme.py", "test_slides.py", "test_size.py"),
+}
+
+
+def test_each_kind_of_test_in_section_3_counts_the_tests_in_its_files():
+    collected = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout
+    per_file = Counter(re.findall(r"^tests/(test_\w+\.py)::", collected, re.M))
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## 3. How the results are checked\n")[1].split("\n## ")[0]
+
+    # Every test file belongs to one kind, so a new file cannot go uncounted.
+    assert sorted(f for files in KINDS_OF_TEST.values() for f in files) == sorted(per_file)
+    for kind, files in KINDS_OF_TEST.items():
+        assert f"| **{kind}** | {sum(per_file[f] for f in files)} |" in section, kind
 
 
 def test_the_fairness_weight_section_quotes_its_chart():
