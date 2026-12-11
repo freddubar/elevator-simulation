@@ -154,7 +154,7 @@
     <div class="card">
       <h3>Tests that can fail</h3>
       <p>Every test that passed on its first run was broken on purpose, to see it fail.</p>
-      <p class="muted small">GitHub runs all 236 tests on every change.</p>
+      <p class="muted small">GitHub runs all 237 tests on every change.</p>
     </div>
   </div>
 </section>
@@ -296,6 +296,16 @@
     <li>With 3 elevators about a third slower, with 6 elevators 12 to 18% slower: every change of elevator adds a wait, each call has fewer elevators to choose from, and every floor takes one time step, so the express run gains nothing.</li>
     <li>Putting it in the middle (floor 30) is not necessarily right: the best floor depends on where people travel. Real towers put theirs at very different heights, some with two or more.</li>
     <li>Worth its own experiment: the sky lobby's floor and the split of elevators as settings, measured against the flow of people, like the fairness weight.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>What the model leaves out</h2>
+  <ul>
+    <li><b>Movement:</b> every floor takes one time step, and every stop one more however many people get on. A real elevator speeds up and slows down, and boarding ten people takes longer than boarding one.</li>
+    <li><b>People:</b> everyone is at the door when their elevator arrives, travels alone, and never gives up or takes the stairs. Capacity counts people, not wheelchairs, prams or trolleys, and nobody has priority.</li>
+    <li><b>Building:</b> elevators never break down, go out of service or get held at a floor, no floor is restricted, and there is no fire or power-cut mode.</li>
+    <li><b>Traffic and measures:</b> calls are spread at random over the period, not in bursts when a train arrives or a meeting ends, and only time is measured, not energy, wear or a crowded lobby.</li>
   </ul>
 </section>
 
