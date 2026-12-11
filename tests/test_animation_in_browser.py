@@ -158,7 +158,7 @@ def test_the_slides_open_on_the_slide_in_the_link_with_weight_1_shown():
     assert "Uncaught" not in log
     shown = re.findall(r'<section class="[^"]*shown[^"]*">\s*<h2>([^<]*)</h2>', dom)
     assert shown == ["The fairness weight"]
-    assert re.search(r'id="count">8 / 12<', dom)
+    assert re.search(r'id="count">8 / 13<', dom)
     assert re.findall(r'<button aria-pressed="true">([^<]*)</button>', dom) == ["1"]
     visible = re.findall(r'<div data-weight="([^"]+)">', dom)  # a block without "hidden"
     assert visible == ["1"]
@@ -177,7 +177,7 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
     for step in (0, 1, 2, 3):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", f"#3.{step}")
         assert "Uncaught" not in log
-        assert re.search(r'id="count">3 / 12<', dom)
+        assert re.search(r'id="count">3 / 13<', dom)
         slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
         shown[step] = re.findall(r'<p data-step="(\d)" class="[^"]*\bon\b', slide)
         plays[step] = re.search(r'<svg[^>]*class="diagram ([^"]*)"', slide).group(1)

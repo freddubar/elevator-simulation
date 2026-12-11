@@ -77,7 +77,7 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 - **Hand-worked cases**: most tests give the simulation a few requests and compare every position, event and time with numbers worked out by hand from the rules (the brief's anchor above is one).
 - **Always-true checks**: `tests/test_invariants.py` runs 150 random small buildings (1–4 elevators, capacity 1–4, up to 15 floors and 20 passengers), and again with a sky lobby each one with 3 elevators and 4 floors or more, under each scheduler and checks, after every run, rules that must always hold: everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at floor 1 or the sky lobby) with the elevator there; on every ride, the elevator only moves toward the floor where the passenger gets off; nobody is faster than a private elevator; each passenger's wait is all their waits added; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **Tests that catch breaks**: each test that passed on its first run was checked by breaking the code on purpose and seeing the test fail.
-- **On every change**: GitHub runs all 236 tests on every push and pull request.
+- **On every change**: GitHub runs all 237 tests on every push and pull request.
 
 [↑ Contents](#elevator-simulation)
 
@@ -192,7 +192,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # 236 tests, under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # 237 tests, under a minute (the Chrome ones are skipped without Chrome)
 ```
 
 [↑ Contents](#elevator-simulation)
@@ -411,6 +411,14 @@ Each one run on the same days as lowest added time, tuned on days 1 to 10, check
 
 - **Keep room** for someone further along who called earlier, so nobody can be passed over repeatedly.
 - **Starting and stopping take time**: today every floor takes one time step, whether the elevator is speeding up, slowing down or passing at full speed (the brief's rule). A real elevator covers a floor faster at full speed than when it starts or stops, so a long run without stops gains the most, and that is the express elevators' run from floor 1 to floor 30. This simulation ignores it, and modelling it could change the [sky lobby result](#55-express-elevators-and-a-sky-lobby).
+
+
+### 7.4 What the model leaves out
+
+- **Movement:** every floor takes one time step, and every stop one more however many people get on. A real elevator speeds up and slows down, and boarding ten people takes longer than boarding one. *Rules A3, A4.*
+- **People:** everyone is at the door when their elevator arrives, travels alone, and never gives up or takes the stairs. Capacity counts people, not wheelchairs, prams or trolleys, and nobody has priority. *Rules B5, B9, D5.*
+- **Building:** elevators never break down, go out of service or get held at a floor, no floor is restricted, and there is no fire or power-cut mode.
+- **Traffic and measures:** calls are spread at random over the period, not in bursts when a train arrives or a meeting ends, and only time is measured, not energy, wear or a crowded lobby. *Rules D7, D4.*
 
 [↑ Contents](#elevator-simulation)
 
