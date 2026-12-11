@@ -87,6 +87,8 @@ def test_the_slides_and_the_readme_say_what_the_model_leaves_out_in_the_same_wor
     slide = re.search(r"<h2>What the model leaves out</h2>(.*?)</section>", html, re.S).group(1)
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     section = readme.split("### 7.4 What the model leaves out\n")[1].split("\n## ")[0]
+    titles = re.findall(r"<section[^>]*>\s*(?:<[^h][^>]*>\s*)*<h2>([^<]*)</h2>", html)
+    assert titles[-2:] == ["What the model leaves out", "What comes next"], titles[-3:]
     for line in LEAVES_OUT:
         assert line in plain(slide), f"slide: {line[:30]}"
         assert line in plain(section), f"README: {line[:30]}"
