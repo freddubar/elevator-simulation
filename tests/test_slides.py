@@ -92,3 +92,12 @@ def test_the_slides_and_the_readme_say_what_the_model_leaves_out_in_the_same_wor
     for line in LEAVES_OUT:
         assert line in plain(slide), f"slide: {line[:30]}"
         assert line in plain(section), f"README: {line[:30]}"
+
+
+def test_the_call_history_bars_with_the_switch_off_are_the_results_tables_lowest_added_time():
+    html = SLIDES.read_text(encoding="utf-8")
+    table = {pattern: total for pattern, total in
+             re.findall(r'<tr><td>(\w+)</td><td class="best">([\d.]+)</td>', html)}
+    bars = dict(re.findall(r"<span>(\w+), off</span><div class=\"bar\">([\d.]+)</div>", html))
+    assert sorted(table) == sorted(bars) == ["Evening", "Lunchtime", "Morning"]
+    assert bars == table, "the call history slide's bars with the switch off are other traffics than the results table's"
