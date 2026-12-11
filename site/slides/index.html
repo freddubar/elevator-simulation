@@ -35,11 +35,9 @@
   .card { background: #171d29; border-radius: 10px; padding: 1.4em; display: grid; gap: 1.2vh; align-content: start; }
   .chart { flex: none; background: #fff; border-radius: 10px; padding: 0.4em; }
   .chart img { display: block; height: 62vh; max-width: 62vw; object-fit: contain; }
-  .chart.wide { width: 100%; }
-  section.edge { padding: 4vh 1.5vw 7vh; gap: 1.6vh; }
-  section.edge > h2, section.edge > p { padding-left: 1vw; }
-  .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; padding: 0 1vw; }
+  .chart.wide { margin: 0 -4.5vw; }  /* reaches past the slide's side margins, nearly edge to edge */
   .chart.wide svg { display: block; width: 100%; }
+  .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
   .chart.big img { height: 64vh; max-width: 60vw; }
   .readout td, .readout th { padding: 0.25em 0.6em; }
   .weights { display: flex; gap: 0.3em; flex-wrap: wrap; }
@@ -200,7 +198,7 @@
   <div class="frame"><iframe data-src="../?set=0&amp;t=0" title="The three schedulers replaying the same morning"></iframe></div>
 </section>
 
-<section class="edge">
+<section>
   <h2>Breaking point: 3 elevators bend, 5 do not</h2>
   <div class="chart wide">
     <svg viewBox="60 331 870 254" role="img" aria-label="95th percentile wait by passenger load and scheduler, with 3 and 5 elevators, morning traffic"><image href="figures/wait-by-load-morning.svg" width="960" height="885"/></svg>
