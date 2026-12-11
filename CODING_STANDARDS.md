@@ -6,9 +6,9 @@ Read at review (the Standards axis of `code-review`). Judgement calls only; anyt
 
 For each rule in `docs/assumptions.md` or `docs/display-rules.md` that the change adds or touches, name the test that fails when that rule's line of code is broken (removed, reversed, or a constant changed). A rule with no such test is a finding, even when the code is right: in five of seven tickets an independent review broke a rule's code and every test stayed green (boarding by first call, calls made again going first, nearest car's fallback, the five-slowest cap, the seed for each traffic pattern).
 
-## The rules files say what the code does
+## The rules files and the README say what the code does
 
-Each rule line the change adds or touches states what the code does, checked by running one example: the order ties come out in, the exact output format, the defaults. On four tickets a line reached review saying otherwise ("ties in input order" for code that sorts by first call; ids "p001" for code that pads to the passenger count).
+Each rule line the change adds or touches, and each README line saying what the code or the tests do, states what they do, checked by running one example or reading the test: the order ties come out in, the exact output format, the defaults, which runs a test covers. On four tickets a rule line reached review saying otherwise ("ties in input order" for code that sorts by first call; ids "p001" for code that pads to the passenger count), and on #92 a README line simplified for the owner said every random building is run again with a sky lobby, where only those with 3 elevators and 4 floors or more are.
 
 ## README results match the commands
 
