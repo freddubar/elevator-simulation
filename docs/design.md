@@ -4,7 +4,7 @@ How the code is split, and why. Rules come from [assumptions.md](assumptions.md)
 
 ## Modules
 
-Two packages. `elevator/` is the rules engine: everything that decides what happens in the building, kept within 820 lines (`tests/test_size.py`), so the whole simulation can be read in one sitting. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics; the engine imports nothing from it, apart from `__main__.py`'s two-line hand-over to the command line.
+Two packages. `elevator/` is the rules engine: everything that decides what happens in the building, kept within 850 lines (`tests/test_size.py`), so the whole simulation can be read in one sitting. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics; the engine imports nothing from it, apart from `__main__.py`'s two-line hand-over to the command line.
 
 ```
 elevator/                 the engine: read these six rule files to understand the simulation (the README states the folder's total, __init__.py and the two-line __main__.py included)
@@ -63,4 +63,3 @@ Agreed with Fred on 2026-12-07: tests plug in at these places only, so the insid
 5. `elevator_display.experiments.breaking_point` (added with #29; a session default, which the owner can overrule): the breaking-point rule (F7) on hand-made series. Through the command line it could only be checked on whatever series a run happens to give, never on the edge cases (exactly twice, a dip after the first break, no break).
 6. `python -m elevator charts --out-dir DIR`: generated SVGs expose their titles and axes, and every point is checked against `experiment weights` / `experiment load` for the same one-seed runs: its value, its legend colour and its place on the axes (F9).
 
-Schedulers are not tested directly through `assign`, because such tests depend on the elevator view's shape and would need rewriting whenever it changes.
