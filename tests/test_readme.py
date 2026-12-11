@@ -1,7 +1,8 @@
-"""The README's figures that drift as the project grows: how many tests, how many rules, the engine's size; the
+"""The README's figures that drift as the project grows: how many tests (in all, and of each kind in section 3's table), how many rules, the engine's size; the
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
+import functools
 import re
 import subprocess
 import sys
@@ -12,10 +13,16 @@ ROOT = Path(__file__).resolve().parent.parent
 RULE_ROW = r"^\| ([A-Z]\d+) \|"  # a rule's row in docs/assumptions.md or docs/display-rules.md
 
 
-def test_the_readme_states_the_current_number_of_tests_and_rules():
-    collected = subprocess.run(
+@functools.cache
+def collected_tests():
+    """pytest's list of every test, collected once for the tests below that count them."""
+    return subprocess.run(
         [sys.executable, "-m", "pytest", "--collect-only", "-q"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout
+
+
+def test_the_readme_states_the_current_number_of_tests_and_rules():
+    collected = collected_tests()
     tests = int(re.search(r"(\d+) tests? collected", collected).group(1))
     rules = len(re.findall(RULE_ROW, (ROOT / "docs" / "assumptions.md").read_text(), re.M))
     readme = (ROOT / "README.md").read_text()
@@ -40,9 +47,7 @@ KINDS_OF_TEST = {  # README section 3's table (Fred, 2026-12-10, #92): each kind
 
 
 def test_each_kind_of_test_in_section_3_counts_the_tests_in_its_files():
-    collected = subprocess.run(
-        [sys.executable, "-m", "pytest", "--collect-only", "-q"], cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout
+    collected = collected_tests()
     per_file = Counter(re.findall(r"^tests/(test_\w+\.py)::", collected, re.M))
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     section = readme.split("\n## 3. How the results are checked\n")[1].split("\n## ")[0]
@@ -51,6 +56,7 @@ def test_each_kind_of_test_in_section_3_counts_the_tests_in_its_files():
     assert sorted(f for files in KINDS_OF_TEST.values() for f in files) == sorted(per_file)
     for kind, files in KINDS_OF_TEST.items():
         assert f"| **{kind}** | {sum(per_file[f] for f in files)} |" in section, kind
+    assert f"The {per_file['test_animation_in_browser.py']} that play a page in Chrome" in section
 
 
 def test_the_fairness_weight_section_quotes_its_chart():
