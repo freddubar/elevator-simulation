@@ -35,8 +35,9 @@
   .card { background: #171d29; border-radius: 10px; padding: 1.4em; display: grid; gap: 1.2vh; align-content: start; }
   .chart { flex: none; background: #fff; border-radius: 10px; padding: 0.4em; }
   .chart img { display: block; height: 62vh; max-width: 62vw; object-fit: contain; }
-  .chart.wide { width: 100%; }
+  .chart.wide { margin: 0 -4.5vw; }  /* reaches past the slide's side margins, nearly edge to edge */
   .chart.wide svg { display: block; width: 100%; }
+  .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
   .chart.big img { height: 64vh; max-width: 60vw; }
   .readout td, .readout th { padding: 0.25em 0.6em; }
   .weights { display: flex; gap: 0.3em; flex-wrap: wrap; }
@@ -199,15 +200,15 @@
 
 <section>
   <h2>Breaking point: 3 elevators bend, 5 do not</h2>
-  <p class="muted small">Morning traffic, 95th percentile wait as the passengers grow, from the README's chart (which also shows the median and the 99th percentile)</p>
   <div class="chart wide">
-    <svg viewBox="0 331 960 254" role="img" aria-label="95th percentile wait by passenger load and scheduler, with 3 and 5 elevators, morning traffic"><image href="figures/wait-by-load-morning.svg" width="960" height="885"/></svg>
+    <svg viewBox="60 331 870 254" role="img" aria-label="95th percentile wait by passenger load and scheduler, with 3 and 5 elevators, morning traffic"><image href="figures/wait-by-load-morning.svg" width="960" height="885"/></svg>
     <svg viewBox="100 852 760 28" aria-hidden="true"><image href="figures/wait-by-load-morning.svg" width="960" height="885"/></svg>
   </div>
-  <ul>
-    <li>With 3 elevators the 95th percentile wait bends upward from about 400 passengers under nearest car, and from about 500 under the other two.</li>
-    <li>With 5, every scheduler stays under 150 time steps up to 600 passengers.</li>
-  </ul>
+  <div class="halves">
+    <p>With 3 elevators the 95th percentile wait bends upward from about 400 passengers under nearest car, and from about 500 under the other two.</p>
+    <p>With 5, every scheduler stays under 150 time steps up to 600 passengers.</p>
+  </div>
+  <p class="muted small">Morning traffic; waits in time steps. From the README's chart, which also shows the median and the 99th percentile.</p>
 </section>
 
 <section>
