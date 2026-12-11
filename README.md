@@ -2,6 +2,8 @@
 
 A discrete-time simulation of a **destination-dispatch** elevator system: each passenger gives their origin and destination when they call, is assigned one elevator straight away, and the building is simulated one time step at a time until everyone has arrived. Three schedulers can be compared on the same requests; the main one, **lowest added time**, gives the lowest waits and totals on every traffic pattern tried.
 
+**The result:** on the same people in the same building, with lowest added time the average trip, wait plus travel, was 16–28% shorter than with nearest car, and in morning traffic 3 elevators under lowest added time did better than 6 under nearest car ([Results](#5-results)).
+
 **Watch it run:** [the three schedulers side by side](https://freddubar.github.io/elevator-simulation/), replaying the same morning, evening and lunchtime traffic in your browser, with nothing to install.
 
 **Contents**
@@ -74,7 +76,7 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 
 ## 3. How the results are checked
 
-247 tests, run by GitHub on every push and pull request. They check that the simulation follows its rules; whether a scheduler is good is measured in [Results](#5-results), not tested.
+249 tests, run by GitHub on every push and pull request. They check that the simulation follows its rules; whether a scheduler is good is measured in [Results](#5-results), not tested.
 
 | Kind of test | How many | What it proves | What it does not prove |
 |---|---|---|---|
@@ -82,7 +84,7 @@ Two simpler schedulers, run on exactly the same requests and compared with lowes
 | **Always true** | 8 | The computer makes up 150 small buildings at random, runs every scheduler in each, and after every run checks the rules that must always hold (listed below); then it runs the same buildings again with the sky lobby option on, where a building is big enough for one (3 elevators and 4 floors or more). | Bigger buildings (more than 4 elevators, 15 floors or 20 passengers), runs with call history on, and how long anyone waits: the checks prove everyone arrives, not how soon (see [Known limits](#1-assumptions-simplifications-and-trade-offs)). |
 | **Generated traffic** | 19 | The same seed always gives the same requests, and each pattern has its shape (in the morning, most trips start at floor 1 going up). | That the traffic is like a real building's: its shares are assumptions (D7). |
 | **What is shown** | 79 | The command line, tables, charts and animation pages show the engine's own figures in the approved wording, and refuse settings they cannot run. | How a page looks: that is checked by eye on screenshots. The 13 that play a page in Chrome are skipped on a computer without Chrome. |
-| **Documents and size** | 18 | The README's counts, its fairness weight table and every decimal figure on the slides match the code or the README; every link leads somewhere; the engine stays within 850 lines. | That the other Results tables match a fresh run: they are copied from the commands they name. |
+| **Documents and size** | 20 | The README's counts, its fairness weight table, the result at its top and on the first slide against the Results tables, and every decimal figure on the slides match the code or the README; every link leads somewhere; the engine stays within 850 lines. | That the other Results tables match a fresh run: they are copied from the commands they name. |
 
 - **The always-true rules** (`tests/test_invariants.py`): everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at floor 1 or the sky lobby) with the elevator there; on every ride, the elevator only moves toward the floor where the passenger gets off; nobody is faster than a private elevator; each passenger's wait is all their waits added; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **How much of the engine the tests run**: 517 of the 522 lines the measuring tool counts (99%), measured on 10 December. The 5 left are safety exits (a run with no passengers, an elevator with nowhere left to go) and the two-line hand-over to the command line, whose tests run it as a separate program. To measure it again: `pip install coverage`, then `coverage run --source=elevator -m pytest` and `coverage report`. The measuring tool slows every test down, so the slowest ones, such as the overload test, can run past their 10-second limit and fail; that is expected.
@@ -399,9 +401,9 @@ The habits usually expected when results are measured in data and AI work, and w
 
 ## 6. Time spent
 
-About 8 hours of my own time over 7 to 10 December 2026 (about 2½ hours on the 7th, 3 on the 8th, 2¼ on the 9th and a few minutes on the 10th), reading and answering the questions behind every rule, design decision, line of wording and slide. Everything the brief asks for was merged on the first day, about 3½ hours after the first commit; the rest are extras I chose, such as the animation, the sky lobby (a bonus in the brief), call history and the slides.
+About 9 hours of my own time over 7 to 11 December 2026 (about 2½ hours on the 7th, 3 on the 8th, 2¼ on the 9th, half an hour on the 10th and half an hour on the 11th), reading and answering the questions behind every rule, design decision, line of wording and slide. Everything the brief asks for was merged on the first day, about 3½ hours after the first commit; the rest are extras I chose, such as the animation, the sky lobby (a bonus in the brief), call history and the slides.
 
-I built it with an AI coding assistant (Claude Code): I settled every rule and design decision, and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, about 2 more for the animation, and more for the work since, not measured.
+I built it with an AI coding assistant (Claude Code): I settled 35 of the 53 rules (the other 18 are defaults the assistant chose, open to change, or come from the brief), and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, about 2 more for the animation, and more for the work since, not measured.
 
 [↑ Contents](#elevator-simulation)
 

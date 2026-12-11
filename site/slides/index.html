@@ -99,6 +99,7 @@
   <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
   <h1>Elevator simulation</h1>
   <p class="intro">Who should ride which elevator? A destination-dispatch elevator system, simulated in Python, with three ways of deciding compared on the same people.</p>
+  <p>Same people, same building: with lowest added time the average trip, wait plus travel, was 16–28% shorter than with nearest car, and in morning traffic 3 elevators under lowest added time did better than 6 under nearest car.</p>
   <p class="muted">Code and results: <a href="https://github.com/freddubar/elevator-simulation">github.com/freddubar/elevator-simulation</a> · watch it run: <a href="https://freddubar.github.io/elevator-simulation/">freddubar.github.io/elevator-simulation</a></p>
 </section>
 
@@ -112,7 +113,7 @@
 </section>
 
 <section>
-  <h2>Our solution: lowest added time</h2>
+  <h2>My scheduler: lowest added time</h2>
   <p>Try the new passenger in every elevator, and pick the one that adds the least time for everyone, the new passenger included.</p>
   <div class="row">
     <svg class="diagram try-none" id="diagram" viewBox="0 0 400 420" role="img" aria-label="Two elevators: E1 at floor 3 going up with Anna and Ben, E2 idle at floor 1, and Cara calling at floor 6 for floor 9">
@@ -139,7 +140,7 @@
 </section>
 
 <section>
-  <h2>How we test it</h2>
+  <h2>How I know it's right</h2>
   <div class="cards">
     <div class="card">
       <h3>Worked out by hand</h3>
@@ -157,6 +158,18 @@
       <p class="muted small">GitHub runs every test on every change.</p>
     </div>
   </div>
+</section>
+
+<section>
+  <h2>How I built it with an AI assistant</h2>
+  <p>53 rules, each written down with who settled it and why: 35 settled by me (17 of them with details left to defaults), 16 defaults the assistant chose, open to change, and 2 from the brief. I approved every line of wording; the assistant wrote the code and the tests.</p>
+  <p>Each change: a ticket, a test seen failing before the code, a review before merging, and GitHub running every test.</p>
+  <h3>Where the assistant was wrong, and the rule each mistake created</h3>
+  <ul>
+    <li>Tests that stayed green with the rule's code broken, in 5 of 7 tickets: now every new test must fail when its rule's code is broken on purpose.</li>
+    <li>Rule descriptions that said something the code did not do, on 4 tickets: now each one is checked by running an example.</li>
+    <li>A passenger passed again and again by full elevators, which the small random tests never measured: found by an independent review, fixed by rule C12.</li>
+  </ul>
 </section>
 
 <section>

@@ -66,7 +66,7 @@ def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():
     assert played == {"e1": route(3, [6, 9, 13]), "e2": route(1, [6, 9])}
 
 
-LEAVES_OUT = [  # the owner's approved lines (#97), on slide 12 and in README 7.4
+LEAVES_OUT = [  # the owner's approved lines (#97), on slide 13 and in README 7.4
     "Movement: every floor takes one time step, and every stop one more however many people get on. A real elevator "
     "speeds up and slows down, and boarding ten people takes longer than boarding one.",
     "People: everyone is at the door when their elevator arrives, travels alone, and never gives up or takes the stairs. "
@@ -95,7 +95,7 @@ def test_the_slides_and_the_readme_say_what_the_model_leaves_out_in_the_same_wor
 
 
 def test_the_call_history_bars_are_the_results_tables_traffics_as_the_readme_states_them():
-    # Off is slide 5's lowest added time on the same traffics; off and on are README 5.6's "X to Y (pattern)".
+    # Off is slide 6's lowest added time on the same traffics; off and on are README 5.6's "X to Y (pattern)".
     html = SLIDES.read_text(encoding="utf-8")
     table = dict(re.findall(r'<tr><td>(\w+)</td><td class="best">([\d.]+)</td>', html))
     bars = {(pattern, switch): figure for pattern, switch, figure in
@@ -107,3 +107,41 @@ def test_the_call_history_bars_are_the_results_tables_traffics_as_the_readme_sta
     for pattern in table:
         assert bars[pattern, "off"] == table[pattern], f"{pattern}: the bar with the switch off is not the results table's"
         assert (bars[pattern, "off"], bars[pattern, "on"]) == stated[pattern], f"{pattern}: the bars are not README 5.6's"
+
+
+HEADLINE = ("with lowest added time the average trip, wait plus travel, was 16–28% shorter than with nearest car, and in morning traffic "
+            "3 elevators under lowest added time did better than 6 under nearest car")  # the owner's approved words (#113)
+
+
+def test_the_headline_on_slide_1_and_atop_the_readme_follows_the_results_tables():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    averages = {}  # (pattern, scheduler): average total, from the README 5.1 table
+    pattern = None
+    for first, scheduler, average in re.findall(r"^\|\s*([A-Za-z]*)\s*\|\s*\**([a-z ]+?)\**\s*\|\s*\**([\d.]+)\**\s*\|", readme, re.M):
+        pattern = first or pattern
+        averages[pattern, scheduler] = float(average)
+    shorter = [1 - averages[p, "lowest added time"] / averages[p, "nearest car"] for p in ("Morning", "Evening", "Lunchtime")]
+    assert f"{round(100 * min(shorter))}–{round(100 * max(shorter))}%" in HEADLINE
+    rows = {cells[0]: cells[1:] for cells in (re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)
+                                              for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", readme))}
+    assert float(rows["3"][0]) < float(rows["6"][1])  # morning: lowest added time with 3 against nearest car with 6
+    html = SLIDES.read_text(encoding="utf-8")
+    opening = re.search(r'<section class="opening">(.*?)</section>', html, re.S).group(1)
+    assert f"Same people, same building: {HEADLINE}." in plain(opening)
+    top = readme.split("\n**Watch it run:**")[0]
+    assert f"**The result:** on the same people in the same building, {HEADLINE} ([Results](#5-results))." in top
+
+
+def test_the_ai_slide_follows_how_i_know_its_right_and_counts_who_settled_the_rules_in_the_rules_file():
+    html = SLIDES.read_text(encoding="utf-8")
+    titles = re.findall(r"<section[^>]*>\s*(?:<[^h][^>]*>\s*)*<h2>([^<]*)</h2>", html)
+    i = titles.index("How I know it's right")
+    assert titles[i + 1] == "How I built it with an AI assistant"
+    who = [row.split("|")[3] for row in re.findall(r"^\| [A-Z]\d+ \|.*$", (ROOT / "docs" / "assumptions.md").read_text(
+        encoding="utf-8"), re.M)]  # the "Settled by" cell of every rule
+    mine = sum("Fred" in w for w in who)
+    partly = sum("Fred" in w and "Default" in w for w in who)
+    defaults = sum("Default" in w and "Fred" not in w for w in who)
+    brief = len(who) - mine - defaults
+    assert (f"{len(who)} rules, each written down with who settled it and why: {mine} settled by me ({partly} of them with "
+            f"details left to defaults), {defaults} defaults the assistant chose, open to change, and {brief} from the brief.") in html
