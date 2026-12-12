@@ -11,8 +11,8 @@ from elevator.sweep import ElevatorState, Waiting, skip_to_next_target, step
 
 CALLS_KEPT = 300  # the next callers' delay learns from the calls of the last 300 time steps (C10)
 CALL_HISTORY_SHARE = 0.1  # with call history on, a tenth of the next callers' delay counts (C10)
-LONG_WAIT = 118  # a delay to someone who has waited longer counts their wait / LONG_WAIT times (C12)
 Spot = tuple[int, int]  # the step and floor where an elevator is free again (C10)
+Replay = tuple[dict[str, int], Spot, dict[str, int]]  # arrivals, where free again, times each is left behind (C9)
 
 
 class Scheduler(Protocol):
@@ -66,13 +66,13 @@ def _approaching(view: ElevatorView, call: Call) -> bool:
 
 
 class LowestAddedTime(UsesCallHistory):
-    """Assigns each call to the elevator with the smallest added time (C1, C5, C9, C10).
+    """Assigns each call to the elevator with the smallest added time (C1, C5, C9, C10), never overbooking (C12).
 
     Added time = the new passenger's estimated arrival + weight x the delay their stops add for
     everyone already assigned to that elevator + next_callers_share x the next callers' delay. The first
     two come out of replaying the elevator's route with and without the new call. Weight 1 (the
-    default) weighs both equally; 0 counts only the new passenger. A delay to someone still waiting who
-    has waited over LONG_WAIT steps since their first call counts their wait / LONG_WAIT times (C12).
+    default) weighs both equally; 0 counts only the new passenger. An elevator where the replay leaves
+    behind someone assigned before the call is chosen only if every elevator would (C12).
     next_callers_share 0 (the default) leaves the next callers' delay out; call history on counts a tenth.
     Ties go to the lower number (E1 first).
     """
@@ -82,7 +82,7 @@ class LowestAddedTime(UsesCallHistory):
             raise ValueError(f"the weight must be a number 0 or more, not {weight}")
         super().__init__(next_callers_share)
         self.weight = weight
-        self._without: dict[ElevatorView, tuple[dict[str, int], Spot]] = {}  # this step: (arrivals, where free again)
+        self._without: dict[ElevatorView, Replay] = {}  # this step, each elevator's replay without the call
         self._now: int | None = None
 
     def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:
@@ -97,14 +97,13 @@ class LowestAddedTime(UsesCallHistory):
         free = [self._without[view][1] for view in elevators]
         added = []
         for i, view in enumerate(elevators):
-            arrivals, free_with_call = _replay(view, now, call)
-            own = arrivals[call.passenger]
-            # How long each passenger still waiting has waited; people on board stopped waiting: they count once (C12).
-            waited = {c.passenger: now - c.time for c in view.waiting_calls}
-            delay_to_others = sum((arrivals[p] - before) * max(1, waited.get(p, 0) / LONG_WAIT)
-                                  for p, before in self._without[view][0].items())
+            arrivals, free_with_call, behind = _replay(view, now, call)
+            before, _, behind_before = self._without[view]
+            overbooked = any(behind[p] > times for p, times in behind_before.items())  # C12
+            delay_to_others = sum(arrivals[p] - arrived for p, arrived in before.items())
             next_callers = self._history.next_callers_delay(free, i, free_with_call, now) if self.next_callers_share else 0
-            added.append(own + self.weight * delay_to_others + self.next_callers_share * next_callers)
+            own = arrivals[call.passenger]
+            added.append((overbooked, own + self.weight * delay_to_others + self.next_callers_share * next_callers))
         return min(range(len(elevators)), key=added.__getitem__)
 
 
@@ -141,9 +140,9 @@ class CallHistory:
         return sorted(chosen)
 
 
-def _replay(view: ElevatorView, now: int, extra: Call | None = None) -> tuple[dict[str, int], Spot]:
-    """The arrival time of everyone on board or assigned (plus `extra`), replaying the route, and the
-    step and floor where the elevator is free again.
+def _replay(view: ElevatorView, now: int, extra: Call | None = None) -> Replay:
+    """The arrival time of everyone on board or assigned (plus `extra`), replaying the route, the
+    step and floor where the elevator is free again, and how many times each is left behind.
 
     The replay uses the simulation's own movement rules (sweep.py) and the elevator's capacity. It
     can't know whether someone left behind would be given another elevator, so it assumes they wait
@@ -168,7 +167,8 @@ def _replay(view: ElevatorView, now: int, extra: Call | None = None) -> tuple[di
         for request in step(state, t, view.capacity, records, []):
             state.waiting.append(request)
         t += 1
-    return {passenger: record.arrived for passenger, record in records.items()}, (t, state.floor)
+    arrived = {passenger: record.arrived for passenger, record in records.items()}
+    return arrived, (t, state.floor), {passenger: record.times_left_behind for passenger, record in records.items()}
 
 
 SCHEDULERS = ("lowest-added-time", "nearest-car", "round-robin")

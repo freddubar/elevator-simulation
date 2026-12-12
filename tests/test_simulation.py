@@ -602,28 +602,36 @@ def test_weight_1_without_the_next_callers_delay_gives_exactly_the_results_from_
     assert (sum(r.total for r in records), sum(r.wait for r in records)) == (totals, waits)
 
 
-@pytest.mark.parametrize(
-    "pia_waited, e2_floor, weight, chosen",
-    [(118, 12, 1, "E1"), (176, 12, 1, "E1"), (180, 12, 1, "E2"), (236, 12, 1, "E2"), (236, 12, 0, "E1"), (30, 10, 1, "E2")],
-)
-def test_a_delay_to_someone_who_has_waited_over_118_steps_counts_more(pia_waited, e2_floor, weight, chosen):
-    # Rule C12. At step 300 Neo calls at floor 5 for 6. E1 is at floor 1 with Pia assigned (floor 10 -> 20).
-    # Neo on E1: 4 up, a stop, 1 up, a stop: he arrives at 307, and his two stops delay Pia by 2.
-    # Neo on idle E2 at floor 12: 7 down, a stop, 1 up, a stop: he arrives at 310, delaying nobody (from floor 10: 308).
-    # Her delay counts weight x 2 x (her wait / 118, at least 1):
-    # waited 118: 307 + 2 = 309 against 310, E1.     waited 176: 307 + 2.98 against 310, E1.
-    # waited 180: 307 + 3.05 against 310, E2.        waited 236: 307 + 4 = 311 against 310, E2.
-    # Weight 0 counts no delay to others, however long they have waited: 307 against 310, E1.
-    # A short wait still counts once: waited 30, E2 at floor 10: 307 + 2 = 309 against 308, E2.
-    pia = Call("pia", 300 - pia_waited, 10, 20)
-    views = [ElevatorView("E1", 1, None, None, 10, (), (pia,)), ElevatorView("E2", e2_floor, None, None, 10, (), ())]
-    assert ["E1", "E2"][LowestAddedTime(weight=weight).assign(Call("neo", 300, 5, 6), views, 300)] == chosen
-
-
 @pytest.mark.parametrize("weight", [-0.5, float("nan"), float("inf")])
 def test_the_weight_must_be_a_number_0_or_more(weight):
     with pytest.raises(ValueError, match="the weight must be a number 0 or more"):
         LowestAddedTime(weight=weight)
+
+
+@pytest.mark.parametrize("weight, e2_floor", [(0, 5), (1, 20)])
+def test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_booked_earlier(weight, e2_floor):
+    # Rule C12 (no overbooking). Both elevators hold 1. At step 0 Neo calls at floor 2 for floor 10.
+    # E1 is at floor 1 with Pia booked from floor 3 to floor 10; E2 is idle.
+    # Neo on E1: 1 up, a stop, 8 up, a stop: he arrives at 11. E1 is full at floor 3 and passes Pia:
+    #   she waits for its next visit (7 down to floor 3, a stop, 7 up, a stop) and arrives at 27, not 11.
+    # Neo on E2 at floor 5: 3 down, a stop, 8 up, a stop: 13. At floor 20: 18 down, a stop, 8 up, a stop: 28.
+    # Without the rule: weight 0 gives E1 11 against E2 13; weight 1 gives E1 11 + 16 = 27 against E2 28.
+    # With it, E1 would leave Pia behind, so Neo gets E2 at either weight.
+    pia = Call("pia", 0, 3, 10)
+    views = [ElevatorView("E1", 1, None, None, 1, (), (pia,)), ElevatorView("E2", e2_floor, None, None, 1, (), ())]
+    assert ["E1", "E2"][LowestAddedTime(weight=weight).assign(Call("neo", 0, 2, 10), views, 0)] == "E2"
+
+
+def test_when_every_elevator_would_leave_someone_behind_the_lowest_added_time_wins():
+    # Rule C12's fallback. Both elevators hold 1 and are at floor 1; Neo calls at floor 2 for floor 10 at step 0.
+    # E1 has Pia booked from floor 3, E2 has Ola booked from floor 4, both to floor 10. Neo arrives at 11 on either,
+    # and either elevator then passes its booked passenger full.
+    # Pia without Neo: 2 up, a stop, 7 up, a stop: 11. With him: E1 is at 10 at step 11, 7 down, a stop, 7 up, a stop: 27.
+    # Ola without Neo: 3 up, a stop, 6 up, a stop: 11. With him: E2 is at 10 at step 11, 6 down, a stop, 6 up, a stop: 25.
+    # Added time: E1 11 + 16 = 27, E2 11 + 14 = 25: E2.
+    pia, ola = Call("pia", 0, 3, 10), Call("ola", 0, 4, 10)
+    views = [ElevatorView("E1", 1, None, None, 1, (), (pia,)), ElevatorView("E2", 1, None, None, 1, (), (ola,))]
+    assert ["E1", "E2"][LowestAddedTime().assign(Call("neo", 0, 2, 10), views, 0)] == "E2"
 
 
 def test_summary_has_the_99th_percentile_of_wait_and_total_time():
