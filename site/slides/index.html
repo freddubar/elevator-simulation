@@ -227,7 +227,7 @@
 <section>
   <h2>The fairness weight</h2>
   <p class="small"><code>added time = the new passenger's own time + weight × the delay to the people already in that elevator</code></p>
-  <p class="small">A delay to someone who has already waited over 118 time steps counts their wait ÷ 118 times.</p>
+  <p class="small">At every weight, a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would.</p>
   <div class="row">
     <div class="chart big"><img src="figures/weight-tradeoff.svg" alt="Average total time and 95th percentile wait at each fairness weight, one line per traffic pattern"></div>
     <div class="side small">

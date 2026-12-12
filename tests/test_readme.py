@@ -73,10 +73,10 @@ def test_the_fairness_weight_section_quotes_its_chart():
     section = readme.split("### 5.2 Fairness vs efficiency: the fairness weight\n")[1].split("\n### ")[0]
     assert "(docs/figures/weight-tradeoff.svg)" in section
     assert "| Traffic | Weight |" not in section  # the chart replaced the table (Fred, 2026-12-08)
-    assert "evening 95th percentile wait is 91 time steps, against 74 at weight 1" in section
+    assert "evening 95th percentile wait is 90 time steps, against 73 at weight 1" in section
     assert "morning average total time is 68 time steps, against 59 at weight 1" in section
     chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
-    for label in ("Evening, weight 0: mean per-run P95 wait 91.2<", "Evening, weight 1: mean per-run P95 wait 73.7<",
+    for label in ("Evening, weight 0: mean per-run P95 wait 89.8<", "Evening, weight 1: mean per-run P95 wait 73.2<",
                   "Morning, weight 8: average total 68.14<", "Morning, weight 1: average total 58.69<"):
         assert label in chart
 
@@ -145,8 +145,8 @@ def test_the_readme_replay_example_gives_cara_e2_and_saves_two_steps_over_neares
 
 
 def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin_weight_0_and_one_elevator_only():
-    # Independent review, 10 Dec (#99): nothing bounded her wait. #110 (C12): lowest added time now bounds it with 2 or
-    # more elevators; #117: the README's small example, drawn and published, run from the README's own words.
+    # Independent review, 10 Dec (#99): nothing bounded her wait. #110: lowest added time bounded it with 2 or more
+    # elevators; #126: no overbooking (C12) bounds it at every weight; #117: the README's small example, published.
     import csv
     from elevator.schedulers import LowestAddedTime
     from elevator.simulation import Config, simulate
@@ -162,8 +162,8 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
         rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(file)]
     assert rows == requests(1000)
     assert (pia_waits("round-robin"), pia_waits("round-robin", until=3000)) == (1008, 3006)
-    assert (pia_waits("lowest-added-time"), pia_waits("lowest-added-time", until=3000)) == (237, 237)
-    assert pia_waits(LowestAddedTime(weight=0)) == 1008
+    assert (pia_waits("lowest-added-time"), pia_waits("lowest-added-time", until=3000)) == (21, 21)
+    assert (pia_waits(LowestAddedTime(weight=0)), pia_waits(LowestAddedTime(weight=0), until=3000)) == (21, 21)
     # One elevator, with groups of 4 so it keeps up (8 every 18 steps would be too many for anyone): every scheduler gives
     # it every call, nobody else waits more than 2, and Pia's wait grows with the run: no other elevator to send them to.
     for name in ("round-robin", "nearest-car", "lowest-added-time"):
@@ -182,35 +182,36 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
         "10. 18 steps is one elevator's round trip, so whenever an elevator is back at floor 2, a new group is waiting there.",
         "- **Pia** calls from floor 3 at time 1, also going to floor 10.",
         "She waits 1,008 time steps, until the groups stop; if they went on to time 3,000, she would wait 3,006.",
-        "She boards at time 238, having waited 237 time steps, and still 237 if the groups go on to time 3,000.",
-        "- **Where it cannot help**: at weight 0 the delay to others counts nothing, so lowest added time does the same as "
-        "round robin (C5); with a single elevator no scheduler can help her: there is no other elevator to send newcomers to.",
+        "She boards E1 at time 22, having waited 21 time steps, and still 21 if the groups go on to time 3,000.",
+        "- **Where it cannot help**: with a single elevator no scheduler can help her: there is no other elevator to send "
+        "newcomers to.",
         "**Someone whose elevator keeps arriving full** ([watch it]"
         "(https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia)):",
     ]:
         assert line in readme, line
 
 
-def test_the_long_wait_example_in_section_2_3_is_what_the_run_does():
-    # Owner, 11 Dec: the formula and its multiplier written out (2.1), shown on the passed-over example (2.3, #120). The run decides who
-    # goes where: the 8th of the group at 216 fills E1 (Pia waited 215: x 1.82, 11 + 27.3 - 3 = 35.3 < 36, worked by
-    # hand), the 8th at 234 goes to E2 (233: x 1.97, 37.6 > 36) and Pia boards E1 at 238.
+def test_the_no_overbooking_example_in_section_2_3_is_what_the_run_does():
+    # Fred, 12 Dec (#126): no overbooking (C12) replaces the multiplier; 2.1 shows one formula line, 2.3 the second group.
+    # Pia calls at 1 after the first group filled both elevators: E1 passes her at 4. At 18 the second group calls at
+    # floor 2: E1 has 3 seats left for it (Pia is booked from floor 3), E2 has 4, so 3 go to E1 and 5 to E2; E2's 5th is
+    # left behind at floor 2 at 27, and Pia boards E1 at 22.
     from elevator.simulation import Config, simulate
     result = simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), "lowest-added-time")
-    first = {e.passenger: e.elevator for e in result.events if e.kind == "assigned" and e.time in (216, 234)}
-    assert (first["g13-8"], first["g14-8"]) == ("E1", "E2")
-    assert (result.passengers["Pia"].elevator, result.passengers["Pia"].boarded) == ("E1", 238)
+    pia = [(e.time, e.kind, e.elevator) for e in result.events if e.passenger == "Pia"]
+    assert pia[:4] == [(1, "assigned", "E1"), (4, "left_behind", "E1"), (4, "assigned", "E1"), (22, "boarded", "E1")]
+    second = [e.elevator for e in result.events if e.kind == "assigned" and e.time == 18]
+    assert second == ["E1"] * 3 + ["E2"] * 5
+    assert [(e.time, e.kind) for e in result.events if e.passenger == "g2-8"][:2] == [(18, "assigned"), (27, "left_behind")]
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "```text\nadded time = the new passenger's time + weight × (each other passenger's delay, added up)\n```" in readme
     for line in [
-        "added time = the new passenger's time + weight × (each other passenger's delay × their multiplier, added up)",
-        "multiplier = 1, or their wait ÷ 118 once they have waited more than 118 time steps",
-        "| Their own time | arrive in 11 steps | E2 is full: they wait for its next trip and arrive in 36 |",
-        "| Pia, waiting at floor 3 for E1 for 233 steps | E1 is full at her floor: 15 steps later, × 233 ÷ 118 = 1.97: "
-        "29.6 | not delayed: 0 |",
-        "| The three already assigned to E1 | 1 step sooner each (no stop at floor 3): −3 | 0 |",
-        "| **Added time** | **11 + 29.6 − 3 = 37.6** | **36** |",
-        "36 is less: E2 gets them, and E1 reaches Pia with a seat free. At time 216 she had waited 215 steps: × 1.82 gave "
-        "E1 35.3, under 36, and she was passed again.",
+        "| At time 18, the second group of 8 calls at floor 2 | E1 | E2 |",
+        "| Assigned earlier, still waiting | Pia, at floor 3 | nobody |",
+        "| Seats left for the group up to floor 10 | 3 | 4 |",
+        "| How many of the group are sent there | 3 | 5 |",
+        "The 5th sent to E2 is the one left behind at floor 2 and takes a later trip: sent to E1, they would have taken "
+        "Pia's seat.",
     ]:
         assert line in readme, line
 
@@ -272,7 +273,7 @@ def readme_part(heading: str) -> str:
     return text[start: start + 1 + stop.start()] if stop else text[start:]
 
 
-KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under round robin, at weight 0 or with a single elevator, someone further along can be passed again and again**",
+KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under round robin or with a single elevator, someone further along can be passed again and again**",
                 "**No upper limit on a request's time**")
 
 
@@ -319,14 +320,14 @@ def test_how_it_works_opens_with_the_approved_lists_and_the_code_layout_is_in_4_
 
 def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_added_time_takes_her():
     # Fred, #124: "Time 4 and time 238", screenshots of the page, not a redrawing. The runs decide the two moments: round
-    # robin first leaves Pia behind at 4 (both buildings do, the same step), and lowest added time boards her at 238.
+    # robin first leaves Pia behind at 4 (both buildings do, the same step), and lowest added time boards her (22 since #126).
     from elevator.simulation import Config, simulate
 
     runs = {name: simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), name) for name in ("round-robin", "lowest-added-time")}
     first_left_behind = {name: min(e.time for e in run.events if e.passenger == "Pia" and e.kind == "left_behind")
                          for name, run in runs.items()}
     moments = (first_left_behind["round-robin"], runs["lowest-added-time"].passengers["Pia"].boarded)
-    assert moments == (4, 238)
+    assert moments == (4, 22)
     assert first_left_behind["lowest-added-time"] == 4
     part = readme_part("### 2.3 How lowest added time meets the brief")
     shots = re.findall(r"!\[[^\]]+\]\((docs/figures/[\w.-]+)\)", part)

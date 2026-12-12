@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-SHOT_TIMES = (4, 238)  # both schedulers pass Pia full; Pia boards under lowest added time (tests/test_readme.py checks both)
+SHOT_TIMES = (4, 22)  # both schedulers pass Pia full; Pia boards under lowest added time (tests/test_readme.py checks both)
 PAGE_WIDTH, PAGE_HEIGHT = 1000, 1000  # the window the page is laid out in: two cards side by side
 # The same page as .github/workflows/pages.yml publishes at /passed-over/
 COMPARE = ["compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4",

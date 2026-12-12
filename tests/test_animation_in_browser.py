@@ -238,7 +238,7 @@ def test_pressing_on_from_a_try_to_the_choice_clears_the_count(tmp_path):
 
 
 def test_the_readme_shots_are_the_published_page_today_cropped_to_its_two_buildings(tmp_path):
-    # Fred, #124: "Both buildings with the lines under them", at time 4 and 238, taken from the page the site publishes.
+    # Fred, #124: "Both buildings with the lines under them", at time 4 and 238 (22 since #126), from the page the site publishes.
     import struct
 
     from elevator_display.page_shots import COMPARE, SHOT_TIMES, write_page_shots
