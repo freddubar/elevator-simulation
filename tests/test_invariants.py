@@ -54,23 +54,30 @@ def idle_shares_from_events(result):
     return shares
 
 
-class Watching:
-    """Wraps a real scheduler and records every call it is shown, with the time it is shown."""
+def watching(make):
+    """A real scheduler that also records every call it is shown, with the time it is shown, in `shown`.
 
-    def __init__(self, make):
-        self.inner = make()
-        self.shown = []
+    It stays the scheduler itself rather than a wrapper, so the simulation still sees call history and moves
+    idle elevators (C11) when the scheduler has it on."""
+    scheduler = make()
+    scheduler.shown, assign = [], scheduler.assign
 
-    def assign(self, call, elevators, now):
-        self.shown.append((now, call, [c.time for view in elevators for c in view.waiting_calls]))
-        return self.inner.assign(call, elevators, now)
+    def assign_and_record(call, elevators, now):
+        scheduler.shown.append((now, call, [c.time for view in elevators for c in view.waiting_calls]))
+        return assign(call, elevators, now)
+
+    scheduler.assign = assign_and_record
+    return scheduler
 
 
-# Every scheduler, plus lowest added time at the two ends of the fairness lever (C5).
+# Every scheduler, plus lowest added time at the two ends of the fairness lever (C5), and the two schedulers
+# that take call history with it on (C10, C11: idle elevators move toward the floors people called from).
 SCHEDULER_MAKERS = {
     **{name: lambda name=name: scheduler_named(name) for name in SCHEDULERS},
     "lowest-added-time, weight 0": lambda: LowestAddedTime(weight=0),
     "lowest-added-time, weight 8": lambda: LowestAddedTime(weight=8),
+    "lowest-added-time, call history": lambda: scheduler_named("lowest-added-time", call_history=True),
+    "nearest-car, call history": lambda: scheduler_named("nearest-car", call_history=True),
 }
 
 
@@ -81,7 +88,7 @@ def test_every_run_keeps_the_rules_that_must_always_hold(name):
         config, rows = random_building(seed, sky_lobby)
         if sky_lobby and config.sky_lobby is None:
             continue
-        scheduler = Watching(SCHEDULER_MAKERS[name])
+        scheduler = watching(SCHEDULER_MAKERS[name])
         result = simulate(rows, config, scheduler)
         case = f"{name}, building seed {seed}{', with a sky lobby' if sky_lobby else ''}"
         records = result.passengers
