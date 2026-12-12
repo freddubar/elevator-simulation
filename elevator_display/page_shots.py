@@ -1,0 +1,67 @@
+"""The README's picture of Pia's example (display rule F13): screenshots of the published page itself, not a redrawing (#124).
+
+Run `python -m elevator_display.page_shots` (needs Google Chrome). It writes the page exactly as GitHub Pages publishes it at
+/passed-over/, opens it in headless Chrome paused at each moment with Pia followed, and keeps only the two buildings with the
+lines under them, at twice the size so the picture stays sharp.
+"""
+
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SHOT_TIMES = (4, 238)  # both schedulers pass Pia full; lowest added time boards her (tests/test_readme.py checks both)
+PAGE_WIDTH, PAGE_HEIGHT = 1000, 1000  # the window the page is laid out in: two cards side by side
+# The same page as .github/workflows/pages.yml publishes at /passed-over/
+COMPARE = ["compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4",
+           "--schedulers", "round-robin,lowest-added-time"]
+# The page in a frame, moved so the two buildings sit at the top left; the frame writes their size for the first pass.
+FRAME = f"""<!doctype html><meta charset="utf-8">
+<style>html, body {{ margin: 0; overflow: hidden; background: #10141c; }}
+iframe {{ position: absolute; border: 0; width: {PAGE_WIDTH}px; height: {PAGE_HEIGHT}px; }}</style>
+<iframe id="page"></iframe><pre id="size"></pre>
+<script>
+const page = document.getElementById("page");
+page.src = "compare.html" + location.search;
+page.onload = () => setTimeout(() => {{
+  const cards = [...page.contentDocument.querySelectorAll(".building")].map(card => card.getBoundingClientRect());
+  const left = Math.min(...cards.map(c => c.left)), top = Math.min(...cards.map(c => c.top));
+  page.style.left = -left + "px"; page.style.top = -top + "px";
+  document.getElementById("size").textContent =
+    `buildings ${{Math.ceil(Math.max(...cards.map(c => c.right)) - left)}} ${{Math.ceil(Math.max(...cards.map(c => c.bottom)) - top)}}`;
+}}, 500);
+</script>"""
+
+
+def write_page_shots(out_dir: Path, chrome: str) -> tuple[list[Path], tuple[int, int]]:
+    """Write passed-over-<time>.png for each of SHOT_TIMES to out_dir; return the files and the buildings' size."""
+    root = Path(__file__).resolve().parent.parent
+    with tempfile.TemporaryDirectory() as site:
+        subprocess.run([sys.executable, "-m", "elevator", *COMPARE, "--out-dir", site], cwd=root, check=True,
+                       capture_output=True)
+        frame = Path(site) / "frame.html"
+        frame.write_text(FRAME, encoding="utf-8")
+        browser = [chrome, "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars",
+                   "--allow-file-access-from-files", "--virtual-time-budget=3000"]
+        url = lambda t: f"{frame.as_uri()}?follow=Pia&t={t}"
+        dom = subprocess.run([*browser, f"--window-size={PAGE_WIDTH},{PAGE_HEIGHT}", "--dump-dom", url(SHOT_TIMES[0])],
+                             check=True, capture_output=True, text=True).stdout
+        width, height = map(int, re.search(r"buildings (\d+) (\d+)", dom).groups())
+        written = []
+        for t in SHOT_TIMES:
+            path = out_dir / f"passed-over-{t}.png"
+            subprocess.run([*browser, "--force-device-scale-factor=2", f"--window-size={width},{height}",
+                            f"--screenshot={path.resolve()}", url(t)], check=True, capture_output=True)
+            written.append(path)
+    return written, (width, height)
+
+
+if __name__ == "__main__":
+    mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    chrome = shutil.which("google-chrome") or shutil.which("chromium") or (mac if Path(mac).exists() else None)
+    if chrome is None:
+        sys.exit("Google Chrome is needed to take the screenshots.")
+    for shot in write_page_shots(Path("docs/figures"), chrome)[0]:
+        print(f"Screenshot: {shot}")

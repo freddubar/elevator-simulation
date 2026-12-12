@@ -21,7 +21,8 @@ elevator_display/         display and summaries
   comparison.py   across_runs(results per seed) -> each scheduler's figures over several runs
   experiments.py  weights / elevators / load / sky_lobby(traffics, ...) -> each setting's figures averaged over the seeds' runs;
                   breaking_point(line) -> the first load whose 95th percentile wait more than doubles
-  charts.py       writes the interview SVG charts from the same experiment figures (F9), and the passed-over drawing (F13)
+  charts.py       writes the interview SVG charts from the same experiment figures (F9)
+  page_shots.py   the README's screenshots of the passed-over page, taken in headless Chrome (F13)
   animation.py    write_animation_page: each time step's picture of a run, embedded in animation_page.html
 tests/            tests plug in at six places only (see Test points)
 ```

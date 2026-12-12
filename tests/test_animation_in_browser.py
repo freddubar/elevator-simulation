@@ -235,3 +235,17 @@ def test_pressing_on_from_a_try_to_the_choice_clears_the_count(tmp_path):
     assert "Uncaught" not in log
     assert re.search(r'<svg[^>]*class="diagram chosen"', dom)
     assert '<div id="tries" class=""></div>' in dom
+
+
+def test_the_readme_shots_of_the_passed_over_page_are_its_two_buildings_at_twice_the_size(tmp_path):
+    # Fred, #124: "Both buildings with the lines under them" — the page's two cards, cropped, at time 4 and 238.
+    import struct
+
+    from elevator_display.page_shots import SHOT_TIMES, write_page_shots
+
+    written, (width, height) = write_page_shots(tmp_path, CHROME)
+    assert [path.name for path in written] == [f"passed-over-{t}.png" for t in SHOT_TIMES]
+    assert 850 <= width <= 950 and 700 <= height <= 1000, "the two cards side by side, as the page lays them out"
+    for path in written:
+        png = path.read_bytes()
+        assert png.startswith(b"\x89PNG") and struct.unpack(">II", png[16:24]) == (2 * width, 2 * height)
