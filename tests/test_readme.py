@@ -11,6 +11,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 RULE_ROW = r"^\| ([A-Z]\d+) \|"  # a rule's row in docs/assumptions.md or docs/display-rules.md
 RULE_LINK = re.compile(r'\[([A-G]\d+)\]\(docs/assumptions\.md#([a-z]\d+) "((?:[^"\\]|\\.)*)"\)')  # [A4](…#a4 "A4: rule")
@@ -362,3 +364,35 @@ def test_section_2_1_shows_caras_example_as_a_picture_in_the_pages_look():
     for line in ["Step 4: Cara calls at floor 6, going to floor 9", *stops, "Added time: 8 + 4 = 12",
                  "Added time: 10 + 0 = 10", "10 is less than 12: Cara gets E2"]:
         assert f">{line}</text>" in picture, line
+
+
+def command_output(*arguments: str) -> str:
+    return subprocess.run([sys.executable, "-m", "elevator", *arguments], cwd=ROOT, capture_output=True, text=True,
+                          check=True).stdout
+
+
+@pytest.mark.slow
+def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
+    readme = readme_part("### 5.1 The three schedulers compared")
+    assert "`python3 -m elevator compare --seeds 10`" in readme
+    fresh = {}  # (pattern, scheduler): every figure the command prints for it, in the table's order
+    for block in command_output("compare", "--seeds", "10").split("Traffic: ")[1:]:
+        pattern = block.split(",")[0].capitalize()
+        for name, *figures in re.findall(r"^([a-z-]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+x)\s+([\d.]+)\s+(\d+ of \d+)$", block, re.M):
+            fresh[pattern, name.replace("-", " ")] = figures
+    stated, pattern = {}, None
+    for row in re.findall(r"^\| ?(Morning|Evening|Lunchtime|) ?\| (.*) \|$", readme, re.M):
+        pattern = row[0] or pattern
+        name, *figures = [cell.strip("* ") for cell in row[1].split(" | ")]
+        stated[pattern, name] = figures
+    assert len(stated) == 9 and stated == fresh, "README 5.1 no longer matches `compare --seeds 10`: copy the new table"
+
+
+@pytest.mark.slow
+def test_the_morning_columns_of_5_3_behind_the_result_at_the_top_match_a_fresh_run():
+    # The result at the top compares 3 elevators under lowest added time with 6 under nearest car, in the morning.
+    output = command_output("experiment", "elevators", "--pattern", "morning")
+    fresh = re.findall(r"^(\d)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)$", output.split("95th percentile wait:")[0], re.M)
+    table = readme_part("### 5.3 Elevators needed").split("</table>")[0]
+    stated = [tuple(re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)[:4]) for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", table)]
+    assert len(fresh) == 6 and stated == fresh, "README 5.3's morning columns no longer match `experiment elevators`"
