@@ -83,7 +83,7 @@ def simulate(
             lobby, here = config.sky_lobby, request.origin
             request = Request(request.time, request.passenger, here, lobby if here != lobby and able(here, lobby) else 1)
         offered = able(request.origin, request.destination)
-        call = request.call_at(t)
+        call = request.call_at(request.time)  # with the first call's time, as boarding uses it (B9, C9)
         chosen = elevators[offered[scheduler.assign(call, [_view(elevators[i], config) for i in offered], t)]]
         chosen.waiting.append(request)
         passengers[request.passenger].elevator = chosen.name

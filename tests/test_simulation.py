@@ -247,7 +247,7 @@ def test_a_passenger_left_behind_again_and_again_boards_once_they_have_waited_lo
 
 
 class RouteScheduler:
-    """Sends each call to the elevator the test names for (passenger, call time); any other call to E2.
+    """Sends each call to the elevator the test names for (passenger, the step the call is made); any other call to E2.
 
     It also remembers the order in which calls reached it.
     """
@@ -258,7 +258,7 @@ class RouteScheduler:
 
     def assign(self, call, elevators, now):
         self.seen.append((now, call.passenger))
-        return self.routes.get((call.passenger, call.time), 1)
+        return self.routes.get((call.passenger, now), 1)
 
 
 def test_idle_elevator_heads_first_toward_whoever_has_waited_longest_even_if_farther():
@@ -632,6 +632,33 @@ def test_when_every_elevator_would_leave_someone_behind_the_lowest_added_time_wi
     pia, ola = Call("pia", 0, 3, 10), Call("ola", 0, 4, 10)
     views = [ElevatorView("E1", 1, None, None, 1, (), (pia,)), ElevatorView("E2", 1, None, None, 1, (), (ola,))]
     assert ["E1", "E2"][LowestAddedTime().assign(Call("neo", 0, 2, 10), views, 0)] == "E2"
+
+
+def test_an_elevator_that_leaves_someone_behind_anyway_is_not_ruled_out_by_the_call():
+    # Rule C12 counts who would be left behind more times with the call than without. Both elevators hold 1; weight 0.
+    # E1 is at floor 1 with one on board for floor 10 and Pia assigned from floor 3: it passes her full whatever happens.
+    # Neo calls at floor 12 for floor 15. On E1: 9 up, a stop at 10, 2 up, a stop, 3 up, a stop: he arrives at 17;
+    #   Pia is still left behind once, just served later. On E2, idle at floor 30: 18 down, a stop, 3 up, a stop: 23.
+    # Weight 0 counts Neo's own time only: E1 (17 against 23).
+    pia = Call("pia", 0, 3, 10)
+    views = [ElevatorView("E1", 1, None, None, 1, (10,), (pia,)), ElevatorView("E2", 30, None, None, 1, (), ())]
+    assert ["E1", "E2"][LowestAddedTime(weight=0).assign(Call("neo", 0, 12, 15), views, 0)] == "E1"
+
+
+def test_a_call_made_again_reaches_the_scheduler_with_the_time_of_the_first_call():
+    # Rules B9 and C9: those who first called earliest board first, so the scheduler's replay must see that time too, or
+    # it would think someone left behind and calling again boards after people they will in fact board before (C12).
+    # One elevator holds 1; Ann and Ben call at floor 1 for floor 2 at step 0. Ann boards, Ben is left behind and calls
+    # again at step 1: his call reaches the scheduler with time 0.
+    seen = []
+
+    class Watching(RoundRobin):
+        def assign(self, call, elevators, now):
+            seen.append((call.passenger, call.time, now))
+            return super().assign(call, elevators, now)
+
+    simulate([row(0, "ann", 1, 2), row(0, "ben", 1, 2)], Config(elevators=1, floors=2, capacity=1), Watching())
+    assert seen == [("ann", 0, 0), ("ben", 0, 0), ("ben", 0, 1)]
 
 
 def test_summary_has_the_99th_percentile_of_wait_and_total_time():
