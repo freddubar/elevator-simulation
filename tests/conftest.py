@@ -16,7 +16,11 @@ def pytest_configure(config):
 
 @pytest.fixture(autouse=True)
 def fail_a_run_that_never_ends(request):
-    limit = 120 if request.node.get_closest_marker("browser") else 60 if request.node.get_closest_marker("slow") else 10
+    limit = 10
+    if request.node.get_closest_marker("slow"):
+        limit = 60
+    if request.node.get_closest_marker("browser"):
+        limit = 120
     if not hasattr(signal, "SIGALRM"):  # not available on Windows
         yield
         return

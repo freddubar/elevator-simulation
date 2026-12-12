@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from test_served_eventually import BUILDINGS, failures
+
 ROOT = Path(__file__).resolve().parent.parent
 RULE_ROW = r"^\| ([A-Z]\d+) \|"  # a rule's row in docs/assumptions.md or docs/display-rules.md
 RULE_LINK = re.compile(r'\[([A-G]\d+)\]\(docs/assumptions\.md#([a-z]\d+) "((?:[^"\\]|\\.)*)"\)')  # [A4](…#a4 "A4: rule")
@@ -399,13 +401,25 @@ def test_the_morning_columns_of_5_3_behind_the_result_at_the_top_match_a_fresh_r
     output = command_output("experiment", "elevators", "--pattern", "morning")
     fresh = re.findall(r"^(\d)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)$", output.split("95th percentile wait:")[0], re.M)
     table = readme_part("### 5.3 Elevators needed").split("</table>")[0]
+    # Each row's first four cells: the number of elevators, then the three morning columns.
     stated = [tuple(re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)[:4]) for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", table)]
     assert len(fresh) == 6 and stated == fresh, "README 5.3's morning columns no longer match `experiment elevators`"
 
 
 def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
     links = re.findall(r"\]\((tests/test_\w+\.py)#L(\d+)\)", readme_part("## 3. How the results are checked"))
-    assert len(set(links)) >= 12, "section 3 links each check to the test that makes it"
+    assert len(set(links)) >= 12, "section 3 links each check to the test that makes it"  # 3.1 and 3.3 link 14 places
     for path, line in links:
-        found = (ROOT / path).read_text(encoding="utf-8").splitlines()[int(line) - 1]
+        lines = (ROOT / path).read_text(encoding="utf-8").splitlines()
+        found = lines[int(line) - 1] if int(line) <= len(lines) else "past the end of the file"
         assert found.startswith("def test_"), f"{path}#L{line} is no longer a test's first line ({found.strip()!r}): point the link at its test again"
+
+
+@pytest.mark.slow
+def test_round_robin_and_nearest_car_fail_the_crowd_test_as_many_times_as_section_3_1_says():
+    round_robin, nearest_car = len(failures("round-robin")), len(failures("nearest-car"))
+    row = next(line for line in (ROOT / "README.md").read_text(encoding="utf-8").splitlines() if line.startswith("| **Every passenger is served eventually**"))
+    row = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", row)  # each link as the words a reader sees
+    assert f"in all {BUILDINGS} buildings; round robin fails it in {round_robin}, nearest car in {nearest_car} " in row
+    assert f"The crowd test: in {BUILDINGS} made-up buildings" in row
+    assert "made to last 3 times longer" in row

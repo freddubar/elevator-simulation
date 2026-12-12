@@ -7,15 +7,12 @@ drawn from a fixed seed, so a failure names a case that can be run again.
 """
 
 import random
-import re
-from pathlib import Path
 
 import pytest
 
 from elevator.simulation import Config, simulate
 
 BUILDINGS = 30
-README = Path(__file__).resolve().parent.parent / "README.md"
 
 
 def crowd_building(seed, crowd_until):
@@ -24,7 +21,7 @@ def crowd_building(seed, crowd_until):
     config = Config(elevators=elevators, floors=floors, capacity=capacity)
     crowd_floor = rng.randint(1, config.floors - 3)
     lone_floor = rng.randint(crowd_floor + 1, config.floors - 1)
-    round_trip = 2 * (config.floors - crowd_floor) + 4
+    round_trip = 2 * (config.floors - crowd_floor) + 4  # up and back, plus a stop at each end each way
     every = rng.randint(round_trip // 2, round_trip)  # a new group about once per round trip, as in Pia's case
     rows = [(t, f"g{t}-{k}", crowd_floor, config.floors)
             for t in range(0, crowd_until + 1, every) for k in range(config.elevators * config.capacity)]
@@ -46,12 +43,3 @@ def failures(scheduler):
 def test_under_lowest_added_time_a_longer_crowd_never_makes_the_lone_passenger_wait_longer():
     assert failures("lowest-added-time") == []
 
-
-@pytest.mark.slow
-def test_round_robin_and_nearest_car_fail_the_crowd_test_as_many_times_as_the_readme_says():
-    round_robin, nearest_car = len(failures("round-robin")), len(failures("nearest-car"))
-    row = next(line for line in README.read_text(encoding="utf-8").splitlines() if line.startswith("| **Every passenger is served eventually**"))
-    row = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", row)  # each link as the words a reader sees
-    assert f"in all {BUILDINGS} buildings; round robin fails it in {round_robin}, nearest car in {nearest_car} " in row
-    assert f"The crowd test: in {BUILDINGS} made-up buildings" in row
-    assert "made to last 3 times longer" in row
