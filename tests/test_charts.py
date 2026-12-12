@@ -291,3 +291,20 @@ def test_the_drawings_example_is_the_example_file():
     with open(ROOT / "examples" / "pia-passed-over.csv", newline="") as file:
         rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(file)]
     assert rows == passed_over_requests()
+
+
+ANIMATION_LOOK = {"background": "#10141c", "lines": ["#4fd1c5", "#f6c35b", "#9aa6b8"]}  # Fred, #122: the page's teal, gold, grey
+
+
+def test_every_chart_has_the_animation_pages_look_written_and_published(charts):
+    page = (ROOT / "elevator_display" / "animation_page.html").read_text(encoding="utf-8")
+    font = re.search(r"body \{[^}]*font: [^ ]+ ([^;]+);", page).group(1)
+    assert all(colour in page for colour in [ANIMATION_LOOK["background"], *ANIMATION_LOOK["lines"]])
+    published = {path.name: ET.parse(path).getroot() for path in (ROOT / "docs" / "figures").glob("*.svg")}
+    assert sorted(published) == sorted(charts[1])
+    for svg in [*charts[1].values(), *published.values()]:
+        assert svg.find(f"{SVG}rect").get("fill") == ANIMATION_LOOK["background"]
+        assert font in [svg.get("font-family"), *(g.get("font-family") for g in svg.iter(f"{SVG}g"))]
+    for name in ["weight-tradeoff.svg"] + [f"wait-by-load-{pattern}.svg" for pattern in PATTERNS]:
+        for svg in (charts[1][name], published[name]):
+            assert list(legend(svg).values()) == ANIMATION_LOOK["lines"]

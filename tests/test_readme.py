@@ -92,7 +92,7 @@ def test_the_readme_is_numbered_with_the_brief_last():
     assert re.findall(r"^### (.+)$", results, re.M) == [
         "5.1 The three schedulers compared", "5.2 Fairness vs efficiency: the fairness weight", "5.3 Elevators needed",
         "5.4 Breaking point", "5.5 Express elevators and a sky lobby", "5.6 With call history",
-        "5.7 Compared with the usual ways of checking results"]
+        "5.7 Compared with the usual ways of checking results", "5.8 Known limits"]
 
 
 def test_every_link_inside_the_readme_leads_to_a_heading():
@@ -255,3 +255,57 @@ def test_every_rule_the_readme_names_links_to_its_row_with_the_whole_rule_as_hov
         assert title == expected, f"{code}'s hover text is not the rule as it reads now: {expected}"
     bare = re.findall(r"(?<![\w#/\[-])([A-DFG]\d{1,2})(?![\w\]])", RULE_LINK.sub("", readme))
     assert [code for code in bare if code in text] == [], "a rule named without its link"
+
+
+def readme_part(heading: str) -> str:
+    """The README from a heading to the next heading of the same or a higher level, as a reader sees it."""
+    text = readme_as_read()
+    level = heading.split(" ")[0]
+    start = text.index(f"\n{heading}\n")
+    stop = re.search(rf"\n#{{1,{len(level)}}} ", text[start + 1:])
+    return text[start: start + 1 + stop.start()] if stop else text[start:]
+
+
+KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under round robin, at weight 0 or with a single elevator, someone further along can be passed again and again**",
+                "**No upper limit on a request's time**")
+
+
+def test_the_known_limits_are_findings_at_the_end_of_results_not_assumptions():
+    # Fred, #122: "those are conclusions that we made after trying the algorithm"
+    assumptions = readme_part("## 1. Assumptions, simplifications and trade-offs")
+    limits = readme_part("### 5.8 Known limits")
+    results = readme_part("## 5. Results")
+    assert "Known limits" not in assumptions and not any(limit in assumptions for limit in KNOWN_LIMITS)
+    assert all(limit in limits for limit in KNOWN_LIMITS)
+    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.8 is the last part of Results"
+
+
+HOW_IT_WORKS_OPENING = """## 2. How it works
+
+Each time step, in this order:
+
+- **Calls are assigned.** Each call made at this time step goes to one elevator straight away. No scheduler sees a call before it is made.
+- **Each elevator does one thing**: it moves one floor, or stops at a floor (doors open, people get off, people get on, doors close, all in one time step), or stays where it is when idle.
+
+The rules the elevators follow:
+
+- **They sweep**: an elevator keeps going one way while it has stops ahead, then turns.
+- **A passenger boards only an elevator going their way**, or an idle one.
+- **When an elevator is full**, whoever does not fit is left behind and calls again at once. Their wait still counts from their first call.
+
+How a passenger's time is counted:
+
+- **Wait**: from their first call to the end of the stop where they board.
+- **Travel**: from then to the end of the stop where they get off.
+- **Total time**: wait + travel.
+- **The brief's example**: one elevator, and a passenger going from floor 1 to floor 5 at time 0, waits 1 time step and travels 5: 6 in all.
+
+### 2.1"""
+
+
+def test_how_it_works_opens_with_the_approved_lists_and_the_code_layout_is_in_4_8():
+    # Fred, #122, round 2: "Yes, as written"; the code layout moves to "New 4.8 Where the code is"
+    assert HOW_IT_WORKS_OPENING in readme_as_read()
+    where = readme_part("### 4.8 Where the code is")
+    for name in ("model.py", "inputs.py", "sweep.py", "simulation.py", "schedulers.py", "traffic.py", "cli.py", "charts.py"):
+        assert re.search(rf"^\s+{re.escape(name)}\s", where, re.M), f"{name} on a line of its own in the tree"

@@ -1,127 +1,127 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="670" viewBox="0 0 960 670" role="img" aria-labelledby="title description">
 <title id="title">Average total time and 95th percentile wait by fairness weight</title>
 <desc id="description">Three traffic patterns, 300 passengers, 3 elevators; each point averages 10 seeded runs.</desc>
-<rect width="100%" height="100%" fill="#ffffff"/>
-<g font-family="Arial, Helvetica, sans-serif" fill="#182230">
-<text x="480.00" y="35.00" font-size="21" font-weight="bold" text-anchor="middle" fill="#182230">Average total time and 95th percentile wait by fairness weight</text>
-<text x="480.00" y="61.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#596579">300 passengers · 3 elevators · 60 floors · capacity 10 · mean figures across 10 seeded runs</text>
+<rect width="100%" height="100%" fill="#10141c"/>
+<g font-family="-apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" fill="#dde3ee">
+<text x="480.00" y="35.00" font-size="21" font-weight="bold" text-anchor="middle" fill="#dde3ee">Average total time and 95th percentile wait by fairness weight</text>
+<text x="480.00" y="61.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#9aa6b8">300 passengers · 3 elevators · 60 floors · capacity 10 · mean figures across 10 seeded runs</text>
 <g class="panel">
-<text x="104.00" y="88.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">Average total time</text>
-<line x1="104.00" y1="290.00" x2="894.00" y2="290.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="294.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">57</text>
-<line x1="104.00" y1="242.50" x2="894.00" y2="242.50" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="246.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">61</text>
-<line x1="104.00" y1="195.00" x2="894.00" y2="195.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="199.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">64</text>
-<line x1="104.00" y1="147.50" x2="894.00" y2="147.50" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="151.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">67</text>
-<line x1="104.00" y1="100.00" x2="894.00" y2="100.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="104.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">70</text>
-<line x1="104.00" y1="100.00" x2="104.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="104.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">0</text>
-<line x1="235.67" y1="100.00" x2="235.67" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="235.67" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">0.25</text>
-<line x1="367.33" y1="100.00" x2="367.33" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="367.33" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">0.5</text>
-<line x1="499.00" y1="100.00" x2="499.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="499.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">1 (default)</text>
-<line x1="630.67" y1="100.00" x2="630.67" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="630.67" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">2</text>
-<line x1="762.33" y1="100.00" x2="762.33" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="762.33" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">4</text>
-<line x1="894.00" y1="100.00" x2="894.00" y2="290.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="894.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">8</text>
-<line class="axis" x1="104.00" y1="290.00" x2="894.00" y2="290.00" stroke="#697586" stroke-width="1.2"/>
-<line class="axis" x1="104.00" y1="100.00" x2="104.00" y2="290.00" stroke="#697586" stroke-width="1.2"/>
-<text x="499.00" y="326.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Fairness weight</text>
-<polyline points="104.00,278.82 235.67,279.82 367.33,274.93 499.00,271.42 630.67,264.51 762.33,206.99 894.00,127.09" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="278.82" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 0: average total 58.21"><title>Morning, weight 0: average total 58.21</title></circle>
-<circle cx="235.67" cy="279.82" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 0.25: average total 58.14"><title>Morning, weight 0.25: average total 58.14</title></circle>
-<circle cx="367.33" cy="274.93" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 0.5: average total 58.46"><title>Morning, weight 0.5: average total 58.46</title></circle>
-<circle cx="499.00" cy="271.42" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 1: average total 58.69"><title>Morning, weight 1: average total 58.69</title></circle>
-<circle cx="630.67" cy="264.51" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 2: average total 59.14"><title>Morning, weight 2: average total 59.14</title></circle>
-<circle cx="762.33" cy="206.99" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 4: average total 62.91"><title>Morning, weight 4: average total 62.91</title></circle>
-<circle cx="894.00" cy="127.09" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 8: average total 68.14"><title>Morning, weight 8: average total 68.14</title></circle>
-<polyline points="104.00,175.12 235.67,240.76 367.33,254.95 499.00,236.94 630.67,225.53 762.33,182.60 894.00,110.18" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="175.12" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 0: average total 65.00"><title>Evening, weight 0: average total 65.00</title></circle>
-<circle cx="235.67" cy="240.76" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 0.25: average total 60.70"><title>Evening, weight 0.25: average total 60.70</title></circle>
-<circle cx="367.33" cy="254.95" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 0.5: average total 59.77"><title>Evening, weight 0.5: average total 59.77</title></circle>
-<circle cx="499.00" cy="236.94" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 1: average total 60.95"><title>Evening, weight 1: average total 60.95</title></circle>
-<circle cx="630.67" cy="225.53" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 2: average total 61.70"><title>Evening, weight 2: average total 61.70</title></circle>
-<circle cx="762.33" cy="182.60" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 4: average total 64.51"><title>Evening, weight 4: average total 64.51</title></circle>
-<circle cx="894.00" cy="110.18" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 8: average total 69.25"><title>Evening, weight 8: average total 69.25</title></circle>
-<polyline points="104.00,225.55 235.67,263.68 367.33,244.12 499.00,253.95 630.67,241.82 762.33,192.12 894.00,135.62" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="225.55" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 0: average total 61.69"><title>Lunchtime, weight 0: average total 61.69</title></circle>
-<circle cx="235.67" cy="263.68" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 0.25: average total 59.20"><title>Lunchtime, weight 0.25: average total 59.20</title></circle>
-<circle cx="367.33" cy="244.12" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 0.5: average total 60.48"><title>Lunchtime, weight 0.5: average total 60.48</title></circle>
-<circle cx="499.00" cy="253.95" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 1: average total 59.84"><title>Lunchtime, weight 1: average total 59.84</title></circle>
-<circle cx="630.67" cy="241.82" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 2: average total 60.63"><title>Lunchtime, weight 2: average total 60.63</title></circle>
-<circle cx="762.33" cy="192.12" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 4: average total 63.88"><title>Lunchtime, weight 4: average total 63.88</title></circle>
-<circle cx="894.00" cy="135.62" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 8: average total 67.58"><title>Lunchtime, weight 8: average total 67.58</title></circle>
+<text x="104.00" y="88.00" font-size="14" font-weight="bold" text-anchor="start" fill="#dde3ee">Average total time</text>
+<line x1="104.00" y1="290.00" x2="894.00" y2="290.00" stroke="#ffffff14" stroke-width="1"/>
+<text x="94.00" y="294.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">57</text>
+<line x1="104.00" y1="242.50" x2="894.00" y2="242.50" stroke="#ffffff14" stroke-width="1"/>
+<text x="94.00" y="246.50" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">61</text>
+<line x1="104.00" y1="195.00" x2="894.00" y2="195.00" stroke="#ffffff14" stroke-width="1"/>
+<text x="94.00" y="199.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">64</text>
+<line x1="104.00" y1="147.50" x2="894.00" y2="147.50" stroke="#ffffff14" stroke-width="1"/>
+<text x="94.00" y="151.50" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">67</text>
+<line x1="104.00" y1="100.00" x2="894.00" y2="100.00" stroke="#ffffff14" stroke-width="1"/>
+<text x="94.00" y="104.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">70</text>
+<line x1="104.00" y1="100.00" x2="104.00" y2="290.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="104.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">0</text>
+<line x1="235.67" y1="100.00" x2="235.67" y2="290.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="235.67" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">0.25</text>
+<line x1="367.33" y1="100.00" x2="367.33" y2="290.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="367.33" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">0.5</text>
+<line x1="499.00" y1="100.00" x2="499.00" y2="290.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="499.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">1 (default)</text>
+<line x1="630.67" y1="100.00" x2="630.67" y2="290.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="630.67" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">2</text>
+<line x1="762.33" y1="100.00" x2="762.33" y2="290.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="762.33" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">4</text>
+<line x1="894.00" y1="100.00" x2="894.00" y2="290.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="894.00" y="308.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">8</text>
+<line class="axis" x1="104.00" y1="290.00" x2="894.00" y2="290.00" stroke="#5b6577" stroke-width="1.2"/>
+<line class="axis" x1="104.00" y1="100.00" x2="104.00" y2="290.00" stroke="#5b6577" stroke-width="1.2"/>
+<text x="499.00" y="326.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#dde3ee">Fairness weight</text>
+<polyline points="104.00,278.82 235.67,279.82 367.33,274.93 499.00,271.42 630.67,264.51 762.33,206.99 894.00,127.09" fill="none" stroke="#4fd1c5" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="278.82" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 0: average total 58.21"><title>Morning, weight 0: average total 58.21</title></circle>
+<circle cx="235.67" cy="279.82" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 0.25: average total 58.14"><title>Morning, weight 0.25: average total 58.14</title></circle>
+<circle cx="367.33" cy="274.93" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 0.5: average total 58.46"><title>Morning, weight 0.5: average total 58.46</title></circle>
+<circle cx="499.00" cy="271.42" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 1: average total 58.69"><title>Morning, weight 1: average total 58.69</title></circle>
+<circle cx="630.67" cy="264.51" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 2: average total 59.14"><title>Morning, weight 2: average total 59.14</title></circle>
+<circle cx="762.33" cy="206.99" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 4: average total 62.91"><title>Morning, weight 4: average total 62.91</title></circle>
+<circle cx="894.00" cy="127.09" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 8: average total 68.14"><title>Morning, weight 8: average total 68.14</title></circle>
+<polyline points="104.00,175.12 235.67,240.76 367.33,254.95 499.00,236.94 630.67,225.53 762.33,182.60 894.00,110.18" fill="none" stroke="#f6c35b" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="175.12" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 0: average total 65.00"><title>Evening, weight 0: average total 65.00</title></circle>
+<circle cx="235.67" cy="240.76" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 0.25: average total 60.70"><title>Evening, weight 0.25: average total 60.70</title></circle>
+<circle cx="367.33" cy="254.95" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 0.5: average total 59.77"><title>Evening, weight 0.5: average total 59.77</title></circle>
+<circle cx="499.00" cy="236.94" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 1: average total 60.95"><title>Evening, weight 1: average total 60.95</title></circle>
+<circle cx="630.67" cy="225.53" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 2: average total 61.70"><title>Evening, weight 2: average total 61.70</title></circle>
+<circle cx="762.33" cy="182.60" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 4: average total 64.51"><title>Evening, weight 4: average total 64.51</title></circle>
+<circle cx="894.00" cy="110.18" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 8: average total 69.25"><title>Evening, weight 8: average total 69.25</title></circle>
+<polyline points="104.00,225.55 235.67,263.68 367.33,244.12 499.00,253.95 630.67,241.82 762.33,192.12 894.00,135.62" fill="none" stroke="#9aa6b8" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="225.55" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 0: average total 61.69"><title>Lunchtime, weight 0: average total 61.69</title></circle>
+<circle cx="235.67" cy="263.68" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 0.25: average total 59.20"><title>Lunchtime, weight 0.25: average total 59.20</title></circle>
+<circle cx="367.33" cy="244.12" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 0.5: average total 60.48"><title>Lunchtime, weight 0.5: average total 60.48</title></circle>
+<circle cx="499.00" cy="253.95" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 1: average total 59.84"><title>Lunchtime, weight 1: average total 59.84</title></circle>
+<circle cx="630.67" cy="241.82" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 2: average total 60.63"><title>Lunchtime, weight 2: average total 60.63</title></circle>
+<circle cx="762.33" cy="192.12" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 4: average total 63.88"><title>Lunchtime, weight 4: average total 63.88</title></circle>
+<circle cx="894.00" cy="135.62" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 8: average total 67.58"><title>Lunchtime, weight 8: average total 67.58</title></circle>
 </g>
 <g class="panel">
-<text x="104.00" y="343.00" font-size="14" font-weight="bold" text-anchor="start" fill="#182230">95th percentile wait</text>
-<line x1="104.00" y1="545.00" x2="894.00" y2="545.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="549.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">55</text>
-<line x1="104.00" y1="497.50" x2="894.00" y2="497.50" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="501.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">65</text>
-<line x1="104.00" y1="450.00" x2="894.00" y2="450.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="454.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">74</text>
-<line x1="104.00" y1="402.50" x2="894.00" y2="402.50" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="406.50" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">84</text>
-<line x1="104.00" y1="355.00" x2="894.00" y2="355.00" stroke="#e5e9ef" stroke-width="1"/>
-<text x="94.00" y="359.00" font-size="10" font-weight="normal" text-anchor="end" fill="#596579">93</text>
-<line x1="104.00" y1="355.00" x2="104.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="104.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">0</text>
-<line x1="235.67" y1="355.00" x2="235.67" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="235.67" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">0.25</text>
-<line x1="367.33" y1="355.00" x2="367.33" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="367.33" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">0.5</text>
-<line x1="499.00" y1="355.00" x2="499.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="499.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">1 (default)</text>
-<line x1="630.67" y1="355.00" x2="630.67" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="630.67" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">2</text>
-<line x1="762.33" y1="355.00" x2="762.33" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="762.33" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">4</text>
-<line x1="894.00" y1="355.00" x2="894.00" y2="545.00" stroke="#f0f2f5" stroke-width="1"/>
-<text x="894.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">8</text>
-<line class="axis" x1="104.00" y1="545.00" x2="894.00" y2="545.00" stroke="#697586" stroke-width="1.2"/>
-<line class="axis" x1="104.00" y1="355.00" x2="104.00" y2="545.00" stroke="#697586" stroke-width="1.2"/>
-<text x="499.00" y="581.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#182230">Fairness weight</text>
-<polyline points="104.00,532.83 235.67,534.82 367.33,532.83 499.00,529.35 630.67,519.90 762.33,465.67 894.00,409.45" fill="none" stroke="#1677b8" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="532.83" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 0: mean per-run P95 wait 57.5"><title>Morning, weight 0: mean per-run P95 wait 57.5</title></circle>
-<circle cx="235.67" cy="534.82" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 0.25: mean per-run P95 wait 57.1"><title>Morning, weight 0.25: mean per-run P95 wait 57.1</title></circle>
-<circle cx="367.33" cy="532.83" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 0.5: mean per-run P95 wait 57.5"><title>Morning, weight 0.5: mean per-run P95 wait 57.5</title></circle>
-<circle cx="499.00" cy="529.35" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 1: mean per-run P95 wait 58.2"><title>Morning, weight 1: mean per-run P95 wait 58.2</title></circle>
-<circle cx="630.67" cy="519.90" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 2: mean per-run P95 wait 60.1"><title>Morning, weight 2: mean per-run P95 wait 60.1</title></circle>
-<circle cx="762.33" cy="465.67" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 4: mean per-run P95 wait 71.0"><title>Morning, weight 4: mean per-run P95 wait 71.0</title></circle>
-<circle cx="894.00" cy="409.45" r="5" fill="#1677b8" stroke="white" stroke-width="1.5" aria-label="Morning, weight 8: mean per-run P95 wait 82.3"><title>Morning, weight 8: mean per-run P95 wait 82.3</title></circle>
-<polyline points="104.00,365.18 235.67,438.81 367.33,465.17 499.00,452.24 630.67,449.25 762.33,419.90 894.00,394.53" fill="none" stroke="#c45132" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="365.18" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 0: mean per-run P95 wait 91.2"><title>Evening, weight 0: mean per-run P95 wait 91.2</title></circle>
-<circle cx="235.67" cy="438.81" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 0.25: mean per-run P95 wait 76.4"><title>Evening, weight 0.25: mean per-run P95 wait 76.4</title></circle>
-<circle cx="367.33" cy="465.17" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 0.5: mean per-run P95 wait 71.1"><title>Evening, weight 0.5: mean per-run P95 wait 71.1</title></circle>
-<circle cx="499.00" cy="452.24" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 1: mean per-run P95 wait 73.7"><title>Evening, weight 1: mean per-run P95 wait 73.7</title></circle>
-<circle cx="630.67" cy="449.25" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 2: mean per-run P95 wait 74.3"><title>Evening, weight 2: mean per-run P95 wait 74.3</title></circle>
-<circle cx="762.33" cy="419.90" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 4: mean per-run P95 wait 80.2"><title>Evening, weight 4: mean per-run P95 wait 80.2</title></circle>
-<circle cx="894.00" cy="394.53" r="5" fill="#c45132" stroke="white" stroke-width="1.5" aria-label="Evening, weight 8: mean per-run P95 wait 85.3"><title>Evening, weight 8: mean per-run P95 wait 85.3</title></circle>
-<polyline points="104.00,445.77 235.67,500.49 367.33,487.06 499.00,503.98 630.67,491.54 762.33,442.79 894.00,418.41" fill="none" stroke="#16846b" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="104.00" cy="445.77" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 0: mean per-run P95 wait 75.0"><title>Lunchtime, weight 0: mean per-run P95 wait 75.0</title></circle>
-<circle cx="235.67" cy="500.49" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 0.25: mean per-run P95 wait 64.0"><title>Lunchtime, weight 0.25: mean per-run P95 wait 64.0</title></circle>
-<circle cx="367.33" cy="487.06" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 0.5: mean per-run P95 wait 66.7"><title>Lunchtime, weight 0.5: mean per-run P95 wait 66.7</title></circle>
-<circle cx="499.00" cy="503.98" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 1: mean per-run P95 wait 63.3"><title>Lunchtime, weight 1: mean per-run P95 wait 63.3</title></circle>
-<circle cx="630.67" cy="491.54" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 2: mean per-run P95 wait 65.8"><title>Lunchtime, weight 2: mean per-run P95 wait 65.8</title></circle>
-<circle cx="762.33" cy="442.79" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 4: mean per-run P95 wait 75.6"><title>Lunchtime, weight 4: mean per-run P95 wait 75.6</title></circle>
-<circle cx="894.00" cy="418.41" r="5" fill="#16846b" stroke="white" stroke-width="1.5" aria-label="Lunchtime, weight 8: mean per-run P95 wait 80.5"><title>Lunchtime, weight 8: mean per-run P95 wait 80.5</title></circle>
+<text x="104.00" y="343.00" font-size="14" font-weight="bold" text-anchor="start" fill="#dde3ee">95th percentile wait</text>
+<line x1="104.00" y1="545.00" x2="894.00" y2="545.00" stroke="#ffffff14" stroke-width="1"/>
+<text x="94.00" y="549.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">55</text>
+<line x1="104.00" y1="497.50" x2="894.00" y2="497.50" stroke="#ffffff14" stroke-width="1"/>
+<text x="94.00" y="501.50" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">65</text>
+<line x1="104.00" y1="450.00" x2="894.00" y2="450.00" stroke="#ffffff14" stroke-width="1"/>
+<text x="94.00" y="454.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">74</text>
+<line x1="104.00" y1="402.50" x2="894.00" y2="402.50" stroke="#ffffff14" stroke-width="1"/>
+<text x="94.00" y="406.50" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">84</text>
+<line x1="104.00" y1="355.00" x2="894.00" y2="355.00" stroke="#ffffff14" stroke-width="1"/>
+<text x="94.00" y="359.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">93</text>
+<line x1="104.00" y1="355.00" x2="104.00" y2="545.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="104.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">0</text>
+<line x1="235.67" y1="355.00" x2="235.67" y2="545.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="235.67" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">0.25</text>
+<line x1="367.33" y1="355.00" x2="367.33" y2="545.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="367.33" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">0.5</text>
+<line x1="499.00" y1="355.00" x2="499.00" y2="545.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="499.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">1 (default)</text>
+<line x1="630.67" y1="355.00" x2="630.67" y2="545.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="630.67" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">2</text>
+<line x1="762.33" y1="355.00" x2="762.33" y2="545.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="762.33" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">4</text>
+<line x1="894.00" y1="355.00" x2="894.00" y2="545.00" stroke="#ffffff0c" stroke-width="1"/>
+<text x="894.00" y="563.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">8</text>
+<line class="axis" x1="104.00" y1="545.00" x2="894.00" y2="545.00" stroke="#5b6577" stroke-width="1.2"/>
+<line class="axis" x1="104.00" y1="355.00" x2="104.00" y2="545.00" stroke="#5b6577" stroke-width="1.2"/>
+<text x="499.00" y="581.00" font-size="12" font-weight="normal" text-anchor="middle" fill="#dde3ee">Fairness weight</text>
+<polyline points="104.00,532.83 235.67,534.82 367.33,532.83 499.00,529.35 630.67,519.90 762.33,465.67 894.00,409.45" fill="none" stroke="#4fd1c5" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="532.83" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 0: mean per-run P95 wait 57.5"><title>Morning, weight 0: mean per-run P95 wait 57.5</title></circle>
+<circle cx="235.67" cy="534.82" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 0.25: mean per-run P95 wait 57.1"><title>Morning, weight 0.25: mean per-run P95 wait 57.1</title></circle>
+<circle cx="367.33" cy="532.83" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 0.5: mean per-run P95 wait 57.5"><title>Morning, weight 0.5: mean per-run P95 wait 57.5</title></circle>
+<circle cx="499.00" cy="529.35" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 1: mean per-run P95 wait 58.2"><title>Morning, weight 1: mean per-run P95 wait 58.2</title></circle>
+<circle cx="630.67" cy="519.90" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 2: mean per-run P95 wait 60.1"><title>Morning, weight 2: mean per-run P95 wait 60.1</title></circle>
+<circle cx="762.33" cy="465.67" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 4: mean per-run P95 wait 71.0"><title>Morning, weight 4: mean per-run P95 wait 71.0</title></circle>
+<circle cx="894.00" cy="409.45" r="5" fill="#4fd1c5" stroke="#10141c" stroke-width="1.5" aria-label="Morning, weight 8: mean per-run P95 wait 82.3"><title>Morning, weight 8: mean per-run P95 wait 82.3</title></circle>
+<polyline points="104.00,365.18 235.67,438.81 367.33,465.17 499.00,452.24 630.67,449.25 762.33,419.90 894.00,394.53" fill="none" stroke="#f6c35b" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="365.18" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 0: mean per-run P95 wait 91.2"><title>Evening, weight 0: mean per-run P95 wait 91.2</title></circle>
+<circle cx="235.67" cy="438.81" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 0.25: mean per-run P95 wait 76.4"><title>Evening, weight 0.25: mean per-run P95 wait 76.4</title></circle>
+<circle cx="367.33" cy="465.17" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 0.5: mean per-run P95 wait 71.1"><title>Evening, weight 0.5: mean per-run P95 wait 71.1</title></circle>
+<circle cx="499.00" cy="452.24" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 1: mean per-run P95 wait 73.7"><title>Evening, weight 1: mean per-run P95 wait 73.7</title></circle>
+<circle cx="630.67" cy="449.25" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 2: mean per-run P95 wait 74.3"><title>Evening, weight 2: mean per-run P95 wait 74.3</title></circle>
+<circle cx="762.33" cy="419.90" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 4: mean per-run P95 wait 80.2"><title>Evening, weight 4: mean per-run P95 wait 80.2</title></circle>
+<circle cx="894.00" cy="394.53" r="5" fill="#f6c35b" stroke="#10141c" stroke-width="1.5" aria-label="Evening, weight 8: mean per-run P95 wait 85.3"><title>Evening, weight 8: mean per-run P95 wait 85.3</title></circle>
+<polyline points="104.00,445.77 235.67,500.49 367.33,487.06 499.00,503.98 630.67,491.54 762.33,442.79 894.00,418.41" fill="none" stroke="#9aa6b8" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="104.00" cy="445.77" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 0: mean per-run P95 wait 75.0"><title>Lunchtime, weight 0: mean per-run P95 wait 75.0</title></circle>
+<circle cx="235.67" cy="500.49" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 0.25: mean per-run P95 wait 64.0"><title>Lunchtime, weight 0.25: mean per-run P95 wait 64.0</title></circle>
+<circle cx="367.33" cy="487.06" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 0.5: mean per-run P95 wait 66.7"><title>Lunchtime, weight 0.5: mean per-run P95 wait 66.7</title></circle>
+<circle cx="499.00" cy="503.98" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 1: mean per-run P95 wait 63.3"><title>Lunchtime, weight 1: mean per-run P95 wait 63.3</title></circle>
+<circle cx="630.67" cy="491.54" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 2: mean per-run P95 wait 65.8"><title>Lunchtime, weight 2: mean per-run P95 wait 65.8</title></circle>
+<circle cx="762.33" cy="442.79" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 4: mean per-run P95 wait 75.6"><title>Lunchtime, weight 4: mean per-run P95 wait 75.6</title></circle>
+<circle cx="894.00" cy="418.41" r="5" fill="#9aa6b8" stroke="#10141c" stroke-width="1.5" aria-label="Lunchtime, weight 8: mean per-run P95 wait 80.5"><title>Lunchtime, weight 8: mean per-run P95 wait 80.5</title></circle>
 </g>
-<text x="25.00" y="450.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#182230" transform="rotate(-90 25.00 450.00)">Time steps (lower is better)</text>
+<text x="25.00" y="450.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#dde3ee" transform="rotate(-90 25.00 450.00)">Time steps (lower is better)</text>
 <g class="legend">
-<line x1="104.00" y1="620.00" x2="132.00" y2="620.00" stroke="#1677b8" stroke-width="3"/>
-<text x="141.00" y="625.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Morning</text>
-<line x1="329.00" y1="620.00" x2="357.00" y2="620.00" stroke="#c45132" stroke-width="3"/>
-<text x="366.00" y="625.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Evening</text>
-<line x1="554.00" y1="620.00" x2="582.00" y2="620.00" stroke="#16846b" stroke-width="3"/>
-<text x="591.00" y="625.00" font-size="13" font-weight="normal" text-anchor="start" fill="#182230">Lunchtime</text>
+<line x1="104.00" y1="620.00" x2="132.00" y2="620.00" stroke="#4fd1c5" stroke-width="3"/>
+<text x="141.00" y="625.00" font-size="13" font-weight="normal" text-anchor="start" fill="#dde3ee">Morning</text>
+<line x1="329.00" y1="620.00" x2="357.00" y2="620.00" stroke="#f6c35b" stroke-width="3"/>
+<text x="366.00" y="625.00" font-size="13" font-weight="normal" text-anchor="start" fill="#dde3ee">Evening</text>
+<line x1="554.00" y1="620.00" x2="582.00" y2="620.00" stroke="#9aa6b8" stroke-width="3"/>
+<text x="591.00" y="625.00" font-size="13" font-weight="normal" text-anchor="start" fill="#dde3ee">Lunchtime</text>
 </g>
-<text x="480.00" y="655.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#596579">Weights are evenly spaced, not to scale.</text>
+<text x="480.00" y="655.00" font-size="11" font-weight="normal" text-anchor="middle" fill="#9aa6b8">Weights are evenly spaced, not to scale.</text>
 </g>
 </svg>
