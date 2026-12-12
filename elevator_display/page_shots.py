@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-SHOT_TIMES = (4, 238)  # both schedulers pass Pia full; lowest added time boards her (tests/test_readme.py checks both)
+SHOT_TIMES = (4, 238)  # both schedulers pass Pia full; Pia boards under lowest added time (tests/test_readme.py checks both)
 PAGE_WIDTH, PAGE_HEIGHT = 1000, 1000  # the window the page is laid out in: two cards side by side
 # The same page as .github/workflows/pages.yml publishes at /passed-over/
 COMPARE = ["compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4",
@@ -35,27 +35,36 @@ page.onload = () => setTimeout(() => {{
 </script>"""
 
 
-def write_page_shots(out_dir: Path, chrome: str) -> tuple[list[Path], tuple[int, int]]:
-    """Write passed-over-<time>.png for each of SHOT_TIMES to out_dir; return the files and the buildings' size."""
-    root = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def write_page_shots(out_dir: Path, chrome: str) -> list[Path]:
+    """Write passed-over-<time>.png for each of SHOT_TIMES to out_dir, and return the files."""
     with tempfile.TemporaryDirectory() as site:
-        subprocess.run([sys.executable, "-m", "elevator", *COMPARE, "--out-dir", site], cwd=root, check=True,
+        subprocess.run([sys.executable, "-m", "elevator", *COMPARE, "--out-dir", site], cwd=ROOT, check=True,
                        capture_output=True)
         frame = Path(site) / "frame.html"
         frame.write_text(FRAME, encoding="utf-8")
         browser = [chrome, "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars",
                    "--allow-file-access-from-files", "--virtual-time-budget=3000"]
-        url = lambda t: f"{frame.as_uri()}?follow=Pia&t={t}"
-        dom = subprocess.run([*browser, f"--window-size={PAGE_WIDTH},{PAGE_HEIGHT}", "--dump-dom", url(SHOT_TIMES[0])],
-                             check=True, capture_output=True, text=True).stdout
+        size = [*browser, f"--window-size={PAGE_WIDTH},{PAGE_HEIGHT}", "--dump-dom", _at(frame, SHOT_TIMES[0])]
+        dom = subprocess.run(size, check=True, capture_output=True, text=True).stdout
         width, height = map(int, re.search(r"buildings (\d+) (\d+)", dom).groups())
         written = []
         for t in SHOT_TIMES:
-            path = out_dir / f"passed-over-{t}.png"
+            path = (out_dir / f"passed-over-{t}.png").resolve()
+            path.unlink(missing_ok=True)
             subprocess.run([*browser, "--force-device-scale-factor=2", f"--window-size={width},{height}",
-                            f"--screenshot={path.resolve()}", url(t)], check=True, capture_output=True)
+                            f"--screenshot={path}", _at(frame, t)], check=True, capture_output=True)
+            if not path.exists():  # Chrome exits 0 when it cannot save
+                raise RuntimeError(f"Chrome did not write {path}")
             written.append(path)
-    return written, (width, height)
+    return written
+
+
+def _at(frame: Path, t: int) -> str:
+    """The framed page paused at time step t, following Pia."""
+    return f"{frame.as_uri()}?follow=Pia&t={t}"
 
 
 if __name__ == "__main__":
@@ -63,5 +72,5 @@ if __name__ == "__main__":
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or (mac if Path(mac).exists() else None)
     if chrome is None:
         sys.exit("Google Chrome is needed to take the screenshots.")
-    for shot in write_page_shots(Path("docs/figures"), chrome)[0]:
+    for shot in write_page_shots(ROOT / "docs" / "figures", chrome):
         print(f"Screenshot: {shot}")

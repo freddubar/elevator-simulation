@@ -321,15 +321,15 @@ def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_ad
     # Fred, #124: "Time 4 and time 238", screenshots of the page, not a redrawing. The runs decide the two moments: round
     # robin first leaves Pia behind at 4 (both buildings do, the same step), and lowest added time boards her at 238.
     from elevator.simulation import Config, simulate
-    from elevator_display.page_shots import SHOT_TIMES
 
     runs = {name: simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), name) for name in ("round-robin", "lowest-added-time")}
     first_left_behind = {name: min(e.time for e in run.events if e.passenger == "Pia" and e.kind == "left_behind")
                          for name, run in runs.items()}
-    assert SHOT_TIMES == (first_left_behind["round-robin"], runs["lowest-added-time"].passengers["Pia"].boarded) == (4, 238)
+    moments = (first_left_behind["round-robin"], runs["lowest-added-time"].passengers["Pia"].boarded)
+    assert moments == (4, 238)
     assert first_left_behind["lowest-added-time"] == 4
     part = readme_part("### 2.3 How lowest added time meets the brief")
     shots = re.findall(r"!\[[^\]]+\]\((docs/figures/[\w.-]+)\)", part)
-    assert shots == [f"docs/figures/passed-over-{t}.png" for t in SHOT_TIMES]
+    assert shots == [f"docs/figures/passed-over-{t}.png" for t in moments]
     assert all((ROOT / shot).read_bytes().startswith(b"\x89PNG") for shot in shots)
     assert not (ROOT / "docs" / "figures" / "passed-over.svg").exists(), "the redrawing is gone"

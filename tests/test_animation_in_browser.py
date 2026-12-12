@@ -237,15 +237,19 @@ def test_pressing_on_from_a_try_to_the_choice_clears_the_count(tmp_path):
     assert '<div id="tries" class=""></div>' in dom
 
 
-def test_the_readme_shots_of_the_passed_over_page_are_its_two_buildings_at_twice_the_size(tmp_path):
-    # Fred, #124: "Both buildings with the lines under them" — the page's two cards, cropped, at time 4 and 238.
+def test_the_readme_shots_are_the_published_page_today_cropped_to_its_two_buildings(tmp_path):
+    # Fred, #124: "Both buildings with the lines under them", at time 4 and 238, taken from the page the site publishes.
     import struct
 
-    from elevator_display.page_shots import SHOT_TIMES, write_page_shots
+    from elevator_display.page_shots import COMPARE, SHOT_TIMES, write_page_shots
 
-    written, (width, height) = write_page_shots(tmp_path, CHROME)
+    assert " ".join(COMPARE) in (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    written = write_page_shots(tmp_path, CHROME)
     assert [path.name for path in written] == [f"passed-over-{t}.png" for t in SHOT_TIMES]
-    assert 850 <= width <= 950 and 700 <= height <= 1000, "the two cards side by side, as the page lays them out"
     for path in written:
         png = path.read_bytes()
-        assert png.startswith(b"\x89PNG") and struct.unpack(">II", png[16:24]) == (2 * width, 2 * height)
+        width, height = struct.unpack(">II", png[16:24])
+        assert png.startswith(b"\x89PNG") and 1700 <= width <= 1900 and 1400 <= height <= 2000, "the two cards, twice the size"
+        if not os.environ.get("CI"):  # GitHub's machines have other fonts: the shots are taken, and compared, on the Mac
+            assert png == (ROOT / "docs" / "figures" / path.name).read_bytes(), \
+                f"{path.name} is not the page today: retake it with python -m elevator_display.page_shots"
