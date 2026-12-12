@@ -108,7 +108,7 @@ The brief sets the scheduler three goals and one rule:
 ![The animation page at time 22: under round robin Pia has just been left behind again and is still waiting at floor 3; under lowest added time she has got on E1 at floor 3, riding to floor 10.](docs/figures/passed-over-22.png)
 
 - **Round robin passes her again and again.** It hands out calls in turn (E1, E2, E1, E2), so 4 of each group go to each elevator. Both fill up at floor 2 and pass Pia full. On the way down they cannot take her: she is going up, and a passenger boards only an elevator going their way ([B2](docs/assumptions.md#b2 "B2: A passenger boards only an elevator that is heading their way (or idle). If their elevator stops on their floor going the other way, they stay and wait for it to come back.")). She waits 1,008 time steps, until the groups stop; if they went on to time 3,000, she would wait 3,006.
-- **Lowest added time gets her on board.** This is the standard version from [2.1](#21-lowest-added-time), call history off. Pia calls at time 1, after the first group has filled both elevators, so she is the one who waits, and E1 passes her full at time 4. From then on she is assigned to E1, and no overbooking keeps her seat:
+- **Lowest added time gets her on board.** This is the standard version from [2.1](#21-lowest-added-time), call history off. Pia calls at time 1, after the first group has filled both elevators, so she is the one who waits, and E1 passes her full at time 4. From then on she is assigned to E1, and no overbooking means no newcomer is sent to E1 to take her place:
 
   | At time 18, the second group of 8 calls at floor 2 | E1 | E2 |
   |---|---|---|

@@ -194,7 +194,7 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
 def test_the_no_overbooking_example_in_section_2_3_is_what_the_run_does():
     # Fred, 12 Dec (#126): no overbooking (C12) replaces the multiplier; 2.1 shows one formula line, 2.3 the second group.
     # Pia calls at 1 after the first group filled both elevators: E1 passes her at 4. At 18 the second group calls at
-    # floor 2: E1 has 3 seats left for it (Pia is booked from floor 3), E2 has 4, so 3 go to E1 and 5 to E2; E2's 5th is
+    # floor 2: E1 has 3 seats left for it (Pia is assigned from floor 3), E2 has 4, so 3 go to E1 and 5 to E2; E2's 5th is
     # left behind at floor 2 at 27, and Pia boards E1 at 22.
     from elevator.simulation import Config, simulate
     result = simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), "lowest-added-time")

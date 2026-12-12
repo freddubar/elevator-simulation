@@ -609,9 +609,9 @@ def test_the_weight_must_be_a_number_0_or_more(weight):
 
 
 @pytest.mark.parametrize("weight, e2_floor", [(0, 5), (1, 20)])
-def test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_booked_earlier(weight, e2_floor):
+def test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_assigned_earlier(weight, e2_floor):
     # Rule C12 (no overbooking). Both elevators hold 1. At step 0 Neo calls at floor 2 for floor 10.
-    # E1 is at floor 1 with Pia booked from floor 3 to floor 10; E2 is idle.
+    # E1 is at floor 1 with Pia assigned from floor 3 to floor 10; E2 is idle.
     # Neo on E1: 1 up, a stop, 8 up, a stop: he arrives at 11. E1 is full at floor 3 and passes Pia:
     #   she waits for its next visit (7 down to floor 3, a stop, 7 up, a stop) and arrives at 27, not 11.
     # Neo on E2 at floor 5: 3 down, a stop, 8 up, a stop: 13. At floor 20: 18 down, a stop, 8 up, a stop: 28.
@@ -624,8 +624,8 @@ def test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_boo
 
 def test_when_every_elevator_would_leave_someone_behind_the_lowest_added_time_wins():
     # Rule C12's fallback. Both elevators hold 1 and are at floor 1; Neo calls at floor 2 for floor 10 at step 0.
-    # E1 has Pia booked from floor 3, E2 has Ola booked from floor 4, both to floor 10. Neo arrives at 11 on either,
-    # and either elevator then passes its booked passenger full.
+    # E1 has Pia assigned from floor 3, E2 has Ola assigned from floor 4, both to floor 10. Neo arrives at 11 on either,
+    # and either elevator then passes its assigned passenger full.
     # Pia without Neo: 2 up, a stop, 7 up, a stop: 11. With him: E1 is at 10 at step 11, 7 down, a stop, 7 up, a stop: 27.
     # Ola without Neo: 3 up, a stop, 6 up, a stop: 11. With him: E2 is at 10 at step 11, 6 down, a stop, 6 up, a stop: 25.
     # Added time: E1 11 + 16 = 27, E2 11 + 14 = 25: E2.
