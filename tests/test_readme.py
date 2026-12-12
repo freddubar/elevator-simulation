@@ -267,7 +267,7 @@ def readme_part(heading: str) -> str:
 
 
 KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under round robin, at weight 0 or with a single elevator, someone further along can be passed again and again**",
-                "**No upper limit on a request's time.**")
+                "**No upper limit on a request's time**")
 
 
 def test_the_known_limits_are_findings_at_the_end_of_results_not_assumptions():

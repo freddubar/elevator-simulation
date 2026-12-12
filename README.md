@@ -273,7 +273,9 @@ elevator_display/       everything that only shows results
   comparison.py         figures over several runs
   experiments.py        settings over many runs
   charts.py             the README's charts and drawing
-  the animation pages
+  animation.py          works out what every time step of a run looks like
+  animation_page.html   the page that draws it in the browser
+  __init__.py           one line
 ```
 
 [↑ Contents](#elevator-simulation)
@@ -469,11 +471,11 @@ The habits usually expected when results are measured in data and AI work, and w
 
 ### 5.8 Known limits
 
-Found by running the schedulers, not chosen in advance; [docs/assumptions.md](docs/assumptions.md) notes them too.
+Where the simulation as built falls short: the first two showed up when the schedulers were run, the third follows from a rule chosen at the start. [docs/assumptions.md](docs/assumptions.md) notes each one too.
 
 - **Speed under heavy overload.** Lowest added time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take about 30 seconds (round robin: under 1 second). Normal loads run in well under a second.
 - **Under round robin, at weight 0 or with a single elevator, someone further along can be passed again and again** while new callers keep coming: the elevators fill up on the floors they reach before hers. Everyone is served once new callers stop; in every case tested, lowest added time with 2 or more elevators gets them on board ([2.3](#23-how-lowest-added-time-meets-the-brief)).
-- **No upper limit on a request's time.** The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
+- **No upper limit on a request's time** ([D10](docs/assumptions.md#d10 "D10: There is no upper limit on a request's time. A request at time 1,000,000 is valid, and the run ticks every step up to it, so the positions log has a million rows.")). The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
 
 [↑ Contents](#elevator-simulation)
 

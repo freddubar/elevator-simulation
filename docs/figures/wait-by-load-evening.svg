@@ -2,7 +2,7 @@
 <title id="title">Wait percentiles as traffic load grows — evening traffic</title>
 <desc id="description">Three schedulers with 3 elevators (left) and 5 elevators (right), 10 seeds per load; lines show the mean of each run&#x27;s percentile.</desc>
 <rect width="100%" height="100%" fill="#10141c"/>
-<g font-family="-apple-system, Helvetica, Arial, sans-serif" fill="#dde3ee">
+<g font-family="-apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" fill="#dde3ee">
 <text x="480.00" y="35.00" font-size="21" font-weight="bold" text-anchor="middle" fill="#dde3ee">Wait percentiles as traffic load grows — Evening traffic</text>
 <text x="480.00" y="61.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#9aa6b8">3 and 5 elevators · 60 floors · capacity 10 · mean per-run percentiles across 10 seeded runs</text>
 <g class="panel">

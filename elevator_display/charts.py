@@ -10,10 +10,13 @@ from elevator_display import experiments
 from elevator_display.animation import run_data
 from elevator_display.experiments import Line, Traffic
 
-PALETTE = ("#4fd1c5", "#f6c35b", "#9aa6b8")  # the first, second and third line of every chart: the animation page's teal, gold and grey
+# The animation page's colours and font (elevator_display/animation_page.html): every chart and drawing looks like the page
+# (#120, #122: "there has to be only one way to render it")
+BACKGROUND, CARD, TEXT, MUTED, FLOOR_NUMBER = "#10141c", "#171d29", "#dde3ee", "#9aa6b8", "#5b6577"
+ROOM, GOLD, FULL, LEFT_BEHIND = "#4fd1c5", "#f6c35b", "#ff5c5c", "#ff5c5c"
+FONT = '-apple-system, "Segoe UI", Helvetica, Arial, sans-serif'
+PALETTE = (ROOM, GOLD, MUTED)  # the first, second and third line of every chart; the page's red means full, so no line has it
 MORE_ELEVATORS = 2  # the load charts' right-hand column: the same schedulers with this many more elevators
-GREY = "#9aa6b8"
-FONT = "-apple-system, Helvetica, Arial, sans-serif"
 SCHEDULER_NAMES = {"lowest-added-time": "Lowest added time", "nearest-car": "Nearest car", "round-robin": "Round robin"}
 WEIGHT_PANELS = (("Average total time", "average total", "average_total", ".2f"),
                  ("95th percentile wait", "mean per-run P95 wait", "wait_p95", ".1f"))
@@ -61,7 +64,7 @@ def _weight_chart(lines: list[Line], traffics: list[Traffic], config: Config) ->
                         "Fairness weight", heading, ["1 (default)" if weight == 1 else f"{weight:g}" for weight in weights])
     parts.append(_text(25, 100 + 255 + 95, "Time steps (lower is better)", 13, anchor="middle", rotate=-90))
     parts += _legend(names, 620, 225)
-    parts.append(_text(WIDTH / 2, 655, "Weights are evenly spaced, not to scale.", 11, anchor="middle", color=GREY))
+    parts.append(_text(WIDTH / 2, 655, "Weights are evenly spaced, not to scale.", 11, anchor="middle", color=MUTED))
     return "\n".join([*parts, "</g>", "</svg>"])
 
 
@@ -105,10 +108,10 @@ def _start(height: int, title: str, description: str, heading: str, subtitle: st
         'role="img" aria-labelledby="title description">',
         f'<title id="title">{escape(title)}</title>',
         f'<desc id="description">{escape(description)}</desc>',
-        '<rect width="100%" height="100%" fill="#10141c"/>',
-        f'<g font-family="{FONT}" fill="#dde3ee">',
+        f'<rect width="100%" height="100%" fill="{BACKGROUND}"/>',
+        f'<g font-family="{escape(FONT)}" fill="{TEXT}">',
         _text(WIDTH / 2, 35, heading, 21, "bold", "middle"),
-        _text(WIDTH / 2, 61, subtitle, 13, anchor="middle", color=GREY),
+        _text(WIDTH / 2, 61, subtitle, 13, anchor="middle", color=MUTED),
     ]
 
 
@@ -124,19 +127,19 @@ def _panel(top: float, height: float, series: Series, x_domain: tuple[float, flo
     for i in range(y_ticks + 1):
         value = y0 + (y1 - y0) * i / y_ticks
         parts += [_line(left, y(value), left + width, y(value), "#ffffff14", 1),
-                  _text(left - 10, y(value) + 4, f"{value:.0f}", 10, anchor="end", color=GREY)]
+                  _text(left - 10, y(value) + 4, f"{value:.0f}", 10, anchor="end", color=MUTED)]
     for i in range(x_ticks + 1):
         value = x0 + (x1 - x0) * i / x_ticks
         parts += [_line(x(value), top, x(value), bottom, "#ffffff0c", 1),
-                  _text(x(value), bottom + 18, x_names[i] if x_names else f"{value:.0f}", 11, anchor="middle", color=GREY)]
-    parts += [_line(left, bottom, left + width, bottom, "#5b6577", 1.2, "axis"),
-              _line(left, top, left, bottom, "#5b6577", 1.2, "axis"),
+                  _text(x(value), bottom + 18, x_names[i] if x_names else f"{value:.0f}", 11, anchor="middle", color=MUTED)]
+    parts += [_line(left, bottom, left + width, bottom, FLOOR_NUMBER, 1.2, "axis"),
+              _line(left, top, left, bottom, FLOOR_NUMBER, 1.2, "axis"),
               _text(left + width / 2, bottom + 36, x_label, 12, anchor="middle")]
     for colour, points in zip(PALETTE, series.values()):
         coords = " ".join(f"{x(px):.2f},{y(py):.2f}" for px, py, *_ in points)
         parts.append(f'<polyline points="{coords}" fill="none" stroke="{colour}" stroke-width="2.5" stroke-linejoin="round"/>')
         for px, py, label in points:
-            parts.append(f'<circle cx="{x(px):.2f}" cy="{y(py):.2f}" r="5" fill="{colour}" stroke="#10141c" stroke-width="1.5" '
+            parts.append(f'<circle cx="{x(px):.2f}" cy="{y(py):.2f}" r="5" fill="{colour}" stroke="{BACKGROUND}" stroke-width="1.5" '
                          f'aria-label="{escape(label)}"><title>{escape(label)}</title></circle>')
     return parts + ["</g>"]
 
@@ -157,7 +160,7 @@ def _domain(values: list[float], from_zero: bool = False) -> tuple[float, float]
 
 
 def _text(x: float, y: float, text: str, size: int = 12, weight: str = "normal", anchor: str = "start",
-          color: str = "#dde3ee", rotate: int | None = None) -> str:
+          color: str = TEXT, rotate: int | None = None) -> str:
     turn = f' transform="rotate({rotate} {x:.2f} {y:.2f})"' if rotate is not None else ""
     return (f'<text x="{x:.2f}" y="{y:.2f}" font-size="{size}" font-weight="{weight}" text-anchor="{anchor}" '
             f'fill="{color}"{turn}>{escape(text)}</text>')
@@ -176,9 +179,6 @@ PASSED_OVER_CAPTIONS = (  # the owner's approved words, one per frame
     ("a new group fills them again:", "Pia waits as long as groups come"),
     ("Pia has waited long: one newcomer", "fewer for her elevator, a seat for her"),
 )
-# The animation page's colours (elevator_display/animation_page.html), so a frame reads like a paused page (#120)
-BACKGROUND, CARD, TEXT, MUTED, FLOOR_NUMBER = "#10141c", "#171d29", "#dde3ee", "#9aa6b8", "#5b6577"
-ROOM, FULL, LEFT_BEHIND = "#4fd1c5", "#ff5c5c", "#ff5c5c"
 FRAME_WIDTH, FRAME_HEIGHT, BUILDING_TOP, BUILDING_HEIGHT = 450, 470, 64, 300  # two frames a row, like the page's cards
 DOT_UNIT = 0.36  # of a floor's height: smaller than the page's 0.55, so dots on neighbouring floors stay apart
 
@@ -201,7 +201,7 @@ def passed_over_drawing() -> str:
     frames.append(("lowest-added-time", boards - 1, f"time {boards - 1}"))
     width, height = FRAME_WIDTH * 2, FRAME_HEIGHT * ((len(frames) + 1) // 2)
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img" '
-             'font-family="-apple-system, Helvetica, Arial, sans-serif">',
+             f'font-family="{escape(FONT)}">',
              "<title>Pia passed again and again under round robin; a seat for her under lowest added time</title>",
              f'<rect width="{width}" height="{height}" fill="{BACKGROUND}"/>']
     for k, ((name, t, when), caption) in enumerate(zip(frames, PASSED_OVER_CAPTIONS)):
