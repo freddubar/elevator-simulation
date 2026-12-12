@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 890" width="960" height="890" font-family="-apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" role="img"><title>Cara&#39;s example as a tree. Step 4: Cara calls at floor 6, going to floor 9; E1 is at floor 3 going up with Anna and Ben, going to floor 13; E2 is idle at floor 1. Try E1: Cara gets on at step 4 and off at step 8, and Anna and Ben get off at step 13 instead of 11; added time 8 + 4 = 12. Try E2: Cara gets on at step 6 and off at step 10; added time 10 + 0 = 10. 10 is less than 12: Cara gets E2.</title><rect width="960" height="890" fill="#10141c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 890" width="960" height="890" font-family="-apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" role="img"><title>Cara&#39;s example as a tree. Step 4: Cara calls at floor 6, going to floor 9; E1 is at floor 3 going up with Anna and Ben, going to floor 13; E2 is idle at floor 1. Try E1: Cara gets on at step 8 and off at step 12, and Anna and Ben get off at step 17 instead of 15; added time 8 + 4 = 12. Try E2: Cara gets on at step 10 and off at step 14; added time 10 + 0 = 10. 10 is less than 12: Cara gets E2.</title><rect width="960" height="890" fill="#10141c"/>
 <rect x="290" y="10" width="380" height="310" rx="10" fill="#171d29"/>
 <text x="480" y="38" font-size="14" fill="#fff" font-weight="600" text-anchor="middle">Step 4: Cara calls at floor 6, going to floor 9</text>
 <line x1="322" y1="270.0" x2="660" y2="270.0" stroke="#ffffff10"/>
@@ -50,12 +50,12 @@
 <text x="420" y="660" font-size="11" fill="#8995a8" font-weight="600" text-anchor="middle">E2</text>
 <line x1="160" y1="596.6666666666666" x2="160" y2="430.0" stroke="#4fd1c5" stroke-width="2" stroke-dasharray="4 4" opacity="0.8"/>
 <line x1="152" y1="546.6666666666666" x2="168" y2="546.6666666666666" stroke="#4fd1c5" stroke-width="2"/>
-<text x="176" y="550.6666666666666" font-size="12" fill="#dde3ee" font-weight="400" text-anchor="start">Step 4: Cara gets on</text>
+<text x="176" y="550.6666666666666" font-size="12" fill="#dde3ee" font-weight="400" text-anchor="start">Step 8: Cara gets on</text>
 <line x1="152" y1="496.66666666666663" x2="168" y2="496.66666666666663" stroke="#4fd1c5" stroke-width="2"/>
-<text x="176" y="500.66666666666663" font-size="12" fill="#dde3ee" font-weight="400" text-anchor="start">Step 8: Cara gets off</text>
+<text x="176" y="500.66666666666663" font-size="12" fill="#dde3ee" font-weight="400" text-anchor="start">Step 12: Cara gets off</text>
 <line x1="152" y1="430.0" x2="168" y2="430.0" stroke="#4fd1c5" stroke-width="2"/>
-<text x="176" y="434.0" font-size="12" fill="#dde3ee" font-weight="400" text-anchor="start">Step 13: Anna and Ben get off</text>
-<text x="176" y="449.0" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="start">(step 11 without Cara)</text>
+<text x="176" y="434.0" font-size="12" fill="#dde3ee" font-weight="400" text-anchor="start">Step 17: Anna and Ben get off</text>
+<text x="176" y="449.0" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="start">(step 15 without Cara)</text>
 <g><path d="M160,581.6666666666666 H171 A4,4 0 0 1 175,585.6666666666666 V607.6666666666666 A4,4 0 0 1 171,611.6666666666666 H149 A4,4 0 0 1 145,607.6666666666666 V585.6666666666666 A4,4 0 0 1 149,581.6666666666666 Z" fill="#171d29" stroke="#ffffff18" stroke-width="4"/>
 <path d="M160,581.6666666666666 H171 A4,4 0 0 1 175,585.6666666666666 V607.6666666666666 A4,4 0 0 1 171,611.6666666666666 H149 A4,4 0 0 1 145,607.6666666666666 V585.6666666666666 A4,4 0 0 1 149,581.6666666666666 Z" fill="none" stroke="#4fd1c5" stroke-width="4" stroke-dasharray="22.6 113.1"/>
 <text x="160" y="601.1666666666666" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">2</text>
@@ -90,9 +90,9 @@
 <text x="770" y="660" font-size="11" fill="#8995a8" font-weight="600" text-anchor="middle">E2</text>
 <line x1="770" y1="630.0" x2="770" y2="496.66666666666663" stroke="#4fd1c5" stroke-width="2" stroke-dasharray="4 4" opacity="0.8"/>
 <line x1="762" y1="546.6666666666666" x2="778" y2="546.6666666666666" stroke="#4fd1c5" stroke-width="2"/>
-<text x="786" y="550.6666666666666" font-size="12" fill="#dde3ee" font-weight="400" text-anchor="start">Step 6: Cara gets on</text>
+<text x="786" y="550.6666666666666" font-size="12" fill="#dde3ee" font-weight="400" text-anchor="start">Step 10: Cara gets on</text>
 <line x1="762" y1="496.66666666666663" x2="778" y2="496.66666666666663" stroke="#4fd1c5" stroke-width="2"/>
-<text x="786" y="500.66666666666663" font-size="12" fill="#dde3ee" font-weight="400" text-anchor="start">Step 10: Cara gets off</text>
+<text x="786" y="500.66666666666663" font-size="12" fill="#dde3ee" font-weight="400" text-anchor="start">Step 14: Cara gets off</text>
 <g opacity="0.45"><path d="M630,581.6666666666666 H641 A4,4 0 0 1 645,585.6666666666666 V607.6666666666666 A4,4 0 0 1 641,611.6666666666666 H619 A4,4 0 0 1 615,607.6666666666666 V585.6666666666666 A4,4 0 0 1 619,581.6666666666666 Z" fill="#171d29" stroke="#ffffff18" stroke-width="4"/>
 <path d="M630,581.6666666666666 H641 A4,4 0 0 1 645,585.6666666666666 V607.6666666666666 A4,4 0 0 1 641,611.6666666666666 H619 A4,4 0 0 1 615,607.6666666666666 V585.6666666666666 A4,4 0 0 1 619,581.6666666666666 Z" fill="none" stroke="#4fd1c5" stroke-width="4" stroke-dasharray="22.6 113.1"/>
 <text x="630" y="601.1666666666666" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">2</text>

@@ -67,7 +67,7 @@ Two simpler schedulers, for comparison, are under [Other schedulers](#22-the-oth
 
 An example with 2 elevators. At step 1, Anna and Ben get into E1 at floor 1, both going to floor 13. At step 4, Cara calls from floor 6, going to floor 9. The scheduler tries her in each elevator and adds up what it would cost:
 
-![Cara's example as a tree. Step 4: Cara calls at floor 6, going to floor 9; E1 is at floor 3 going up with Anna and Ben, going to floor 13; E2 is idle at floor 1. Try E1: Cara gets on at step 4 and off at step 8, and Anna and Ben get off at step 13 instead of 11; added time 8 + 4 = 12. Try E2: Cara gets on at step 6 and off at step 10; added time 10 + 0 = 10. 10 is less than 12: Cara gets E2.](docs/figures/cara-tries.svg)
+![Cara's example as a tree. Step 4: Cara calls at floor 6, going to floor 9; E1 is at floor 3 going up with Anna and Ben, going to floor 13; E2 is idle at floor 1. Try E1: Cara gets on at step 8 and off at step 12, and Anna and Ben get off at step 17 instead of 15; added time 8 + 4 = 12. Try E2: Cara gets on at step 10 and off at step 14; added time 10 + 0 = 10. 10 is less than 12: Cara gets E2.](docs/figures/cara-tries.svg)
 
 Cara arrives 2 steps later than she would have in E1, but Anna and Ben each arrive 2 steps sooner: 38 steps for the three of them instead of 40. Nearest car would have sent E1, the closer elevator already heading her way.
 

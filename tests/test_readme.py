@@ -337,16 +337,28 @@ def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_ad
 
 
 def test_section_2_1_shows_caras_example_as_a_picture_in_the_pages_look():
-    # #128: the Mermaid boxes became a picture with the page's square elevators; its description was approved word for word.
+    # #128: the Mermaid boxes became a picture with the page's square elevators; its description was approved word for word,
+    # on the README's clock. Each try's stops are re-run: nearest car sends Cara to E1, lowest added time to E2.
+    from elevator.simulation import Config, simulate
+
+    requests = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)]
+    in_e1, in_e2 = (simulate(requests, Config(elevators=2), name).passengers for name in ("nearest-car", "lowest-added-time"))
+    assert (in_e1["Cara"].elevator, in_e2["Cara"].elevator) == ("E1", "E2")
+    stops = [f"Step {in_e1['Cara'].boarded}: Cara gets on", f"Step {in_e1['Cara'].arrived}: Cara gets off",
+             f"Step {in_e1['Anna'].arrived}: Anna and Ben get off", f"(step {in_e2['Anna'].arrived} without Cara)",
+             f"Step {in_e2['Cara'].boarded}: Cara gets on", f"Step {in_e2['Cara'].arrived}: Cara gets off"]
+    assert stops == ["Step 8: Cara gets on", "Step 12: Cara gets off", "Step 17: Anna and Ben get off",
+                     "(step 15 without Cara)", "Step 10: Cara gets on", "Step 14: Cara gets off"]
     description = (
         "Cara's example as a tree. Step 4: Cara calls at floor 6, going to floor 9; E1 is at floor 3 going up with Anna "
-        "and Ben, going to floor 13; E2 is idle at floor 1. Try E1: Cara gets on at step 4 and off at step 8, and Anna "
-        "and Ben get off at step 13 instead of 11; added time 8 + 4 = 12. Try E2: Cara gets on at step 6 and off at step "
-        "10; added time 10 + 0 = 10. 10 is less than 12: Cara gets E2."
+        "and Ben, going to floor 13; E2 is idle at floor 1. Try E1: Cara gets on at step 8 and off at step 12, and Anna "
+        "and Ben get off at step 17 instead of 15; added time 8 + 4 = 12. Try E2: Cara gets on at step 10 and off at "
+        "step 14; added time 10 + 0 = 10. 10 is less than 12: Cara gets E2."
     )
     part = readme_part("### 2.1 Lowest added time")
     assert f"![{description}](docs/figures/cara-tries.svg)" in part
     assert "```mermaid" not in (ROOT / "README.md").read_text(encoding="utf-8")
     picture = (ROOT / "docs" / "figures" / "cara-tries.svg").read_text(encoding="utf-8")
-    for line in ("Added time: 8 + 4 = 12", "Added time: 10 + 0 = 10", "10 is less than 12: Cara gets E2"):
-        assert f">{line}</text>" in picture
+    for line in ["Step 4: Cara calls at floor 6, going to floor 9", *stops, "Added time: 8 + 4 = 12",
+                 "Added time: 10 + 0 = 10", "10 is less than 12: Cara gets E2"]:
+        assert f">{line}</text>" in picture, line
