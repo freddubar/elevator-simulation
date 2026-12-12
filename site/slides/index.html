@@ -179,7 +179,7 @@
     <thead><tr><th>Traffic</th><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th></tr></thead>
     <tbody>
       <tr><td>Morning</td><td class="best">58.69</td><td>82.02</td><td>86.48</td></tr>
-      <tr><td>Evening</td><td class="best">60.95</td><td>72.75</td><td>85.92</td></tr>
+      <tr><td>Evening</td><td class="best">61.00</td><td>72.75</td><td>85.92</td></tr>
       <tr><td>Lunchtime</td><td class="best">59.84</td><td>78.23</td><td>87.22</td></tr>
     </tbody>
   </table>
@@ -227,19 +227,19 @@
 <section>
   <h2>The fairness weight</h2>
   <p class="small"><code>added time = the new passenger's own time + weight × the delay to the people already in that elevator</code></p>
-  <p class="small">A delay to someone who has already waited over 118 time steps counts their wait ÷ 118 times.</p>
+  <p class="small">At every weight, a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would.</p>
   <div class="row">
     <div class="chart big"><img src="figures/weight-tradeoff.svg" alt="Average total time and 95th percentile wait at each fairness weight, one line per traffic pattern"></div>
     <div class="side small">
       <div class="weights" id="weights">
         <button>0</button><button>0.25</button><button>0.5</button><button>1</button><button>2</button><button>4</button><button>8</button>
       </div>
-      <div data-weight="0" hidden><table class="readout"><thead><tr><th>Weight 0</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.21</td><td>57.5</td></tr><tr><td>Evening</td><td>65.00</td><td>91.2</td></tr><tr><td>Lunchtime</td><td>61.69</td><td>75.0</td></tr></tbody></table></div>
-      <div data-weight="0.25" hidden><table class="readout"><thead><tr><th>Weight 0.25</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.14</td><td>57.1</td></tr><tr><td>Evening</td><td>60.70</td><td>76.4</td></tr><tr><td>Lunchtime</td><td>59.20</td><td>64.0</td></tr></tbody></table></div>
-      <div data-weight="0.5" hidden><table class="readout"><thead><tr><th>Weight 0.5</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.46</td><td>57.5</td></tr><tr><td>Evening</td><td>59.77</td><td>71.1</td></tr><tr><td>Lunchtime</td><td>60.48</td><td>66.7</td></tr></tbody></table></div>
-      <div data-weight="1" hidden><table class="readout"><thead><tr><th>Weight 1</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.69</td><td>58.2</td></tr><tr><td>Evening</td><td>60.95</td><td>73.7</td></tr><tr><td>Lunchtime</td><td>59.84</td><td>63.3</td></tr></tbody></table></div>
-      <div data-weight="2" hidden><table class="readout"><thead><tr><th>Weight 2</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>59.14</td><td>60.1</td></tr><tr><td>Evening</td><td>61.70</td><td>74.3</td></tr><tr><td>Lunchtime</td><td>60.63</td><td>65.8</td></tr></tbody></table></div>
-      <div data-weight="4" hidden><table class="readout"><thead><tr><th>Weight 4</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>62.91</td><td>71.0</td></tr><tr><td>Evening</td><td>64.51</td><td>80.2</td></tr><tr><td>Lunchtime</td><td>63.88</td><td>75.6</td></tr></tbody></table></div>
+      <div data-weight="0" hidden><table class="readout"><thead><tr><th>Weight 0</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.33</td><td>58.0</td></tr><tr><td>Evening</td><td>64.68</td><td>89.8</td></tr><tr><td>Lunchtime</td><td>61.99</td><td>73.9</td></tr></tbody></table></div>
+      <div data-weight="0.25" hidden><table class="readout"><thead><tr><th>Weight 0.25</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.18</td><td>57.3</td></tr><tr><td>Evening</td><td>60.70</td><td>76.1</td></tr><tr><td>Lunchtime</td><td>59.22</td><td>64.0</td></tr></tbody></table></div>
+      <div data-weight="0.5" hidden><table class="readout"><thead><tr><th>Weight 0.5</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.44</td><td>57.5</td></tr><tr><td>Evening</td><td>59.80</td><td>71.2</td></tr><tr><td>Lunchtime</td><td>60.48</td><td>66.7</td></tr></tbody></table></div>
+      <div data-weight="1" hidden><table class="readout"><thead><tr><th>Weight 1</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.69</td><td>58.2</td></tr><tr><td>Evening</td><td>61.00</td><td>73.2</td></tr><tr><td>Lunchtime</td><td>59.84</td><td>63.3</td></tr></tbody></table></div>
+      <div data-weight="2" hidden><table class="readout"><thead><tr><th>Weight 2</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>59.14</td><td>60.1</td></tr><tr><td>Evening</td><td>61.71</td><td>74.3</td></tr><tr><td>Lunchtime</td><td>60.53</td><td>65.8</td></tr></tbody></table></div>
+      <div data-weight="4" hidden><table class="readout"><thead><tr><th>Weight 4</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>62.91</td><td>71.0</td></tr><tr><td>Evening</td><td>64.50</td><td>80.2</td></tr><tr><td>Lunchtime</td><td>63.88</td><td>75.6</td></tr></tbody></table></div>
       <div data-weight="8" hidden><table class="readout"><thead><tr><th>Weight 8</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>68.14</td><td>82.3</td></tr><tr><td>Evening</td><td>69.25</td><td>85.3</td></tr><tr><td>Lunchtime</td><td>67.58</td><td>80.5</td></tr></tbody></table></div>
       <p>A middle weight is best on both. Weight 1 stays the default.</p>
       <p class="small">Weight 0.25 has a slightly lower average (under 1 time step less in every pattern); weight 1 has the shorter 95th percentile wait in evening and lunchtime traffic. I kept 1 rather than choose the best value on the same days these results come from.</p>
@@ -264,13 +264,13 @@
       <div class="bars">
         <span>Morning, off</span><div class="bar">58.69</div>
         <span>Morning, on</span><div class="bar on">56.06</div>
-        <span>Evening, off</span><div class="bar">60.95</div>
-        <span>Evening, on</span><div class="bar on">55.93</div>
+        <span>Evening, off</span><div class="bar">61.00</div>
+        <span>Evening, on</span><div class="bar on">55.84</div>
         <span>Lunchtime, off</span><div class="bar">59.84</div>
         <span>Lunchtime, on</span><div class="bar on">55.99</div>
       </div>
       <p>Faster on 29 of the 30 traffics; the 95th percentile wait is lower too, in every pattern.</p>
-      <p>On 10 more traffics, never used to tune it, it is faster too: morning 60.45 → 55.81, evening 61.20 → 56.20, lunchtime 61.63 → 55.86.</p>
+      <p>On 10 more traffics, never used to tune it, it is faster too: morning 60.45 → 55.81, evening 60.89 → 56.13, lunchtime 61.63 → 56.00.</p>
     </div>
   </div>
 </section>
@@ -303,7 +303,7 @@
     <thead><tr><th>Traffic</th><th>3 elevators, without</th><th>3, with</th><th>6 elevators, without</th><th>6, with</th></tr></thead>
     <tbody>
       <tr><td>Morning</td><td>58.69</td><td>81.27</td><td>52.60</td><td>58.93</td></tr>
-      <tr><td>Evening</td><td>60.95</td><td>81.23</td><td>49.87</td><td>58.66</td></tr>
+      <tr><td>Evening</td><td>61.00</td><td>81.23</td><td>49.87</td><td>58.66</td></tr>
       <tr><td>Lunchtime</td><td>59.84</td><td>81.02</td><td>51.76</td><td>59.36</td></tr>
     </tbody>
   </table>

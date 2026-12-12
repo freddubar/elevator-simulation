@@ -119,8 +119,12 @@ The rule that chooses which elevator a call is assigned to.
 _Avoid_: dispatcher, controller, strategy
 
 **Added time**:
-For one elevator, the new passenger's estimated total time, plus the delay that serving them would add for everyone already assigned to that elevator times the fairness weight, counted more for anyone still waiting who has waited over 118 time steps (C12); with call history on, plus a tenth of the next callers' delay.
+For one elevator, the new passenger's estimated total time, plus the delay that serving them would add for everyone already assigned to that elevator times the fairness weight; with call history on, plus a tenth of the next callers' delay.
 _Avoid_: cost, penalty, score
+
+**Overbooking**:
+Assigning a call to an elevator where the new passenger would take the seat of someone assigned to it earlier, so that person is left behind.
+_Avoid_: keeping a seat, holding a seat
 
 **Call history**:
 Where people called from in the last 300 time steps. A scheduler switched to use it also counts the next callers' delay, and its idle elevators move toward the floors people called from; without it, each call goes to the elevator best for it as if nobody else will call, and idle elevators stay where they are.

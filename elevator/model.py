@@ -39,7 +39,7 @@ class SkippedRow:
 
 @dataclass(frozen=True)
 class Call:
-    """A passenger asking for an elevator at a given time step."""
+    """A passenger asking for an elevator; `time` is their first call, also when they call again (B8, B9)."""
 
     passenger: str
     time: int
