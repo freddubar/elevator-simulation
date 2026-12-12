@@ -108,7 +108,7 @@ function showSet(s) {
 // ---------- drawing ----------
 const mix = (a, b, f) => `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`;
 const crowdColour = n => mix([255, 224, 130], [214, 48, 49], Math.min(1, Math.log2(n) / Math.log2(20)));
-const dotRadius = (n, unit) => unit * (0.5 + 0.65 * Math.sqrt(n));
+const dotRadius = (n, unit) => Math.min(unit, 5.5) * (0.5 + 0.65 * Math.sqrt(n));  // no bigger in a short building than in the 60-floor one (E2)
 
 function stepOf(run, t) { return run.steps[Math.min(t, run.steps.length - 1)]; }
 
@@ -196,28 +196,34 @@ function draw(b, clock) {
     }
   }
   ctx.lineWidth = 1;
+  const S = R * 0.95, perimeter = 8 * S - (8 - 2 * Math.PI) * 4;  // half the side of an elevator's square; its outline's length
+  const cabin = (x, y, h, rad) => {  // a rounded square, drawn clockwise from the middle of its top edge
+    ctx.beginPath(); ctx.moveTo(x, y - h);
+    ctx.arcTo(x + h, y - h, x + h, y + h, rad); ctx.arcTo(x + h, y + h, x - h, y + h, rad);
+    ctx.arcTo(x - h, y + h, x - h, y - h, rad); ctx.arcTo(x - h, y - h, x, y - h, rad); ctx.closePath();
+  };
   now.elevators.forEach(([, load, open, nextDir], i) => {
     const x = shaftX(i), fromFloor = from.elevators[i][0], toFloor = to.elevators[i][0];
     const y = yOf(fromFloor + (toFloor - fromFloor) * frac), full = load >= DATA.capacity;
-    const colour = full ? "#ff5c5c" : "#4fd1c5";
-    ctx.fillStyle = "#171d29"; ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * Math.PI); ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff18"; ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * Math.PI); ctx.stroke();
-    ctx.strokeStyle = colour; ctx.beginPath();
-    ctx.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, load / DATA.capacity)); ctx.stroke();
+    const colour = full ? "#ff5c5c" : "#4fd1c5", share = Math.min(1, load / DATA.capacity);
+    cabin(x, y, S, 4); ctx.fillStyle = "#171d29"; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff18"; cabin(x, y, S, 4); ctx.stroke();  // its outline fills as the ring did (E7)
+    if (share > 0) { ctx.strokeStyle = colour; ctx.setLineDash([perimeter * share, perimeter]); cabin(x, y, S, 4); ctx.stroke(); ctx.setLineDash([]); }
     if (place && place.riding === i) {  // the person being followed is in this elevator (E10)
       ctx.setLineDash([3, 3]); ctx.lineWidth = 2; ctx.strokeStyle = "#fff";
-      ctx.beginPath(); ctx.arc(x, y, R + 10, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+      cabin(x, y, S + 9, 7); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = "#fff"; ctx.font = "600 11px sans-serif";
-      const fitsRight = x + R + 14 + ctx.measureText(followed).width <= W;  // else on the left, inside the canvas
-      ctx.textAlign = fitsRight ? "left" : "right"; ctx.fillText(followed, fitsRight ? x + R + 14 : x - R - 14, y + 4);
+      const fitsRight = x + S + 14 + ctx.measureText(followed).width <= W;  // else on the left, inside the canvas
+      ctx.textAlign = fitsRight ? "left" : "right"; ctx.fillText(followed, fitsRight ? x + S + 14 : x - S - 14, y + 4);
     }
-    if (open && !ended) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; ctx.beginPath(); ctx.arc(x, y, R + 5, 0, 2 * Math.PI); ctx.stroke(); }
+    if (open && !ended) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; cabin(x, y, S + 5, 6); ctx.stroke(); }
     ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "700 12px sans-serif"; ctx.fillText(load, x, y + 4);
     const dir = frac > 0 && toFloor !== fromFloor ? Math.sign(toFloor - fromFloor) : nextDir;  // while moving, the way it is going
-    if (dir) {  // the way it moves in the next step (E4)
-      const ay = y - dir * (R + 9);
-      ctx.fillStyle = colour; ctx.beginPath();
-      ctx.moveTo(x, ay - dir * 5); ctx.lineTo(x - 5, ay + dir * 3); ctx.lineTo(x + 5, ay + dir * 3); ctx.fill();
+    if (dir) {  // an arrow the way it moves next (E4): a stem and a head
+      const a0 = y - dir * (S + 4), a1 = y - dir * (S + 18);
+      ctx.strokeStyle = colour; ctx.fillStyle = colour; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x, a0); ctx.lineTo(x, a1 + dir * 5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, a1); ctx.lineTo(x - 6, a1 + dir * 8); ctx.lineTo(x + 6, a1 + dir * 8); ctx.closePath(); ctx.fill();
     }
     ctx.lineWidth = 1;
   });
