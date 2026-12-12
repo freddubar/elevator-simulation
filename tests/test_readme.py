@@ -196,9 +196,7 @@ def test_the_long_wait_example_in_section_2_3_is_what_the_run_does():
     # goes where: the 8th of the group at 216 fills E1 (Pia waited 215: x 1.82, 11 + 27.3 - 3 = 35.3 < 36, worked by
     # hand), the 8th at 234 goes to E2 (233: x 1.97, 37.6 > 36) and Pia boards E1 at 238.
     from elevator.simulation import Config, simulate
-    from elevator_display.charts import passed_over_requests
-
-    result = simulate(passed_over_requests(), Config(elevators=2, floors=10, capacity=4), "lowest-added-time")
+    result = simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), "lowest-added-time")
     first = {e.passenger: e.elevator for e in result.events if e.kind == "assigned" and e.time in (216, 234)}
     assert (first["g13-8"], first["g14-8"]) == ("E1", "E2")
     assert (result.passengers["Pia"].elevator, result.passengers["Pia"].boarded) == ("E1", 238)
@@ -257,6 +255,14 @@ def test_every_rule_the_readme_names_links_to_its_row_with_the_whole_rule_as_hov
     assert [code for code in bare if code in text] == [], "a rule named without its link"
 
 
+def pia_example() -> list[tuple[int, str, int, int]]:
+    """examples/pia-passed-over.csv, the README's example in 2.3, as request rows."""
+    import csv
+
+    with open(ROOT / "examples" / "pia-passed-over.csv", newline="") as file:
+        return [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(file)]
+
+
 def readme_part(heading: str) -> str:
     """The README from a heading to the next heading of the same or a higher level, as a reader sees it."""
     text = readme_as_read()
@@ -309,3 +315,21 @@ def test_how_it_works_opens_with_the_approved_lists_and_the_code_layout_is_in_4_
     where = readme_part("### 4.8 Where the code is")
     for name in ("model.py", "inputs.py", "sweep.py", "simulation.py", "schedulers.py", "traffic.py", "cli.py", "charts.py"):
         assert re.search(rf"^\s+{re.escape(name)}\s", where, re.M), f"{name} on a line of its own in the tree"
+
+
+def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_added_time_takes_her():
+    # Fred, #124: "Time 4 and time 238", screenshots of the page, not a redrawing. The runs decide the two moments: round
+    # robin first leaves Pia behind at 4 (both buildings do, the same step), and lowest added time boards her at 238.
+    from elevator.simulation import Config, simulate
+
+    runs = {name: simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), name) for name in ("round-robin", "lowest-added-time")}
+    first_left_behind = {name: min(e.time for e in run.events if e.passenger == "Pia" and e.kind == "left_behind")
+                         for name, run in runs.items()}
+    moments = (first_left_behind["round-robin"], runs["lowest-added-time"].passengers["Pia"].boarded)
+    assert moments == (4, 238)
+    assert first_left_behind["lowest-added-time"] == 4
+    part = readme_part("### 2.3 How lowest added time meets the brief")
+    shots = re.findall(r"!\[[^\]]+\]\((docs/figures/[\w.-]+)\)", part)
+    assert shots == [f"docs/figures/passed-over-{t}.png" for t in moments]
+    assert all((ROOT / shot).read_bytes().startswith(b"\x89PNG") for shot in shots)
+    assert not (ROOT / "docs" / "figures" / "passed-over.svg").exists(), "the redrawing is gone"

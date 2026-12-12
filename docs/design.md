@@ -21,7 +21,8 @@ elevator_display/         display and summaries
   comparison.py   across_runs(results per seed) -> each scheduler's figures over several runs
   experiments.py  weights / elevators / load / sky_lobby(traffics, ...) -> each setting's figures averaged over the seeds' runs;
                   breaking_point(line) -> the first load whose 95th percentile wait more than doubles
-  charts.py       writes the interview SVG charts from the same experiment figures (F9), and the passed-over drawing (F13)
+  charts.py       writes the interview SVG charts from the same experiment figures (F9)
+  page_shots.py   the README's screenshots of the passed-over page, taken in headless Chrome (F13)
   animation.py    write_animation_page: each time step's picture of a run, embedded in animation_page.html
 tests/            tests plug in at six places only (see Test points)
 ```
@@ -59,7 +60,7 @@ Agreed with Fred on 2026-12-07: tests plug in at these places only, so the insid
 1. `simulate`: raw rows and settings in; positions, events, passenger records, skipped rows and summary numbers out. Almost every test, including each scheduler's choices, goes here.
 2. The command line: the brief's 3-row sample writes both logs and prints the summary; plus one test for each thing only the command line does (reading a messy or broken file, choosing the scheduler by name).
 3. `traffic.generate`: same seed gives the same requests; each pattern has its shape.
-4. The animation page in headless Chrome (`tests/test_animation_in_browser.py`), written through the command line: only what the browser does (playing, the follow line, no page errors). Skipped where Chrome is missing; GitHub's test machines have it. These tests are marked `browser` and get 120 seconds instead of 10. What is drawn on the canvas (shafts, labels, rings) is not tested: before review, a change to it is looked at in screenshots at the tests' window size (1440×900), at `?t=0` and at a busy step (on #68 one screenshot at a busy step missed a label hidden by an elevator standing at its floor at step 0, and a name covered by a halo at floor 1).
+4. The animation page in headless Chrome (`tests/test_animation_in_browser.py`), written through the command line: only what the browser does (playing, the follow line, no page errors), and the README's screenshots of it (`page_shots.write_page_shots`, F13). Skipped where Chrome is missing; GitHub's test machines have it. These tests are marked `browser` and get 120 seconds instead of 10. What is drawn on the canvas (shafts, labels, rings) is not tested: before review, a change to it is looked at in screenshots at the tests' window size (1440×900), at `?t=0` and at a busy step (on #68 one screenshot at a busy step missed a label hidden by an elevator standing at its floor at step 0, and a name covered by a halo at floor 1).
 5. `elevator_display.experiments.breaking_point` (added with #29; a session default, which the owner can overrule): the breaking-point rule (F7) on hand-made series. Through the command line it could only be checked on whatever series a run happens to give, never on the edge cases (exactly twice, a dip after the first break, no break).
 6. `python -m elevator charts --out-dir DIR`: generated SVGs expose their titles and axes, and every point is checked against `experiment weights` / `experiment load` for the same one-seed runs: its value, its legend colour and its place on the axes (F9).
 
