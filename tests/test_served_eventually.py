@@ -20,7 +20,8 @@ README = Path(__file__).resolve().parent.parent / "README.md"
 
 def crowd_building(seed, crowd_until):
     rng = random.Random(seed)
-    config = Config(elevators=rng.randint(2, 3), floors=rng.randint(5, 9), capacity=rng.randint(1, 3))
+    elevators, capacity, floors = rng.randint(2, 3), rng.randint(1, 3), rng.randint(5, 9)
+    config = Config(elevators=elevators, floors=floors, capacity=capacity)
     crowd_floor = rng.randint(1, config.floors - 3)
     lone_floor = rng.randint(crowd_floor + 1, config.floors - 1)
     round_trip = 2 * (config.floors - crowd_floor) + 4
@@ -50,6 +51,7 @@ def test_under_lowest_added_time_a_longer_crowd_never_makes_the_lone_passenger_w
 def test_round_robin_and_nearest_car_fail_the_crowd_test_as_many_times_as_the_readme_says():
     round_robin, nearest_car = len(failures("round-robin")), len(failures("nearest-car"))
     row = next(line for line in README.read_text(encoding="utf-8").splitlines() if line.startswith("| **Every passenger is served eventually**"))
+    row = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", row)  # each link as the words a reader sees
     assert f"in all {BUILDINGS} buildings; round robin fails it in {round_robin}, nearest car in {nearest_car} " in row
     assert f"The crowd test: in {BUILDINGS} made-up buildings" in row
-    assert re.search(r"made to last 3 times longer", row)
+    assert "made to last 3 times longer" in row

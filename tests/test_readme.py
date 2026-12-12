@@ -2,7 +2,8 @@
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
-worked out by rule F7 from the section's own table. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
+worked out by rule F7 from the section's own table; 5.1 and the morning columns of 5.3, re-run from their commands; and every
+check section 3 links to, at its test's first line. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import functools
 import re
@@ -47,9 +48,9 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
 
 
-KINDS_OF_TEST = {  # README section 3's table (Fred, 2026-12-10, #92): each kind and the test files it counts
+KINDS_OF_TEST = {  # README 3.4's table (Fred, 2026-12-10, #92): each kind and the test files it counts
     "Worked out by hand": ("test_simulation.py", "test_sky_lobby.py"),
-    "Always true": ("test_invariants.py",),
+    "Always true": ("test_invariants.py", "test_served_eventually.py"),
     "Generated traffic": ("test_traffic.py",),
     "What is shown": ("test_animation_in_browser.py", "test_animation_page.py", "test_charts.py",
                       "test_command_line.py", "test_experiments.py"),
@@ -94,7 +95,11 @@ def test_the_readme_is_numbered_with_the_brief_last():
     assert re.findall(r"^### (.+)$", results, re.M) == [
         "5.1 The three schedulers compared", "5.2 Fairness vs efficiency: the fairness weight", "5.3 Elevators needed",
         "5.4 Breaking point", "5.5 Express elevators and a sky lobby", "5.6 With call history",
-        "5.7 Compared with the usual ways of checking results", "5.8 Known limits"]
+        "5.7 Known limits"]
+    checks = readme.split("\n## 3. How the results are checked\n")[1].split("\n## ")[0]
+    assert re.findall(r"^### (.+)$", checks, re.M) == [  # Fred, 2026-12-12 (#130): sorted by criterion
+        "3.1 The brief's rules: they must hold in every run", "3.2 The brief's measure: total time per passenger",
+        "3.3 My own criteria", "3.4 Standard software checks", "3.5 What is not checked"]
 
 
 def test_every_link_inside_the_readme_leads_to_a_heading():
@@ -275,18 +280,18 @@ def readme_part(heading: str) -> str:
     return text[start: start + 1 + stop.start()] if stop else text[start:]
 
 
-KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under round robin or with a single elevator, someone further along can be passed again and again**",
+KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under round robin or nearest car, or with a single elevator, someone further along can be passed again and again**",
                 "**No upper limit on a request's time**")
 
 
 def test_the_known_limits_are_findings_at_the_end_of_results_not_assumptions():
     # Fred, #122: "those are conclusions that we made after trying the algorithm"
     assumptions = readme_part("## 1. Assumptions, simplifications and trade-offs")
-    limits = readme_part("### 5.8 Known limits")
+    limits = readme_part("### 5.7 Known limits")
     results = readme_part("## 5. Results")
     assert "Known limits" not in assumptions and not any(limit in assumptions for limit in KNOWN_LIMITS)
     assert all(limit in limits for limit in KNOWN_LIMITS)
-    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.8 is the last part of Results"
+    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.7 is the last part of Results"
 
 
 HOW_IT_WORKS_OPENING = """## 2. How it works
@@ -396,3 +401,11 @@ def test_the_morning_columns_of_5_3_behind_the_result_at_the_top_match_a_fresh_r
     table = readme_part("### 5.3 Elevators needed").split("</table>")[0]
     stated = [tuple(re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)[:4]) for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", table)]
     assert len(fresh) == 6 and stated == fresh, "README 5.3's morning columns no longer match `experiment elevators`"
+
+
+def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
+    links = re.findall(r"\]\((tests/test_\w+\.py)#L(\d+)\)", readme_part("## 3. How the results are checked"))
+    assert len(set(links)) >= 12, "section 3 links each check to the test that makes it"
+    for path, line in links:
+        found = (ROOT / path).read_text(encoding="utf-8").splitlines()[int(line) - 1]
+        assert found.startswith("def test_"), f"{path}#L{line} is no longer a test's first line ({found.strip()!r}): point the link at its test again"
