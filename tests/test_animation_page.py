@@ -115,9 +115,9 @@ def test_the_page_title_and_legend_use_the_approved_wording(tmp_path):
     requests = tmp_path / "requests.csv"
     assert data["sets"][0]["title"] == f"Requests: {requests} (2 elevators, 55 floors, capacity 8)"
     assert data["legend"] == (
-        "Circle: an elevator, with the number of people inside; its ring fills as it fills up and turns red when "
-        "full; a white halo means its doors are open. Dot: people waiting, by the door of the elevator they were "
-        "given; bigger and redder means more people. White flash: someone has just called. Red flash: someone "
+        "Square: an elevator, with the number of people inside; its outline fills as it fills up and turns red when "
+        "full; a white frame means its doors are open; the arrow shows which way it is going. Dot: people waiting, "
+        "by the door of the elevator they were given; bigger and redder means more people. White flash: someone has just called. Red flash: someone "
         "was left behind by a full elevator."
     )
 
@@ -208,9 +208,9 @@ def test_compare_writes_one_page_with_a_building_per_scheduler_for_each_traffic_
         assert len(first_calls(runs[0])) == 20
         assert first_calls(runs[0]) == first_calls(runs[1]) == first_calls(runs[2])
     assert data["legend"] == "The three buildings get exactly the same people, calling at the same moments. " + (
-        "Circle: an elevator, with the number of people inside; its ring fills as it fills up and turns red when "
-        "full; a white halo means its doors are open. Dot: people waiting, by the door of the elevator they were "
-        "given; bigger and redder means more people. White flash: someone has just called. Red flash: someone "
+        "Square: an elevator, with the number of people inside; its outline fills as it fills up and turns red when "
+        "full; a white frame means its doors are open; the arrow shows which way it is going. Dot: people waiting, "
+        "by the door of the elevator they were given; bigger and redder means more people. White flash: someone has just called. Red flash: someone "
         "was left behind by a full elevator."
     )
 
@@ -341,7 +341,7 @@ def test_compare_can_show_chosen_schedulers_only_and_its_legend_counts_the_build
     data = page_data(page)
     [page_set] = data["sets"]
     assert [run["scheduler"] for run in page_set["runs"]] == ["Round robin", "Lowest added time"]
-    assert data["legend"].startswith("The two buildings get exactly the same people, calling at the same moments. Circle:")
+    assert data["legend"].startswith("The two buildings get exactly the same people, calling at the same moments. Square:")
     assert stdout.split("\n")[2].startswith("round-robin") and stdout.split("\n")[3].startswith("lowest-added-time")
     site = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")  # published at /passed-over/ (E15)
     assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
@@ -392,7 +392,7 @@ def test_compare_with_a_sky_lobby_writes_its_own_page_with_the_building_without_
         "In the building with the sky "
         "lobby, express elevators stop only at floors 1 and 30, low elevators at floors 1 to 29 and high elevators at "
         "floors 30 to 60; low and high elevators never meet, so a trip between their floors takes a low elevator to "
-        "floor 1, an express to floor 30 and a high elevator from there, or the same the other way. Circle: an elevator,"
+        "floor 1, an express to floor 30 and a high elevator from there, or the same the other way. Square: an elevator,"
     )
     table = stdout.split("\n")[1:4]  # under the first title: header, then a row per building
     assert table[0].split()[:3] == ["building", "avg", "wait"]

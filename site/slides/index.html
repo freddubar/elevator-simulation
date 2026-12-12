@@ -61,12 +61,19 @@
   [data-step]:not(.on) { display: none; }
   .diagram { flex: none; height: 64vh; }
   .diagram text { font: 13px -apple-system, Helvetica, Arial, sans-serif; fill: #9aa6b8; }
-  .diagram .car { fill: #1d2433; stroke: #9aa6b8; stroke-width: 1.5; }
+  /* The elevators as on the animation page (E7): a square with the number inside, its outline filling as it fills up. */
+  .diagram .car { fill: #171d29; stroke: #ffffff18; stroke-width: 4; }
+  .diagram .load { fill: none; stroke: #4fd1c5; stroke-width: 4; }
+  .diagram .count { fill: #fff; font-weight: 700; font-size: 12px; text-anchor: middle; }
   .diagram .car-text { fill: #fff; font-weight: 600; }
+  .diagram .arrow line { stroke: #4fd1c5; stroke-width: 2.5; }
+  .diagram .arrow path { fill: #4fd1c5; }
+  #e2 .arrow, .diagram .arrow.still { display: none; }  /* idle, or at the end of its try */
+  .try-e2 #e2 .arrow:not(.still) { display: inline; }
   #e1, #e2 { transition: transform 0.4s linear; }
-  .try-e1 #e1 .car, .try-e2 #e2 .car { stroke: #4fd1c5; }
-  .chosen #e2 .car { fill: #4fd1c5; stroke: #4fd1c5; }
-  .chosen #e2 .car-text { fill: #10141c; }
+  .try-e1 #e2, .try-e2 #e1, .chosen #e1 { opacity: 0.45; }  /* the elevator not being tried */
+  .chosen #e2 .car { fill: #4fd1c5; }
+  .chosen #e2 .count { fill: #10141c; }
   .diagram .aboard { fill: #e5c07b; opacity: 0; }
   .diagram .aboard.on, #cara-off.on { opacity: 1; }
   #cara.gone { opacity: 0.15; }
@@ -124,8 +131,8 @@
       <text x="8" y="396">1</text><text x="8" y="340">3</text><text x="8" y="256">6</text><text x="8" y="172">9</text><text x="2" y="60">13</text>
       <line x1="120" y1="40" x2="120" y2="404" stroke="#ffffff33"/><line x1="230" y1="40" x2="230" y2="404" stroke="#ffffff33"/>
       <text x="111" y="420">E1</text><text x="221" y="420">E2</text>
-      <g id="e1"><rect class="car" x="96" y="380" width="48" height="24" rx="4"/><text class="car-text" x="103" y="397">A B</text><circle class="aboard" cx="136" cy="392" r="5"/></g>
-      <g id="e2"><rect class="car" x="206" y="380" width="48" height="24" rx="4"/><circle class="aboard" cx="230" cy="392" r="5"/></g>
+      <g id="e1"><path class="car" d="M120,377 H131 A4,4 0 0 1 135,381 V403 A4,4 0 0 1 131,407 H109 A4,4 0 0 1 105,403 V381 A4,4 0 0 1 109,377 Z"/><path class="load" d="M120,377 H131 A4,4 0 0 1 135,381 V403 A4,4 0 0 1 131,407 H109 A4,4 0 0 1 105,403 V381 A4,4 0 0 1 109,377 Z"/><text class="count" x="120" y="397">2</text><circle class="aboard" cx="128" cy="400" r="3.5"/><g class="arrow"><line x1="120" y1="373" x2="120" y2="364"/><path d="M120,359 L114,367 L126,367 Z"/></g></g>
+      <g id="e2"><path class="car" d="M230,377 H241 A4,4 0 0 1 245,381 V403 A4,4 0 0 1 241,407 H219 A4,4 0 0 1 215,403 V381 A4,4 0 0 1 219,377 Z"/><path class="load" d="M230,377 H241 A4,4 0 0 1 245,381 V403 A4,4 0 0 1 241,407 H219 A4,4 0 0 1 215,403 V381 A4,4 0 0 1 219,377 Z"/><text class="count" x="230" y="397">0</text><circle class="aboard" cx="238" cy="400" r="3.5"/><g class="arrow"><line x1="230" y1="373" x2="230" y2="364"/><path d="M230,359 L224,367 L236,367 Z"/></g></g>
       <g id="cara"><circle class="lobby" cx="318" cy="252" r="9"/><text class="car-text" x="333" y="257">Cara → 9</text></g>
       <g id="cara-off"><circle class="lobby" cx="318" cy="168" r="9"/><text class="car-text" x="333" y="173">Cara, at 9</text></g>
     </svg>
@@ -340,11 +347,14 @@
 <script>
 const slides = [...document.querySelectorAll("section")];
 const DIAGRAM = ["try-none", "try-e1", "try-e2", "chosen"];  // slide 3: what the diagram plays at each step
-// Slide 3: each try's floor at every time step since Cara's call (one step per floor and per stop, A4), and its stops.
+// Slide 3: each try's floor and people on board at every time step since Cara's call (one step per floor and per stop, A4),
+// and its stops.
 const TRIES = {
   "try-e1": { elevator: "e1", floors: [3, 4, 5, 6, 6, 7, 8, 9, 9, 10, 11, 12, 13, 13], on: 4, off: 8,
+              load: [2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 2, 0],
               stops: { 4: "Cara gets on at floor 6", 8: "Cara gets off at floor 9", 13: "Anna and Ben get off at floor 13 (step 11 without Cara)" } },
   "try-e2": { elevator: "e2", floors: [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 9], on: 6, off: 10,
+              load: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0],
               stops: { 6: "Cara gets on at floor 6", 10: "Cara gets off at floor 9" } },
 };
 let current = 0, step = 0, timer;
@@ -368,9 +378,16 @@ function show(n, s = 0) {
 
 function place(elevator, floor) { document.getElementById(elevator).style.transform = `translateY(${-(floor - 1) * 28}px)`; }
 
+function load(elevator, n) {  // the number inside, and the outline filled for n of the 10 places (E7)
+  const g = document.getElementById(elevator), outline = 8 * 15 - (8 - 2 * Math.PI) * 4;  // a 30-wide square, corners of 4
+  g.querySelector(".count").textContent = n;
+  g.querySelector(".load").style.strokeDasharray = `${outline * n / 10} ${outline}`;
+}
+
 function play(run) {  // slide 3: puts both elevators and Cara back where they start, then plays a try, one time step every 0.4 s
   const $ = id => document.getElementById(id);
-  place("e1", 3); place("e2", 1);
+  place("e1", 3); place("e2", 1); load("e1", 2); load("e2", 0);
+  for (const arrow of document.querySelectorAll(".diagram .arrow")) arrow.classList.remove("still");
   $("tries").className = run ? "card" : "";
   $("tries").replaceChildren();  // the count and the stops of any try before go with it
   $("cara").classList.remove("gone");
@@ -381,7 +398,8 @@ function play(run) {  // slide 3: puts both elevators and Cara back where they s
   $("tries").append(Object.assign(document.createElement("p"), { id: "clock" }), Object.assign(document.createElement("ul"), { id: "stops" }));
   let t = 0;
   const tick = () => {
-    place(run.elevator, run.floors[t]);
+    place(run.elevator, run.floors[t]); load(run.elevator, run.load[t]);
+    $(run.elevator).querySelector(".arrow").classList.toggle("still", t === run.floors.length - 1);
     $("clock").textContent = `Time steps since Cara's call: ${t}`;
     $("cara").classList.toggle("gone", t >= run.on);
     aboard.classList.toggle("on", t >= run.on && t < run.off);
