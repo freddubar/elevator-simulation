@@ -619,7 +619,8 @@ def test_section_3_5_says_what_is_not_checked_with_the_tests_own_sizes():
     assert re.findall(r"^- \*\*([^*]+)\*\*:", part, re.M) == [
         "That everyone is served eventually, in every building", "The rules in bigger buildings", "Real traffic",
         "How close to the best possible schedule", "How a page looks"]
-    assert f"the crowd test makes up {BUILDINGS} such buildings and lowest added time gets that passenger on board in all of them" in part
+    assert (f"the crowd test makes up {BUILDINGS} such buildings, and under lowest added time that passenger's wait does not grow "
+            f"when the crowd lasts {CROWD_UNTIL[1] // CROWD_UNTIL[0]} times longer, in all of them") in part
     assert f"covers only the random buildings, kept small so that all {RANDOM_BUILDINGS} run in seconds" in part
     assert "such as section 5's 60 floors and 300 passengers" in part and (
         "300 passengers over 1,800 time steps each, 3 elevators, 60 floors" in readme_part("### 5.1 The three schedulers compared"))
