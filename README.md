@@ -115,7 +115,7 @@ The brief sets the scheduler three goals and one rule:
 
 ## 3. How the results are checked
 
-Checked the way results are usually checked in AI work: first the criteria, then a check for each, then the scheduler measured against simpler ones on the same traffic. The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 267 tests, run by GitHub on every push and pull request.
+Checked the way results are usually checked in AI work: first the criteria, then a check for each, then the scheduler measured against simpler ones on the same traffic. The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 268 tests, run by GitHub on every push and pull request.
 
 ### 3.1 The brief's rules: they must hold in every run
 
@@ -169,7 +169,7 @@ Not asked by the brief. Five were set on the first day, 7 December; fairness cam
 | **Always true** | 11 | The computer makes up 150 small buildings at random, runs every scheduler in each, and after every run checks the rules that must always hold (listed below); then it runs the same buildings again with the sky lobby option on, where a building is big enough for one (3 elevators and 4 floors or more), and again with call history on for lowest added time and nearest car. Also the crowd test (3.1). | Bigger buildings (more than 4 elevators, 15 floors or 20 passengers), and how long anyone waits beyond the crowd test's buildings (see [Known limits](#57-known-limits)). |
 | **Generated traffic** | 19 | The same seed always gives the same requests, and each pattern has its shape (in the morning, most trips start at floor 1 going up). | That the traffic is like a real building's: its shares are assumptions ([D7](docs/assumptions.md#d7 "D7: The algorithms are compared on three generated traffic patterns plus the brief's 3-row sample: morning (about 80% of trips start at floor 1 going up), evening (most trips go down to floor 1) and lunchtime (people going out to lunch and coming back: in the first half of the period about 80% of trips go down to floor 1, in the second half about 80% start at floor 1 going up; the one going back up is not tied to anyone who went down, since the elevators see only the flow). Generation uses a fixed random seed so results can be repeated. How: call times are drawn at random across the period (at lunchtime, the lobby trips' within their half; with an odd number of steps the middle step belongs to both halves); in every pattern the other 20% of trips are random floor-to-floor, at any time; each pattern draws its own random numbers, so morning and evening are independent samples; ids are p1, p2, … in time order, zero-padded to the width of the passenger count (p001–p300 for 300); at least 1 passenger, 1 time step and 2 floors. The random 20% can also start or end at floor 1, so in a very small building the share is higher (morning, 2 floors: about 90%; 60 floors: about 80%). python -m elevator compare runs all three patterns by default with 300 passengers over 1,800 time steps and seed 1 (--pattern, --passengers, --duration, --seed to change), or the requests in a CSV file (not both), and then says how many rows were skipped. --seeds N runs N traffics (seeds --seed to --seed+N-1) and shows, for each scheduler, the average over the runs, the lowest and highest run, the average 95th percentile, and in how many runs it had the lowest average (ties count for each); at least 1 run, and not together with a CSV file.")). |
 | **What is shown** | 83 | The command line, tables, charts and animation pages show the engine's own figures in the approved wording, and refuse settings they cannot run. | How a page looks: that is checked by eye on screenshots. The 14 that play a page in Chrome are skipped on a computer without Chrome. |
-| **Documents and size** | 32 | The README's counts, its fairness weight table, the result at its top and on the first slide against the Results tables, the tables in 5.1, 5.3 and 5.5 against a fresh run of their commands, and every decimal figure on the slides match the code or the README; every link leads somewhere, every check in section 3 links to its test, and every rule the README names links to its row with the rule's text shown on hover; the engine stays within 850 lines. | That the tables in 5.4 and 5.6 match a fresh run: they are copied from the commands they name. |
+| **Documents and size** | 33 | The README's counts, its fairness weight table, the result at its top and on the first slide against the Results tables, the tables in 5.1, 5.3 and 5.5 against a fresh run of their commands, and every decimal figure on the slides match the code or the README; every link leads somewhere, every check in section 3 links to its test, and every rule the README names links to its row with the rule's text shown on hover; the engine stays within 850 lines. | That the tables in 5.4 and 5.6 match a fresh run: they are copied from the commands they name. |
 
 - **The always-true rules** (`tests/test_invariants.py`): everyone arrives; elevators move at most one floor per step and stay within the floors they stop at; no elevator carries more than its capacity; people board at their origin and get off at their destination (or change at floor 1 or the sky lobby) with the elevator there; on every ride, the elevator only moves toward the floor where the passenger gets off; nobody is faster than a private elevator; each passenger's wait is all their waits added; the summary matches the passenger records and the events log; no scheduler sees a call before its time.
 - **How much of the engine the tests run**: 517 of the 522 lines the measuring tool counts (99%), measured on 10 December. The 5 left are safety exits (a run with no passengers, an elevator with nowhere left to go) and the two-line hand-over to the command line, whose tests run it as a separate program. To measure it again: `pip install coverage`, then `coverage run --source=elevator -m pytest` and `coverage report`. The measuring tool slows every test down, so the slowest ones, such as the overload test, can run past their 10-second limit and fail; that is expected.
@@ -190,15 +190,27 @@ Not asked by the brief. Five were set on the first day, 7 December; fairness cam
 
 Python 3.11 or later; the simulation uses the standard library only. Check with `python3 --version`; if it is older (macOS ships 3.9), install a newer one (for example `brew install python@3.11`) and use `python3.11` in place of `python3` below.
 
-### 4.1 Run one simulation: `run`
-
 ```sh
 git clone https://github.com/freddubar/elevator-simulation.git
 cd elevator-simulation
+```
+
+Everything runs from that folder as `python3 -m elevator` followed by one of four commands:
+
+| Command | What it does | What you get | Time |
+|---|---|---|---|
+| [`run FILE`](#41-run-one-simulation-run) | runs one simulation on the requests in a CSV file | a summary on screen; two logs and an animation page in `output/` | under a second |
+| [`compare`](#42-compare-the-schedulers-compare) | runs the three schedulers on exactly the same people | one table per traffic pattern; `output/compare.html` | about a second |
+| [`experiment NAME`](#43-try-one-setting-at-several-values-experiment) | runs one setting at several values on 10 random traffics per pattern | tables of averages, the source of the figures in [Results](#5-results) | 3 to 45 seconds |
+| [`charts`](#44-redraw-the-readmes-charts-charts) | runs the experiments behind the README's four charts again and redraws them | four SVG files in `docs/figures/` | about 45 seconds |
+
+### 4.1 Run one simulation: `run`
+
+```sh
 python3 -m elevator run examples/brief_sample.csv
 ```
 
-`examples/brief_sample.csv` holds the brief's three requests (`time,id,source,dest`). The run prints the summary and writes the two logs and an animation page to `output/`:
+`examples/brief_sample.csv` holds the brief's three requests (`time,id,source,dest`). The run prints this summary:
 
 ```text
 Scheduler: lowest-added-time
@@ -220,11 +232,11 @@ Events log:    output/events.csv
 Animation:     output/animation.html
 ```
 
-- `output/positions.csv`: one row per time step from 0, with every elevator's floor (`time,E1,E2,E3`), as the brief asks.
-- `output/events.csv`: one row per thing that happened to a passenger (`assigned`, `boarded`, `left_behind`, `arrived`), so any passenger's trip can be checked by hand.
-- `output/animation.html`: the run replayed as an animation; double-click it to open it in a browser (it works offline).
+and writes three files to `output/`:
 
-Options for `run`:
+- `positions.csv`: one row per time step from 0, with every elevator's floor (`time,E1,E2,E3`), as the brief asks.
+- `events.csv`: one row per thing that happened to a passenger (`assigned`, `boarded`, `left_behind`, `arrived`), so any passenger's trip can be checked by hand.
+- `animation.html`: the run replayed step by step; double-click it to open it in a browser (it works offline). Each elevator is a square with the number of people on board, people waiting are dots by the door of the elevator they were given, and the counters and latest events are under the building; `?t=500` at the end of the page's address opens it paused at step 500.
 
 | Option | Default | |
 |---|---|---|
@@ -239,45 +251,72 @@ Options for `run`:
 ### 4.2 Compare the schedulers: `compare`
 
 ```sh
-python3 -m elevator compare                          # morning, evening and lunchtime traffic
-python3 -m elevator compare --pattern morning --passengers 500 --seed 2
-python3 -m elevator compare examples/brief_sample.csv  # or any CSV file
-python3 -m elevator compare --seeds 10                 # 10 random traffics per pattern, summarised
-python3 -m elevator compare --seeds 10 --weight 0      # lowest added time ignoring the delay to others
-python3 -m elevator compare --call-history               # lowest added time and nearest car with call history on
-python3 -m elevator compare --sky-lobby 30 --elevators 6   # lowest added time without and with a sky lobby; writes output/sky-lobby.html
+python3 -m elevator compare
 ```
 
-Each table runs all three schedulers on exactly the same requests. `compare` also writes `output/compare.html`: the three schedulers side by side on one clock, with a switch between the traffic patterns (none with `--seeds`). Generated traffic is repeatable: the same seed always gives the same requests. "vs best" says how many times longer an average trip takes than the best possible one, where every passenger has their own elevator waiting at their floor; [Results](#5-results) explains it with an example.
+Runs lowest added time, nearest car and round robin on exactly the same people: 300 people calling over 1,800 time steps in a 60-floor building with 3 elevators, once for each traffic pattern (morning, evening, lunchtime). It prints one table per pattern; the morning one:
 
-### 4.3 Experiments: `experiment`
+```text
+Traffic: morning, 300 passengers over 1800 time steps, seed 1 (3 elevators, 60 floors, capacity 10)
+scheduler          avg wait  p95 wait  avg total  vs best  p95 total  max total  left behind
+lowest-added-time     26.15        58      58.64    1.93x        106        138            0
+nearest-car           45.65       117      77.86    2.56x        158        193            1
+round-robin           53.90       110      85.59    2.82x        152        173            0
+Best possible average total: 30.37 (each passenger with their own elevator)
+```
+
+"vs best" says how many times longer an average trip takes than the best possible one, where every passenger has their own elevator waiting at their floor; [Results](#5-results) explains it with an example.
+
+It also writes `output/compare.html`, the page published at the link at the top: the three schedulers replaying the same people side by side on one clock, a switch between the traffic patterns, and a "Follow:" box where a passenger id shows that person's trip under each scheduler; clicking a line in the latest events does the same, and `?follow=p102` at the end of the address opens the page following p102.
+
+| Add | What changes |
+|---|---|
+| `--pattern morning --passengers 500 --seed 2` | one pattern only, 500 people, another random traffic (the same seed always gives the same people) |
+| `examples/brief_sample.csv`, or any CSV file | the requests in that file instead of generated people |
+| `--seeds 10` | 10 random traffics per pattern, summarised in one row per scheduler: its average, lowest and highest run, and how often it was best; no page |
+| `--weight 0` | lowest added time ignores the delay to people already assigned ([5.2](#52-fairness-vs-efficiency-the-fairness-weight)) |
+| `--call-history` | lowest added time and nearest car use where people called from recently ([5.6](#56-with-call-history)) |
+| `--sky-lobby 30 --elevators 6` | lowest added time only, without and with a sky lobby at floor 30; writes `output/sky-lobby.html` instead ([5.5](#55-express-elevators-and-a-sky-lobby)) |
+
+### 4.3 Try one setting at several values: `experiment`
 
 ```sh
-python3 -m elevator experiment weights                 # lowest added time at weights 0 to 8, about 10 seconds
-python3 -m elevator experiment elevators               # every scheduler with 1 to 6 elevators, about 14 seconds
-python3 -m elevator experiment load                    # every scheduler with 100 to 600 passengers, about 25 seconds
-python3 -m elevator experiment sky-lobby               # lowest added time with 3 and 6 elevators, without and with a sky lobby, about 5 seconds
-python3 -m elevator experiment call-history            # lowest added time and nearest car with call history off and on, about 45 seconds
-python3 -m elevator experiment load --loads 50,100,150 --elevators 2 --pattern morning
+python3 -m elevator experiment weights
 ```
 
-Runs each setting on the same 10 random traffics per pattern (`--seeds`, `--pattern`, `--passengers`, `--duration` and the building options change them), and prints a table per pattern with each figure averaged over the runs. The runs are shared out over the computer's cores.
+Runs one setting at several values, each value on the same 10 random traffics per pattern, and prints a table per pattern with each figure averaged over the 10 runs. The morning table of `weights`:
 
-### 4.4 Charts: `charts`
+```text
+Traffic: morning, 300 passengers over 1800 time steps, seeds 1-10 (3 elevators, 60 floors, capacity 10)
+weight  avg total  p95 wait  p99 wait  worst wait
+0           58.33      58.0      76.0       104.8
+0.25        58.18      57.3      72.5        92.5
+0.5         58.44      57.5      69.6        83.5
+1           58.69      58.2      70.2        82.2
+2           59.14      60.1      74.2        96.1
+4           62.91      71.0      87.0       106.3
+8           68.14      82.3      96.2       107.1
+```
+
+| Experiment | What it changes | Read in |
+|---|---|---|
+| `weights` | lowest added time's fairness weight, from 0 to 8 | [5.2](#52-fairness-vs-efficiency-the-fairness-weight) |
+| `elevators` | 1 to 6 elevators, every scheduler | [5.3](#53-elevators-needed) |
+| `load` | 100 to 600 people, every scheduler | [5.4](#54-breaking-point) |
+| `sky-lobby` | 3 and 6 elevators, without and with a sky lobby at floor 30, lowest added time | [5.5](#55-express-elevators-and-a-sky-lobby) |
+| `call-history` | how much of the next callers' delay counts (0 is call history off, 0.1 on), lowest added time and nearest car; then again on 10 more traffics per pattern, kept for checking | [5.6](#56-with-call-history) |
+
+`--pattern`, `--seeds`, `--passengers`, `--duration` and the building options change the traffics, and `--loads 50,100,150` the loads `load` tries. The runs are shared out over the computer's cores.
+
+### 4.4 Redraw the README's charts: `charts`
 
 ```sh
-python3 -m elevator charts                         # writes five SVGs under docs/figures/
-python3 -m elevator charts --seeds 20               # average across 20 reproducible seeds
-python3 -m elevator charts --out-dir /tmp/my-charts # choose another output directory
+python3 -m elevator charts
 ```
 
-The fairness weight chart shows average total time and the mean of each run's 95th percentile wait at each weight from 0 to 8, one line per traffic pattern. The morning, evening and lunchtime load charts show P50, P95 and P99 wait as passenger counts rise, with one line per scheduler, 3 elevators on the left and 5 elevators on the right (`python -m elevator experiment load --elevators 5`), each row's two panels on the same scale. Percentile values are the **average of per-run percentiles**, not percentiles pooled across passengers. The code that draws them uses only the standard library; they are linked below so they display in the repo.
+Runs the experiments behind the README's four charts again and redraws them in `docs/figures/`, replacing the ones there: the fairness weight chart in [5.2](#52-fairness-vs-efficiency-the-fairness-weight) and the morning, evening and lunchtime wait charts in [5.4](#54-breaking-point). `--seeds 20` averages over 20 traffics instead of 10, and `--out-dir DIR` writes them elsewhere. Each point of a wait chart is the average of the runs' percentiles, not a percentile of every passenger pooled. The code that draws them uses only the standard library.
 
-### 4.5 The animation
-
-Every `run` also writes `output/animation.html`, and every `compare` writes `output/compare.html`: double-click either to replay it in a browser, offline. Each building shows its elevators moving (the number inside is how many people are on board; the square's outline fills as it fills up), people waiting as dots by the door of the elevator they were given, a flash where someone calls, the counters, the latest events and a "People waiting" chart. On the compare page the three schedulers replay the same people side by side; type a passenger id in "Follow:" (or click a line in the latest events) to follow one trip under each scheduler. Adding `?t=500` to the page's address opens it paused at step 500, and `?follow=p102` follows p102.
-
-### 4.6 From Python
+### 4.5 From Python
 
 ```python
 from elevator.simulation import Config, simulate
@@ -293,36 +332,38 @@ print(result.passengers["ben"].total)    # 23
 
 Rows can be tuples or dicts with the brief's columns. The result holds the elevator names, the positions, the events, one record per passenger, the summary and the skipped rows.
 
-### 4.7 Tests
+### 4.6 Tests
 
 ```sh
 python3 -m pip install ".[test]"
 python3 -m pytest          # about 3 minutes (the Chrome ones are skipped without Chrome)
 ```
 
-### 4.8 Where the code is
+### 4.7 Where the code is
 
 Two packages ([docs/design.md](docs/design.md)). `elevator/` is the rules engine: 845 lines of Python in all, kept within 850 by a test. `elevator_display/` only shows or summarises results, and the engine imports nothing from it apart from the two-line hand-over to the command line.
 
+![How a run goes through the code. cli.py reads your command, and your CSV file if you give one; otherwise traffic.py makes random people from a seed. inputs.py checks every row and skips a bad one with its reason. simulation.py, the clock, then repeats at every time step until everyone has arrived: 1. schedulers.py gives each new call an elevator; 2. sweep.py moves each elevator one step: stops, boards, leaves behind; 3. simulation.py records every elevator's floor and keeps the events. model.py holds the records they pass around. The result, every elevator's floor at every step, every event, each passenger's trip and the summary, goes to reports.py (summary and tables, positions.csv, events.csv), animation.py (animation.html, compare.html), comparison.py (compare --seeds), experiments.py (experiment) and charts.py (the README's charts, from experiments.py).](docs/figures/code-layout.svg)
+
 ```text
-elevator/               the rules engine: read these six files to understand the simulation
-  model.py              plain data
-  inputs.py             checking input rows
-  sweep.py              how one elevator moves in a step
-  simulation.py         the time-step loop
-  schedulers.py         the three schedulers
-  traffic.py            generated traffic
-  __main__.py           two lines that hand over to the command line
+elevator/               the rules engine: everything that decides what happens in the building
+  model.py              the records the other files pass around: a request, a call, an event, one passenger's trip, the summary
+  inputs.py             checks each input row and skips a bad one with its reason (a floor outside the building, the same floor twice)
+  simulation.py         the clock: at each time step it hands that step's calls to the scheduler, moves every elevator, records what happened
+  schedulers.py         decides which elevator gets each call: lowest added time, nearest car or round robin
+  sweep.py              how one elevator moves in one time step: where it goes next, when it stops, who gets on, who is left behind
+  traffic.py            makes random morning, evening or lunchtime people from a seed: the same seed, the same people
+  __main__.py           two lines that hand `python3 -m elevator` over to the command line
   __init__.py           one line
 elevator_display/       everything that only shows results
-  cli.py                the command line
-  reports.py            summary text, tables and logs
-  comparison.py         figures over several runs
-  experiments.py        settings over many runs
-  charts.py             the README's charts
-  page_shots.py         the README's screenshots of the animation page
-  animation.py          works out what every time step of a run looks like
-  animation_page.html   the page that draws it in the browser
+  cli.py                the command line: reads the command and its options and calls the files above
+  reports.py            turns results into text: the summary, the compare and experiment tables, positions.csv and events.csv
+  comparison.py         each scheduler's figures over several runs (compare --seeds): average, lowest and highest run, how often best
+  experiments.py        runs one setting at several values on the same traffics, averages each value's figures, finds the breaking point
+  charts.py             draws the experiment figures as the README's charts
+  page_shots.py         takes the README's screenshots of the animation page (2.3) in headless Chrome
+  animation.py          works out what every time step of a run looks like: elevators, waiting people, counters, events
+  animation_page.html   the page that draws those time steps in the browser
   __init__.py           one line
 ```
 
@@ -571,9 +612,9 @@ Every point of the brief, ✅ where it is delivered, ⚠️ where only partly an
 | ⚠️ | Every passenger is served eventually: everyone arrives in every run; with lowest added time and 2 or more elevators, a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would, so in the cases tested their wait stops growing; under round robin or nearest car, or with a single elevator, a passenger further along can still be passed again and again while new callers keep coming | [How the results are checked](#3-how-the-results-are-checked); the example in [How lowest added time meets the brief](#23-how-lowest-added-time-meets-the-brief) |
 | ✅ | Total time per passenger (wait plus travel) kept low | [Results](#5-results): lowest added time has the lowest average total time in all 30 runs |
 | ✅ | Each elevator's capacity and direction respected | [How it works](#2-how-it-works) and [How the results are checked](#3-how-the-results-are-checked) |
-| ✅ | The number of elevators, the number of floors and the capacity can be set | [How to run it](#4-how-to-run-it): `--elevators`, `--floors`, `--capacity`; `Config` [from Python](#46-from-python) |
+| ✅ | The number of elevators, the number of floors and the capacity can be set | [How to run it](#4-how-to-run-it): `--elevators`, `--floors`, `--capacity`; `Config` [from Python](#45-from-python) |
 | ✅ | A scheduler of my choice that meets these goals | [How it works](#2-how-it-works): lowest added time |
-| ✅ | A function that takes a list of requests (`time,id,source,dest`) | [From Python](#46-from-python): `simulate(rows)`; or a CSV file with `python3 -m elevator run` |
+| ✅ | A function that takes a list of requests (`time,id,source,dest`) | [From Python](#45-from-python): `simulate(rows)`; or a CSV file with `python3 -m elevator run` |
 | ✅ | No looking ahead in the requests beyond the current time step | [How it works](#2-how-it-works); checked in every random run ([How the results are checked](#3-how-the-results-are-checked)) |
 | ✅ | A log file of every elevator's position, one row per time step from 0 | `output/positions.csv` ([How to run it](#4-how-to-run-it)) |
 | ✅ | Summary statistics: min, max and average wait and total times, plus anything else notable | The summary `run` prints ([How to run it](#4-how-to-run-it)): also the median, 95th and 99th percentiles, left-behind count, best possible average, each elevator's use and the slowest passengers |
@@ -584,4 +625,4 @@ Every point of the brief, ✅ where it is delivered, ⚠️ where only partly an
 | ✅ | Bonus: fairness versus efficiency | [Fairness vs efficiency: the fairness weight](#52-fairness-vs-efficiency-the-fairness-weight) |
 | ✅ | A public GitHub repository with the Python code | This repository |
 | ✅ | A README with how to run it, the time spent, the assumptions and trade-offs, and what I'd improve | [How to run it](#4-how-to-run-it), [Time spent](#6-time-spent), [Assumptions](#1-assumptions-simplifications-and-trade-offs), [Next steps](#7-next-steps) |
-| ✅ | Optional: visualizations or statistics for the presentation | [The animation](#45-the-animation) (live link at the top) and the charts in [Results](#5-results) |
+| ✅ | Optional: visualizations or statistics for the presentation | The animation pages written by [`run`](#41-run-one-simulation-run) and [`compare`](#42-compare-the-schedulers-compare) (live link at the top) and the charts in [Results](#5-results) |
