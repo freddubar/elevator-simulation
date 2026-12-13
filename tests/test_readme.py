@@ -2,7 +2,8 @@
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
-worked out by rule F7 from the section's own table. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
+worked out by rule F7 from the section's own table; the tables in 5.1, 5.3 and 5.5, re-run from their commands; and every
+check section 3 links to, at its test's first line. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import functools
 import re
@@ -10,6 +11,11 @@ import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+
+import pytest
+
+from test_invariants import BUILDINGS as RANDOM_BUILDINGS, MOST_ELEVATORS, MOST_FLOORS, MOST_PASSENGERS
+from test_served_eventually import BUILDINGS, CROWD_UNTIL, failures
 
 ROOT = Path(__file__).resolve().parent.parent
 RULE_ROW = r"^\| ([A-Z]\d+) \|"  # a rule's row in docs/assumptions.md or docs/display-rules.md
@@ -45,9 +51,9 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
 
 
-KINDS_OF_TEST = {  # README section 3's table (Fred, 2026-12-10, #92): each kind and the test files it counts
+KINDS_OF_TEST = {  # README 3.4's table (Fred, 2026-12-10, #92): each kind and the test files it counts
     "Worked out by hand": ("test_simulation.py", "test_sky_lobby.py"),
-    "Always true": ("test_invariants.py",),
+    "Always true": ("test_invariants.py", "test_served_eventually.py"),
     "Generated traffic": ("test_traffic.py",),
     "What is shown": ("test_animation_in_browser.py", "test_animation_page.py", "test_charts.py",
                       "test_command_line.py", "test_experiments.py"),
@@ -92,7 +98,11 @@ def test_the_readme_is_numbered_with_the_brief_last():
     assert re.findall(r"^### (.+)$", results, re.M) == [
         "5.1 The three schedulers compared", "5.2 Fairness vs efficiency: the fairness weight", "5.3 Elevators needed",
         "5.4 Breaking point", "5.5 Express elevators and a sky lobby", "5.6 With call history",
-        "5.7 Compared with the usual ways of checking results", "5.8 Known limits"]
+        "5.7 Known limits"]
+    checks = readme.split("\n## 3. How the results are checked\n")[1].split("\n## ")[0]
+    assert re.findall(r"^### (.+)$", checks, re.M) == [  # Fred, 2026-12-12 (#130): sorted by criterion
+        "3.1 The brief's rules: they must hold in every run", "3.2 The brief's measure: total time per passenger",
+        "3.3 My own criteria", "3.4 Standard software checks", "3.5 What is not checked"]
 
 
 def test_every_link_inside_the_readme_leads_to_a_heading():
@@ -273,18 +283,18 @@ def readme_part(heading: str) -> str:
     return text[start: start + 1 + stop.start()] if stop else text[start:]
 
 
-KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under round robin or with a single elevator, someone further along can be passed again and again**",
+KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under round robin or nearest car, or with a single elevator, someone further along can be passed again and again**",
                 "**No upper limit on a request's time**")
 
 
 def test_the_known_limits_are_findings_at_the_end_of_results_not_assumptions():
     # Fred, #122: "those are conclusions that we made after trying the algorithm"
     assumptions = readme_part("## 1. Assumptions, simplifications and trade-offs")
-    limits = readme_part("### 5.8 Known limits")
+    limits = readme_part("### 5.7 Known limits")
     results = readme_part("## 5. Results")
     assert "Known limits" not in assumptions and not any(limit in assumptions for limit in KNOWN_LIMITS)
     assert all(limit in limits for limit in KNOWN_LIMITS)
-    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.8 is the last part of Results"
+    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.7 is the last part of Results"
 
 
 HOW_IT_WORKS_OPENING = """## 2. How it works
@@ -362,3 +372,87 @@ def test_section_2_1_shows_caras_example_as_a_picture_in_the_pages_look():
     for line in ["Step 4: Cara calls at floor 6, going to floor 9", *stops, "Added time: 8 + 4 = 12",
                  "Added time: 10 + 0 = 10", "10 is less than 12: Cara gets E2"]:
         assert f">{line}</text>" in picture, line
+
+
+def command_output(*arguments: str) -> str:
+    return subprocess.run([sys.executable, "-m", "elevator", *arguments], cwd=ROOT, capture_output=True, text=True,
+                          check=True).stdout
+
+
+@pytest.mark.slow
+def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
+    readme = readme_part("### 5.1 The three schedulers compared")
+    assert "`python3 -m elevator compare --seeds 10`" in readme
+    fresh = {}  # (pattern, scheduler): every figure the command prints for it, in the table's order
+    for block in command_output("compare", "--seeds", "10").split("Traffic: ")[1:]:
+        pattern = block.split(",")[0].capitalize()
+        for name, *figures in re.findall(r"^([a-z-]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+x)\s+([\d.]+)\s+(\d+ of \d+)$", block, re.M):
+            fresh[pattern, name.replace("-", " ")] = figures
+    stated, pattern = {}, None
+    for row in re.findall(r"^\| ?(Morning|Evening|Lunchtime|) ?\| (.*) \|$", readme, re.M):
+        pattern = row[0] or pattern
+        name, *figures = [cell.strip("* ") for cell in row[1].split(" | ")]
+        stated[pattern, name] = figures
+    assert len(stated) == 9 and stated == fresh, "README 5.1 no longer matches `compare --seeds 10`: copy the new table"
+
+
+def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:
+    """Each traffic pattern's tables in an `experiment` command's output: a list of rows of figures per table."""
+    tables = {}
+    for block in output.split("Traffic: ")[1:]:
+        pattern = block.split(",")[0].capitalize()
+        tables[pattern] = [re.findall(r"^(\d+)\s+([\d.]+)\s+([\d.]+)(?:\s+([\d.]+))?$", table, re.M)
+                           for table in re.split(r"^[A-Z0-9][^\n]*:\n", block, flags=re.M)[1:]]
+    return {pattern: [[tuple(f for f in row if f) for row in table] for table in pair] for pattern, pair in tables.items()}
+
+
+@pytest.mark.slow
+def test_the_tables_in_5_3_match_a_fresh_run_of_their_command():
+    # 5.3 also backs the result at the top: 3 elevators under lowest added time against 6 under nearest car, in the morning.
+    part = readme_part("### 5.3 Elevators needed")
+    assert "`python3 -m elevator experiment elevators`" in part
+    fresh = experiment_tables(command_output("experiment", "elevators"))
+    assert part.count("</table>") == 1  # the average total time; the command's 95th percentile wait is not shown
+    stated = [tuple(re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)) for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", part)]
+    expected = [(m[0], *m[1:], *e[1:], *l[1:]) for m, e, l in zip(fresh["Morning"][0], fresh["Evening"][0], fresh["Lunchtime"][0])]
+    assert len(expected) == 6 and stated == expected, "README 5.3's table no longer matches `experiment elevators`"
+
+
+@pytest.mark.slow
+def test_the_table_in_5_5_matches_a_fresh_run_of_its_command():
+    part = readme_part("### 5.5 Express elevators and a sky lobby")
+    assert "`python3 -m elevator experiment sky-lobby`" in part
+    fresh = experiment_tables(command_output("experiment", "sky-lobby"))
+    expected = [(pattern, totals[0], totals[1], totals[2], waits[1], waits[2])
+                for pattern, (total_table, wait_table) in fresh.items() for totals, waits in zip(total_table, wait_table)]
+    stated = re.findall(r"^\| (Morning|Evening|Lunchtime) \| (\d+) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|$", part, re.M)
+    assert len(expected) == 6 and stated == expected, "README 5.5's table no longer matches `experiment sky-lobby`"
+
+
+def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
+    part = (ROOT / "README.md").read_text(encoding="utf-8").split("\n## 3. ")[1].split("\n## 4. ")[0]
+    assert not re.search(r"\]\(tests/test_\w+\.py#L\d+\)", part), "a link to a test's line without the test's name as hover text"
+    links = re.findall(r'\]\((tests/test_\w+\.py)#L(\d+) "(test_\w+)"\)', part)  # [By hand](tests/x.py#L12 "test_name")
+    assert len(set(links)) >= 12, "section 3 links each check to the test that makes it"  # 3.1 and 3.3 link 14 places
+    for path, line, name in links:
+        lines = (ROOT / path).read_text(encoding="utf-8").splitlines()
+        found = lines[int(line) - 1] if int(line) <= len(lines) else "past the end of the file"
+        assert found.startswith(f"def {name}("), f"{path}#L{line} should be the first line of {name}, not {found.strip()!r}: point the link at it again"
+
+
+@pytest.mark.slow
+def test_round_robin_and_nearest_car_fail_the_crowd_test_as_many_times_as_section_3_1_says():
+    round_robin, nearest_car = len(failures("round-robin")), len(failures("nearest-car"))
+    row = next(line for line in (ROOT / "README.md").read_text(encoding="utf-8").splitlines() if line.startswith("| **Every passenger is served eventually**"))
+    row = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", row)  # each link as the words a reader sees
+    assert f"in all {BUILDINGS} buildings; round robin fails it in {round_robin}, nearest car in {nearest_car} " in row
+    assert f"The crowd test: in {BUILDINGS} made-up buildings" in row
+    assert f"made to last {CROWD_UNTIL[1] // CROWD_UNTIL[0]} times longer" in row
+
+
+def test_section_3_states_the_random_runs_as_the_always_true_checks_make_them():
+    part = readme_part("## 3. How the results are checked")
+    sizes = f"{MOST_ELEVATORS} elevators, {MOST_FLOORS} floors"
+    assert f"one of {RANDOM_BUILDINGS} small buildings the computer makes up (up to {sizes} and {MOST_PASSENGERS} passengers)" in part
+    assert f"The computer makes up {RANDOM_BUILDINGS} small buildings at random" in part
+    assert part.count(f"more than {sizes} or {MOST_PASSENGERS} passengers") == 2  # 3.4's table and 3.5
