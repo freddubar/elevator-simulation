@@ -9,10 +9,10 @@ dependencies = []  # standard library only (assumption D6)
 test = ["pytest"]
 
 [tool.setuptools]
-packages = ["elevator", "elevator_display"]  # only the code: run and compare write output/ and site/ beside it
+packages = ["elevator", "elevator_tools"]  # only the code: run and compare write output/ and site/ beside it
 
 [tool.setuptools.package-data]
-elevator_display = ["animation_page.html"]  # the animation page's template
+elevator_tools = ["animation_page.html"]  # the animation page's template
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

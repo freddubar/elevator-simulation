@@ -231,7 +231,7 @@ def test_the_no_overbooking_example_in_section_2_3_is_what_the_run_does():
 
 def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():
     # F7 on the 3-elevator table in 5.4; the sentences once read the chart by eye ("from about 400", #99).
-    from elevator_display.experiments import breaking_point
+    from elevator_tools.experiments import breaking_point
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     section = readme.split("### 5.4 Breaking point\n")[1].split("\n### ")[0]
@@ -330,7 +330,7 @@ def test_how_it_works_opens_with_the_approved_lists_and_4_7_says_what_every_file
 
     assert HOW_IT_WORKS_OPENING in readme_as_read()
     where = readme_part("### 4.7 Where the code is")
-    files = [path.name for package in ("elevator", "elevator_display") for path in sorted((ROOT / package).iterdir())
+    files = [path.name for package in ("elevator", "elevator_tools") for path in sorted((ROOT / package).iterdir())
              if path.suffix in (".py", ".html")]
     for name in files:
         assert re.search(rf"^\s+{re.escape(name)}\s+\S", where, re.M), f"{name} on a line of its own, with what it does"

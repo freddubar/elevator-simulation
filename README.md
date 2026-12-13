@@ -352,7 +352,7 @@ python3 -m pytest          # about 3 minutes (the Chrome ones are skipped withou
 
 ### 4.7 Where the code is
 
-Two packages ([docs/design.md](docs/design.md)). `elevator/` is the rules engine: 845 lines of Python in all, kept within 850 by a test. `elevator_display/` only shows or summarises results, and the engine imports nothing from it apart from the two-line hand-over to the command line.
+Two packages ([docs/design.md](docs/design.md)). `elevator/` is the rules engine: 845 lines of Python in all, kept within 850 by a test. `elevator_tools/` holds everything that uses the engine without changing its rules: the command line, the comparisons and experiments that run it many times, the tables and logs, the charts and the animation pages. The engine imports nothing from it apart from the two-line hand-over to the command line.
 
 ![How a run goes through the code. cli.py reads your command, and your CSV file if you give one; otherwise traffic.py makes random people from a seed. inputs.py checks every row and skips a bad one with its reason. simulation.py, the clock, then repeats at every time step until everyone has arrived: 1. schedulers.py gives each new call an elevator; 2. sweep.py moves each elevator one step: stops, boards, leaves behind; 3. simulation.py records every elevator's floor and keeps the events. model.py holds the records they pass around. The result, every elevator's floor at every step, every event, each passenger's trip and the summary, goes to reports.py (summary and tables, positions.csv, events.csv), animation.py (animation.html, compare.html), comparison.py (compare --seeds), experiments.py (experiment) and charts.py (the README's charts, from experiments.py).](docs/figures/code-layout.svg)
 
@@ -366,7 +366,7 @@ elevator/               the rules engine: everything that decides what happens i
   traffic.py            makes random morning, evening or lunchtime people from a seed: the same seed, the same people
   __main__.py           two lines that hand `python3 -m elevator` over to the command line
   __init__.py           one line
-elevator_display/       everything that only shows results
+elevator_tools/         everything that uses the engine without changing its rules
   cli.py                the command line: reads the command and its options and calls the files above
   reports.py            turns results into text: the summary, the compare and experiment tables, positions.csv and events.csv
   comparison.py         each scheduler's figures over several runs (compare --seeds): average, lowest and highest run, how often best

@@ -1,2 +1,2 @@
-from elevator_display.cli import main
+from elevator_tools.cli import main
 main()

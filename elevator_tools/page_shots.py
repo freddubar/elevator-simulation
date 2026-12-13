@@ -1,6 +1,6 @@
 """The README's picture of Pia's example (display rule F13): screenshots of the published page itself, not a redrawing (#124).
 
-Run `python -m elevator_display.page_shots` (needs Google Chrome). It writes the page exactly as GitHub Pages publishes it at
+Run `python -m elevator_tools.page_shots` (needs Google Chrome). It writes the page exactly as GitHub Pages publishes it at
 /passed-over/, opens it in headless Chrome paused at each moment with Pia followed, and keeps only the two buildings with the
 lines under them, at twice the size so the picture stays sharp.
 """
