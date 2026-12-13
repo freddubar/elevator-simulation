@@ -94,12 +94,12 @@ def format_seed_comparison(figures: list[AcrossRuns]) -> str:
         for f in figures
     ]
     shortest = ", ".join(f"{f.scheduler} {f.shortest_wait} and {f.shortest_total}" for f in figures)
-    middle = ", ".join(f"{f.scheduler} {f.median_wait:.1f} and {f.left_behind:.1f}" for f in figures)
+    medians_and_left_behind = ", ".join(f"{f.scheduler} {f.median_wait:.1f} and {f.left_behind:.1f}" for f in figures)
     runs = figures[0].runs
     return "\n".join([
         _table(rows),
         f"Shortest wait and total in any run: {shortest}",
-        f"Median wait and times left behind, averaged over the runs: {middle}",
+        f"Median wait and times left behind, averaged over the runs: {medians_and_left_behind}",
         BEST_POSSIBLE.format(figures[0].best_possible_average, f"; average of the {runs} runs"),
     ])
 

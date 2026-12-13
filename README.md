@@ -1,6 +1,6 @@
 # Elevator simulation
 
-A discrete-time simulation of a **destination-dispatch** elevator system: each passenger gives their origin and destination when they call, is assigned one elevator straight away, and the building is simulated one time step at a time until everyone has arrived. Three schedulers can be compared on the same requests; the main one, **lowest added time**, gives the lowest waits and totals on every traffic pattern tried.
+A discrete-time simulation of a **destination-dispatch** elevator system: each passenger gives their origin and destination when they call, is assigned one elevator straight away, and the building is simulated one time step at a time until everyone has arrived. Three schedulers can be compared on the same requests; the main one, **lowest added time**, gives the lowest average waits and totals on every traffic pattern tried in a 60-floor building with 3 elevators.
 
 **The result:** on the same people, in a 60-floor building with 3 elevators and 300 passengers, lowest added time's average wait was 27–47% shorter than nearest car's and its average trip, wait plus travel, 16–28% shorter; in morning traffic, 3 elevators under lowest added time did better on average than 6 under nearest car ([Results](#5-results)).
 
@@ -187,7 +187,7 @@ All the tests, sorted by what they check; each test is counted once, so the rows
 
 - **How long anyone can wait, in general**: the crowd test covers the buildings it makes up; no test proves a limit for every building ([Known limits](#58-known-limits)).
 - **Bigger buildings in the random runs**: more than 4 elevators, 15 floors or 20 passengers.
-- **The tables in 5.6 and 5.7**: copied from their commands, not re-run by a test; the same goes for most figures in the Reading lines under the tables.
+- **The tables in 5.6 and 5.7**: copied from their commands, not re-run by a test; the same goes for most figures in the bullets under the tables.
 - **Real traffic**: the traffic is generated, and its shares are assumptions ([D7](docs/assumptions.md#d7 "D7: The algorithms are compared on three generated traffic patterns plus the brief's 3-row sample: morning (about 80% of trips start at floor 1 going up), evening (most trips go down to floor 1) and lunchtime (people going out to lunch and coming back: in the first half of the period about 80% of trips go down to floor 1, in the second half about 80% start at floor 1 going up; the one going back up is not tied to anyone who went down, since the elevators see only the flow). Generation uses a fixed random seed so results can be repeated. How: call times are drawn at random across the period (at lunchtime, the lobby trips' within their half; with an odd number of steps the middle step belongs to both halves); in every pattern the other 20% of trips are random floor-to-floor, at any time; each pattern draws its own random numbers, so morning and evening are independent samples; ids are p1, p2, … in time order, zero-padded to the width of the passenger count (p001–p300 for 300); at least 1 passenger, 1 time step and 2 floors. The random 20% can also start or end at floor 1, so in a very small building the share is higher (morning, 2 floors: about 90%; 60 floors: about 80%). python -m elevator compare runs all three patterns by default with 300 passengers over 1,800 time steps and seed 1 (--pattern, --passengers, --duration, --seed to change), or the requests in a CSV file (not both), and then says how many rows were skipped. --seeds N runs N traffics (seeds --seed to --seed+N-1) and shows, for each scheduler, the brief's summary figures over the runs: the average wait, the average time in the elevator (average total minus average wait), the average total, each run's worst wait and worst total averaged over the runs, how many times the best possible average total it is (\"vs best\"), and in how many runs it had the lowest average total (ties count for each); then, on one line, each scheduler's shortest wait and shortest total in any run, and on another its median wait and the times someone was left behind, averaged over the runs; at least 1 run, and not together with a CSV file.")).
 - **How far from the best possible schedule**: only planned ([7.1](#71-first-find-out-how-much-better-it-could-get)).
 - **How a page looks**: checked by eye on screenshots.
@@ -383,7 +383,7 @@ elevator_tools/         everything that uses the engine without changing its rul
 
 **Main findings**
 
-- Lowest added time has the shortest average wait and total in all 30 runs. Passengers spend about the same time inside the elevator under all three schedulers, so the whole gain is in the wait ([5.1](#51-the-three-schedulers-compared)).
+- Lowest added time has the shortest average wait and total, and the shortest total in all 30 runs. Passengers spend about the same time inside the elevator under all three schedulers, so the whole gain is in the wait ([5.1](#51-the-three-schedulers-compared)).
 - The busier the building, the bigger its lead: with 450 passengers its average total is 23–43% shorter than nearest car's; in a 20-floor building with 4 elevators, nearest car ties it in morning traffic ([5.2](#52-in-other-buildings)).
 - The fairness weight 1 gives the shortest worst wait in morning and lunchtime traffic; a lower weight would save at most 1.2 time steps on the average total ([5.3](#53-fairness-vs-efficiency-the-fairness-weight)).
 - With the same number of elevators, a sky lobby is slower in every pattern: about a third with 3 elevators, 12–18% with 6 ([5.4](#54-express-elevators-and-a-sky-lobby)).
@@ -393,7 +393,7 @@ elevator_tools/         everything that uses the engine without changing its rul
 
 ### 5.1 The three schedulers compared
 
-**Lowest added time has the shortest average wait and total in all 30 runs. Passengers spend about the same time inside the elevator under all three schedulers (31 to 32 time steps), so the whole gain is in the wait.**
+**Lowest added time has the shortest average wait and total, and the shortest total in all 30 runs. Passengers spend about the same time inside the elevator under all three schedulers (31 to 32 time steps), so the whole gain is in the wait.**
 
 | Traffic | Scheduler | Avg wait | Avg in elevator | Avg total | Worst wait | Worst total | vs best | Best in |
 |---|---|---|---|---|---|---|---|---|
@@ -461,7 +461,7 @@ The brief's bonus asks about the trade-off between “fairness” and “efficie
 added time = the new passenger's own time + weight × the delay to the people already in that elevator
 ```
 
-and gives the call to the elevator with the lowest added time. Weight 0 ignores the delay to others, 1 (the default) counts it as much as the new passenger's own time, and 8 counts it eight times. The scheduler never sees the average or the long waits: the weight only decides whom to favour, below 1 the new passenger, above 1 the people already assigned. At every weight, no overbooking applies as well ([C12](docs/assumptions.md#c12 "C12: Lowest added time does not overbook: it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind more times with it than without; among the other elevators it picks the lowest added time (C5). If every elevator would, it picks the lowest added time among them all. The new passenger may be the one left behind: they called last. This holds at every weight; with one elevator there is no choice.")).
+and gives the call to the elevator with the lowest added time. Weight 0 ignores the delay to others, 1 (the default) counts it as much as the new passenger's own time, and 8 counts it eight times. The scheduler never sees the average or the long waits: the weight only decides whom to favour, below 1 the new passenger, above 1 the people already assigned. At every weight, no overbooking applies as well ([C12](docs/assumptions.md#c12 "C12: Lowest added time does not overbook: it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind more times with it than without; among the other elevators it picks the lowest added time (C5). If every elevator would, it picks the lowest added time among them all. The new passenger may be the one left behind: they called last. This holds at every weight; with one elevator there is no choice.")): a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would.
 
 Example: in E1 the new passenger would arrive in 20 time steps, but E1's extra stops would delay the people already in it by 12 time steps in all; in E2 they would arrive in 30, and E2 has nobody to delay.
 
@@ -503,7 +503,7 @@ The same 60-floor building with a sky lobby at floor 30. Express elevators stop 
 
 ### 5.5 Elevators needed
 
-**In morning traffic, 3 elevators under lowest added time do better on average than 6 under nearest car (58.69 against 60.56), and their long waits are shorter (95th percentile wait 58.2 against 104.1).**
+**In morning traffic, 3 elevators under lowest added time do better on average than 6 under nearest car (58.69 against 60.56), and their long waits are shorter (95th percentile wait 58.2 against 104.1, worst wait 82.2 against 121.5).**
 
 <details>
 <summary>Average total time over the 10 runs, with 1 to 6 elevators</summary>
@@ -545,11 +545,11 @@ The breaking point is the first load at which a scheduler's 95th percentile wait
 
 - **With 3 elevators** (left), the 95th percentile wait more than doubles from its value at 100 passengers by 500 passengers under nearest car in every pattern, and by 600 under round robin and, in morning and lunchtime traffic, lowest added time (morning: 93 time steps at 500 passengers, 230 at 600); in evening traffic lowest added time's never doubles (58 with 100 passengers, 105 with 600).
 - **With 5 elevators** (right), lowest added time and round robin never break, and lowest added time's 95th percentile wait stays between 49 and 59; nearest car breaks at 400 passengers in the morning and 500 at lunchtime.
-- **Round robin breaks no sooner than lowest added time** because it is already slow at 100 passengers (morning 95th percentile wait 86.7, against 52.4), though its long waits are longer at every load.
+- **In morning and lunchtime traffic, round robin breaks no sooner than lowest added time** because it is already slow at 100 passengers (morning 95th percentile wait 86.7, against 52.4), though its long waits are longer at every load.
 - The loads stop at 600 because lowest added time slows sharply beyond that (one of the [known limits](#58-known-limits)); at 600 a run takes about 1 second.
 
 <details>
-<summary>95th percentile wait with 3 elevators, the left-hand panels' figures (the command also prints the median and 99th percentile)</summary>
+<summary>95th percentile wait with 3 elevators, the left-hand panels' figures (the command also prints the median, the 99th percentile and the worst wait)</summary>
 
 <table>
 <thead>

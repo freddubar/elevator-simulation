@@ -475,7 +475,7 @@ def test_the_tables_in_5_5_match_a_fresh_run_of_their_command():
     part = readme_part("### 5.5 Elevators needed")
     assert "`python3 -m elevator experiment elevators`" in part
     fresh = experiment_tables(command_output("experiment", "elevators"))
-    assert part.count("</table>") == 1  # the average total time; the command's 95th percentile wait is not shown
+    assert part.count("</table>") == 1  # the average total time; the command's 95th percentile and worst wait tables are not shown
     stated = [tuple(re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)) for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", part)]
     expected = [(m[0], *m[1:], *e[1:], *l[1:]) for m, e, l in zip(fresh["Morning"][0], fresh["Evening"][0], fresh["Lunchtime"][0])]
     assert len(expected) == 6 and stated == expected, "README 5.5's table no longer matches `experiment elevators`"
