@@ -456,6 +456,7 @@ def test_a_trip_with_a_change_holds_both_rides_and_the_follow_box_has_a_line_for
     }
 
 
+@pytest.mark.slow
 def test_only_the_default_comparison_links_to_the_sky_lobby_page(tmp_path):
     # The site publishes `compare` with its defaults; the sky lobby page runs the same traffic (E11, E13).
     _, page = compare_page(tmp_path)

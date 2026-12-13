@@ -258,6 +258,7 @@ def test_without_options_the_experiments_use_300_passengers_and_loads_of_100_to_
     assert [row[0] for row in tables(out, title)["lowest-added-time:"]] == ["100", "200", "300", "400", "500", "600"]
 
 
+@pytest.mark.slow
 def test_the_call_history_experiment_runs_each_share_for_both_schedulers_on_the_tuning_seeds_and_on_seeds_kept_for_checking():
     done = experiment(
         "call-history", "--pattern", "evening", "--seeds", "3", "--passengers", "150", "--duration", "300",
