@@ -499,7 +499,7 @@ def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
         lines = (ROOT / path).read_text(encoding="utf-8").splitlines()
         found = [i for i, source in enumerate(lines, 1) if source.startswith(f"def {name}(")]
         # A test added above shifts every link below it (three times on #135): name the line to copy.
-        assert found == [int(line)], f"{path}#L{line} should be #L{found[0]}, the first line of {name}" if found else f"{path} has no {name}"
+        assert found == [int(line)], f"{path}#L{line} should be #L{found[0]}, the first line of {name}: run python scripts/repoint_test_links.py" if found else f"{path} has no {name}"
 
 
 @pytest.mark.slow
