@@ -4,7 +4,7 @@ the README's order (numbered sections, the brief's checklist last), with every l
 examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
 worked out by rule F7 from the section's own table; the tables in 5.1, 5.3 and 5.5, re-run from their commands; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
-and their picture, its one table shape in 3.1 to 3.3, and 3.4's test files; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
+and their picture, its one table shape in 3.1 to 3.3, 3.2's rows asked as questions and answered in words with 5.1's figures, and 3.4's test files; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import functools
 import re
@@ -430,11 +430,7 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
         pattern = block.split(",")[0].capitalize()
         for name, *figures in re.findall(r"^([a-z-]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+x)\s+([\d.]+)\s+(\d+ of \d+)$", block, re.M):
             fresh[pattern, name.replace("-", " ")] = figures
-    stated, pattern = {}, None
-    for row in re.findall(r"^\| ?(Morning|Evening|Lunchtime|) ?\| (.*) \|$", readme, re.M):
-        pattern = row[0] or pattern
-        name, *figures = [cell.strip("* ") for cell in row[1].split(" | ")]
-        stated[pattern, name] = figures
+    stated = section_5_1_table()
     assert len(stated) == 9 and stated == fresh, "README 5.1 no longer matches `compare --seeds 10`: copy the new table"
 
 
@@ -543,9 +539,44 @@ def test_sections_3_1_to_3_3_share_one_table_shape():
     # Fred, 2026-12-12 (#135): one table, the test in its own column, explained once under the picture.
     part = readme_part("## 3. How the results are checked")
     assert ("3.1, 3.2 and 3.3 use one table: the criterion, how it is checked, the test that checks it (the link opens the "
-            "test in the code), and the result: ✅ holds, ⚠️ partly, ❌ not done.") in part
+            "test in the code), and the result: ✅ holds, ⚠️ partly, ❌ not done; 3.2 asks its criteria as questions and answers them in words.") in part
     for heading in ["### 3.1 The brief's rules: they must hold in every run", "### 3.2 The brief's measure: total time per passenger",
                     "### 3.3 My own criteria"]:
         rows = [line for line in readme_part(heading).splitlines() if line.startswith("|")]
         assert rows[0] == "| Criterion | How it is checked | Test | Result |", heading
         assert all(row.count(" | ") == 3 for row in rows[2:]), f"{heading}: every row has its four cells"
+
+
+def section_5_1_table() -> dict[tuple[str, str], list[str]]:
+    """README 5.1's table: (pattern, scheduler) → its figures, in the table's order."""
+    stated, pattern = {}, None
+    for row in re.findall(r"^\| ?(Morning|Evening|Lunchtime|) ?\| (.*) \|$", readme_part("### 5.1 The three schedulers compared"), re.M):
+        pattern = row[0] or pattern
+        name, *figures = [cell.strip("* ") for cell in row[1].split(" | ")]
+        stated[pattern, name] = figures
+    return stated
+
+
+def test_section_3_2_opens_with_the_result_and_answers_a_reader_question_in_each_row():
+    # Fred, 2026-12-13 (#140): "why is their a check mark in Result?" The measure is compared, not passed: each row is a
+    # question, answered in words, and every figure it quotes is 5.1's.
+    part = re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", readme_part("### 3.2 The brief's measure: total time per passenger"))  # links as their text
+    table = section_5_1_table()
+    average, slowest_run, fastest_run, vs_best, p95 = ({key: float(f[i].rstrip("x")) for key, f in table.items()} for i in (0, 2, 1, 3, 4))
+    lat, near, robin = (("Morning", name) for name in ("lowest added time", "nearest car", "round robin"))
+    assert (f"in the morning, an average total time of {average[lat]:.1f} time steps per passenger, against {average[near]:.1f} "
+            f"for nearest car and {average[robin]:.1f} for round robin (5.1). Each row below is a question") in part
+    assert f"Morning, 95th percentile of total time: {p95[lat]} time steps, against {p95[near]} for nearest car and {p95[robin]}" in part
+    lat_vs_best = sorted(value for (_, name), value in vs_best.items() if name == "lowest added time")
+    assert f"about twice that ({lat_vs_best[0]:.2f}x to {lat_vs_best[-1]:.2f}x)" in part
+    assert "even its slowest run beats the others' fastest" in part and all(
+        slowest_run[pattern, "lowest added time"] < fastest_run[pattern, other]
+        for pattern in ("Morning", "Evening", "Lunchtime") for other in ("nearest car", "round robin"))
+    rows = [line.split(" | ") for line in part.splitlines() if line.startswith("| **")]
+    assert [row[0].strip("|* ") for row in rows] == [
+        "Is it better than simpler schedulers?", "Could it be the luck of one run?", "Can anyone get the same numbers?",
+        "Does it help the slowest passengers too, not only the average?", "Was the setting checked on traffics it was not tuned on?",
+        "Is the difference bigger than chance?", "Does it hold on a real building's traffic?", "How close is it to the best possible?"]
+    assert all(re.match(r"(Yes|Unlikely|Partly|No|Not known)\b", row[3]) for row in rows) and not re.search("[✅⚠❌]", part)
+    assert [row[0].strip("|* ") for row in rows if "summary has the best possible average total time" in row[2]] == [
+        "How close is it to the best possible?"]
