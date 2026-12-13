@@ -106,7 +106,7 @@
   <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
   <h1>Elevator simulation</h1>
   <p class="intro">Who should ride which elevator? A destination-dispatch elevator system, simulated in Python, with three ways of deciding compared on the same people.</p>
-  <p>Same people, same building: with lowest added time the average trip, wait plus travel, was 16–28% shorter than with nearest car, and in morning traffic 3 elevators under lowest added time did better than 6 under nearest car.</p>
+  <p>Same people: in a 60-floor building with 3 elevators and 300 passengers, lowest added time's average wait was 27–47% shorter than nearest car's and its average trip, wait plus travel, 16–28% shorter; in morning traffic, 3 elevators under lowest added time did better on average than 6 under nearest car.</p>
   <p class="muted">Code and results: <a href="https://github.com/freddubar/elevator-simulation">github.com/freddubar/elevator-simulation</a> · watch it run: <a href="https://freddubar.github.io/elevator-simulation/">freddubar.github.io/elevator-simulation</a></p>
 </section>
 
@@ -236,7 +236,7 @@
   <p class="small"><code>added time = the new passenger's own time + weight × the delay to the people already in that elevator</code></p>
   <p class="small">At every weight, a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would.</p>
   <div class="row">
-    <div class="chart big"><img src="figures/weight-tradeoff.svg" alt="Average total time and 95th percentile wait at each fairness weight, one line per traffic pattern"></div>
+    <div class="chart big"><img src="figures/weight-tradeoff.svg" alt="Average total time, 95th percentile wait and worst wait at each fairness weight, one line per traffic pattern"></div>
     <div class="side small">
       <div class="weights" id="weights">
         <button>0</button><button>0.25</button><button>0.5</button><button>1</button><button>2</button><button>4</button><button>8</button>

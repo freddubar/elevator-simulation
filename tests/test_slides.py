@@ -5,6 +5,8 @@ the charts they show are the README's, published beside them."""
 import re
 from pathlib import Path
 
+from test_readme import section_5_1_table
+
 ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
 WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")
@@ -95,12 +97,12 @@ def test_the_slides_and_the_readme_say_what_the_model_leaves_out_in_the_same_wor
 
 
 def test_the_call_history_bars_are_the_results_tables_traffics_as_the_readme_states_them():
-    # Off is slide 6's lowest added time on the same traffics; off and on are README 5.6's "X to Y (pattern)".
+    # Off is slide 6's lowest added time on the same traffics; off and on are README 5.7's "X to Y (pattern)".
     html = SLIDES.read_text(encoding="utf-8")
     table = dict(re.findall(r'<tr><td>(\w+)</td><td class="best">([\d.]+)</td>', html))
     bars = {(pattern, switch): figure for pattern, switch, figure in
             re.findall(r'<span>(\w+), (off|on)</span><div class="bar[^"]*">([\d.]+)</div>', html)}
-    readme = (ROOT / "README.md").read_text(encoding="utf-8").split("### 5.6 With call history\n")[1].split("\n### ")[0]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8").split("### 5.7 With call history\n")[1].split("\n### ")[0]
     stated = {pattern.capitalize(): (off, on) for off, on, pattern in
               re.findall(r"([\d.]+) to ([\d.]+) \((morning|evening|lunchtime)\)", readme)}
     assert sorted(table) == sorted(stated) == ["Evening", "Lunchtime", "Morning"]
@@ -109,27 +111,26 @@ def test_the_call_history_bars_are_the_results_tables_traffics_as_the_readme_sta
         assert (bars[pattern, "off"], bars[pattern, "on"]) == stated[pattern], f"{pattern}: the bars are not README 5.6's"
 
 
-HEADLINE = ("with lowest added time the average trip, wait plus travel, was 16–28% shorter than with nearest car, and in morning traffic "
-            "3 elevators under lowest added time did better than 6 under nearest car")  # the owner's approved words (#113)
+HEADLINE = ("in a 60-floor building with 3 elevators and 300 passengers, lowest added time's average wait was 27–47% shorter than "
+            "nearest car's and its average trip, wait plus travel, 16–28% shorter; in morning traffic, 3 elevators under lowest "
+            "added time did better on average than 6 under nearest car")  # the owner's approved words (#113, scoped in #147)
 
 
 def test_the_headline_on_slide_1_and_atop_the_readme_follows_the_results_tables():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    averages = {}  # (pattern, scheduler): average total, from the README 5.1 table
-    pattern = None
-    for first, scheduler, average in re.findall(r"^\|\s*([A-Za-z]*)\s*\|\s*\**([a-z ]+?)\**\s*\|\s*\**([\d.]+)\**\s*\|", readme, re.M):
-        pattern = first or pattern
-        averages[pattern, scheduler] = float(average)
-    shorter = [1 - averages[p, "lowest added time"] / averages[p, "nearest car"] for p in ("Morning", "Evening", "Lunchtime")]
-    assert f"{round(100 * min(shorter))}–{round(100 * max(shorter))}%" in HEADLINE
+    table = section_5_1_table()  # (pattern, scheduler): {column heading: figure}, from the README 5.1 table
+    for column, words in (("Avg wait", "average wait was"), ("Avg total", "average trip, wait plus travel,")):
+        shorter = [1 - float(table[p, "lowest added time"][column]) / float(table[p, "nearest car"][column])
+                   for p in ("Morning", "Evening", "Lunchtime")]
+        assert f"{words} {round(100 * min(shorter))}–{round(100 * max(shorter))}%" in HEADLINE
     rows = {cells[0]: cells[1:] for cells in (re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)
                                               for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", readme))}
     assert float(rows["3"][0]) < float(rows["6"][1])  # morning: lowest added time with 3 against nearest car with 6
     html = SLIDES.read_text(encoding="utf-8")
     opening = re.search(r'<section class="opening">(.*?)</section>', html, re.S).group(1)
-    assert f"Same people, same building: {HEADLINE}." in plain(opening)
+    assert f"Same people: {HEADLINE}." in plain(opening)
     top = readme.split("\n**Watch it run:**")[0]
-    assert f"**The result:** on the same people in the same building, {HEADLINE} ([Results](#5-results))." in top
+    assert f"**The result:** on the same people, {HEADLINE} ([Results](#5-results))." in top
 
 
 def test_the_ai_slide_follows_how_i_know_its_right_and_counts_who_settled_the_rules_in_the_rules_file():

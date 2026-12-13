@@ -12,7 +12,7 @@ Each rule line the change adds or touches, and each README line saying what the 
 
 ## README results match the commands
 
-When a change alters traffic, a scheduler or a default, every figure in the README's Results section, and every Reading line that quotes or compares one, is re-derived from the command named above its table. On #40 two Reading lines overstated the numbers: "still well under the other two" for 229 against 279, and "less sharply" for a round-robin jump as large as the morning's.
+When a change alters traffic, a scheduler or a default, every figure in the README's Results section, and every line that quotes or compares one (a part's bold answer line, its bullets, the Main findings), is re-derived from the command its "How it was run" line names, for every traffic pattern the line covers. On #40 two Reading lines overstated the numbers: "still well under the other two" for 229 against 279, and "less sharply" for a round-robin jump as large as the morning's.
 
 Figures set side by side to be compared (on a slide, in a table, in one sentence) come from the same traffics and settings; a footnote saying they differ is not enough. On #86 the call history slide's bars came from seeds 21 to 30 beside slide 5's table from seeds 1 to 10; the review added a grey footnote saying so, and the owner still read it as a mismatch.
 

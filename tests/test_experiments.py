@@ -128,18 +128,21 @@ def test_the_elevators_experiment_runs_every_scheduler_with_1_to_6_elevators_on_
     assert done.returncode == 0, done.stderr
 
     found = tables(done.stdout, "Traffic: evening, 40 passengers over 150 time steps, seeds 1-2 (1-6 elevators, 15 floors, capacity 10)")
-    assert list(found) == ["Average total time:", "95th percentile wait:"]
+    assert list(found) == ["Average total time:", "95th percentile wait:", "Worst wait:"]
     expected = {}
     for count in range(1, 7):
         for name in SCHEDULER_NAMES:
             summaries = [simulate(generate("evening", 40, 15, 150, seed), Config(elevators=count, floors=15), name).summary
                          for seed in (1, 2)]
-            expected[count, name] = (sum(s.total_average for s in summaries) / 2, sum(s.wait_p95 for s in summaries) / 2)
+            expected[count, name] = [sum(getattr(s, f) for s in summaries) / 2 for f in ("total_average", "wait_p95", "wait_max")]
     assert found["Average total time:"] == [
         [str(count), *(f"{expected[count, name][0]:.2f}" for name in SCHEDULER_NAMES)] for count in range(1, 7)
     ]
     assert found["95th percentile wait:"] == [
         [str(count), *(f"{expected[count, name][1]:.1f}" for name in SCHEDULER_NAMES)] for count in range(1, 7)
+    ]
+    assert found["Worst wait:"] == [  # each run's longest wait, averaged over the runs (#147)
+        [str(count), *(f"{expected[count, name][2]:.1f}" for name in SCHEDULER_NAMES)] for count in range(1, 7)
     ]
 
 
@@ -159,12 +162,12 @@ def test_the_load_experiment_raises_the_passengers_and_marks_each_schedulers_bre
         for load in (10, 40, 80, 120):
             summaries = [simulate(generate("lunchtime", load, 10, 60, seed), Config(elevators=2, floors=10), name).summary
                          for seed in (1, 2)]
-            figures = [sum(getattr(s, f) for s in summaries) / 2 for f in ("wait_median", "wait_p95", "wait_p99")]
+            figures = [sum(getattr(s, f) for s in summaries) / 2 for f in ("wait_median", "wait_p95", "wait_p99", "wait_max")]
             rows.append([str(load), *(f"{value:.1f}" for value in figures)])
-        assert [row[:4] for row in found[f"{name}:"]] == rows
+        assert [row[:5] for row in found[f"{name}:"]] == rows  # the last, the worst wait (#147)
         p95 = [float(row[2]) for row in rows]
         breaking[name] = next((load for load, value in zip((10, 40, 80, 120), p95) if value > 2 * p95[0]), None)
-        marked = [row[0] for row in found[f"{name}:"] if row[4:] == ["<-", "breaking", "point"]]
+        marked = [row[0] for row in found[f"{name}:"] if row[5:] == ["<-", "breaking", "point"]]
         assert marked == ([str(breaking[name])] if breaking[name] else [])
     assert any(breaking.values())  # this traffic really breaks at least one scheduler
     summary_line = next(line for line in done.stdout.splitlines() if line.startswith("Breaking point"))
@@ -183,18 +186,21 @@ def test_the_sky_lobby_experiment_runs_lowest_added_time_with_3_and_6_elevators_
 
     assert "Lowest added time without and with a sky lobby at floor 7 (express, low and high elevators in thirds)." in done.stdout
     found = tables(done.stdout, "Traffic: morning, 40 passengers over 150 time steps, seeds 1-2 (3 and 6 elevators, 15 floors, capacity 10)")
-    assert list(found) == ["Average total time:", "95th percentile wait:"]
+    assert list(found) == ["Average total time:", "95th percentile wait:", "Worst wait:"]
     expected = {}
     for count in (3, 6):
         for sky_lobby in (None, 7):
             config = Config(elevators=count, floors=15, sky_lobby=sky_lobby)
             summaries = [simulate(generate("morning", 40, 15, 150, seed), config, LowestAddedTime()).summary for seed in (1, 2)]
-            expected[count, sky_lobby] = (sum(s.total_average for s in summaries) / 2, sum(s.wait_p95 for s in summaries) / 2)
+            expected[count, sky_lobby] = [sum(getattr(s, f) for s in summaries) / 2 for f in ("total_average", "wait_p95", "wait_max")]
     assert found["Average total time:"] == [
         [str(count), f"{expected[count, None][0]:.2f}", f"{expected[count, 7][0]:.2f}"] for count in (3, 6)
     ]
     assert found["95th percentile wait:"] == [
         [str(count), f"{expected[count, None][1]:.1f}", f"{expected[count, 7][1]:.1f}"] for count in (3, 6)
+    ]
+    assert found["Worst wait:"] == [
+        [str(count), f"{expected[count, None][2]:.1f}", f"{expected[count, 7][2]:.1f}"] for count in (3, 6)
     ]
     header = done.stdout.splitlines()[done.stdout.splitlines().index("Average total time:") + 1].split()
     assert header == ["elevators", "without", "with", "sky", "lobby"]

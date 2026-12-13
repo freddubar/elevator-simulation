@@ -82,17 +82,26 @@ def format_comparison(results: list[tuple[str, SimulationResult]], first_column:
 
 
 def format_seed_comparison(figures: list[AcrossRuns]) -> str:
-    """One row per scheduler, summarising several runs (one per seed) on the same building."""
-    header = ("scheduler", "avg total", "lowest run", "highest run", "vs best", "avg p95 total", "best in")
+    """One row per scheduler, summarising several runs (one per seed) on the same building: the brief's summary
+    statistics (D4) averaged over the runs, then the shortest wait and total in any run, and the median wait and the
+    times left behind, averaged over the runs."""
+    header = ("scheduler", "avg wait", "avg in elevator", "avg total", "worst wait", "worst total", "vs best", "best in")
     rows = [header] + [
         (
-            f.scheduler, f"{f.average_total:.2f}", f"{f.lowest_run:.2f}", f"{f.highest_run:.2f}", f"{f.vs_best:.2f}x",
-            f"{f.average_p95_total:.1f}", f"{f.best_in} of {f.runs}",
+            f.scheduler, f"{f.average_wait:.2f}", f"{f.average_in_elevator:.2f}", f"{f.average_total:.2f}",
+            f"{f.worst_wait:.1f}", f"{f.worst_total:.1f}", f"{f.vs_best:.2f}x", f"{f.best_in} of {f.runs}",
         )
         for f in figures
     ]
+    shortest = ", ".join(f"{f.scheduler} {f.shortest_wait} and {f.shortest_total}" for f in figures)
+    medians_and_left_behind = ", ".join(f"{f.scheduler} {f.median_wait:.1f} and {f.left_behind:.1f}" for f in figures)
     runs = figures[0].runs
-    return _table(rows) + "\n" + BEST_POSSIBLE.format(figures[0].best_possible_average, f"; average of the {runs} runs")
+    return "\n".join([
+        _table(rows),
+        f"Shortest wait and total in any run: {shortest}",
+        f"Median wait and times left behind, averaged over the runs: {medians_and_left_behind}",
+        BEST_POSSIBLE.format(figures[0].best_possible_average, f"; average of the {runs} runs"),
+    ])
 
 
 def format_weights(points: list[tuple[float, Figures]]) -> str:
@@ -119,8 +128,8 @@ def format_call_history(by_name: dict[str, list[tuple[float, Figures, int]]], ru
 
 
 def format_elevators(lines: dict[str, Line]) -> str:
-    """Two tables, rows by number of elevators, a column per scheduler (F5) or per building (F11): average total
-    time, 95th percentile wait."""
+    """Three tables, rows by number of elevators, a column per scheduler (F5) or per building (F11): average total
+    time, 95th percentile wait, worst wait."""
     names = list(lines)
     counts = [count for count, _ in lines[names[0]]]
 
@@ -133,16 +142,18 @@ def format_elevators(lines: dict[str, Line]) -> str:
     return "\n".join([
         "Average total time:", table(lambda f: f"{f.average_total:.2f}"),
         "95th percentile wait:", table(lambda f: f"{f.wait_p95:.1f}"),
+        "Worst wait:", table(lambda f: f"{f.worst_wait:.1f}"),
     ])
 
 
 def format_load(lines: dict[str, Line], breaking: dict[str, float | None]) -> str:
-    """A table per scheduler, rows by number of passengers: median, 95th and 99th percentile wait (F6), with
+    """A table per scheduler, rows by number of passengers: median, 95th and 99th percentile and worst wait (F6), with
     the breaking point marked (F7), then a line naming each scheduler's breaking point."""
     parts = []
     for name, line in lines.items():
-        rows = [("passengers", "median wait", "p95 wait", "p99 wait")] + [
-            (f"{load:g}", f"{f.wait_median:.1f}", f"{f.wait_p95:.1f}", f"{f.wait_p99:.1f}") for load, f in line
+        rows = [("passengers", "median wait", "p95 wait", "p99 wait", "worst wait")] + [
+            (f"{load:g}", f"{f.wait_median:.1f}", f"{f.wait_p95:.1f}", f"{f.wait_p99:.1f}", f"{f.worst_wait:.1f}")
+            for load, f in line
         ]
         marked = [
             row + ("  <- breaking point" if load == breaking[name] else "")
