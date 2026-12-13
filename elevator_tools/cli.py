@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from elevator.inputs import COLUMNS
-from elevator_display.reports import (
+from elevator_tools.reports import (
     format_call_history, format_comparison, format_elevators, format_load, format_seed_comparison, format_summary,
     format_weights,
     traffic_text, write_events_log, write_positions_log,
@@ -14,12 +14,12 @@ from elevator_display.reports import (
 from elevator.schedulers import SCHEDULERS, LowestAddedTime, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import PATTERNS, generate
-from elevator_display import experiments
-from elevator_display.animation import (
+from elevator_tools import experiments
+from elevator_tools.animation import (
     RUN_LEGEND, SKY_LOBBY_NOTE, PageSet, compare_legend, sky_lobby_legend, write_animation_page,
 )
-from elevator_display.comparison import across_runs
-from elevator_display.charts import write_charts
+from elevator_tools.comparison import across_runs
+from elevator_tools.charts import write_charts
 
 TRAFFIC_DEFAULTS = {"passengers": 300, "duration": 1800, "seed": 1}  # compare's generated traffic (D7)
 

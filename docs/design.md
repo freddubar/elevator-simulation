@@ -4,7 +4,7 @@ How the code is split, and why. Rules come from [assumptions.md](assumptions.md)
 
 ## Modules
 
-Two packages. `elevator/` is the rules engine: everything that decides what happens in the building, kept within 850 lines (`tests/test_size.py`), so the whole simulation can be read in one sitting. `elevator_display/` holds everything that only displays results or summarises them beyond the result's own summary statistics; the engine imports nothing from it, apart from `__main__.py`'s two-line hand-over to the command line.
+Two packages. `elevator/` is the rules engine: everything that decides what happens in the building, kept within 850 lines (`tests/test_size.py`), so the whole simulation can be read in one sitting. `elevator_tools/` holds everything that uses the engine without changing its rules: the command line, the comparisons and experiments that run it many times, the tables and logs, the charts and the animation pages; nothing in it decides what happens in the building, and the engine imports nothing from it, apart from `__main__.py`'s two-line hand-over to the command line.
 
 ```
 elevator/                 the engine: read these six rule files to understand the simulation (the README states the folder's total, __init__.py and the two-line __main__.py included)
@@ -14,8 +14,8 @@ elevator/                 the engine: read these six rule files to understand th
   simulation.py   simulate(rows, config, scheduler) -> SimulationResult  (the time-step loop and assignment)
   schedulers.py   LowestAddedTime, NearestCar, RoundRobin  (one Scheduler interface)
   traffic.py      generate(pattern, passengers, floors, duration, seed) -> request rows
-  __main__.py     two lines: hands `python -m elevator ...` to elevator_display.cli
-elevator_display/         display and summaries
+  __main__.py     two lines: hands `python -m elevator ...` to elevator_tools.cli
+elevator_tools/           everything that uses the engine without changing its rules
   cli.py          command line: `run` a CSV file, `compare` schedulers on traffic patterns, `experiment` with a setting
   reports.py      write_positions_log, write_events_log, format_summary, format_comparison, the experiment tables  (formatting only)
   comparison.py   across_runs(results per seed) -> each scheduler's figures over several runs
@@ -44,12 +44,12 @@ In `elevator/`:
 - `inputs.py` turns raw rows into valid requests in time order (D8), plus a list of skipped rows with reasons (D2). `simulate` calls it, so it is tested through `simulate`.
 - `traffic.py` generates morning (up from floor 1), evening (down to floor 1) and lunchtime (down to floor 1 in the first half, back up in the second) requests from a seed (D7), so a run can be repeated exactly.
 
-In `elevator_display/`:
+In `elevator_tools/`:
 
 - `reports.py`: the summary numbers (min, max, average, median, 95th percentile, left-behind count, per-elevator figures, slowest passengers) come with the `SimulationResult`; `format_summary` and the two log writers only format, and are checked by the command-line test.
 - `comparison.py` works out each scheduler's figures over several runs (`compare --seeds`): average, lowest and highest run, how often it was best. `reports.py` only formats them.
 - `experiments.py` runs one setting at several values on the same generated traffics (seeds 1 to N) and averages each value's figures (F1, F2, F5, F6, F11), and finds each scheduler's breaking point (F7). The runs are independent, so it shares them out over the computer's cores (`concurrent.futures`); the order of the results never depends on it. `reports.py` formats its tables; both are checked through the command line, which compares each figure with running `simulate` on each seed's requests.
-- `charts.py` draws the existing experiment figures as accessible SVG files for the README and interview (F9). It adds no plotting dependency and remains in the display package; the checked-in SVGs can be regenerated with `python -m elevator charts`.
+- `charts.py` draws the existing experiment figures as accessible SVG files for the README and interview (F9). It adds no plotting dependency and remains in `elevator_tools/`; the checked-in SVGs can be regenerated with `python -m elevator charts`.
 - `animation.py` works out what each time step of a finished run looks like (elevators, waiting people, counters, event lines, floors where a first call flashes white, places where someone is left behind (a red flash), each set's shared chart scale, and every passenger's trip for following them; display rules E1-E5, E8-E10, E12, E13) and embeds it in a page that only draws it (E6, E7). `run` writes one set with one building; `compare` writes a set per traffic pattern with a building per scheduler (E8), or with `--sky-lobby` the building without and with a sky lobby (E13). Tested through the command line: the tests read the step pictures out of the written page.
 - `cli.py` only wires the other modules together with argparse (D1, D5); `python -m elevator` reaches it through the engine's two-line `__main__.py`.
 
@@ -61,6 +61,6 @@ Agreed with Fred on 2026-12-07: tests plug in at these places only, so the insid
 2. The command line: the brief's 3-row sample writes both logs and prints the summary; plus one test for each thing only the command line does (reading a messy or broken file, choosing the scheduler by name).
 3. `traffic.generate`: same seed gives the same requests; each pattern has its shape.
 4. The animation page in headless Chrome (`tests/test_animation_in_browser.py`), written through the command line: only what the browser does (playing, the follow line, no page errors), and the README's screenshots of it (`page_shots.write_page_shots`, F13). Skipped where Chrome is missing; GitHub's test machines have it. These tests are marked `browser` and get 120 seconds instead of 10. What is drawn on the canvas (shafts, labels, rings) is not tested: before review, a change to it is looked at in screenshots at the tests' window size (1440×900), at `?t=0` and at a busy step (on #68 one screenshot at a busy step missed a label hidden by an elevator standing at its floor at step 0, and a name covered by a halo at floor 1).
-5. `elevator_display.experiments.breaking_point` (added with #29; a session default, which the owner can overrule): the breaking-point rule (F7) on hand-made series. Through the command line it could only be checked on whatever series a run happens to give, never on the edge cases (exactly twice, a dip after the first break, no break).
+5. `elevator_tools.experiments.breaking_point` (added with #29; a session default, which the owner can overrule): the breaking-point rule (F7) on hand-made series. Through the command line it could only be checked on whatever series a run happens to give, never on the edge cases (exactly twice, a dip after the first break, no break).
 6. `python -m elevator charts --out-dir DIR`: generated SVGs expose their titles and axes, and every point is checked against `experiment weights` / `experiment load` for the same one-seed runs: its value, its legend colour and its place on the axes (F9).
 

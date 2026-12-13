@@ -4,8 +4,8 @@ import csv
 from pathlib import Path
 
 from elevator.simulation import Config, SimulationResult
-from elevator_display.comparison import AcrossRuns
-from elevator_display.experiments import ELEVATOR_COUNTS, SKY_LOBBY_COUNTS, Figures, Line, Traffic
+from elevator_tools.comparison import AcrossRuns
+from elevator_tools.experiments import ELEVATOR_COUNTS, SKY_LOBBY_COUNTS, Figures, Line, Traffic
 
 
 def write_positions_log(result: SimulationResult, path: Path) -> None:

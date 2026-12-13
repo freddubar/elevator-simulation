@@ -81,7 +81,7 @@ Express elevators that skip floors (the brief's bonus), as a building with a sky
 
 ## Experiments
 
-`python -m elevator experiment NAME` runs one setting at several values on the same generated traffic and prints a table per traffic pattern. Numbers live in `elevator_display/experiments.py`; tables in `reports.py`. F3, F4 and F8 described the charts the command used to draw before #35 removed them; the numbers are not reused.
+`python -m elevator experiment NAME` runs one setting at several values on the same generated traffic and prints a table per traffic pattern. Numbers live in `elevator_tools/experiments.py`; tables in `reports.py`. F3, F4 and F8 described the charts the command used to draw before #35 removed them; the numbers are not reused.
 
 | # | Assumption | Settled by | Why |
 |---|---|---|---|
