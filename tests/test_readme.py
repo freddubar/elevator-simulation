@@ -28,6 +28,10 @@ def readme_as_read() -> str:
     return RULE_LINK.sub(r"\1", (ROOT / "README.md").read_text(encoding="utf-8"))
 
 
+def links_as_their_text(text: str) -> str:
+    return re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", text)
+
+
 @functools.cache
 def collected_tests():
     """pytest's list of every test, collected once for the tests below that count them."""
@@ -498,7 +502,7 @@ def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
 def test_round_robin_and_nearest_car_fail_the_crowd_test_as_many_times_as_section_3_1_says():
     round_robin, nearest_car = len(failures("round-robin")), len(failures("nearest-car"))
     row = next(line for line in (ROOT / "README.md").read_text(encoding="utf-8").splitlines() if line.startswith("| **Every passenger is served eventually**"))
-    row = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", row)  # each link as the words a reader sees
+    row = links_as_their_text(row)
     assert f"in all {BUILDINGS} buildings; round robin fails it in {round_robin}, nearest car in {nearest_car} " in row
     assert f"The crowd test: in {BUILDINGS} made-up buildings" in row
     assert f"made to last {CROWD_UNTIL[1] // CROWD_UNTIL[0]} times longer" in row
@@ -517,7 +521,7 @@ METHOD_PICTURE = (  # Fred, 2026-12-12 (#135): the four steps with one example e
     "the brief's measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more "
     "than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every "
     "push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: lowest "
-    "added time against nearest car and round robin, on the same requests (3.2). For example, the same morning, run by all "
+    "added time against nearest car and round robin, on the same requests (5.1). For example, the same morning, run by all "
     "three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building's "
     "traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no "
     "overbooking” (3.3).")
@@ -528,21 +532,21 @@ def test_section_3_opens_with_the_four_steps_and_their_picture():
     seen = re.sub(r"\[([^\]]*)\]\(#[^)]*\)", r"\1", part)  # each link to a heading as the words a reader sees
     steps = {step: re.findall(r"\(([\d., ]+)\)", rest) for step, rest in re.findall(r"^\d\. \*\*([^*]+)\*\*: (.*)$", seen, re.M)}
     assert steps == {"Set the criteria": ["3.1", "3.2", "3.3"], "Check each one": ["3.1, 3.2, 3.3, 3.4"],
-                     "Compare with simpler schedulers": ["3.2"], "Say what is not checked": ["3.5", "2.3", "3.3"]}
+                     "Compare with simpler schedulers": ["5.1"], "Say what is not checked": ["3.5", "2.3", "3.3"]}
     assert "The results are checked in four steps. These are the steps AI evaluation guides recommend." in part
     assert f"![{METHOD_PICTURE}](docs/figures/how-results-are-checked.svg)" in part
     picture = (ROOT / "docs" / "figures" / "how-results-are-checked.svg").read_text(encoding="utf-8")
     assert f"<title>{METHOD_PICTURE}</title>" in picture.replace("&#39;", "'")
     # Each box: its heading, its subsections, and its example, as the description says.
     for line in ["1. Set the criteria", "2. Check each one", "3. Compare with", "simpler schedulers", "4. Say what is",
-                 "not checked", "3.1 · 3.2 · 3.3", "3.1 · 3.2 · 3.3 · 3.4", "3.2", "3.5", "For example: no elevator",
+                 "not checked", "3.1 · 3.2 · 3.3", "3.1 · 3.2 · 3.3 · 3.4", "5.1", "3.5", "For example: no elevator",
                  "carries more than its capacity", "For example: capacity is", "checked after every stop",
                  "For example: the same", "morning, run by all three", "For example: no real", "building's traffic",
                  "A gap found becomes a new criterion: Pia's case gave “no overbooking” (3.3)"]:
         assert f">{line}</text>" in picture, line
     # Its look (F15): teal headings, gold subsections, italic examples, three arrows forward and a dashed one back.
     assert len(re.findall(r'fill="#4fd1c5" font-weight="700">\d\. ', picture)) == 4
-    assert len(re.findall(r'fill="#f6c35b" font-weight="600">3\.', picture)) == 4
+    assert len(re.findall(r'fill="#f6c35b" font-weight="600">\d\.', picture)) == 4
     assert len(re.findall(r'font-style="italic">For example: ', picture)) == 4
     assert picture.count('marker-end="url(#arrow)"') == 4 and picture.count('stroke-dasharray') == 1
 
@@ -559,20 +563,16 @@ def test_sections_3_1_to_3_3_share_one_table_shape():
         assert all(row.count(" | ") == 3 for row in rows[2:]), f"{heading}: every row has its four cells"
 
 
-def links_as_their_text(text: str) -> str:
-    return re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", text)
-
-
 def test_section_3_2_points_to_5_1_and_lists_the_checks_that_keep_the_comparison_fair():
     # Fred, 2026-12-13 (#144): how far to trust the comparison is "analysis iof the statistical significance of the
     # resutls", not a test: it lives in 5.1, and 3.2 keeps only the checks that pass or fail.
     part = links_as_their_text(readme_part("### 3.2 The brief's measure: total time per passenger"))
     assert ("The brief's measure is compared, not passed or failed: lowest added time against nearest car and round robin, "
-            "and how far to trust that comparison, are in 5.1. The tests here check only that the comparison is fair.") in part
+            "and how far to trust that comparison, are in 5.1. The tests here check only that the comparison is fair and that its figures are right.") in part
     rows = [line.split(" | ") for line in part.splitlines() if line.startswith("| **")]
     assert [row[0].strip("|* ") for row in rows] == ["Every scheduler gets the same passengers",
-                                                      "The summary's figures are worked out right",
-                                                      "Call history is judged on traffics it was not tuned on"]
+                                                      "The percentiles, the slowest passengers and the best possible total are worked out right",
+                                                      "Call history is also run on traffics kept back"]
     assert [row[3].strip("| ") for row in rows] == ["✅"] * 3
     assert "summary has the best possible average total time" in rows[1][2]
 
@@ -580,8 +580,9 @@ def test_section_3_2_points_to_5_1_and_lists_the_checks_that_keep_the_comparison
 def test_section_5_1_ends_with_how_far_to_trust_it_each_row_a_question_answered_in_words():
     # Fred, 2026-12-13 (#140): "why is their a check mark in Result?" The measure is compared, not passed: each row is a
     # question, answered in words, and every figure it quotes is the table's above it (#144 moved it here from 3.2).
-    section = readme_part("### 5.1 The three schedulers compared")
-    part = links_as_their_text(section.split("**How far to trust this comparison.** Each row is a question to ask before trusting it.\n")[1])
+    section, lead = readme_part("### 5.1 The three schedulers compared"), "**How far to trust this comparison.** Each row is a question to ask before trusting it.\n"
+    assert lead in section
+    part = links_as_their_text(section.split(lead)[1])
     table = section_5_1_table()
     patterns, (lowest_added_time, *others) = ("Morning", "Evening", "Lunchtime"), ("lowest added time", "nearest car", "round robin")
 
