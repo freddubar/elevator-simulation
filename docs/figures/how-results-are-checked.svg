@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 352" width="960" height="352" font-family="-apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" role="img"><title>How the results are checked, in four steps. 1. Set the criteria: the brief&#39;s rules, which must hold in every run; the brief&#39;s measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief&#39;s rules and my own criteria; GitHub runs every test on every push (3.1, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: lowest added time against nearest car and round robin, on the same requests (3.2). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building&#39;s traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia&#39;s case gave “no overbooking” (3.3).</title><rect width="960" height="352" fill="#10141c"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#5b6577"/></marker></defs>
+<rect x="16" y="20" width="208" height="235" rx="10" fill="#171d29"/>
+<text x="32" y="50" font-size="15" fill="#4fd1c5" font-weight="700">1. Set the criteria</text>
+<text x="32" y="80" font-size="13" fill="#dde3ee">The brief's rules: they</text>
+<text x="32" y="97" font-size="13" fill="#dde3ee">must hold in every run</text>
+<text x="32" y="122" font-size="13" fill="#dde3ee">The brief's measure:</text>
+<text x="32" y="139" font-size="13" fill="#dde3ee">total time per passenger</text>
+<text x="32" y="164" font-size="13" fill="#dde3ee">My own criteria</text>
+<line x1="32" y1="182" x2="208" y2="182" stroke="#ffffff10"/>
+<text x="32" y="202" font-size="12" fill="#9aa6b8" font-style="italic">For example: no elevator</text>
+<text x="32" y="218" font-size="12" fill="#9aa6b8" font-style="italic">carries more than its capacity</text>
+<text x="32" y="242" font-size="12" fill="#f6c35b" font-weight="600">3.1 · 3.2 · 3.3</text>
+<line x1="226" y1="137" x2="250" y2="137" stroke="#5b6577" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="254" y="20" width="208" height="235" rx="10" fill="#171d29"/>
+<text x="270" y="50" font-size="15" fill="#4fd1c5" font-weight="700">2. Check each one</text>
+<text x="270" y="80" font-size="13" fill="#dde3ee">Tests for the brief's rules</text>
+<text x="270" y="97" font-size="13" fill="#dde3ee">and my own criteria</text>
+<text x="270" y="122" font-size="13" fill="#dde3ee">GitHub runs every test</text>
+<text x="270" y="139" font-size="13" fill="#dde3ee">on every push</text>
+<line x1="270" y1="182" x2="446" y2="182" stroke="#ffffff10"/>
+<text x="270" y="202" font-size="12" fill="#9aa6b8" font-style="italic">For example: capacity is</text>
+<text x="270" y="218" font-size="12" fill="#9aa6b8" font-style="italic">checked after every stop</text>
+<text x="270" y="242" font-size="12" fill="#f6c35b" font-weight="600">3.1 · 3.3 · 3.4</text>
+<line x1="464" y1="137" x2="488" y2="137" stroke="#5b6577" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="492" y="20" width="208" height="235" rx="10" fill="#171d29"/>
+<text x="508" y="50" font-size="15" fill="#4fd1c5" font-weight="700">3. Compare with</text>
+<text x="508" y="69" font-size="15" fill="#4fd1c5" font-weight="700">simpler schedulers</text>
+<text x="508" y="97" font-size="13" fill="#dde3ee">Lowest added time against</text>
+<text x="508" y="114" font-size="13" fill="#dde3ee">nearest car and round</text>
+<text x="508" y="131" font-size="13" fill="#dde3ee">robin, on the same requests</text>
+<line x1="508" y1="182" x2="684" y2="182" stroke="#ffffff10"/>
+<text x="508" y="202" font-size="12" fill="#9aa6b8" font-style="italic">For example: the same</text>
+<text x="508" y="218" font-size="12" fill="#9aa6b8" font-style="italic">morning, run by all three</text>
+<text x="508" y="242" font-size="12" fill="#f6c35b" font-weight="600">3.2</text>
+<line x1="702" y1="137" x2="726" y2="137" stroke="#5b6577" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="730" y="20" width="214" height="235" rx="10" fill="#171d29"/>
+<text x="746" y="50" font-size="15" fill="#4fd1c5" font-weight="700">4. Say what is</text>
+<text x="746" y="69" font-size="15" fill="#4fd1c5" font-weight="700">not checked</text>
+<text x="746" y="97" font-size="13" fill="#dde3ee">The gaps and known</text>
+<text x="746" y="114" font-size="13" fill="#dde3ee">limits, written down</text>
+<line x1="746" y1="182" x2="928" y2="182" stroke="#ffffff10"/>
+<text x="746" y="202" font-size="12" fill="#9aa6b8" font-style="italic">For example: no real</text>
+<text x="746" y="218" font-size="12" fill="#9aa6b8" font-style="italic">building's traffic</text>
+<text x="746" y="242" font-size="12" fill="#f6c35b" font-weight="600">3.5</text>
+<path d="M837,257 L837,305 L120,305 L120,261" fill="none" stroke="#5b6577" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="480" y="332" font-size="13" fill="#9aa6b8" text-anchor="middle">A gap found becomes a new criterion: Pia's case gave “no overbooking” (3.3)</text>
+</svg>
