@@ -12,7 +12,7 @@ The engine's current size is the README's line "`elevator/` is the rules engine:
 
 ## Reading the README
 
-Each rule code in the README carries the whole rule as hover text, so a raw read of a section runs to tens of thousands of characters (#135: 31 KB for sections 1 to 3). Read it as a reader sees it, each rule as its code: `readme_part("## 3. How the results are checked")` in `tests/test_readme.py`.
+Each rule code in the README carries the whole rule as hover text (sections 1 to 3: about 38 KB raw, 30 KB without it). To read a section as a reader sees it, each rule as its code: `readme_part("## 3. How the results are checked")` in `tests/test_readme.py`.
 
 ## Coding standards
 
