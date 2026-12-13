@@ -56,7 +56,7 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
 
 
-KINDS_OF_TEST = {  # README 3.4's rows (Fred, 2026-12-13, #146: sorted by what they check): what, how it starts, test files
+SECTION_3_4_ROWS = {  # README 3.4's rows (Fred, 2026-12-13, #146: sorted by what they check): what, how it starts, test files
     ("**The rules engine**", "By hand:"): ("test_simulation.py", "test_sky_lobby.py"),
     ("**The rules engine**", "At random:"): ("test_invariants.py", "test_served_eventually.py"),
     ("**The traffic generator**", "The same seed"): ("test_traffic.py",),
@@ -66,21 +66,23 @@ KINDS_OF_TEST = {  # README 3.4's rows (Fred, 2026-12-13, #146: sorted by what t
 }
 
 
-def test_each_kind_of_test_in_section_3_counts_the_tests_in_its_files():
+def test_each_row_of_section_3_4_counts_the_tests_in_its_files():
     collected = collected_tests()
     per_file = Counter(re.findall(r"^tests/(test_\w+\.py)::", collected, re.M))
     section = readme_part("### 3.4 Standard software checks")
 
     # Every test file is in one row, so a new file cannot go uncounted, and the rows add up to every test.
-    assert sorted(f for files in KINDS_OF_TEST.values() for f in files) == sorted(per_file)
+    assert sorted(f for files in SECTION_3_4_ROWS.values() for f in files) == sorted(per_file)
     assert "All the tests, sorted by what they check; each test is counted once, so the rows add up to the total above." in section
-    assert "The total at the top of this section is the real number of tests." in section
+    assert "The total at the top of section 3 is the real number of tests." in section
     assert "| What is tested | How | How many | Test files | For example | What it does not prove |" in section
+    assert f"The {per_file['test_animation_in_browser.py']} that play a page in Chrome" in section
     rows = [line.split(" | ") for line in section.splitlines() if line.startswith("| **")]
-    assert [(row[0].lstrip("| "), row[1].split(" ")[0]) for row in rows] == [(what, how.split(" ")[0]) for what, how in KINDS_OF_TEST]
-    for row, ((what, how), files) in zip(rows, KINDS_OF_TEST.items()):
+    assert len(rows) == len(SECTION_3_4_ROWS)
+    for row, ((what, how), files) in zip(rows, SECTION_3_4_ROWS.items()):
         names = ", ".join(f"[`{f}`](tests/{f})" for f in files)  # Fred, 2026-12-12 (#135): each row names its test files
-        assert row[1].startswith(how) and row[2:4] == [str(sum(per_file[f] for f in files)), names], what
+        assert row[0].lstrip("| ") == what and row[1].startswith(how), what
+        assert row[2:4] == [str(sum(per_file[f] for f in files)), names], what
 
 
 def test_the_fairness_weight_section_quotes_its_chart():
