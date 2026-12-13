@@ -422,6 +422,18 @@ def command_output(*arguments: str) -> str:
 
 
 @pytest.mark.slow
+def section_5_1_table() -> dict[tuple[str, str], dict[str, str]]:
+    """README 5.1's table: (pattern, scheduler) → each figure under its column's heading."""
+    readme = readme_part("### 5.1 The three schedulers compared")
+    headings = re.search(r"^\| Traffic \| Scheduler \| (.*) \|$", readme, re.M)[1].split(" | ")
+    stated, pattern = {}, None
+    for row in re.findall(r"^\| ?(Morning|Evening|Lunchtime|) ?\| (.*) \|$", readme, re.M):
+        pattern = row[0] or pattern
+        name, *figures = [cell.strip("* ") for cell in row[1].split(" | ")]
+        stated[pattern, name] = dict(zip(headings, figures))
+    return stated
+
+
 def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
     readme = readme_part("### 5.1 The three schedulers compared")
     assert "`python3 -m elevator compare --seeds 10`" in readme
@@ -430,7 +442,7 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
         pattern = block.split(",")[0].capitalize()
         for name, *figures in re.findall(r"^([a-z-]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+x)\s+([\d.]+)\s+(\d+ of \d+)$", block, re.M):
             fresh[pattern, name.replace("-", " ")] = figures
-    stated = section_5_1_table()
+    stated = {key: list(figures.values()) for key, figures in section_5_1_table().items()}
     assert len(stated) == 9 and stated == fresh, "README 5.1 no longer matches `compare --seeds 10`: copy the new table"
 
 
@@ -547,31 +559,29 @@ def test_sections_3_1_to_3_3_share_one_table_shape():
         assert all(row.count(" | ") == 3 for row in rows[2:]), f"{heading}: every row has its four cells"
 
 
-def section_5_1_table() -> dict[tuple[str, str], list[str]]:
-    """README 5.1's table: (pattern, scheduler) → its figures, in the table's order."""
-    stated, pattern = {}, None
-    for row in re.findall(r"^\| ?(Morning|Evening|Lunchtime|) ?\| (.*) \|$", readme_part("### 5.1 The three schedulers compared"), re.M):
-        pattern = row[0] or pattern
-        name, *figures = [cell.strip("* ") for cell in row[1].split(" | ")]
-        stated[pattern, name] = figures
-    return stated
-
-
 def test_section_3_2_opens_with_the_result_and_answers_a_reader_question_in_each_row():
     # Fred, 2026-12-13 (#140): "why is their a check mark in Result?" The measure is compared, not passed: each row is a
     # question, answered in words, and every figure it quotes is 5.1's.
     part = re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", readme_part("### 3.2 The brief's measure: total time per passenger"))  # links as their text
     table = section_5_1_table()
-    average, slowest_run, fastest_run, vs_best, p95 = ({key: float(f[i].rstrip("x")) for key, f in table.items()} for i in (0, 2, 1, 3, 4))
-    lat, near, robin = (("Morning", name) for name in ("lowest added time", "nearest car", "round robin"))
-    assert (f"in the morning, an average total time of {average[lat]:.1f} time steps per passenger, against {average[near]:.1f} "
-            f"for nearest car and {average[robin]:.1f} for round robin (5.1). Each row below is a question") in part
-    assert f"Morning, 95th percentile of total time: {p95[lat]} time steps, against {p95[near]} for nearest car and {p95[robin]}" in part
-    lat_vs_best = sorted(value for (_, name), value in vs_best.items() if name == "lowest added time")
-    assert f"about twice that ({lat_vs_best[0]:.2f}x to {lat_vs_best[-1]:.2f}x)" in part
-    assert "even its slowest run beats the others' fastest" in part and all(
-        slowest_run[pattern, "lowest added time"] < fastest_run[pattern, other]
-        for pattern in ("Morning", "Evening", "Lunchtime") for other in ("nearest car", "round robin"))
+    patterns, (lowest_added_time, *others) = ("Morning", "Evening", "Lunchtime"), ("lowest added time", "nearest car", "round robin")
+
+    def figure(pattern: str, scheduler: str, column: str) -> float:
+        return float(table[pattern, scheduler][column].rstrip("x"))
+
+    average, p95 = ([figure("Morning", name, column) for name in (lowest_added_time, *others)]
+                    for column in ("Avg total", "Avg 95th pct total"))
+    assert (f"in the morning, an average total time of {average[0]:.1f} time steps per passenger, against {average[1]:.1f} "
+            f"for nearest car and {average[2]:.1f} for round robin (5.1). Each row below is a question") in part
+    assert f"Morning, 95th percentile of total time: {p95[0]:.1f} time steps, against {p95[1]:.1f} for nearest car and {p95[2]:.1f}" in part
+    assert "Yes: the lowest average total time in the morning, evening and lunchtime" in part and all(
+        figure(pattern, lowest_added_time, "Avg total") < figure(pattern, other, "Avg total") for pattern in patterns for other in others)
+    won, run = zip(*(map(int, table[pattern, lowest_added_time]["Best in"].split(" of ")) for pattern in patterns))
+    assert won == run and f"fastest in all {sum(run)} runs, where even its slowest run beats the others' fastest, and in all 150" in part
+    assert all(figure(pattern, lowest_added_time, "Highest run") < figure(pattern, other, "Lowest run") for pattern in patterns for other in others)
+    assert "lowest added time is best in all 150 runs" in readme_part("### 5.1 The three schedulers compared")
+    vs_best = sorted(figure(pattern, lowest_added_time, "vs best") for pattern in patterns)
+    assert f"about twice that ({vs_best[0]:.2f}x to {vs_best[-1]:.2f}x)" in part
     rows = [line.split(" | ") for line in part.splitlines() if line.startswith("| **")]
     assert [row[0].strip("|* ") for row in rows] == [
         "Is it better than simpler schedulers?", "Could it be the luck of one run?", "Can anyone get the same numbers?",
