@@ -277,7 +277,7 @@ def test_every_rule_the_readme_names_links_to_its_row_with_the_whole_rule_as_hov
     for code, anchor, title in links:
         assert anchor == code.lower() and code in text, f"{code} links to #{anchor}"
         expected = f"{code}: {text[code]}".replace("\\", "\\\\").replace('"', '\\"')
-        assert title == expected, f"{code}'s hover text is not the rule as it reads now: {expected}"
+        assert title == expected, f"{code}'s hover text is not the rule as it reads now: run python scripts/refresh_rule_hovers.py"
     bare = re.findall(r"(?<![\w#/\[-])([A-DFG]\d{1,2})(?![\w\]])", RULE_LINK.sub("", readme))
     assert [code for code in bare if code in text] == [], "a rule named without its link"
 
