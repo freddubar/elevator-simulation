@@ -481,8 +481,9 @@ def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
         readable = re.sub(r"(\d)_(\d)", r"\1.\2", name.removeprefix("test_")).replace("_", " ")
         assert text == f"`{path.removeprefix('tests/')}` › {readable}", f"{text!r} should name {path} and {name}"
         lines = (ROOT / path).read_text(encoding="utf-8").splitlines()
-        found = lines[int(line) - 1] if int(line) <= len(lines) else "past the end of the file"
-        assert found.startswith(f"def {name}("), f"{path}#L{line} should be the first line of {name}, not {found.strip()!r}: point the link at it again"
+        found = [i for i, source in enumerate(lines, 1) if source.startswith(f"def {name}(")]
+        # A test added above shifts every link below it (three times on #135): name the line to copy.
+        assert found == [int(line)], f"{path}#L{line} should be #L{found[0]}, the first line of {name}" if found else f"{path} has no {name}"
 
 
 @pytest.mark.slow

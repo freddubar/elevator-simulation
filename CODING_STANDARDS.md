@@ -20,6 +20,10 @@ Figures set side by side to be compared (on a slide, in a table, in one sentence
 
 When a change adds or edits an example the README or the rules files quote (who calls, from which floor, when, and the figures that follow), re-run it from its own words alone, with nothing the sentence does not state, and check it gives every figure it quotes. On #99 the Known-limits line said Pia is left behind 14 times; the run behind it also sent 30 people up from floor 1 at time 0, which the line never named, and from its words alone she is left behind once.
 
+## A test file's opening summary lists what it checks
+
+A test file's docstring lists the kinds of check it makes; a change that adds a new kind adds it there. On #135 four new checks in `tests/test_readme.py` (the four steps and their picture, the shared table, the Test link text, 3.4's files) reached review with the summary unchanged.
+
 ## Prefer deleting to adding
 
 Code that only displays results, or summarises them beyond the summary statistics the result carries (`simulation._summarize`, which the brief asks for), stays out of `elevator/`; the engine stays within 850 lines (`tests/test_size.py`). The owner: "If it goes wild as we refine the behavior it will be impossible to defend it." When a change needs room, look first for something to remove.

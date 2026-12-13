@@ -10,6 +10,10 @@ The system `python3` here is 3.9; the project needs 3.11: `python3.11 -m venv .v
 
 The engine's current size is the README's line "`elevator/` is the rules engine: N lines of Python in all" (`tests/test_readme.py` keeps it exact); the cap is 850 (`tests/test_size.py`). Read it there before saying how much room is left.
 
+## Reading the README
+
+Each rule code in the README carries the whole rule as hover text (sections 1 to 3: about 38 KB raw, 30 KB without it). To read a section as a reader sees it, each rule as its code: `readme_part("## 3. How the results are checked")` in `tests/test_readme.py`.
+
 ## Coding standards
 
 `CODING_STANDARDS.md`: the rules reviewers enforce.
