@@ -14,7 +14,7 @@ The engine's current size is the README's line "`elevator/` is the rules engine:
 
 Each rule code in the README carries the whole rule as hover text (sections 1 to 3: about 38 KB raw, 30 KB without it). To read a section as a reader sees it, each rule as its code: `readme_part("## 3. How the results are checked")` in `tests/test_readme.py`.
 
-Before putting a README line about the tests to Fred for approval, open each test it describes and run `tests/test_readme.py` with the draft in place: the README's own rules (the test count stated once, links at a test's first line) are checked there, and on #140, #144 and #146 six approved lines claimed more than their tests, found only at review.
+Before putting a README line about the tests to Fred for approval, open each test it describes and run `tests/test_readme.py` with the draft in place.
 
 ## Coding standards
 

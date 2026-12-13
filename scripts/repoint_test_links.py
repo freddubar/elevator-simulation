@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LINK = re.compile(r'\((tests/\w+\.py)#L(\d+) "(test_\w+)"\)')
+LINK = re.compile(r'\((tests/test_\w+\.py)#L(\d+) "(test_\w+)"\)')
 
 
 def repoint(match: re.Match) -> str:

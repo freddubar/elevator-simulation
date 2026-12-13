@@ -18,7 +18,7 @@ Figures set side by side to be compared (on a slide, in a table, in one sentence
 
 ## Section 3 checks; Results analyses
 
-Section 3 holds checks that pass or fail, each with its test. How far to trust a result (simpler schedulers on the same requests, more than one run, chance, traffics kept back from tuning, real data, the distance to the best possible) is analysis of the results, and sits in Results beside the figures it qualifies. On #144 3.2's questions table moved to the end of 5.1 for this (Fred: "they look like analysis iof the statistical significance of the resutls").
+Section 3 holds checks that pass or fail, each with its test. How far to trust a result (such as more than one run, chance, or traffics kept back from tuning) is analysis of the results, and sits in Results beside the figures it qualifies. On #144 3.2's questions table moved to the end of 5.1 for this (Fred: "they look like analysis iof the statistical significance of the resutls").
 
 ## An example says everything its figures need
 
