@@ -4,7 +4,7 @@ the README's order (numbered sections, the brief's checklist last), with every l
 examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
 worked out by rule F7 from the section's own table; the tables in 5.1, 5.3 and 5.5, re-run from their commands; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
-and their picture, its one table shape in 3.1 to 3.3, 3.2's checks that the comparison is fair, 5.1's questions on how far to trust it, answered in words with its own figures, and 3.4's rows, sorted by what they check, each with its count and test files; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
+and their picture, its one table shape in 3.1 to 3.3, 3.2's checks that the comparison is fair, 5.1's questions on how far to trust it, answered in words with its own figures, and 3.4's rows, sorted by what they check, each with its count and test files; 3.5's gaps, with the tests' own sizes; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import functools
 import re
@@ -611,3 +611,16 @@ def test_section_5_1_ends_with_how_far_to_trust_it_each_row_a_question_answered_
         "Does it help the slowest passengers too, not only the average?", "Was the setting checked on traffics it was not tuned on?",
         "Is the difference bigger than chance?", "Does it hold on a real building's traffic?", "How close is it to the best possible?"]
     assert all(re.match(r"(Yes|Unlikely|Partly|No|Not known)\b", row[2]) for row in rows) and not re.search("[✅⚠❌]", part)
+
+
+def test_section_3_5_says_what_is_not_checked_with_the_tests_own_sizes():
+    # Fred, 2026-12-13 (#150): each gap in plain words: what is not checked, an example, and why it matters.
+    part = readme_part("### 3.5 What is not checked")
+    assert re.findall(r"^- \*\*([^*]+)\*\*:", part, re.M) == [
+        "That everyone is served eventually, in every building", "The rules in bigger buildings", "Real traffic",
+        "How close to the best possible schedule", "How a page looks"]
+    assert (f"the crowd test makes up {BUILDINGS} such buildings, and under lowest added time that passenger's wait does not grow "
+            f"when the crowd lasts {CROWD_UNTIL[1] // CROWD_UNTIL[0]} times longer, in all of them") in part
+    assert f"covers only the random buildings, kept small so that all {RANDOM_BUILDINGS} run in seconds" in part
+    assert "such as section 5's 60 floors and 300 passengers" in part and (
+        "300 passengers over 1,800 time steps each, 3 elevators, 60 floors" in readme_part("### 5.1 The three schedulers compared"))
