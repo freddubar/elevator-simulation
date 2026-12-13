@@ -432,9 +432,12 @@ def test_the_table_in_5_5_matches_a_fresh_run_of_its_command():
 def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
     part = (ROOT / "README.md").read_text(encoding="utf-8").split("\n## 3. ")[1].split("\n## 4. ")[0]
     assert not re.search(r"\]\(tests/test_\w+\.py#L\d+\)", part), "a link to a test's line without the test's name as hover text"
-    links = re.findall(r'\]\((tests/test_\w+\.py)#L(\d+) "(test_\w+)"\)', part)  # [By hand](tests/x.py#L12 "test_name")
-    assert len(set(links)) >= 12, "section 3 links each check to the test that makes it"  # 3.1 and 3.3 link 14 places
-    for path, line, name in links:
+    links = re.findall(r'\[([^\]]*)\]\((tests/test_\w+\.py)#L(\d+) "(test_\w+)"\)', part)  # [x](tests/x.py#L12 "test_name")
+    assert len(set(links)) >= 12, "section 3 links each check to the test that makes it"
+    for text, path, line, name in links:
+        # Fred, 2026-12-12 (#135): the Test column reads `file.py` › the test's name with its underscores as spaces
+        readable = re.sub(r"(\d)_(\d)", r"\1.\2", name.removeprefix("test_")).replace("_", " ")
+        assert text == f"`{path.removeprefix('tests/')}` › {readable}", f"{text!r} should name {path} and {name}"
         lines = (ROOT / path).read_text(encoding="utf-8").splitlines()
         found = lines[int(line) - 1] if int(line) <= len(lines) else "past the end of the file"
         assert found.startswith(f"def {name}("), f"{path}#L{line} should be the first line of {name}, not {found.strip()!r}: point the link at it again"
@@ -486,3 +489,15 @@ def test_section_3_opens_with_the_four_steps_and_their_picture():
                  "For example: the same", "morning, run by all three", "For example: no real", "building's traffic",
                  "A gap found becomes a new criterion: Pia's case gave “no overbooking” (3.3)"]:
         assert f">{line}</text>" in picture, line
+
+
+def test_sections_3_1_to_3_3_share_one_table_shape():
+    # Fred, 2026-12-12 (#135): one table, the test in its own column, explained once under the picture.
+    part = readme_part("## 3. How the results are checked")
+    assert ("3.1, 3.2 and 3.3 use one table: the criterion, how it is checked, the test that checks it (the link opens the "
+            "test in the code), and the result: ✅ holds, ⚠️ partly, ❌ not done.") in part
+    for heading in ["### 3.1 The brief's rules: they must hold in every run", "### 3.2 The brief's measure: total time per passenger",
+                    "### 3.3 My own criteria"]:
+        rows = [line for line in readme_part(heading).splitlines() if line.startswith("|")]
+        assert rows[0] == "| Criterion | How it is checked | Test | Result |", heading
+        assert all(row.count(" | ") == 3 for row in rows[2:]), f"{heading}: every row has its four cells"
