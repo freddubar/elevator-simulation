@@ -4,7 +4,7 @@ the README's order (numbered sections, the brief's checklist last), with every l
 examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
 worked out by rule F7 from the section's own table; the tables in 5.1, 5.3 and 5.5, re-run from their commands; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
-and their picture, its one table shape in 3.1 to 3.3, 3.2's checks that the comparison is fair, 5.1's questions on how far to trust it, answered in words with its own figures, and 3.4's test files; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
+and their picture, its one table shape in 3.1 to 3.3, 3.2's checks that the comparison is fair, 5.1's questions on how far to trust it, answered in words with its own figures, and 3.4's rows, sorted by what they check, each with its count and test files; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import functools
 import re
@@ -56,29 +56,33 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
 
 
-KINDS_OF_TEST = {  # README 3.4's table (Fred, 2026-12-10, #92): each kind and the test files it counts
-    "Worked out by hand": ("test_simulation.py", "test_sky_lobby.py"),
-    "Always true": ("test_invariants.py", "test_served_eventually.py"),
-    "Generated traffic": ("test_traffic.py",),
-    "What is shown": ("test_animation_in_browser.py", "test_animation_page.py", "test_charts.py",
-                      "test_command_line.py", "test_experiments.py"),
-    "Documents and size": ("test_readme.py", "test_slides.py", "test_size.py"),
+SECTION_3_4_ROWS = {  # README 3.4's rows (Fred, 2026-12-13, #146: sorted by what they check): what, how it starts, test files
+    ("**The rules engine**", "By hand:"): ("test_simulation.py", "test_sky_lobby.py"),
+    ("**The rules engine**", "At random:"): ("test_invariants.py", "test_served_eventually.py"),
+    ("**The traffic generator**", "The same seed"): ("test_traffic.py",),
+    ("**What is shown**: the command line, tables, charts and animation pages", "Each shows"): (
+        "test_animation_in_browser.py", "test_animation_page.py", "test_charts.py", "test_command_line.py", "test_experiments.py"),
+    ("**The README, the slides and the engine's size**", "Their figures"): ("test_readme.py", "test_slides.py", "test_size.py"),
 }
 
 
-def test_each_kind_of_test_in_section_3_counts_the_tests_in_its_files():
+def test_each_row_of_section_3_4_counts_the_tests_in_its_files():
     collected = collected_tests()
     per_file = Counter(re.findall(r"^tests/(test_\w+\.py)::", collected, re.M))
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("\n## 3. How the results are checked\n")[1].split("\n## ")[0]
+    section = readme_part("### 3.4 Standard software checks")
 
-    # Every test file belongs to one kind, so a new file cannot go uncounted.
-    assert sorted(f for files in KINDS_OF_TEST.values() for f in files) == sorted(per_file)
-    for kind, files in KINDS_OF_TEST.items():
-        names = ", ".join(f"[`{f}`](tests/{f})" for f in files)  # Fred, 2026-12-12 (#135): each kind names its test files
-        assert f"| **{kind}** | {sum(per_file[f] for f in files)} | {names} |" in section, kind
-    assert "| Kind of test | How many | Test files | What it proves | What it does not prove |" in section
+    # Every test file is in one row, so a new file cannot go uncounted, and the rows add up to every test.
+    assert sorted(f for files in SECTION_3_4_ROWS.values() for f in files) == sorted(per_file)
+    assert "All the tests, sorted by what they check; each test is counted once, so the rows add up to the total above." in section
+    assert "The total at the top of section 3 is the real number of tests." in section
+    assert "| What is tested | How | How many | Test files | For example | What it does not prove |" in section
     assert f"The {per_file['test_animation_in_browser.py']} that play a page in Chrome" in section
+    rows = [line.split(" | ") for line in section.splitlines() if line.startswith("| **")]
+    assert len(rows) == len(SECTION_3_4_ROWS)
+    for row, ((what, how), files) in zip(rows, SECTION_3_4_ROWS.items()):
+        names = ", ".join(f"[`{f}`](tests/{f})" for f in files)  # Fred, 2026-12-12 (#135): each row names its test files
+        assert row[0].lstrip("| ") == what and row[1].startswith(how), what
+        assert row[2:4] == [str(sum(per_file[f] for f in files)), names], what
 
 
 def test_the_fairness_weight_section_quotes_its_chart():
@@ -512,7 +516,7 @@ def test_section_3_states_the_random_runs_as_the_always_true_checks_make_them():
     part = readme_part("## 3. How the results are checked")
     sizes = f"{MOST_ELEVATORS} elevators, {MOST_FLOORS} floors"
     assert f"one of {RANDOM_BUILDINGS} small buildings the computer makes up (up to {sizes} and {MOST_PASSENGERS} passengers)" in part
-    assert f"The computer makes up {RANDOM_BUILDINGS} small buildings at random" in part
+    assert f"At random: the computer makes up {RANDOM_BUILDINGS} small buildings at random" in part
     assert part.count(f"more than {sizes} or {MOST_PASSENGERS} passengers") == 2  # 3.4's table and 3.5
 
 
