@@ -334,9 +334,9 @@ def test_how_it_works_opens_with_the_approved_lists_and_4_7_says_what_every_file
     description = re.search(r"!\[([^\]]+)\]\(docs/figures/code-layout\.svg\)", where).group(1)
     picture = (ROOT / "docs" / "figures" / "code-layout.svg").read_text(encoding="utf-8")
     assert html.unescape(re.search(r"<title>(.*?)</title>", picture).group(1)) == description
-    shown = re.findall(r">(?:\d\. )?([a-z_]+\.py)<", picture)
-    assert set(shown) == {"cli.py", "inputs.py", "traffic.py", "simulation.py", "schedulers.py", "sweep.py", "reports.py",
-                          "animation.py", "comparison.py", "experiments.py", "charts.py"}
+    shown = re.findall(r"\b([a-z_]+\.py)\b", " ".join(re.findall(r"<text[^>]*>([^<]*)</text>", picture)))
+    assert set(shown) == {"cli.py", "inputs.py", "traffic.py", "simulation.py", "schedulers.py", "sweep.py", "model.py",
+                          "reports.py", "animation.py", "comparison.py", "experiments.py", "charts.py"}
     assert set(shown) <= set(files) and all(name in description for name in shown)
 
 

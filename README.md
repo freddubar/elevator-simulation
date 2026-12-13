@@ -201,7 +201,7 @@ Everything runs from that folder as `python3 -m elevator` followed by one of fou
 |---|---|---|---|
 | [`run FILE`](#41-run-one-simulation-run) | runs one simulation on the requests in a CSV file | a summary on screen; two logs and an animation page in `output/` | under a second |
 | [`compare`](#42-compare-the-schedulers-compare) | runs the three schedulers on exactly the same people | one table per traffic pattern; `output/compare.html` | about a second |
-| [`experiment NAME`](#43-try-one-setting-at-several-values-experiment) | runs one setting at several values on 10 random traffics per pattern | tables of averages, the source of the figures in [Results](#5-results) | 5 to 45 seconds |
+| [`experiment NAME`](#43-try-one-setting-at-several-values-experiment) | runs one setting at several values on 10 random traffics per pattern | tables of averages, the source of the figures in [Results](#5-results) | 3 to 45 seconds |
 | [`charts`](#44-redraw-the-readmes-charts-charts) | runs the experiments behind the README's four charts again and redraws them | four SVG files in `docs/figures/` | about 45 seconds |
 
 ### 4.1 Run one simulation: `run`
@@ -267,7 +267,7 @@ Best possible average total: 30.37 (each passenger with their own elevator)
 
 "vs best" says how many times longer an average trip takes than the best possible one, where every passenger has their own elevator waiting at their floor; [Results](#5-results) explains it with an example.
 
-It also writes `output/compare.html`, the page published at the link at the top: the three schedulers replaying the same people side by side on one clock, a switch between the traffic patterns, and a "Follow:" box where a passenger id shows that person's trip under each scheduler.
+It also writes `output/compare.html`, the page published at the link at the top: the three schedulers replaying the same people side by side on one clock, a switch between the traffic patterns, and a "Follow:" box where a passenger id shows that person's trip under each scheduler; clicking a line in the latest events does the same, and `?follow=p102` at the end of the address opens the page following p102.
 
 | Add | What changes |
 |---|---|
@@ -304,7 +304,7 @@ weight  avg total  p95 wait  p99 wait  worst wait
 | `elevators` | 1 to 6 elevators, every scheduler | [5.3](#53-elevators-needed) |
 | `load` | 100 to 600 people, every scheduler | [5.4](#54-breaking-point) |
 | `sky-lobby` | 3 and 6 elevators, without and with a sky lobby at floor 30, lowest added time | [5.5](#55-express-elevators-and-a-sky-lobby) |
-| `call-history` | how much of the next callers' delay counts (0 is call history off, 0.1 on), lowest added time and nearest car | [5.6](#56-with-call-history) |
+| `call-history` | how much of the next callers' delay counts (0 is call history off, 0.1 on), lowest added time and nearest car; then again on 10 more traffics per pattern, kept for checking | [5.6](#56-with-call-history) |
 
 `--pattern`, `--seeds`, `--passengers`, `--duration` and the building options change the traffics, and `--loads 50,100,150` the loads `load` tries. The runs are shared out over the computer's cores.
 
@@ -343,7 +343,7 @@ python3 -m pytest          # about 3 minutes (the Chrome ones are skipped withou
 
 Two packages ([docs/design.md](docs/design.md)). `elevator/` is the rules engine: 845 lines of Python in all, kept within 850 by a test. `elevator_display/` only shows or summarises results, and the engine imports nothing from it apart from the two-line hand-over to the command line.
 
-![How a run goes through the code. cli.py reads your command: run, compare, experiment or charts. inputs.py checks the rows of your CSV file, or traffic.py makes random people from a seed. simulation.py, the clock, then repeats at every time step until everyone has arrived: 1. schedulers.py gives each new call an elevator; 2. sweep.py moves each elevator one step: stops, boards, leaves behind; 3. simulation.py records every floor and every event. model.py holds the records they pass around. The result, every elevator's floor at every step, every event, each passenger's trip and the summary, goes to reports.py (summary and tables, positions.csv, events.csv), animation.py (animation.html, compare.html), comparison.py (compare --seeds), experiments.py (experiment) and charts.py (the README's charts, from experiments.py).](docs/figures/code-layout.svg)
+![How a run goes through the code. cli.py reads your command, and your CSV file if you give one; otherwise traffic.py makes random people from a seed. inputs.py checks every row and skips a bad one with its reason. simulation.py, the clock, then repeats at every time step until everyone has arrived: 1. schedulers.py gives each new call an elevator; 2. sweep.py moves each elevator one step: stops, boards, leaves behind; 3. simulation.py records every elevator's floor and keeps the events. model.py holds the records they pass around. The result, every elevator's floor at every step, every event, each passenger's trip and the summary, goes to reports.py (summary and tables, positions.csv, events.csv), animation.py (animation.html, compare.html), comparison.py (compare --seeds), experiments.py (experiment) and charts.py (the README's charts, from experiments.py).](docs/figures/code-layout.svg)
 
 ```text
 elevator/               the rules engine: everything that decides what happens in the building
