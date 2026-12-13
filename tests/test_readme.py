@@ -3,7 +3,8 @@ fairness weight table, whose squares and bold must follow its own figures and wh
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
 worked out by rule F7 from the section's own table; the tables in 5.1, 5.3 and 5.5, re-run from their commands; and every
-check section 3 links to, at its test's first line. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
+check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
+and their picture, its one table shape in 3.1 to 3.3, and 3.4's test files. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import functools
 import re
@@ -491,6 +492,11 @@ def test_section_3_opens_with_the_four_steps_and_their_picture():
                  "For example: the same", "morning, run by all three", "For example: no real", "building's traffic",
                  "A gap found becomes a new criterion: Pia's case gave “no overbooking” (3.3)"]:
         assert f">{line}</text>" in picture, line
+    # Its look (F15): teal headings, gold subsections, italic examples, three arrows forward and a dashed one back.
+    assert len(re.findall(r'fill="#4fd1c5" font-weight="700">\d\. ', picture)) == 4
+    assert len(re.findall(r'fill="#f6c35b" font-weight="600">3\.', picture)) == 4
+    assert len(re.findall(r'font-style="italic">For example: ', picture)) == 4
+    assert picture.count('marker-end="url(#arrow)"') == 4 and picture.count('stroke-dasharray') == 1
 
 
 def test_sections_3_1_to_3_3_share_one_table_shape():

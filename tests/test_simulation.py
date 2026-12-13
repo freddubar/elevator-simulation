@@ -41,7 +41,7 @@ def test_two_passengers_with_the_same_trip_board_and_arrive_in_one_stop_each():
     assert [result.passengers[p].total for p in ("anna", "ben")] == [6, 6]
 
 
-def test_elevator_heading_up_passes_a_passenger_going_down_and_collects_them_on_the_way_back():
+def test_elevator_going_up_passes_a_passenger_going_down_and_collects_them_on_the_way_back():
     # Anna rides 1 -> 10. Ben waits at 5 to go down to 2: the elevator passes him going up,
     # turns at 10, and he boards on the way down.
     result = run([row(0, "anna", 1, 10), row(0, "ben", 5, 2)])
@@ -96,7 +96,7 @@ def test_scheduler_only_receives_calls_whose_time_has_been_reached():
     ]
 
 
-def test_positions_have_every_elevator_at_every_step_and_events_record_each_journey():
+def test_positions_have_every_elevator_at_every_step_and_events_record_each_assignment_boarding_and_arrival():
     # Round robin: Anna -> E1, Ben -> E2.
     result = run([row(0, "anna", 1, 5), row(0, "ben", 1, 3)], elevators=2)
 
