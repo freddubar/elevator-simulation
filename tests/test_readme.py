@@ -3,7 +3,8 @@ fairness weight table, whose squares and bold must follow its own figures and wh
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
 worked out by rule F7 from the section's own table; the tables in 5.1, 5.3 and 5.5, re-run from their commands; and every
-check section 3 links to, at its test's first line; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
+check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
+and their picture, its one table shape in 3.1 to 3.3, and 3.4's test files; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import functools
 import re
@@ -70,7 +71,9 @@ def test_each_kind_of_test_in_section_3_counts_the_tests_in_its_files():
     # Every test file belongs to one kind, so a new file cannot go uncounted.
     assert sorted(f for files in KINDS_OF_TEST.values() for f in files) == sorted(per_file)
     for kind, files in KINDS_OF_TEST.items():
-        assert f"| **{kind}** | {sum(per_file[f] for f in files)} |" in section, kind
+        names = ", ".join(f"[`{f}`](tests/{f})" for f in files)  # Fred, 2026-12-12 (#135): each kind names its test files
+        assert f"| **{kind}** | {sum(per_file[f] for f in files)} | {names} |" in section, kind
+    assert "| Kind of test | How many | Test files | What it proves | What it does not prove |" in section
     assert f"The {per_file['test_animation_in_browser.py']} that play a page in Chrome" in section
 
 
@@ -471,9 +474,12 @@ def test_the_table_in_5_5_matches_a_fresh_run_of_its_command():
 def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
     part = (ROOT / "README.md").read_text(encoding="utf-8").split("\n## 3. ")[1].split("\n## 4. ")[0]
     assert not re.search(r"\]\(tests/test_\w+\.py#L\d+\)", part), "a link to a test's line without the test's name as hover text"
-    links = re.findall(r'\]\((tests/test_\w+\.py)#L(\d+) "(test_\w+)"\)', part)  # [By hand](tests/x.py#L12 "test_name")
-    assert len(set(links)) >= 12, "section 3 links each check to the test that makes it"  # 3.1 and 3.3 link 14 places
-    for path, line, name in links:
+    links = re.findall(r'\[([^\]]*)\]\((tests/test_\w+\.py)#L(\d+) "(test_\w+)"\)', part)  # [x](tests/x.py#L12 "test_name")
+    assert len(set(links)) >= 12, "section 3 links each check to the test that makes it"
+    for text, path, line, name in links:
+        # Fred, 2026-12-12 (#135): the Test column reads `file.py` › the test's name with its underscores as spaces
+        readable = re.sub(r"(\d)_(\d)", r"\1.\2", name.removeprefix("test_")).replace("_", " ")
+        assert text == f"`{path.removeprefix('tests/')}` › {readable}", f"{text!r} should name {path} and {name}"
         lines = (ROOT / path).read_text(encoding="utf-8").splitlines()
         found = lines[int(line) - 1] if int(line) <= len(lines) else "past the end of the file"
         assert found.startswith(f"def {name}("), f"{path}#L{line} should be the first line of {name}, not {found.strip()!r}: point the link at it again"
@@ -495,3 +501,50 @@ def test_section_3_states_the_random_runs_as_the_always_true_checks_make_them():
     assert f"one of {RANDOM_BUILDINGS} small buildings the computer makes up (up to {sizes} and {MOST_PASSENGERS} passengers)" in part
     assert f"The computer makes up {RANDOM_BUILDINGS} small buildings at random" in part
     assert part.count(f"more than {sizes} or {MOST_PASSENGERS} passengers") == 2  # 3.4's table and 3.5
+
+
+METHOD_PICTURE = (  # Fred, 2026-12-12 (#135): the four steps with one example each, and the arrow back; approved word for word
+    "How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; "
+    "the brief's measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more "
+    "than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every "
+    "push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: lowest "
+    "added time against nearest car and round robin, on the same requests (3.2). For example, the same morning, run by all "
+    "three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building's "
+    "traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no "
+    "overbooking” (3.3).")
+
+
+def test_section_3_opens_with_the_four_steps_and_their_picture():
+    part = readme_part("## 3. How the results are checked")
+    seen = re.sub(r"\[([^\]]*)\]\(#[^)]*\)", r"\1", part)  # each link to a heading as the words a reader sees
+    steps = {step: re.findall(r"\(([\d., ]+)\)", rest) for step, rest in re.findall(r"^\d\. \*\*([^*]+)\*\*: (.*)$", seen, re.M)}
+    assert steps == {"Set the criteria": ["3.1", "3.2", "3.3"], "Check each one": ["3.1, 3.2, 3.3, 3.4"],
+                     "Compare with simpler schedulers": ["3.2"], "Say what is not checked": ["3.5", "2.3", "3.3"]}
+    assert "The results are checked in four steps. These are the steps AI evaluation guides recommend." in part
+    assert f"![{METHOD_PICTURE}](docs/figures/how-results-are-checked.svg)" in part
+    picture = (ROOT / "docs" / "figures" / "how-results-are-checked.svg").read_text(encoding="utf-8")
+    assert f"<title>{METHOD_PICTURE}</title>" in picture.replace("&#39;", "'")
+    # Each box: its heading, its subsections, and its example, as the description says.
+    for line in ["1. Set the criteria", "2. Check each one", "3. Compare with", "simpler schedulers", "4. Say what is",
+                 "not checked", "3.1 · 3.2 · 3.3", "3.1 · 3.2 · 3.3 · 3.4", "3.2", "3.5", "For example: no elevator",
+                 "carries more than its capacity", "For example: capacity is", "checked after every stop",
+                 "For example: the same", "morning, run by all three", "For example: no real", "building's traffic",
+                 "A gap found becomes a new criterion: Pia's case gave “no overbooking” (3.3)"]:
+        assert f">{line}</text>" in picture, line
+    # Its look (F15): teal headings, gold subsections, italic examples, three arrows forward and a dashed one back.
+    assert len(re.findall(r'fill="#4fd1c5" font-weight="700">\d\. ', picture)) == 4
+    assert len(re.findall(r'fill="#f6c35b" font-weight="600">3\.', picture)) == 4
+    assert len(re.findall(r'font-style="italic">For example: ', picture)) == 4
+    assert picture.count('marker-end="url(#arrow)"') == 4 and picture.count('stroke-dasharray') == 1
+
+
+def test_sections_3_1_to_3_3_share_one_table_shape():
+    # Fred, 2026-12-12 (#135): one table, the test in its own column, explained once under the picture.
+    part = readme_part("## 3. How the results are checked")
+    assert ("3.1, 3.2 and 3.3 use one table: the criterion, how it is checked, the test that checks it (the link opens the "
+            "test in the code), and the result: ✅ holds, ⚠️ partly, ❌ not done.") in part
+    for heading in ["### 3.1 The brief's rules: they must hold in every run", "### 3.2 The brief's measure: total time per passenger",
+                    "### 3.3 My own criteria"]:
+        rows = [line for line in readme_part(heading).splitlines() if line.startswith("|")]
+        assert rows[0] == "| Criterion | How it is checked | Test | Result |", heading
+        assert all(row.count(" | ") == 3 for row in rows[2:]), f"{heading}: every row has its four cells"

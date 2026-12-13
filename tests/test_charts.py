@@ -219,7 +219,7 @@ def test_every_chart_has_the_animation_pages_look_written_and_published(charts):
     font = re.search(r"body \{[^}]*font: [^ ]+ ([^;]+);", page).group(1)
     assert all(colour in page for colour in [ANIMATION_LOOK["background"], *ANIMATION_LOOK["lines"]])
     published = {path.name: ET.parse(path).getroot() for path in (ROOT / "docs" / "figures").glob("*.svg")}
-    assert sorted(published) == sorted([*charts[1], "cara-tries.svg", "code-layout.svg"])  # the charts; Cara (F14), the code (F16)
+    assert sorted(published) == sorted([*charts[1], "cara-tries.svg", "how-results-are-checked.svg", "code-layout.svg"])  # the charts; Cara (F14), section 3's four steps (F15), the code (F16)
     for svg in [*charts[1].values(), *published.values()]:
         assert svg.find(f"{SVG}rect").get("fill") == ANIMATION_LOOK["background"]
         assert font in [svg.get("font-family"), *(g.get("font-family") for g in svg.iter(f"{SVG}g"))]
