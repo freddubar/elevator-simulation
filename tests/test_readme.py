@@ -468,7 +468,7 @@ METHOD_PICTURE = (  # Fred, 2026-12-12 (#135): the four steps with one example e
     "How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; "
     "the brief's measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more "
     "than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every "
-    "push (3.1, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: lowest "
+    "push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: lowest "
     "added time against nearest car and round robin, on the same requests (3.2). For example, the same morning, run by all "
     "three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building's "
     "traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no "
@@ -479,7 +479,7 @@ def test_section_3_opens_with_the_four_steps_and_their_picture():
     part = readme_part("## 3. How the results are checked")
     seen = re.sub(r"\[([^\]]*)\]\(#[^)]*\)", r"\1", part)  # each link to a heading as the words a reader sees
     steps = {step: re.findall(r"\(([\d., ]+)\)", rest) for step, rest in re.findall(r"^\d\. \*\*([^*]+)\*\*: (.*)$", seen, re.M)}
-    assert steps == {"Set the criteria": ["3.1", "3.2", "3.3"], "Check each one": ["3.1, 3.3, 3.4"],
+    assert steps == {"Set the criteria": ["3.1", "3.2", "3.3"], "Check each one": ["3.1, 3.2, 3.3, 3.4"],
                      "Compare with simpler schedulers": ["3.2"], "Say what is not checked": ["3.5", "2.3", "3.3"]}
     assert "The results are checked in four steps. These are the steps AI evaluation guides recommend." in part
     assert f"![{METHOD_PICTURE}](docs/figures/how-results-are-checked.svg)" in part
@@ -487,7 +487,7 @@ def test_section_3_opens_with_the_four_steps_and_their_picture():
     assert f"<title>{METHOD_PICTURE}</title>" in picture.replace("&#39;", "'")
     # Each box: its heading, its subsections, and its example, as the description says.
     for line in ["1. Set the criteria", "2. Check each one", "3. Compare with", "simpler schedulers", "4. Say what is",
-                 "not checked", "3.1 · 3.2 · 3.3", "3.1 · 3.3 · 3.4", "3.2", "3.5", "For example: no elevator",
+                 "not checked", "3.1 · 3.2 · 3.3", "3.1 · 3.2 · 3.3 · 3.4", "3.2", "3.5", "For example: no elevator",
                  "carries more than its capacity", "For example: capacity is", "checked after every stop",
                  "For example: the same", "morning, run by all three", "For example: no real", "building's traffic",
                  "A gap found becomes a new criterion: Pia's case gave “no overbooking” (3.3)"]:
