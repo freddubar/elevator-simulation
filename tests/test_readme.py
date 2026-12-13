@@ -57,8 +57,8 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
 
 
 SECTION_3_4_ROWS = {  # README 3.4's rows (Fred, 2026-12-13, #146: sorted by what they check): what, how it starts, test files
-    ("**The rules engine**", "By hand:"): ("test_simulation.py", "test_sky_lobby.py"),
-    ("**The rules engine**", "At random:"): ("test_invariants.py", "test_served_eventually.py"),
+    ("**The rules engine**, by hand", "A few passengers;"): ("test_simulation.py", "test_sky_lobby.py"),
+    ("**The rules engine**, at random", "The computer makes up"): ("test_invariants.py", "test_served_eventually.py"),
     ("**The traffic generator**", "The same seed"): ("test_traffic.py",),
     ("**What is shown**: the command line, tables, charts and animation pages", "Each shows"): (
         "test_animation_in_browser.py", "test_animation_page.py", "test_charts.py", "test_command_line.py", "test_experiments.py"),
@@ -75,14 +75,20 @@ def test_each_row_of_section_3_4_counts_the_tests_in_its_files():
     assert sorted(f for files in SECTION_3_4_ROWS.values() for f in files) == sorted(per_file)
     assert "All the tests, sorted by what they check; each test is counted once, so the rows add up to the total above." in section
     assert "The total at the top of section 3 is the real number of tests." in section
-    assert "| What is tested | How | How many | Test files | For example | What it does not prove |" in section
+    assert "| What is tested | How many | Test files |" in section
     assert f"The {per_file['test_animation_in_browser.py']} that play a page in Chrome" in section
     rows = [line.split(" | ") for line in section.splitlines() if line.startswith("| **")]
     assert len(rows) == len(SECTION_3_4_ROWS)
-    for row, ((what, how), files) in zip(rows, SECTION_3_4_ROWS.items()):
+    # A short table, then each row's long text in a block of its own below it, in the same order (Fred, 2026-12-13:
+    # six columns squeezed the text into many lines).
+    blocks = re.findall(r"^(\*\*.+)\n\n- \*\*How:\*\* (.+)\n- \*\*For example:\*\* .+\n- \*\*What it does not prove:\*\* .+$",
+                        section, re.M)
+    assert len(blocks) == len(SECTION_3_4_ROWS)
+    for row, block, ((what, how), files) in zip(rows, blocks, SECTION_3_4_ROWS.items()):
         names = ", ".join(f"[`{f}`](tests/{f})" for f in files)  # Fred, 2026-12-12 (#135): each row names its test files
-        assert row[0].lstrip("| ") == what and row[1].startswith(how), what
-        assert row[2:4] == [str(sum(per_file[f] for f in files)), names], what
+        assert row[0].lstrip("| ") == what, what
+        assert row[1:] == [str(sum(per_file[f] for f in files)), names + " |"], what
+        assert block[0] == what and block[1].startswith(how), what
 
 
 def test_the_fairness_weight_section_quotes_its_chart():
@@ -545,8 +551,8 @@ def test_section_3_states_the_random_runs_as_the_always_true_checks_make_them():
     part = readme_part("## 3. How the results are checked")
     sizes = f"{MOST_ELEVATORS} elevators, {MOST_FLOORS} floors"
     assert f"one of {RANDOM_BUILDINGS} small buildings the computer makes up (up to {sizes} and {MOST_PASSENGERS} passengers)" in part
-    assert f"At random: the computer makes up {RANDOM_BUILDINGS} small buildings at random" in part
-    assert part.count(f"more than {sizes} or {MOST_PASSENGERS} passengers") == 2  # 3.4's table and 3.5
+    assert f"The computer makes up {RANDOM_BUILDINGS} small buildings at random" in part
+    assert part.count(f"more than {sizes} or {MOST_PASSENGERS} passengers") == 2  # 3.4 and 3.5
 
 
 METHOD_PICTURE = (  # Fred, 2026-12-12 (#135): the four steps with one example each, and the arrow back; approved word for word
