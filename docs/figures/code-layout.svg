@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 716" width="960" height="716" font-family="-apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" role="img"><title>How a run goes through the code. cli.py reads your command: run, compare, experiment or charts. inputs.py checks the rows of your CSV file, or traffic.py makes random people from a seed. simulation.py, the clock, then repeats at every time step until everyone has arrived: 1. schedulers.py gives each new call an elevator; 2. sweep.py moves each elevator one step: stops, boards, leaves behind; 3. simulation.py records every floor and every event. model.py holds the records they pass around. The result, every elevator&#x27;s floor at every step, every event, each passenger&#x27;s trip and the summary, goes to reports.py (summary and tables, positions.csv, events.csv), animation.py (animation.html, compare.html), comparison.py (compare --seeds), experiments.py (experiment) and charts.py (the README&#x27;s charts, from experiments.py).</title>
+<rect width="960" height="716" fill="#10141c"/>
+<rect x="270" y="16" width="420" height="62" rx="10" fill="#171d29" stroke="#ffffff22" stroke-width="1.5"/>
+<text x="480.0" y="40" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">cli.py</text>
+<text x="480.0" y="60" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">reads your command: run, compare, experiment or charts</text>
+<path d="M480,78 V97.0 H300 V109" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M300,116 L295,108 L305,108 Z" fill="#5b6577"/>
+<path d="M480,78 V97.0 H660 V109" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M660,116 L655,108 L665,108 Z" fill="#5b6577"/>
+<rect x="150" y="116" width="300" height="62" rx="10" fill="#171d29" stroke="#4fd1c5" stroke-width="1.5"/>
+<text x="300.0" y="140" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">inputs.py</text>
+<text x="300.0" y="160" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">checks the rows of your CSV file</text>
+<text x="480" y="152" font-size="12" fill="#8995a8" font-weight="600" text-anchor="middle">or</text>
+<rect x="510" y="116" width="300" height="62" rx="10" fill="#171d29" stroke="#4fd1c5" stroke-width="1.5"/>
+<text x="660.0" y="140" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">traffic.py</text>
+<text x="660.0" y="160" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">makes random people from a seed</text>
+<path d="M300,178 V198.0 H480 V211" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M480,218 L475,210 L485,210 Z" fill="#5b6577"/>
+<path d="M660,178 V198.0 H480 V211" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M480,218 L475,210 L485,210 Z" fill="#5b6577"/>
+<rect x="80" y="218" width="800" height="246" rx="10" fill="#171d29" stroke="#4fd1c5" stroke-width="1.5"/>
+<text x="480" y="244" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">simulation.py: the clock</text>
+<text x="480" y="264" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">at every time step, until everyone has arrived:</text>
+<rect x="110" y="282" width="230" height="120" rx="8" fill="#10141c" stroke="#ffffff18" stroke-width="1"/>
+<text x="225" y="304" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">1. schedulers.py</text>
+<text x="225" y="324" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">gives each new call</text>
+<text x="225" y="340" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">an elevator</text>
+<path d="M342,335 H355" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M360,335 L352,330 L352,340 Z" fill="#5b6577"/>
+<rect x="360" y="282" width="230" height="120" rx="8" fill="#10141c" stroke="#ffffff18" stroke-width="1"/>
+<text x="475" y="304" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">2. sweep.py</text>
+<text x="475" y="324" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">moves each elevator one step:</text>
+<text x="475" y="340" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">stops, boards, leaves behind</text>
+<path d="M592,335 H605" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M610,335 L602,330 L602,340 Z" fill="#5b6577"/>
+<rect x="610" y="282" width="230" height="120" rx="8" fill="#10141c" stroke="#ffffff18" stroke-width="1"/>
+<text x="725" y="304" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">3. simulation.py</text>
+<text x="725" y="324" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">records every floor</text>
+<text x="725" y="340" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">and every event</text>
+<rect x="460" y="369" width="30" height="30" rx="4" fill="#171d29" stroke="#4fd1c5" stroke-width="4"/>
+<text x="475" y="388.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<line x1="475" y1="365" x2="475" y2="356" stroke="#4fd1c5" stroke-width="2.5"/>
+<path d="M475,351 L469,359 L481,359 Z" fill="#4fd1c5"/>
+<text x="480" y="426" font-size="11" fill="#8995a8" font-weight="600" text-anchor="middle">then the next time step</text>
+<path d="M705,402 V414 H600 M360,414 H255 V408" fill="none" stroke="#5b6577" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M255,403 L250,411 L260,411 Z" fill="#5b6577"/>
+<text x="480" y="452" font-size="11" fill="#8995a8" font-weight="400" text-anchor="middle">model.py: the records they pass around (a call, an event, a passenger&#x27;s trip, the summary)</text>
+<path d="M480,464 V480.0 H480 V489" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M480,496 L475,488 L485,488 Z" fill="#5b6577"/>
+<rect x="150" y="496" width="660" height="62" rx="10" fill="#171d29" stroke="#4fd1c5" stroke-width="1.5"/>
+<text x="480.0" y="520" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">The result</text>
+<text x="480.0" y="540" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">every elevator&#x27;s floor at every step, every event, each passenger&#x27;s trip, the summary</text>
+<path d="M480,558 V578.0 H108 V591" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M108,598 L103,590 L113,590 Z" fill="#5b6577"/>
+<rect x="20" y="598" width="176" height="80" rx="10" fill="#171d29" stroke="#ffffff22" stroke-width="1.5"/>
+<text x="108.0" y="622" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">reports.py</text>
+<text x="108.0" y="642" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">summary and tables</text>
+<text x="108.0" y="658" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">positions.csv, events.csv</text>
+<path d="M480,558 V578.0 H294 V591" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M294,598 L289,590 L299,590 Z" fill="#5b6577"/>
+<rect x="206" y="598" width="176" height="80" rx="10" fill="#171d29" stroke="#ffffff22" stroke-width="1.5"/>
+<text x="294.0" y="622" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">animation.py</text>
+<text x="294.0" y="642" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">animation.html,</text>
+<text x="294.0" y="658" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">compare.html</text>
+<path d="M480,558 V578.0 H480 V591" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M480,598 L475,590 L485,590 Z" fill="#5b6577"/>
+<rect x="392" y="598" width="176" height="80" rx="10" fill="#171d29" stroke="#ffffff22" stroke-width="1.5"/>
+<text x="480.0" y="622" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">comparison.py</text>
+<text x="480.0" y="642" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">compare --seeds:</text>
+<text x="480.0" y="658" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">figures over several runs</text>
+<path d="M480,558 V578.0 H666 V591" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M666,598 L661,590 L671,590 Z" fill="#5b6577"/>
+<rect x="578" y="598" width="176" height="80" rx="10" fill="#171d29" stroke="#ffffff22" stroke-width="1.5"/>
+<text x="666.0" y="622" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">experiments.py</text>
+<text x="666.0" y="642" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">experiment: one setting</text>
+<text x="666.0" y="658" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">at several values</text>
+<path d="M480,558 V578.0 H852 V591" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<path d="M852,598 L847,590 L857,590 Z" fill="#5b6577"/>
+<rect x="764" y="598" width="176" height="80" rx="10" fill="#171d29" stroke="#ffffff22" stroke-width="1.5"/>
+<text x="852.0" y="622" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">charts.py</text>
+<text x="852.0" y="642" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">the README&#x27;s charts,</text>
+<text x="852.0" y="658" font-size="12" fill="#9aa6b8" font-weight="400" text-anchor="middle">from experiments.py</text>
+<rect x="270" y="690" width="14" height="14" rx="3" fill="#171d29" stroke="#4fd1c5" stroke-width="1.5"/>
+<text x="290" y="702" font-size="11" fill="#9aa6b8" font-weight="400" text-anchor="start">elevator/: the rules engine</text>
+<rect x="490" y="690" width="14" height="14" rx="3" fill="#171d29" stroke="#ffffff22" stroke-width="1.5"/>
+<text x="510" y="702" font-size="11" fill="#9aa6b8" font-weight="400" text-anchor="start">elevator_display/: only shows results</text>
+</svg>

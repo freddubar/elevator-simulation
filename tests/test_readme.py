@@ -3,7 +3,7 @@ fairness weight table, whose squares and bold must follow its own figures and wh
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
 worked out by rule F7 from the section's own table; the tables in 5.1, 5.3 and 5.5, re-run from their commands; and every
-check section 3 links to, at its test's first line. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
+check section 3 links to, at its test's first line; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import functools
 import re
@@ -320,12 +320,51 @@ How a passenger's time is counted:
 ### 2.1"""
 
 
-def test_how_it_works_opens_with_the_approved_lists_and_the_code_layout_is_in_4_8():
-    # Fred, #122, round 2: "Yes, as written"; the code layout moves to "New 4.8 Where the code is"
+def test_how_it_works_opens_with_the_approved_lists_and_4_7_says_what_every_file_does_under_a_picture_of_a_run():
+    # Fred, #122, round 2: "Yes, as written"; the code layout moves to "New 4.8 Where the code is". #134 (4.5 folded
+    # in, so 4.8 is now 4.7), round 1: "Drawn picture"; round 2: the picture and a sentence per file "Yes, as in the draft".
+    import html
+
     assert HOW_IT_WORKS_OPENING in readme_as_read()
-    where = readme_part("### 4.8 Where the code is")
-    for name in ("model.py", "inputs.py", "sweep.py", "simulation.py", "schedulers.py", "traffic.py", "cli.py", "charts.py"):
-        assert re.search(rf"^\s+{re.escape(name)}\s", where, re.M), f"{name} on a line of its own in the tree"
+    where = readme_part("### 4.7 Where the code is")
+    files = [path.name for package in ("elevator", "elevator_display") for path in sorted((ROOT / package).iterdir())
+             if path.suffix in (".py", ".html")]
+    for name in files:
+        assert re.search(rf"^\s+{re.escape(name)}\s+\S", where, re.M), f"{name} on a line of its own, with what it does"
+    description = re.search(r"!\[([^\]]+)\]\(docs/figures/code-layout\.svg\)", where).group(1)
+    picture = (ROOT / "docs" / "figures" / "code-layout.svg").read_text(encoding="utf-8")
+    assert html.unescape(re.search(r"<title>(.*?)</title>", picture).group(1)) == description
+    shown = re.findall(r">(?:\d\. )?([a-z_]+\.py)<", picture)
+    assert set(shown) == {"cli.py", "inputs.py", "traffic.py", "simulation.py", "schedulers.py", "sweep.py", "reports.py",
+                          "animation.py", "comparison.py", "experiments.py", "charts.py"}
+    assert set(shown) <= set(files) and all(name in description for name in shown)
+
+
+@pytest.mark.slow
+def test_section_4_shows_what_each_command_really_prints_and_lists_its_real_commands_and_options(tmp_path):
+    # Fred, #134, round 1: "Table first": the four commands in a table, then each with a sample of its real output.
+    import os
+
+    def output(*arguments: str) -> str:  # from an empty folder, so `run` prints the default output/ paths
+        return subprocess.run([sys.executable, "-m", "elevator", *arguments], cwd=tmp_path, capture_output=True,
+                              text=True, check=True, env={**os.environ, "PYTHONPATH": str(ROOT)}).stdout
+
+    part = readme_part("## 4. How to run it")
+    run_sample, compare_sample, weights_sample, _tree = re.findall(r"```text\n(.*?)```", part, re.S)
+    assert run_sample == output("run", str(ROOT / "examples" / "brief_sample.csv"))
+    assert compare_sample in output("compare", "--pattern", "morning")
+    assert weights_sample in output("experiment", "weights", "--pattern", "morning")
+    overview = part.split("\n### ")[0]
+    commands = re.search(r"\{([a-z,-]+)\}", output("--help")).group(1).split(",")
+    assert re.findall(r"^\| \[`([a-z-]+)", overview, re.M) == commands
+    experiments = re.search(r"\n\s+\{([a-z,-]+)\}", output("experiment", "--help")).group(1).split(",")  # the NAME choices
+    assert re.findall(r"^\| `([a-z-]+)` \|", readme_part("### 4.3 Try one setting at several values: `experiment`"), re.M) == experiments
+    compare_options = output("compare", "--help")
+    added = re.findall(r"^\| `(--[a-z-]+)", readme_part("### 4.2 Compare the schedulers: `compare`"), re.M)
+    assert added and all(f" {option} " in compare_options for option in added)
+    charts = re.findall(r"\(docs/figures/((?:weight-tradeoff|wait-by-load-\w+)\.svg)\)", readme_as_read())
+    assert len(charts) == 4 and "four SVG files" in overview
+    assert "the README's four charts again" in readme_part("### 4.4 Redraw the README's charts: `charts`")
 
 
 def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_added_time_takes_her():
