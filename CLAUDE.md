@@ -4,7 +4,7 @@ Python discrete-time simulation of a destination-dispatch elevator system (job-i
 
 ## Running the tests
 
-The system `python3` here is 3.9; the project needs 3.11: `python3.11 -m venv .venv && .venv/bin/pip install ".[test]" && .venv/bin/pytest -q`. Every test has a 10-second limit, 60 for those marked `slow` and 120 for `browser` (`tests/conftest.py`): with several sessions running on this Mac, the slowest ones can pass it and fail; rerun them alone, and GitHub's run decides.
+The system `python3` here is 3.9; the project needs 3.11: `python3.11 -m venv .venv && .venv/bin/pip install -e ".[test]" && .venv/bin/pytest -q`. A script run by its path (not `python -m elevator`, not pytest) loads the installed copy: in a worktree, run it with `PYTHONPATH=<the worktree>`. Every test has a 10-second limit, 60 for those marked `slow` and 120 for `browser` (`tests/conftest.py`): with several sessions running on this Mac, the slowest ones can pass it and fail; rerun them alone, and GitHub's run decides.
 
 ## Engine size
 
