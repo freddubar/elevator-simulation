@@ -17,7 +17,8 @@ PALETTE = (ROOM, GOLD, MUTED)  # the first, second and third line of every chart
 MORE_ELEVATORS = 2  # the load charts' right-hand column: the same schedulers with this many more elevators
 SCHEDULER_NAMES = {"lowest-added-time": "Lowest added time", "nearest-car": "Nearest car", "round-robin": "Round robin"}
 WEIGHT_PANELS = (("Average total time", "average total", "average_total", ".2f"),
-                 ("95th percentile wait", "mean per-run P95 wait", "wait_p95", ".1f"))
+                 ("95th percentile wait", "mean per-run P95 wait", "wait_p95", ".1f"),
+                 ("Worst wait", "mean per-run worst wait", "worst_wait", ".1f"))
 PERCENTILES = (("P50", "wait_median"), ("P95", "wait_p95"), ("P99", "wait_p99"))
 WIDTH, LEFT, PLOT_WIDTH = 960, 104, 790
 HALF_WIDTH, COLUMN_GAP = 370, 70  # the load charts' two columns of panels
@@ -42,10 +43,11 @@ def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list
 
 def _weight_chart(lines: list[Line], traffics: list[Traffic], config: Config) -> str:
     t = traffics[0]
-    parts = _start(670, "Average total time and 95th percentile wait by fairness weight",
+    title = "Average total time, 95th percentile wait and worst wait by fairness weight"
+    parts = _start(925, title,
                    f"Three traffic patterns, {t.passengers} passengers, {config.elevators} elevators; "
                    f"each point averages {t.seeds} seeded runs.",
-                   "Average total time and 95th percentile wait by fairness weight",
+                   title,
                    f"{t.passengers} passengers · {config.elevators} elevators · {config.floors} floors · "
                    f"capacity {config.capacity} · mean figures across {t.seeds} seeded runs")
     weights = [weight for weight, _ in lines[0]]
@@ -60,8 +62,8 @@ def _weight_chart(lines: list[Line], traffics: list[Traffic], config: Config) ->
         parts += _panel(100 + i * 255, 190, series, (0, len(weights) - 1), _domain(values), len(weights) - 1, 4,
                         "Fairness weight", heading, ["1 (default)" if weight == 1 else f"{weight:g}" for weight in weights])
     parts.append(_text(25, 100 + 255 + 95, "Time steps (lower is better)", 13, anchor="middle", rotate=-90))
-    parts += _legend(names, 620, 225)
-    parts.append(_text(WIDTH / 2, 655, "Weights are evenly spaced, not to scale.", 11, anchor="middle", color=MUTED))
+    parts += _legend(names, 875, 225)
+    parts.append(_text(WIDTH / 2, 910, "Weights are evenly spaced, not to scale.", 11, anchor="middle", color=MUTED))
     return "\n".join([*parts, "</g>", "</svg>"])
 
 

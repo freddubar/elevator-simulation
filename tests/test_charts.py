@@ -16,8 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SVG = "{http://www.w3.org/2000/svg}"
 PATTERNS = ("morning", "evening", "lunchtime")
 SCHEDULERS = {"Lowest added time": "lowest-added-time", "Nearest car": "nearest-car", "Round robin": "round-robin"}
-WEIGHT_POINT = re.compile(r"(\w+), weight ([\d.]+): (average total|mean per-run P95 wait) ([\d.]+)")
-WEIGHT_PANELS = (("Average total time", "average total", 0), ("95th percentile wait", "mean per-run P95 wait", 1))
+WEIGHT_POINT = re.compile(r"(\w+), weight ([\d.]+): (average total|mean per-run P95 wait|mean per-run worst wait) ([\d.]+)")
+WEIGHT_PANELS = (("Average total time", "average total", 0), ("95th percentile wait", "mean per-run P95 wait", 1),
+                 ("Worst wait", "mean per-run worst wait", 2))  # fairness is both waits (#147)
 LOAD_POINT = re.compile(r"([\w ]+), (\d) elevators, (\d+) passengers: mean per-run (P\d\d) wait ([\d.]+)")
 
 
@@ -35,15 +36,15 @@ def charts(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def weights_table():
-    # {pattern: {weight: (average total, p95 wait)}} from `experiment weights`
+    # {pattern: {weight: (average total, p95 wait, worst wait)}} from `experiment weights`
     table, pattern = {}, None
     for line in command("experiment", "weights", "--seeds", "1").splitlines():
         if line.startswith("Traffic: "):
             pattern = line.split()[1].rstrip(",")
             table[pattern] = {}
         elif pattern and re.match(r"[\d.]+ ", line):
-            weight, average, p95, *_ = line.split()
-            table[pattern][weight] = (average, p95)
+            weight, average, p95, _, worst = line.split()
+            table[pattern][weight] = (average, p95, worst)
     return table
 
 
@@ -104,9 +105,9 @@ def test_charts_command_writes_four_titled_svgs(charts):
     assert all(name in printed for name in names)
 
     weight = svgs["weight-tradeoff.svg"]
-    assert weight.find(f"{SVG}title").text == "Average total time and 95th percentile wait by fairness weight"
+    assert weight.find(f"{SVG}title").text == "Average total time, 95th percentile wait and worst wait by fairness weight"
     texts = [t.text for t in weight.iter(f"{SVG}text")]
-    assert texts.count("Fairness weight") == 2
+    assert texts.count("Fairness weight") == 3
     assert "Time steps (lower is better)" in texts
     for pattern in PATTERNS:
         chart = svgs[f"wait-by-load-{pattern}.svg"]

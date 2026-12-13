@@ -1,8 +1,8 @@
 """The README's figures that drift as the project grows: how many tests (in all, and of each kind in section 3's table), how many rules, the engine's size; the
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
-examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
-worked out by rule F7 from the section's own table; the tables in 5.1, 5.3 and 5.5, re-run from their commands; and every
+examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.6,
+worked out by rule F7 from the section's own table; the tables in 5.1, 5.2, 5.4 and 5.5, re-run from their commands; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
 and their picture, its one table shape in 3.1 to 3.3, 3.2's checks that the comparison is fair, 5.1's questions on how far to trust it, answered in words with its own figures, and 3.4's rows, sorted by what they check, each with its count and test files; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
@@ -87,15 +87,20 @@ def test_each_row_of_section_3_4_counts_the_tests_in_its_files():
 
 def test_the_fairness_weight_section_quotes_its_chart():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("### 5.2 Fairness vs efficiency: the fairness weight\n")[1].split("\n### ")[0]
+    section = readme.split("### 5.3 Fairness vs efficiency: the fairness weight\n")[1].split("\n### ")[0]
     assert "(docs/figures/weight-tradeoff.svg)" in section
     assert "| Traffic | Weight |" not in section  # the chart replaced the table (Fred, 2026-12-08)
-    assert "evening 95th percentile wait is 90 time steps, against 73 at weight 1" in section
-    assert "morning average total time is 68 time steps, against 59 at weight 1" in section
+    assert "evening 95th percentile wait is 89.8 time steps, against 73.2 at weight 1" in section
+    assert "morning average total time is 68.14 time steps, against 58.69 at weight 1" in section
+    # The worst wait is half of fairness (#147): weight 1's reason to stay the default.
+    assert "(morning: 58.18 at weight 0.25, against 58.69), weight 1 a shorter worst wait (morning: 82.2, against 92.5 at weight 0.25; lunchtime: 98.4, against 112.2)" in section
     chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
     for label in ("Evening, weight 0: mean per-run P95 wait 89.8<", "Evening, weight 1: mean per-run P95 wait 73.2<",
-                  "Morning, weight 8: average total 68.14<", "Morning, weight 1: average total 58.69<"):
-        assert label in chart
+                  "Morning, weight 8: average total 68.14<", "Morning, weight 1: average total 58.69<",
+                  "Morning, weight 0.25: average total 58.18<", "Morning, weight 1: mean per-run worst wait 82.2<",
+                  "Morning, weight 0.25: mean per-run worst wait 92.5<", "Lunchtime, weight 1: mean per-run worst wait 98.4<",
+                  "Lunchtime, weight 0.25: mean per-run worst wait 112.2<"):
+        assert label in chart, label
 
 
 def test_the_readme_is_numbered_with_the_brief_last():
@@ -107,9 +112,9 @@ def test_the_readme_is_numbered_with_the_brief_last():
         "8. What the brief asked, and where it's answered"]
     results = readme.split("\n## 5. Results\n")[1].split("\n## ")[0]
     assert re.findall(r"^### (.+)$", results, re.M) == [
-        "5.1 The three schedulers compared", "5.2 Fairness vs efficiency: the fairness weight", "5.3 Elevators needed",
-        "5.4 Breaking point", "5.5 Express elevators and a sky lobby", "5.6 With call history",
-        "5.7 Known limits"]
+        "5.1 The three schedulers compared", "5.2 In other buildings", "5.3 Fairness vs efficiency: the fairness weight",
+        "5.4 Express elevators and a sky lobby", "5.5 Elevators needed", "5.6 Breaking point", "5.7 With call history",
+        "5.8 Known limits"]  # Fred, 2026-12-13 (#147): the brief's measure, the brief's bonuses, then my own questions
     checks = readme.split("\n## 3. How the results are checked\n")[1].split("\n## ")[0]
     assert re.findall(r"^### (.+)$", checks, re.M) == [  # Fred, 2026-12-12 (#130): sorted by criterion
         "3.1 The brief's rules: they must hold in every run", "3.2 The brief's measure: total time per passenger",
@@ -238,11 +243,11 @@ def test_the_no_overbooking_example_in_section_2_3_is_what_the_run_does():
 
 
 def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():
-    # F7 on the 3-elevator table in 5.4; the sentences once read the chart by eye ("from about 400", #99).
+    # F7 on the 3-elevator table in 5.6; the sentences once read the chart by eye ("from about 400", #99).
     from elevator_tools.experiments import breaking_point
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("### 5.4 Breaking point\n")[1].split("\n### ")[0]
+    section = readme.split("### 5.6 Breaking point\n")[1].split("\n### ")[0]
     rows = [[float(cell) for cell in re.findall(r'<td align="right">([\d.]+)</td>', row)]
             for row in re.findall(r"<tr><td.*?</tr>", section)]
     columns = [f"{pattern} {name}" for pattern in ("morning", "evening", "lunchtime")
@@ -301,11 +306,11 @@ KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under round robin or neare
 def test_the_known_limits_are_findings_at_the_end_of_results_not_assumptions():
     # Fred, #122: "those are conclusions that we made after trying the algorithm"
     assumptions = readme_part("## 1. Assumptions, simplifications and trade-offs")
-    limits = readme_part("### 5.7 Known limits")
+    limits = readme_part("### 5.8 Known limits")
     results = readme_part("## 5. Results")
     assert "Known limits" not in assumptions and not any(limit in assumptions for limit in KNOWN_LIMITS)
     assert all(limit in limits for limit in KNOWN_LIMITS)
-    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.7 is the last part of Results"
+    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.8 is the last part of Results"
 
 
 HOW_IT_WORKS_OPENING = """## 2. How it works
@@ -429,7 +434,6 @@ def command_output(*arguments: str) -> str:
                           check=True).stdout
 
 
-@pytest.mark.slow
 def section_5_1_table() -> dict[tuple[str, str], dict[str, str]]:
     """README 5.1's table: (pattern, scheduler) → each figure under its column's heading."""
     readme = readme_part("### 5.1 The three schedulers compared")
@@ -442,13 +446,14 @@ def section_5_1_table() -> dict[tuple[str, str], dict[str, str]]:
     return stated
 
 
+@pytest.mark.slow
 def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
     readme = readme_part("### 5.1 The three schedulers compared")
     assert "`python3 -m elevator compare --seeds 10`" in readme
     fresh = {}  # (pattern, scheduler): every figure the command prints for it, in the table's order
     for block in command_output("compare", "--seeds", "10").split("Traffic: ")[1:]:
         pattern = block.split(",")[0].capitalize()
-        for name, *figures in re.findall(r"^([a-z-]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+x)\s+([\d.]+)\s+(\d+ of \d+)$", block, re.M):
+        for name, *figures in re.findall(r"^([a-z-]+)" + r"\s+([\d.]+)" * 5 + r"\s+([\d.]+x)\s+(\d+ of \d+)$", block, re.M):
             fresh[pattern, name.replace("-", " ")] = figures
     stated = {key: list(figures.values()) for key, figures in section_5_1_table().items()}
     assert len(stated) == 9 and stated == fresh, "README 5.1 no longer matches `compare --seeds 10`: copy the new table"
@@ -465,26 +470,50 @@ def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:
 
 
 @pytest.mark.slow
-def test_the_tables_in_5_3_match_a_fresh_run_of_their_command():
-    # 5.3 also backs the result at the top: 3 elevators under lowest added time against 6 under nearest car, in the morning.
-    part = readme_part("### 5.3 Elevators needed")
+def test_the_tables_in_5_5_match_a_fresh_run_of_their_command():
+    # 5.5 also backs the result at the top: 3 elevators under lowest added time against 6 under nearest car, in the morning.
+    part = readme_part("### 5.5 Elevators needed")
     assert "`python3 -m elevator experiment elevators`" in part
     fresh = experiment_tables(command_output("experiment", "elevators"))
     assert part.count("</table>") == 1  # the average total time; the command's 95th percentile wait is not shown
     stated = [tuple(re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)) for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", part)]
     expected = [(m[0], *m[1:], *e[1:], *l[1:]) for m, e, l in zip(fresh["Morning"][0], fresh["Evening"][0], fresh["Lunchtime"][0])]
-    assert len(expected) == 6 and stated == expected, "README 5.3's table no longer matches `experiment elevators`"
+    assert len(expected) == 6 and stated == expected, "README 5.5's table no longer matches `experiment elevators`"
 
 
 @pytest.mark.slow
-def test_the_table_in_5_5_matches_a_fresh_run_of_its_command():
-    part = readme_part("### 5.5 Express elevators and a sky lobby")
+def test_the_table_in_5_4_matches_a_fresh_run_of_its_command():
+    part = readme_part("### 5.4 Express elevators and a sky lobby")
     assert "`python3 -m elevator experiment sky-lobby`" in part
     fresh = experiment_tables(command_output("experiment", "sky-lobby"))
-    expected = [(pattern, totals[0], totals[1], totals[2], waits[1], waits[2])
-                for pattern, (total_table, wait_table) in fresh.items() for totals, waits in zip(total_table, wait_table)]
-    stated = re.findall(r"^\| (Morning|Evening|Lunchtime) \| (\d+) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|$", part, re.M)
-    assert len(expected) == 6 and stated == expected, "README 5.5's table no longer matches `experiment sky-lobby`"
+    expected = [(pattern, totals[0], totals[1], totals[2], waits[1], waits[2], worst[1], worst[2])
+                for pattern, (total_table, wait_table, worst_table) in fresh.items()
+                for totals, waits, worst in zip(total_table, wait_table, worst_table)]
+    stated = re.findall(r"^\| (Morning|Evening|Lunchtime) \| (\d+)" + r" \| ([\d.]+)" * 6 + r" \|$", part, re.M)
+    assert len(expected) == 6 and stated == expected, "README 5.4's table no longer matches `experiment sky-lobby`"
+
+
+@pytest.mark.slow
+def test_the_table_in_5_2_matches_fresh_runs_of_its_commands():
+    # Fred, 2026-12-13 (#147): the standard building's lead, beside three other buildings, each from `compare --seeds 10`.
+    part = readme_part("### 5.2 In other buildings")
+    buildings = {"The standard one: 60 floors, 3 elevators, 300 passengers": (),
+                 "60 floors, 3 elevators, **450 passengers**": ("--passengers", "450"),
+                 "**20 floors, 4 elevators**, 300 passengers": ("--floors", "20", "--elevators", "4"),
+                 "**10 floors, 2 elevators**, 300 passengers": ("--floors", "10", "--elevators", "2")}
+    assert all(" ".join(options) in part for options in buildings.values())
+    stated = {row[0]: row[1:] for row in (line.strip("| ").split(" | ") for line in part.splitlines() if line.startswith("| ") and "against" in line)}
+    for building, options in buildings.items():
+        averages = {}
+        for block in command_output("compare", "--seeds", "10", *options).split("Traffic: ")[1:]:
+            for name, average in re.findall(r"^(lowest-added-time|nearest-car)" + r"\s+[\d.]+" * 2 + r"\s+([\d.]+)", block, re.M):
+                averages[block.split(",")[0], name] = float(average)
+        cells = []
+        for pattern in ("morning", "evening", "lunchtime"):
+            ours, theirs = averages[pattern, "lowest-added-time"], averages[pattern, "nearest-car"]
+            shorter = 100 * (1 - ours / theirs)
+            cells.append(f"{ours:.2f} against {theirs:.2f} ({shorter:.0f}%)" if abs(shorter) >= 1 else f"{ours:.2f} against {theirs:.2f} ({shorter:.1f}%)".replace("-", "−"))
+        assert stated[building] == cells, building
 
 
 def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
@@ -593,14 +622,15 @@ def test_section_5_1_ends_with_how_far_to_trust_it_each_row_a_question_answered_
     def figure(pattern: str, scheduler: str, column: str) -> float:
         return float(table[pattern, scheduler][column].rstrip("x"))
 
-    p95 = [figure("Morning", name, "Avg 95th pct total") for name in (lowest_added_time, *others)]
-    assert f"Morning, 95th percentile of total time: {p95[0]:.1f} time steps, against {p95[1]:.1f} for nearest car and {p95[2]:.1f}" in part
+    worst = [figure("Morning", name, "Worst wait") for name in (lowest_added_time, *others)]  # #147: one measure for the slowest
+    assert f"Morning, worst wait: {worst[0]:.1f} time steps, against {worst[1]:.1f} for nearest car and {worst[2]:.1f}" in part
     assert "Yes: the lowest average total time in the morning, evening and lunchtime." in part and all(
         figure(pattern, lowest_added_time, "Avg total") < figure(pattern, other, "Avg total") for pattern in patterns for other in others)
     won, run = zip(*(map(int, table[pattern, lowest_added_time]["Best in"].split(" of ")) for pattern in patterns))
-    assert won == run and f"fastest in all {sum(run)} runs, where even its slowest run beats the others' fastest, and in all 150." in part
-    assert all(figure(pattern, lowest_added_time, "Highest run") < figure(pattern, other, "Lowest run") for pattern in patterns for other in others)
-    assert "lowest added time is best in all 150 runs" in section
+    assert won == run and f"fastest in all {sum(run)} runs, and in all 150; with 50 traffics per pattern" in part
+    # Fred, 2026-12-13 (#147): 150 wins on the same passengers is not chance, put as a coin landing heads 150 times
+    assert "Yes. Lowest added time beats nearest car and round robin in all 150 runs, each on the same passengers" in part
+    assert "like a coin landing heads 150 times in a row." in part
     vs_best = sorted(figure(pattern, lowest_added_time, "vs best") for pattern in patterns)
     assert f"about twice that ({vs_best[0]:.2f}x to {vs_best[-1]:.2f}x)" in part
     lines = [line for line in part.splitlines() if line.startswith("|")]

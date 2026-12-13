@@ -228,32 +228,37 @@ def test_compare_over_many_seeds_summarises_each_scheduler_across_the_runs():
     from elevator.simulation import Config, simulate
     from elevator.traffic import generate
 
-    # Evening, 20 passengers over 150 steps, seeds 1-4: for every scheduler the lowest and the highest
-    # run are seeds 2 and 3, never the first or last, so the columns must really be the min and max.
+    # The brief's summary statistics (min, max and average wait and total) over the runs (#147): the averages and the
+    # worst of each run averaged over the runs, and the shortest wait and total in any run on a line below.
     out = subprocess.run(
         [sys.executable, "-m", "elevator", "compare", "--pattern", "evening", "--passengers", "20",
-         "--duration", "150", "--seeds", "4"],
+         "--duration", "150", "--seeds", "4", "--capacity", "2"],  # room for 2, so people are left behind
         cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout
 
     assert "Traffic: evening, 20 passengers over 150 time steps, seeds 1-4" in out
     assert re.split(r"\s{2,}", out.splitlines()[1]) == [
-        "scheduler", "avg total", "lowest run", "highest run", "vs best", "avg p95 total", "best in",
+        "scheduler", "avg wait", "avg in elevator", "avg total", "worst wait", "worst total", "vs best", "best in",
     ]
     names = ("lowest-added-time", "nearest-car", "round-robin")
-    runs = [{name: simulate(generate("evening", 20, 60, 150, seed), Config(), name).summary for name in names}
+    runs = [{name: simulate(generate("evening", 20, 60, 150, seed), Config(capacity=2), name).summary for name in names}
             for seed in (1, 2, 3, 4)]
+    assert all(sum(run[name].left_behind for run in runs) > 0 for name in names)
     best_possible = sum(run["round-robin"].best_possible_average for run in runs) / 4
+    shortest, middle = [], []
     for name in names:
-        averages = [run[name].total_average for run in runs]
-        assert 0 < averages.index(min(averages)) < 3 and 0 < averages.index(max(averages)) < 3
+        summaries = [run[name] for run in runs]
+        wait, total = (sum(s.wait_average for s in summaries) / 4, sum(s.total_average for s in summaries) / 4)
         best_in = sum(run[name].total_average == min(s.total_average for s in run.values()) for run in runs)
         line = next(line for line in out.splitlines() if line.startswith(name))
         assert line.split()[1:] == [
-            f"{sum(averages) / 4:.2f}", f"{min(averages):.2f}", f"{max(averages):.2f}",
-            f"{sum(averages) / 4 / best_possible:.2f}x", f"{sum(run[name].total_p95 for run in runs) / 4:.1f}",
-            str(best_in), "of", "4",
+            f"{wait:.2f}", f"{total - wait:.2f}", f"{total:.2f}", f"{sum(s.wait_max for s in summaries) / 4:.1f}",
+            f"{sum(s.total_max for s in summaries) / 4:.1f}", f"{total / best_possible:.2f}x", str(best_in), "of", "4",
         ]
+        shortest.append(f"{name} {min(s.wait_min for s in summaries)} and {min(s.total_min for s in summaries)}")
+        middle.append(f"{name} {sum(s.wait_median for s in summaries) / 4:.1f} and {sum(s.left_behind for s in summaries) / 4:.1f}")
+    assert f"Shortest wait and total in any run: {', '.join(shortest)}" in out
+    assert f"Median wait and times left behind, averaged over the runs: {', '.join(middle)}" in out
     assert (
         f"Best possible average total: {best_possible:.2f} (each passenger with their own elevator; average of the 4 runs)"
         in out
@@ -352,12 +357,12 @@ def test_compare_runs_lowest_added_time_with_the_chosen_weight(tmp_path):
         simulate(generate("evening", 20, 60, 150, seed), Config(), LowestAddedTime(weight=4)).summary.total_average
         for seed in (1, 2)
     ]
-    line = next(line for line in out.splitlines() if line.startswith("lowest-added-time (weight 4)"))
-    assert line.split()[3] == f"{sum(averages) / 2:.2f}"
+    line = next(line for line in out.splitlines() if line.startswith("lowest-added-time (weight 4)"))  # avg total: the 3rd figure
+    assert line.split()[5] == f"{sum(averages) / 2:.2f}"
     for name in ("nearest-car", "round-robin"):
         averages = [simulate(generate("evening", 20, 60, 150, seed), Config(), name).summary.total_average for seed in (1, 2)]
         line = next(line for line in out.splitlines() if line.startswith(name + "  "))
-        assert line.split()[1] == f"{sum(averages) / 2:.2f}"
+        assert line.split()[3] == f"{sum(averages) / 2:.2f}"
 
 
 def test_run_takes_call_history_for_lowest_added_time_and_nearest_car_and_refuses_it_for_round_robin(tmp_path):
@@ -400,7 +405,7 @@ def test_compare_runs_lowest_added_time_and_nearest_car_with_call_history_and_ro
 
     for name in ("lowest-added-time", "nearest-car"):
         line = next(line for line in out.splitlines() if line.startswith(f"{name} (call history)"))
-        assert line.split()[3] == f"{average(name, True):.2f}"
+        assert line.split()[5] == f"{average(name, True):.2f}"
         assert average(name, True) != average(name, False)  # call history changed the row
     line = next(line for line in out.splitlines() if line.startswith("round-robin  "))
-    assert line.split()[1] == f"{average('round-robin', False):.2f}"
+    assert line.split()[3] == f"{average('round-robin', False):.2f}"
