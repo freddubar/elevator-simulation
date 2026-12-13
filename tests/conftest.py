@@ -4,6 +4,7 @@ Tests marked `browser` (they start Chrome several times) get 120 seconds; tests 
 the re-run of README 5.1) get 60. A mark set on a helper instead of a test stops the run (#147).
 """
 
+import inspect
 import signal
 
 import pytest
@@ -19,7 +20,7 @@ def pytest_collection_finish(session):
     sat on the helper above the 5.1 re-run, which then timed out in full runs as if by chance."""
     modules = {item.module for item in session.items if getattr(item, "module", None)}
     misplaced = sorted(f"{module.__name__}.{name}" for module in modules for name, value in vars(module).items()
-                       if getattr(value, "pytestmark", None) and callable(value) and not name.startswith("test_")
+                       if inspect.isfunction(value) and getattr(value, "pytestmark", None) and not name.startswith("test_")
                        and getattr(value, "__module__", None) == module.__name__)
     if misplaced:
         raise pytest.UsageError(f"a pytest mark on a function that is not a test (move it onto the test): {', '.join(misplaced)}")
