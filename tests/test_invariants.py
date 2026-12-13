@@ -17,13 +17,14 @@ from elevator.simulation import Config, simulate
 from elevator.traffic import generate
 
 BUILDINGS = 150
+MOST_ELEVATORS, MOST_FLOORS, MOST_PASSENGERS = 4, 15, 20  # README 3.1 states these sizes
 
 
 def random_building(seed, sky_lobby=False):
     rng = random.Random(seed)
-    config = Config(elevators=rng.randint(1, 4), floors=rng.randint(2, 15), capacity=rng.randint(1, 4))
+    config = Config(elevators=rng.randint(1, MOST_ELEVATORS), floors=rng.randint(2, MOST_FLOORS), capacity=rng.randint(1, 4))
     rows = []
-    for i in range(rng.randint(1, 20)):
+    for i in range(rng.randint(1, MOST_PASSENGERS)):
         origin = rng.randint(1, config.floors)
         destination = rng.choice([f for f in range(1, config.floors + 1) if f != origin])
         rows.append((rng.randint(0, 30), f"p{i}", origin, destination))

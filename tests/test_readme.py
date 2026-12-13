@@ -2,7 +2,7 @@
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.4,
-worked out by rule F7 from the section's own table; 5.1 and the morning columns of 5.3, re-run from their commands; and every
+worked out by rule F7 from the section's own table; the tables in 5.1, 5.3 and 5.5, re-run from their commands; and every
 check section 3 links to, at its test's first line. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
 import functools
@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from test_served_eventually import BUILDINGS, failures
+from test_invariants import BUILDINGS as RANDOM_BUILDINGS, MOST_ELEVATORS, MOST_FLOORS, MOST_PASSENGERS
+from test_served_eventually import BUILDINGS, CROWD_UNTIL, failures
 
 ROOT = Path(__file__).resolve().parent.parent
 RULE_ROW = r"^\| ([A-Z]\d+) \|"  # a rule's row in docs/assumptions.md or docs/display-rules.md
@@ -395,24 +396,48 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
     assert len(stated) == 9 and stated == fresh, "README 5.1 no longer matches `compare --seeds 10`: copy the new table"
 
 
+def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:
+    """Each traffic pattern's tables in an `experiment` command's output: a list of rows of figures per table."""
+    tables = {}
+    for block in output.split("Traffic: ")[1:]:
+        pattern = block.split(",")[0].capitalize()
+        tables[pattern] = [re.findall(r"^(\d+)\s+([\d.]+)\s+([\d.]+)(?:\s+([\d.]+))?$", table, re.M)
+                           for table in re.split(r"^[A-Z0-9][^\n]*:\n", block, flags=re.M)[1:]]
+    return {pattern: [[tuple(f for f in row if f) for row in table] for table in pair] for pattern, pair in tables.items()}
+
+
 @pytest.mark.slow
-def test_the_morning_columns_of_5_3_behind_the_result_at_the_top_match_a_fresh_run():
-    # The result at the top compares 3 elevators under lowest added time with 6 under nearest car, in the morning.
-    output = command_output("experiment", "elevators", "--pattern", "morning")
-    fresh = re.findall(r"^(\d)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)$", output.split("95th percentile wait:")[0], re.M)
-    table = readme_part("### 5.3 Elevators needed").split("</table>")[0]
-    # Each row's first four cells: the number of elevators, then the three morning columns.
-    stated = [tuple(re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)[:4]) for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", table)]
-    assert len(fresh) == 6 and stated == fresh, "README 5.3's morning columns no longer match `experiment elevators`"
+def test_the_tables_in_5_3_match_a_fresh_run_of_their_command():
+    # 5.3 also backs the result at the top: 3 elevators under lowest added time against 6 under nearest car, in the morning.
+    part = readme_part("### 5.3 Elevators needed")
+    assert "`python3 -m elevator experiment elevators`" in part
+    fresh = experiment_tables(command_output("experiment", "elevators"))
+    assert part.count("</table>") == 1  # the average total time; the command's 95th percentile wait is not shown
+    stated = [tuple(re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)) for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", part)]
+    expected = [(m[0], *m[1:], *e[1:], *l[1:]) for m, e, l in zip(fresh["Morning"][0], fresh["Evening"][0], fresh["Lunchtime"][0])]
+    assert len(expected) == 6 and stated == expected, "README 5.3's table no longer matches `experiment elevators`"
+
+
+@pytest.mark.slow
+def test_the_table_in_5_5_matches_a_fresh_run_of_its_command():
+    part = readme_part("### 5.5 Express elevators and a sky lobby")
+    assert "`python3 -m elevator experiment sky-lobby`" in part
+    fresh = experiment_tables(command_output("experiment", "sky-lobby"))
+    expected = [(pattern, totals[0], totals[1], totals[2], waits[1], waits[2])
+                for pattern, (total_table, wait_table) in fresh.items() for totals, waits in zip(total_table, wait_table)]
+    stated = re.findall(r"^\| (Morning|Evening|Lunchtime) \| (\d+) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|$", part, re.M)
+    assert len(expected) == 6 and stated == expected, "README 5.5's table no longer matches `experiment sky-lobby`"
 
 
 def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
-    links = re.findall(r"\]\((tests/test_\w+\.py)#L(\d+)\)", readme_part("## 3. How the results are checked"))
+    part = (ROOT / "README.md").read_text(encoding="utf-8").split("\n## 3. ")[1].split("\n## 4. ")[0]
+    assert not re.search(r"\]\(tests/test_\w+\.py#L\d+\)", part), "a link to a test's line without the test's name as hover text"
+    links = re.findall(r'\]\((tests/test_\w+\.py)#L(\d+) "(test_\w+)"\)', part)  # [By hand](tests/x.py#L12 "test_name")
     assert len(set(links)) >= 12, "section 3 links each check to the test that makes it"  # 3.1 and 3.3 link 14 places
-    for path, line in links:
+    for path, line, name in links:
         lines = (ROOT / path).read_text(encoding="utf-8").splitlines()
         found = lines[int(line) - 1] if int(line) <= len(lines) else "past the end of the file"
-        assert found.startswith("def test_"), f"{path}#L{line} is no longer a test's first line ({found.strip()!r}): point the link at its test again"
+        assert found.startswith(f"def {name}("), f"{path}#L{line} should be the first line of {name}, not {found.strip()!r}: point the link at it again"
 
 
 @pytest.mark.slow
@@ -422,4 +447,12 @@ def test_round_robin_and_nearest_car_fail_the_crowd_test_as_many_times_as_sectio
     row = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", row)  # each link as the words a reader sees
     assert f"in all {BUILDINGS} buildings; round robin fails it in {round_robin}, nearest car in {nearest_car} " in row
     assert f"The crowd test: in {BUILDINGS} made-up buildings" in row
-    assert "made to last 3 times longer" in row
+    assert f"made to last {CROWD_UNTIL[1] // CROWD_UNTIL[0]} times longer" in row
+
+
+def test_section_3_states_the_random_runs_as_the_always_true_checks_make_them():
+    part = readme_part("## 3. How the results are checked")
+    sizes = f"{MOST_ELEVATORS} elevators, {MOST_FLOORS} floors"
+    assert f"one of {RANDOM_BUILDINGS} small buildings the computer makes up (up to {sizes} and {MOST_PASSENGERS} passengers)" in part
+    assert f"The computer makes up {RANDOM_BUILDINGS} small buildings at random" in part
+    assert part.count(f"more than {sizes} or {MOST_PASSENGERS} passengers") == 2  # 3.4's table and 3.5

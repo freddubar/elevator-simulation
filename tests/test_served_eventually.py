@@ -13,6 +13,7 @@ import pytest
 from elevator.simulation import Config, simulate
 
 BUILDINGS = 30
+CROWD_UNTIL = (50, 150)  # the crowd calls until time 50, then 3 times longer
 
 
 def crowd_building(seed, crowd_until):
@@ -30,9 +31,9 @@ def crowd_building(seed, crowd_until):
 
 
 def lone_waits(seed, scheduler):
-    """The lone passenger's wait with the crowd calling until time 50, then until time 150 (3 times longer)."""
+    """The lone passenger's wait with the crowd calling until the first time in CROWD_UNTIL, then until the second."""
     return [simulate(rows, config, scheduler).passengers["lone"].wait
-            for config, rows in (crowd_building(seed, 50), crowd_building(seed, 150))]
+            for config, rows in (crowd_building(seed, until) for until in CROWD_UNTIL)]
 
 
 def failures(scheduler):
