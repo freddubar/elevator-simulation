@@ -297,7 +297,7 @@ Rows can be tuples or dicts with the brief's columns. The result holds the eleva
 
 ```sh
 python3 -m pip install ".[test]"
-python3 -m pytest          # under a minute (the Chrome ones are skipped without Chrome)
+python3 -m pytest          # about 3 minutes (the Chrome ones are skipped without Chrome)
 ```
 
 ### 4.8 Where the code is
