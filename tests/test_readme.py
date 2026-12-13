@@ -70,7 +70,9 @@ def test_each_kind_of_test_in_section_3_counts_the_tests_in_its_files():
     # Every test file belongs to one kind, so a new file cannot go uncounted.
     assert sorted(f for files in KINDS_OF_TEST.values() for f in files) == sorted(per_file)
     for kind, files in KINDS_OF_TEST.items():
-        assert f"| **{kind}** | {sum(per_file[f] for f in files)} |" in section, kind
+        names = ", ".join(f"[`{f}`](tests/{f})" for f in files)  # Fred, 2026-12-12 (#135): each kind names its test files
+        assert f"| **{kind}** | {sum(per_file[f] for f in files)} | {names} |" in section, kind
+    assert "| Kind of test | How many | Test files | What it proves | What it does not prove |" in section
     assert f"The {per_file['test_animation_in_browser.py']} that play a page in Chrome" in section
 
 
