@@ -215,7 +215,7 @@ ANIMATION_LOOK = {"background": "#10141c", "lines": ["#4fd1c5", "#f6c35b", "#9aa
 
 
 def test_every_chart_has_the_animation_pages_look_written_and_published(charts):
-    page = (ROOT / "elevator_display" / "animation_page.html").read_text(encoding="utf-8")
+    page = (ROOT / "elevator_tools" / "animation_page.html").read_text(encoding="utf-8")
     font = re.search(r"body \{[^}]*font: [^ ]+ ([^;]+);", page).group(1)
     assert all(colour in page for colour in [ANIMATION_LOOK["background"], *ANIMATION_LOOK["lines"]])
     published = {path.name: ET.parse(path).getroot() for path in (ROOT / "docs" / "figures").glob("*.svg")}

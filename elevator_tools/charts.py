@@ -5,10 +5,10 @@ from html import escape
 from pathlib import Path
 
 from elevator.simulation import Config
-from elevator_display import experiments
-from elevator_display.experiments import Line, Traffic
+from elevator_tools import experiments
+from elevator_tools.experiments import Line, Traffic
 
-# The animation page's colours and font (elevator_display/animation_page.html): every chart looks like the page
+# The animation page's colours and font (elevator_tools/animation_page.html): every chart looks like the page
 # (#120, #122: "there has to be only one way to render it")
 BACKGROUND, TEXT, MUTED, FLOOR_NUMBER = "#10141c", "#dde3ee", "#9aa6b8", "#5b6577"
 ROOM, GOLD = "#4fd1c5", "#f6c35b"

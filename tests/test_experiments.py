@@ -240,7 +240,7 @@ def test_capacity_experiments_refuse_the_setting_they_vary():
     ],
 )
 def test_the_breaking_point_is_the_first_load_whose_95th_percentile_wait_more_than_doubles(series, expected):
-    from elevator_display.experiments import breaking_point
+    from elevator_tools.experiments import breaking_point
 
     assert breaking_point(series) == expected
 

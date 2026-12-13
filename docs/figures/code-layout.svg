@@ -88,5 +88,5 @@
 <rect x="270" y="790" width="14" height="14" rx="3" fill="#171d29" stroke="#4fd1c5" stroke-width="1.5"/>
 <text x="290" y="802" font-size="11" fill="#9aa6b8" font-weight="400" text-anchor="start">elevator/: the rules engine</text>
 <rect x="490" y="790" width="14" height="14" rx="3" fill="#171d29" stroke="#ffffff22" stroke-width="1.5"/>
-<text x="510" y="802" font-size="11" fill="#9aa6b8" font-weight="400" text-anchor="start">elevator_display/: only shows results</text>
+<text x="510" y="802" font-size="11" fill="#9aa6b8" font-weight="400" text-anchor="start">elevator_tools/: uses the engine, changes no rule</text>
 </svg>
