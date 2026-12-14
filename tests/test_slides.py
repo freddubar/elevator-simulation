@@ -68,7 +68,7 @@ def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():
     assert played == {"e1": route(3, [6, 9, 13]), "e2": route(1, [6, 9])}
 
 
-LEAVES_OUT = [  # the owner's approved lines (#97), on slide 13 and in README 7.4
+LEAVES_OUT = [  # the owner's approved lines (#97), on slide 13 and in README 7.3
     "Movement: every floor takes one time step, and every stop one more however many people get on. A real elevator "
     "speeds up and slows down, and boarding ten people takes longer than boarding one.",
     "People: everyone is at the door when their elevator arrives, travels alone, and never gives up or takes the stairs. "
@@ -97,7 +97,7 @@ def test_the_slides_and_the_readme_say_what_the_model_leaves_out_in_the_same_wor
     html = SLIDES.read_text(encoding="utf-8")
     slide = re.search(r"<h2>What the model leaves out</h2>(.*?)</section>", html, re.S).group(1)
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("### 7.4 What the model leaves out\n")[1].split("\n## ")[0]
+    section = readme.split("### 7.3 What the model leaves out\n")[1].split("\n## ")[0]
     titles = re.findall(r"<section[^>]*>\s*(?:<[^h][^>]*>\s*)*<h2>([^<]*)</h2>", html)
     assert titles[-2:] == ["What the model leaves out", "What comes next"], titles[-3:]
     for line in LEAVES_OUT:
