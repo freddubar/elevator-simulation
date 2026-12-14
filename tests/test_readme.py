@@ -1,5 +1,6 @@
-"""The README's figures that drift as the project grows: how many tests (in all, and of each kind in section 3's table), how many rules, the engine's size; the
-fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
+"""The README's figures that drift as the project grows: how many tests (in all, and of each kind in section 3's table), how many rules, the engine's size; 5.3's
+fairness weight part, in order (the formula, Cara's example re-run at three weights, the chart, the conclusion), its figures
+matching the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again, call history's next callers' delay), re-run;
 5.5's breaking point kept short, its bold line's worst waits from its one table; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
@@ -125,8 +126,7 @@ def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_a
     order = [section.index(formula), section.index("| Weight | E1's added time: 8 + weight × 4 | E2's added time: 10 + weight × 0 | Cara gets |"),
              section.index("(docs/figures/weight-tradeoff.svg)"), section.index("**Weight 1 stays the default:")]
     assert order == sorted(order), "formula, then Cara's table, then the chart, then the conclusion"
-    for line in ("| 0 | 8 + 0 × 4 = 8 | 10 + 0 × 0 = 10 | E1 |", "| 0.25 | 8 + 0.25 × 4 = 9 | 10 + 0.25 × 0 = 10 | E1 |",
-                 "| 1 (default) | 8 + 1 × 4 = 12 | 10 + 1 × 0 = 10 | E2 |"):
+    for line in ("| 0 | 8 + 0 × 4 = 8 | 10 | E1 |", "| 0.25 | 8 + 0.25 × 4 = 9 | 10 | E1 |", "| 1 (default) | 8 + 1 × 4 = 12 | 10 | E2 |"):
         assert line in section, line
     assert "At weight 0, Cara arrives at step 12 and Anna and Ben at step 17; at weight 1, Cara at step 14 and Anna and Ben at step 15." in section
 
@@ -134,9 +134,10 @@ def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_a
     def run(weight, requests=cara):
         return simulate(requests, Config(elevators=2), LowestAddedTime(weight=weight)).passengers
     assert {p.arrived for p in run(1, cara[:2]).values()} == {15}  # Anna and Ben with nobody else
-    assert [(run(w)["Cara"].elevator, run(w)["Cara"].total, run(w)["Anna"].arrived) for w in (0, 0.25, 1)] == [
-        ("E1", 8, 17), ("E1", 8, 17), ("E2", 10, 15)]  # in E1 she delays Anna and Ben 2 steps each: 4 in all
-    assert (run(0)["Cara"].arrived, run(1)["Cara"].arrived, run(1)["Ben"].arrived) == (12, 14, 15)
+    runs = {w: run(w) for w in (0, 0.25, 1)}
+    # Own time counted from her call (step 4), as in 2.1; in E1 she delays Anna and Ben 2 steps each: 4 in all.
+    assert {w: (r["Cara"].elevator, r["Cara"].total, r["Cara"].arrived, r["Anna"].arrived, r["Ben"].arrived)
+            for w, r in runs.items()} == {0: ("E1", 8, 12, 17, 17), 0.25: ("E1", 8, 12, 17, 17), 1: ("E2", 10, 14, 15, 15)}
 
 
 def test_the_readme_is_numbered_with_the_brief_last():
