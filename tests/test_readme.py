@@ -255,7 +255,7 @@ def test_the_no_overbooking_example_in_section_2_3_is_what_the_run_does():
 
 def test_the_breaking_point_part_is_a_short_fact_whose_bold_line_and_colour_follow_its_table():
     # Fred, 2026-12-13 (#157): "It is an obvious fact. I jsut wanted to point it out as a fun fact". Its figures are copied
-    # from `experiment load` (about 40 seconds, too slow to re-run here); the breaking points are rule F7 on that output.
+    # from `experiment load` (about 20 seconds, 40 on a busy Mac: too slow to re-run here); the breaking points are rule F7 on that output.
     section = readme_part("### 5.6 Breaking point")
     raw = readme_part("### 5.6 Breaking point", raw=True)
     assert len(section.split()) < 200 and "![" not in section and section.count("\n|") == 5  # one table: heading, rule, 3 rows

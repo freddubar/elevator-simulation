@@ -7,6 +7,9 @@ from elevator.simulation import Config, SimulationResult
 from elevator_tools.comparison import AcrossRuns, PairedTest
 from elevator_tools.experiments import ELEVATOR_COUNTS, SKY_LOBBY_COUNTS, Figures, Line, Traffic
 
+# Each scheduler's name in words, capitalised (Fred, #157), for pages and charts; tables print the command-line value.
+SCHEDULER_NAMES = {"lowest-added-time": "Lowest Added Time", "nearest-car": "Nearest Car", "round-robin": "Round Robin"}
+
 
 def write_positions_log(result: SimulationResult, path: Path) -> None:
     """One row per time step from 0: the floor of every elevator."""

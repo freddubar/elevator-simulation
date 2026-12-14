@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
 
-from elevator.schedulers import SCHEDULERS
 from elevator.simulation import Config, SimulationResult
+from elevator_tools.reports import SCHEDULER_NAMES
 
 # The page's fixed wording (approved by the owner, spec #21) and how many latest events it lists (E5, E6).
 WORDS = {
@@ -120,10 +120,13 @@ def _set_data(page_set: PageSet) -> dict:
     }
 
 
-def scheduler_title(name: str) -> str:
-    """lowest-added-time -> Lowest Added Time (#157); a building's name -> its words, the first capitalised."""
-    words = name.replace("-", " ")
-    return words.title() if name in SCHEDULERS else words.capitalize()
+def scheduler_title(label: str) -> str:
+    """`lowest-added-time (weight 2)` -> `Lowest Added Time (weight 2)` (#157); a building's name -> its words, the first
+    capitalised."""
+    name, bracket, settings = label.partition(" (")
+    if name in SCHEDULER_NAMES:
+        return SCHEDULER_NAMES[name] + bracket + settings
+    return label.replace("-", " ").capitalize()
 
 
 def _run_data(name: str, result: SimulationResult, building: Config) -> dict:

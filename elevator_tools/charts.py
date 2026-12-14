@@ -7,6 +7,7 @@ from pathlib import Path
 from elevator.simulation import Config
 from elevator_tools import experiments
 from elevator_tools.experiments import Line, Traffic
+from elevator_tools.reports import SCHEDULER_NAMES
 
 # The animation page's colours and font (elevator_tools/animation_page.html): every chart looks like the page
 # (#120, #122: "there has to be only one way to render it")
@@ -15,7 +16,6 @@ ROOM, GOLD = "#4fd1c5", "#f6c35b"
 FONT = '-apple-system, "Segoe UI", Helvetica, Arial, sans-serif'
 PALETTE = (ROOM, GOLD, MUTED)  # the first, second and third line of every chart; the page's red means full, so no line has it
 MORE_ELEVATORS = 2  # the load charts' right-hand column: the same schedulers with this many more elevators
-SCHEDULER_NAMES = {"lowest-added-time": "Lowest Added Time", "nearest-car": "Nearest Car", "round-robin": "Round Robin"}
 WEIGHT_PANELS = (("Average total time", "average total", "average_total", ".2f"),
                  ("95th percentile wait", "mean per-run P95 wait", "wait_p95", ".1f"),
                  ("Worst wait", "mean per-run worst wait", "worst_wait", ".1f"))

@@ -573,3 +573,12 @@ def test_every_buildings_last_counters_agree_with_its_summary(tmp_path, options)
             waiting, riding, arrived, average_wait = run["steps"][-1]["counters"]
             assert (waiting, riding, arrived) == (0, 0, summary.passengers), (pattern, run["scheduler"])
             assert average_wait == round(summary.wait_average, 1), (pattern, run["scheduler"])
+
+
+def test_a_buildings_heading_capitalises_the_schedulers_name_with_its_settings_too():
+    # Fred, 2026-12-13 (#157): the scheduler names "should always be shown with the first letter in Capital".
+    from elevator_tools.animation import scheduler_title
+
+    assert scheduler_title("lowest-added-time (weight 2, call history)") == "Lowest Added Time (weight 2, call history)"
+    assert scheduler_title("nearest-car") == "Nearest Car"
+    assert scheduler_title("every-elevator-stops-at-every-floor (call history)") == "Every elevator stops at every floor (call history)"
