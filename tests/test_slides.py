@@ -105,21 +105,6 @@ def test_the_slides_and_the_readme_say_what_the_model_leaves_out_in_the_same_wor
         assert line in plain(section), f"README: {line[:30]}"
 
 
-def test_the_call_history_bars_are_the_results_tables_traffics_as_the_readme_states_them():
-    # Off is slide 6's Lowest Added Time on the same traffics; off and on are README 5.6's "X to Y (pattern)".
-    html = SLIDES.read_text(encoding="utf-8")
-    table = dict(re.findall(r'<tr><td>(\w+)</td><td class="best">([\d.]+)</td>', html))
-    bars = {(pattern, switch): figure for pattern, switch, figure in
-            re.findall(r'<span>(\w+), (off|on)</span><div class="bar[^"]*">([\d.]+)</div>', html)}
-    readme = (ROOT / "README.md").read_text(encoding="utf-8").split("### 5.6 With call history\n")[1].split("\n### ")[0]
-    stated = {pattern.capitalize(): (off, on) for off, on, pattern in
-              re.findall(r"([\d.]+) to ([\d.]+) \((morning|evening|lunchtime)\)", readme)}
-    assert sorted(table) == sorted(stated) == ["Evening", "Lunchtime", "Morning"]
-    for pattern in table:
-        assert bars[pattern, "off"] == table[pattern], f"{pattern}: the bar with the switch off is not the results table's"
-        assert (bars[pattern, "off"], bars[pattern, "on"]) == stated[pattern], f"{pattern}: the bars are not README 5.6's"
-
-
 HEADLINE = ("in a 60-floor building with 3 elevators and 300 passengers, Lowest Added Time's average wait was 27–47% shorter than "
             "Nearest Car's and its average trip, wait plus travel, 16–28% shorter; in morning traffic, 3 elevators under Lowest "
             "Added Time did better on average than 6 under Nearest Car")  # the owner's approved words (#113, scoped in #147)

@@ -58,8 +58,7 @@ def idle_shares_from_events(result):
 def watching(make):
     """A real scheduler that also records every call it is shown, with the time it is shown, in `shown`.
 
-    It stays the scheduler itself rather than a wrapper, so the simulation still sees call history and moves
-    idle elevators (C11) when the scheduler has it on."""
+    It stays the scheduler itself rather than a wrapper, so the simulation sees the very object it was given."""
     scheduler = make()
     scheduler.shown, assign = [], scheduler.assign
 
@@ -71,14 +70,11 @@ def watching(make):
     return scheduler
 
 
-# Every scheduler, plus Lowest Added Time at the two ends of the fairness lever (C5), and the two schedulers
-# that take call history with it on (C10, C11: idle elevators move toward the floors people called from).
+# Every scheduler, plus Lowest Added Time at the two ends of the fairness lever (C5).
 SCHEDULER_MAKERS = {
     **{name: lambda name=name: scheduler_named(name) for name in SCHEDULERS},
     "lowest-added-time, weight 0": lambda: LowestAddedTime(weight=0),
     "lowest-added-time, weight 8": lambda: LowestAddedTime(weight=8),
-    "lowest-added-time, call history": lambda: scheduler_named("lowest-added-time", call_history=True),
-    "nearest-car, call history": lambda: scheduler_named("nearest-car", call_history=True),
 }
 
 

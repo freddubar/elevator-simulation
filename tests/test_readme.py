@@ -2,7 +2,7 @@
 fairness weight part, in order (the formula, Cara's example recalled with 2.1's picture and re-run at three weights, the
 chart, the conclusion), its figures matching the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
-examples it quotes (the replay example, the passenger passed again and again, call history's next callers' delay), re-run;
+examples it quotes (the replay example, the passenger passed again and again), re-run;
 5.5's breaking point kept short, shown by its graph, its bold line's worst waits re-run, and its elevators graph with the figures the text keeps (the 1-elevator totals, where Nearest Car overtakes) re-run; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 5.2 and 5.4, re-run from their commands; in each part of
 section 5, each fact in a colour of its own shared only by the few figures that show it, with no folded table; the scheduler
 names capitalised in every file; and every
@@ -158,8 +158,8 @@ def test_the_readme_is_numbered_with_the_brief_last():
     results = readme.split("\n## 5. Results\n")[1].split("\n## ")[0]
     assert re.findall(r"^### (.+)$", results, re.M) == [
         "5.1 The three schedulers compared", "5.2 In other buildings", "5.3 Fairness vs efficiency: the fairness weight",
-        "5.4 Express elevators and a sky lobby", "5.5 Elevators needed and the breaking point", "5.6 With call history",
-        "5.7 Known limits"]  # Fred, 2026-12-13 (#147): the brief's measure, the brief's bonuses, then my own questions
+        "5.4 Express elevators and a sky lobby", "5.5 Elevators needed and the breaking point",
+        "5.6 Known limits"]  # Fred, 2026-12-13 (#147): the brief's measure, the brief's bonuses, then my own questions
     checks = readme.split("\n## 3. How the results are checked\n")[1].split("\n## ")[0]
     assert re.findall(r"^### (.+)$", checks, re.M) == [  # Fred, 2026-12-12 (#130): sorted by criterion
         "3.1 The brief's rules: they must hold in every run", "3.2 The brief's measure: total time per passenger",
@@ -363,11 +363,11 @@ KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under Round Robin or Neare
 def test_the_known_limits_are_findings_at_the_end_of_results_not_assumptions():
     # Fred, #122: "those are conclusions that we made after trying the algorithm"
     assumptions = readme_part("## 1. Assumptions, simplifications and trade-offs")
-    limits = readme_part("### 5.7 Known limits")
+    limits = readme_part("### 5.6 Known limits")
     results = readme_part("## 5. Results")
     assert "Known limits" not in assumptions and not any(limit in assumptions for limit in KNOWN_LIMITS)
     assert all(limit in limits for limit in KNOWN_LIMITS)
-    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.7 is the last part of Results"
+    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.6 is the last part of Results"
 
 
 HOW_IT_WORKS_OPENING = """## 2. How it works
@@ -553,7 +553,7 @@ def test_the_t_test_worked_through_in_5_1_is_its_rows_own_calculation():
     for seed in range(1, 11):
         rows = generate("evening", TRAFFIC_DEFAULTS["passengers"], config.floors, TRAFFIC_DEFAULTS["duration"], seed)
         for name, values in totals.items():
-            values.append(simulate(rows, config, scheduler_named(name, None, False)).summary.total_average)
+            values.append(simulate(rows, config, scheduler_named(name)).summary.total_average)
     gaps = [near - low for low, near in zip(totals["lowest-added-time"], totals["nearest-car"])]
     for label, figures in (*((SCHEDULER_NAMES[name], values) for name, values in totals.items()), ("Gap", gaps)):
         assert f"| {label} | {' | '.join(f'{f:.2f}' for f in figures)} |" in readme, label
@@ -626,46 +626,6 @@ def test_the_two_bell_curves_in_5_1_draw_the_worked_rows_own_figures():
     assert f"{normal:.2f}" == "1.96" and f"with 50 runs it is {critical_t(49):.2f}" in readme
     assert f"95 in 100 land within {cut:.4f} of the middle" in readme
     assert f"95 in 100 land within {normal:.2f} of its middle" in readme
-
-
-def test_the_next_callers_delay_example_in_5_6_is_what_the_scheduler_computes():
-    # Fred, 2026-12-13 (#161): "this is still very cryptic [...] Where is the formula to make things clearer?"
-    from elevator.model import Call, ElevatorView
-    from elevator.schedulers import CALL_HISTORY_SHARE, CALLS_KEPT, CallHistory, _replay, scheduler_named
-
-    part = readme_part("### 5.6 With call history")
-    now, calls = 300, 240  # 240 calls from floor 1 in the last 300 time steps, nobody else
-    elevators = [ElevatorView(name, floor, None, None, 10, (), ()) for name, floor in (("E1", 1), ("E2", 5))]
-    new = Call("new", now, 2, 40)
-
-    def history() -> CallHistory:  # what the scheduler holds when it weighs the call: the new call counts too (C10)
-        made = CallHistory()
-        for k in range(calls):
-            made.add(Call(f"p{k}", now - calls + 1 + k, 1, 30), now - calls + 1 + k)
-        made.add(new, now)
-        return made
-
-    assert CALLS_KEPT == 300 and CALL_HISTORY_SHARE == 0.1
-    free = [_replay(view, now)[1] for view in elevators]
-    for i, view in enumerate(elevators):
-        arrivals, free_with_call, _ = _replay(view, now, new)
-        own, busy = arrivals["new"] - now, free_with_call[0] - free[i][0]
-        assert own == busy == (41, 43)[i]
-        delay = history().next_callers_delay(free, i, free_with_call, now)
-        if view.name == "E1":  # floor 1 waits 4 steps longer for E2 from floor 5, floor 2 2 steps longer
-            floor_1, floor_2 = calls / CALLS_KEPT * busy * 4 / 2, 1 / CALLS_KEPT * busy * 2 / 2
-            assert delay == pytest.approx(floor_1 + floor_2)
-            assert (f"{calls} ÷ {CALLS_KEPT} × {busy} × 4 ÷ 2 + 1 ÷ {CALLS_KEPT} × {busy} × 2 ÷ 2 = {floor_1:g} + "
-                    f"{floor_2:.2f} = {delay:.2f}") in part
-        else:
-            assert delay == 0
-        assert f"{own} + {CALL_HISTORY_SHARE * delay:.2f} = {own + CALL_HISTORY_SHARE * delay:.2f}" in part or (
-            delay == 0 and f"{own} + 0 = {own}" in part)
-    off, on = (scheduler_named("lowest-added-time", None, share) for share in (False, True))
-    on._history = history()
-    on._history._calls.pop()  # assign adds the new call itself
-    assert [elevators[s.assign(new, elevators, now)].name for s in (off, on)] == ["E1", "E2"]
-    assert "Without call history E1 takes the call (41 against 43). With it, E2 does" in part
 
 
 def images(text: str) -> list[str]:
@@ -833,9 +793,8 @@ def test_section_3_2_points_to_5_1_and_lists_the_checks_that_keep_the_comparison
             "and how far to trust that comparison, are in 5.1. The tests here check only that the comparison is fair and that its figures are right.") in part
     rows = [line.split(" | ") for line in part.splitlines() if line.startswith("| **")]
     assert [row[0].strip("|* ") for row in rows] == ["Every scheduler gets the same passengers",
-                                                      "The percentiles, the slowest passengers and the best possible total are worked out right",
-                                                      "Call history is also run on traffics kept back"]
-    assert [row[3].strip("| ") for row in rows] == ["✅"] * 3
+                                                      "The percentiles, the slowest passengers and the best possible total are worked out right"]
+    assert [row[3].strip("| ") for row in rows] == ["✅"] * 2
     assert "summary has the best possible average total time" in rows[1][2]
 
 
@@ -867,7 +826,7 @@ def test_section_5_1_ends_with_how_far_to_trust_it_each_row_a_question_answered_
     rows = [line.split(" | ") for line in lines[2:]]
     assert [row[0].strip("|* ") for row in rows] == [
         "Is it better than simpler schedulers?", "Could it be the luck of one run?", "Can anyone get the same numbers?",
-        "Does it help the slowest passengers too, not only the average?", "Was call history checked on traffics it was not tuned on?",
+        "Does it help the slowest passengers too, not only the average?",
         "Is the difference bigger than chance?", "Does it hold on a real building's traffic?", "How close is it to the best possible?"]
     assert all(re.match(r"(Yes|Unlikely|Partly|No|Not known)\b", row[2]) for row in rows) and not re.search("[✅⚠❌]", part)
 
@@ -889,7 +848,7 @@ def test_each_results_part_gives_each_fact_a_colour_shared_only_by_the_few_figur
     # Fred, 2026-12-13 (#157): "You color the fact test words in blue and the 2/3 numbers in blue. Fact 2 [...] in orange
     # [...] Overall we dont want too many numbers colored". GitHub colours text only in its maths, $`\color{…}\text{…}`$.
     raw, results = (ROOT / "README.md").read_text(encoding="utf-8"), readme_part("## 5. Results", raw=True)
-    for heading in re.findall(r"^### 5\.[1-6] .*$", results, re.M):
+    for heading in re.findall(r"^### 5\.[1-5] .*$", results, re.M):
         lines = readme_part(heading, raw=True).splitlines()
         is_figure = (lambda line: line.startswith("|")) if "5.3" not in heading else (lambda line: line.startswith("- **The trade-off"))
         in_figures = Counter(match[0] for line in lines if is_figure(line) for match in COLOUR.findall(line))

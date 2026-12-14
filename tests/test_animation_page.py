@@ -399,15 +399,6 @@ def test_compare_with_a_sky_lobby_writes_its_own_page_with_the_building_without_
     assert table[1].startswith("Every elevator stops at every floor") and table[2].startswith("Sky lobby at floor 30")
 
 
-def test_compare_with_a_sky_lobby_and_call_history_says_so_in_each_buildings_heading(tmp_path):
-    stdout, page = sky_lobby_page(tmp_path, "--passengers", "20", "--duration", "200", "--call-history")
-
-    headings = ["Every elevator stops at every floor (call history)", "Sky lobby at floor 30 (call history)"]
-    assert [run["scheduler"] for run in page_data(page)["sets"][0]["runs"]] == headings
-    table = stdout.split("\n")[1:4]
-    assert table[1].startswith(headings[0]) and table[2].startswith(headings[1])
-
-
 def test_someone_changing_gets_off_waits_at_the_next_door_and_shows_as_one_event_line(tmp_path):
     # Anna, 1 -> 45, sky lobby at 30, 3 elevators (E1 express, E2 low, E3 high, which waits at 30): E1 takes her
     # up, she gets off at 30 at step 31 and is given E3, which boards her at 32 and lets her off at 45 at 48.
@@ -466,7 +457,7 @@ def test_only_the_default_comparison_links_to_the_sky_lobby_page(tmp_path):
         "after": ".",
         "href": "https://freddubar.github.io/elevator-simulation/sky-lobby/",
     }
-    for other in (["--pattern", "evening"], ["--elevators", "4"], ["--seed", "2"], ["--weight", "2"], ["--call-history"]):
+    for other in (["--pattern", "evening"], ["--elevators", "4"], ["--seed", "2"], ["--weight", "2"]):
         _, page = compare_page(tmp_path, *other)
         assert page_data(page)["note"] is None, other
 
@@ -579,6 +570,6 @@ def test_a_buildings_heading_capitalises_the_schedulers_name_with_its_settings_t
     # Fred, 2026-12-13 (#157): the scheduler names "should always be shown with the first letter in Capital".
     from elevator_tools.animation import scheduler_title
 
-    assert scheduler_title("lowest-added-time (weight 2, call history)") == "Lowest Added Time (weight 2, call history)"
+    assert scheduler_title("lowest-added-time (weight 2)") == "Lowest Added Time (weight 2)"
     assert scheduler_title("nearest-car") == "Nearest Car"
-    assert scheduler_title("every-elevator-stops-at-every-floor (call history)") == "Every elevator stops at every floor (call history)"
+    assert scheduler_title("every-elevator-stops-at-every-floor") == "Every elevator stops at every floor"
