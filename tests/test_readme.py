@@ -2,7 +2,7 @@
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again, call history's next callers' delay), re-run;
-5.5's breaking point kept short, its bold line's worst waits from its one table; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
+5.5's breaking point kept short, its bold line's worst waits from its one table; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
 section 5, each fact in a colour of its own shared only by the few figures that show it, with no folded table; the scheduler
 names capitalised in every file; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
@@ -484,9 +484,9 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
     assert len(tests) == 6 and {row[0]: row[1:] for row in rows} == tests, "README 5.1's t-tests no longer match the command"
     lows, ts = [float(test[1].split()[0]) for test in tests.values()], [float(test[2]) for test in tests.values()]
     assert f"Even the lowest end of every range is above {int(min(lows))} time steps" in readme
-    assert f"t is {int(min(ts))} to {int(max(ts))}, where above 2.26 gives p below 0.05" in readme
+    assert f"t is {int(min(ts))} to {int(max(ts))}, far beyond 2.26, the line for p = 0.05" in readme
     from elevator_tools.comparison import critical_t, two_sided_p
-    assert f"{critical_t(9):.2f}" == "2.26" and 6 * two_sided_p(min(ts), 9) < 0.001  # "even after multiplying each by 6"
+    assert f"{critical_t(9):.2f}" == "2.26" and 6 * two_sided_p(min(ts), 9) < 0.001  # "multiplies each p by 6, and every p is still below 0.001"
 
 
 @pytest.mark.slow
@@ -532,6 +532,55 @@ def test_the_t_test_worked_through_in_5_1_is_its_rows_own_calculation():
     lows = {row: float(cells[1].split()[0]) for row, *cells in (line.strip("| ").split(" | ") for line in readme.splitlines()
             if re.match(r"\| (Nearest Car|Round Robin), ", line))}
     assert min(lows, key=lows.get) == "Nearest Car, evening" and lows["Nearest Car, evening"] == round(mean - cut * error, 2)
+
+
+def test_the_two_bell_curves_in_5_1_draw_the_worked_rows_own_figures():
+    # Fred, 2026-12-14 (#163): "Could you simplify and add a bell curve graph maybe that helps understanding? What is the
+    # 1.96 you refer to?" Each picture's description is its title, and, read off its own axis, every curve, cut-off and
+    # shaded part is where the calculation puts it; t and the standard error are steps 3 and 4's, which the run checks.
+    import xml.etree.ElementTree as ET
+    from html import unescape
+    from statistics import NormalDist
+
+    from elevator_tools.comparison import critical_t, two_sided_p
+
+    readme, svg = readme_part("### 5.1 The three schedulers compared"), "{http://www.w3.org/2000/svg}"
+    error = float(re.search(r"÷ √10 = [\d.]+ ÷ [\d.]+ = \*\*([\d.]+)\*\*", readme).group(1))
+    t = float(re.search(r"t\*\* is the average gap counted in standard errors: [\d.]+ ÷ [\d.]+ = \*\*([\d.]+)\*\*", readme).group(1))
+    cut, normal = critical_t(9), NormalDist().inv_cdf(0.975)
+    t_curve = lambda x: (1 + x * x / 9) ** -5  # Student's t for 9 degrees of freedom, up to a constant
+    teal, gold, grey, white = "#4fd1c5", "#f6c35b", "#9aa6b8", "#dde3ee"
+
+    def read(name: str, right: str, labels: tuple[str, ...]) -> dict:
+        picture = (ROOT / "docs" / "figures" / f"{name}.svg").read_text(encoding="utf-8")
+        title = unescape(re.search(r"<title>(.*?)</title>", picture).group(1))
+        assert f"![{title}](docs/figures/{name}.svg)" in readme, name
+        root = ET.fromstring(picture)
+        assert all(label in "".join(root.itertext()) for label in labels), name
+        ticks = {e.text: float(e.get("x")) for e in root.iter(f"{svg}text")}
+        scale = lambda x: -4 + (x - ticks["−4"]) * (int(right) + 4) / (ticks[right] - ticks["−4"])
+        base = next(float(e.get("y1")) for e in root.iter(f"{svg}line") if e.get("y1") == e.get("y2"))
+        lines = [e for e in root.iter(f"{svg}line") if e.get("x1") == e.get("x2") and e.get("stroke") != "#5b6577"]
+        points = lambda e: [tuple(map(float, xy.split(","))) for xy in e.get("points").split()]
+        return {"cuts": {(e.get("stroke"), round(scale(float(e.get("x1"))), 2)) for e in lines},
+                "curves": {e.get("stroke"): [(scale(x), base - y) for x, y in points(e)] for e in root.iter(f"{svg}polyline")},
+                "shaded": [sorted({round(scale(x), 2) for x, _ in points(e)}) for e in root.iter(f"{svg}polygon")]}
+
+    def follows(curve: list, shape) -> bool:  # each point's height against the middle's, as the curve's own shape has it
+        top = max(h for _, h in curve)
+        return all(abs(h / top - shape(x) / shape(0)) < 0.01 for x, h in curve)
+
+    first = read("bell-curve", "+4", (f"{cut:.2f}", f"{normal:.2f}", f"{error:.4f}", f"{cut * error:.2f} time steps"))
+    assert first["cuts"] == {(gold, -round(cut, 2)), (gold, round(cut, 2)), (grey, -round(normal, 2)), (grey, round(normal, 2))}
+    assert follows(first["curves"][teal], t_curve) and follows(first["curves"][grey], NormalDist().pdf)
+    assert [(s[0], s[-1]) for s in first["shaded"]] == [(-round(cut, 2), round(cut, 2))]
+    second = read("bell-curve-p", "+12", (f"{cut:.2f}", f"{t:.2f}", f"{two_sided_p(t, 9):.7f}", "5 in 100"))
+    assert second["cuts"] == {(gold, -round(cut, 2)), (gold, round(cut, 2)), (white, t)}
+    assert list(second["curves"]) == [teal] and follows(second["curves"][teal], t_curve)
+    assert [(s[0], s[-1]) for s in second["shaded"]] == [(-4.5, -round(cut, 2)), (round(cut, 2), 12.5)]
+    assert f"{normal:.2f}" == "1.96" and f"with 50 runs it is {critical_t(49):.2f}" in readme
+    assert f"95 in 100 land within {cut:.4f} of the middle" in readme
+    assert f"95 in 100 land within {normal:.2f} of its middle" in readme
 
 
 def test_the_next_callers_delay_example_in_5_6_is_what_the_scheduler_computes():
