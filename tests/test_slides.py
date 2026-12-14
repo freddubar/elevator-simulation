@@ -5,7 +5,7 @@ the charts they show are the README's, published beside them."""
 import re
 from pathlib import Path
 
-from test_readme import section_5_1_table
+from test_readme import pattern_tables, readme_part, section_5_1_table
 
 ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
@@ -123,9 +123,8 @@ def test_the_headline_on_slide_1_and_atop_the_readme_follows_the_results_tables(
         shorter = [1 - float(table[p, "lowest added time"][column]) / float(table[p, "nearest car"][column])
                    for p in ("Morning", "Evening", "Lunchtime")]
         assert f"{words} {round(100 * min(shorter))}–{round(100 * max(shorter))}%" in HEADLINE
-    rows = {cells[0]: cells[1:] for cells in (re.findall(r"<td[^>]*>(?:<b>)?([\d.]+)", row)
-                                              for row in re.findall(r"<tr><td align=\"right\">.*?</tr>", readme))}
-    assert float(rows["3"][0]) < float(rows["6"][1])  # morning: lowest added time with 3 against nearest car with 6
+    rows = {row[0].strip("*"): row[1:] for row in pattern_tables(readme_part("### 5.5 Elevators needed"))["Morning"][1:]}
+    assert float(rows["3 (default)"][0]) < float(rows["6"][1])  # morning: lowest added time with 3 against nearest car with 6
     html = SLIDES.read_text(encoding="utf-8")
     opening = re.search(r'<section class="opening">(.*?)</section>', html, re.S).group(1)
     assert f"Same people: {HEADLINE}." in plain(opening)

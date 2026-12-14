@@ -16,6 +16,10 @@ When a change alters traffic, a scheduler or a default, every figure in the READ
 
 Figures set side by side to be compared (on a slide, in a table, in one sentence) come from the same traffics and settings; a footnote saying they differ is not enough. On #86 the call history slide's bars came from seeds 21 to 30 beside slide 5's table from seeds 1 to 10; the review added a grey footnote saying so, and the owner still read it as a mismatch.
 
+## Orange marks what a conclusion rests on
+
+In each part of the README's Results, a conclusion is orange in its words and the figures it rests on are orange in its table, and nothing else is: an orange figure no orange words use, or orange words whose figures no table shows, is a finding. GitHub colours text only through its maths, `$`\color{orange}\text{…}`$` (`%` written `\%`), and draws no underline there, so the words are orange too (Fred, #155: "highlight certain metrics in a color (say orange) and underline in orange the text with the conclusion").
+
 ## Section 3 checks; Results analyses
 
 Section 3 holds checks that pass or fail, each with its test. How far to trust a result (such as more than one run, chance, or traffics kept back from tuning) is analysis of the results, and sits in Results beside the figures it qualifies. On #144 3.2's questions table moved to the end of 5.1 for this (Fred: "they look like analysis iof the statistical significance of the resutls").

@@ -2,6 +2,7 @@
 
 import csv
 import re
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -263,6 +264,17 @@ def test_compare_over_many_seeds_summarises_each_scheduler_across_the_runs():
         f"Best possible average total: {best_possible:.2f} (each passenger with their own elevator; average of the 4 runs)"
         in out
     )
+    # #155: a paired t-test of the first scheduler against each other one, run by run on the same passengers; 3.182 is
+    # Student's t for 95% with 3 degrees of freedom, from the printed tables.
+    for other in names[1:]:
+        gaps = [run[other].total_average - run["lowest-added-time"].total_average for run in runs]
+        mean, error = statistics.fmean(gaps), statistics.stdev(gaps) / 2
+        line = next(line for line in out.splitlines() if line.startswith(f"Paired t-test, lowest-added-time against {other}:"))
+        assert line.startswith(
+            f"Paired t-test, lowest-added-time against {other}: average total {mean:.2f} shorter per run, "
+            f"95% confidence interval {mean - 3.182 * error:.2f} to {mean + 3.182 * error:.2f}, t = {mean / error:.2f} "
+            "with 3 degrees of freedom, p "
+        ), line
 
 
 def test_compare_over_many_seeds_starts_at_the_chosen_seed_counts_ties_and_checks_its_options(tmp_path):
@@ -409,3 +421,12 @@ def test_compare_runs_lowest_added_time_and_nearest_car_with_call_history_and_ro
         assert average(name, True) != average(name, False)  # call history changed the row
     line = next(line for line in out.splitlines() if line.startswith("round-robin  "))
     assert line.split()[3] == f"{average('round-robin', False):.2f}"
+
+
+def test_the_paired_t_test_gives_students_p_values():
+    # Two-sided p at Student's 95% points for 1, 2, 4, 9 and 49 degrees of freedom (any statistics table), and at t = 0.
+    from elevator_tools.comparison import two_sided_p
+
+    for t, df in ((12.706, 1), (4.303, 2), (2.776, 4), (2.262, 9), (2.010, 49)):
+        assert abs(two_sided_p(t, df) - 0.05) < 0.0002, df
+    assert two_sided_p(0, 9) == 1 and two_sided_p(-2.262, 9) == two_sided_p(2.262, 9)
