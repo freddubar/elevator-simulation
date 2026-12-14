@@ -1,6 +1,6 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): every figure with a decimal point
 is one the README or the fairness weight chart states, so the slides cannot drift from the results they present; and
-the charts they show are the README's, published beside them."""
+the charts they show are the README's, published beside them; the fairness weight slide's formula is the README's."""
 
 import re
 from pathlib import Path
@@ -82,6 +82,15 @@ LEAVES_OUT = [  # the owner's approved lines (#97), on slide 13 and in README 7.
 
 def plain(markup: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>|\*\*", "", markup))
+
+
+def test_the_fairness_weight_slide_shows_the_readmes_formula():
+    # Fred, 14 Dec (#164): "Same line on the slide": the slide and README 2.1 and 5.3 show one formula.
+    html = SLIDES.read_text(encoding="utf-8")
+    slide = re.search(r"<h2>The fairness weight</h2>(.*?)</section>", html, re.S).group(1)
+    formula = "added time = the new passenger's time + weight × (each other passenger's delay, added up)"
+    assert re.findall(r"<code>(added time = .*?)</code>", slide) == [formula]
+    assert f"```text\n{formula}\n```" in readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
 
 
 def test_the_slides_and_the_readme_say_what_the_model_leaves_out_in_the_same_words():
