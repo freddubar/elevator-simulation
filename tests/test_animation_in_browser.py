@@ -162,6 +162,9 @@ def test_the_slides_open_on_the_slide_in_the_link_with_both_fairness_charts_draw
     for measure in ("average total", "worst wait"):  # one line per traffic pattern, a point per weight
         chart = re.search(rf'<svg class="line-chart" data-measure="{measure}".*?</svg>', dom, re.S).group(0)
         assert chart.count("<polyline") == 3 and chart.count("<circle") == 21, measure
+        points = [(float(cy), float(v)) for cy, v in re.findall(r'<circle [^>]*cy="([\d.]+)"[^>]*><title>[^<]*: ([\d.]+)</title>', chart)]
+        assert len(points) == 21
+        assert all(cy_a > cy_b for cy_a, a in points for cy_b, b in points if a < b), f"{measure}: a higher figure is drawn lower"
 
 
 BUSY_MORNING = 350  # a busy step of the morning set (E14): 7 waiting under Lowest Added Time, 16 and 15 under the others
