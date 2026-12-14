@@ -233,7 +233,7 @@
 
 <section>
   <h2>The fairness weight</h2>
-  <p class="small"><code>added time = the new passenger's own time + weight × the delay to the people already in that elevator</code></p>
+  <p class="small"><code>added time = the new passenger's time + weight × (each other passenger's delay, added up)</code></p>
   <p class="small">At every weight, a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would.</p>
   <div class="row">
     <div class="chart big"><img src="figures/weight-tradeoff.svg" alt="Average total time, 95th percentile wait and worst wait at each fairness weight, one line per traffic pattern"></div>
