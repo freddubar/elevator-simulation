@@ -177,8 +177,8 @@ SCHEDULERS = ("lowest-added-time", "nearest-car", "round-robin")
 def scheduler_named(name: str, weight: float | None = None, call_history: bool = False) -> Scheduler:
     """A new scheduler of the named kind; ValueError lists the known names.
 
-    `weight` is lowest added time's fairness weight (C5); None keeps its default of 1. `call_history` counts a
-    tenth of the next callers' delay (C10). Round robin uses neither and ignores both, so `compare` runs it as usual.
+    `weight` is Lowest Added Time's fairness weight (C5); None keeps its default of 1. `call_history` counts a
+    tenth of the next callers' delay (C10). Round Robin uses neither and ignores both, so `compare` runs it as usual.
     """
     if name not in SCHEDULERS:
         raise ValueError(f"unknown scheduler {name!r}; choose one of: {', '.join(SCHEDULERS)}")

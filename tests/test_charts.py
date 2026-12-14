@@ -15,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SVG = "{http://www.w3.org/2000/svg}"
 PATTERNS = ("morning", "evening", "lunchtime")
-SCHEDULERS = {"Lowest added time": "lowest-added-time", "Nearest car": "nearest-car", "Round robin": "round-robin"}
+SCHEDULERS = {"Lowest Added Time": "lowest-added-time", "Nearest Car": "nearest-car", "Round Robin": "round-robin"}
 WEIGHT_POINT = re.compile(r"(\w+), weight ([\d.]+): (average total|mean per-run P95 wait|mean per-run worst wait) ([\d.]+)")
 WEIGHT_PANELS = (("Average total time", "average total", 0), ("95th percentile wait", "mean per-run P95 wait", 1),
                  ("Worst wait", "mean per-run worst wait", 2))  # fairness is both waits (#147)

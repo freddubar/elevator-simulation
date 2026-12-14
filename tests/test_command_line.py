@@ -28,7 +28,7 @@ def test_brief_sample_writes_both_logs_and_prints_the_required_summary(tmp_path)
         cwd=ROOT, capture_output=True, text=True, check=True,
     )
 
-    # Default scheduler, lowest added time: passenger1 -> E1, passenger2 -> E2 (riding with passenger1
+    # Default scheduler, Lowest Added Time: passenger1 -> E1, passenger2 -> E2 (riding with passenger1
     # would add a stop to their trip), passenger3 -> E3 (idle at floor 1 until time 10).
     # Waits 1, 1, 20; totals 52, 38, 40.
     assert "Scheduler: lowest-added-time" in done.stdout
@@ -125,7 +125,7 @@ def test_the_scheduler_is_chosen_by_name_and_an_unknown_name_is_refused(tmp_path
 
 
 def test_the_summary_shows_a_median_between_two_values_and_idle_shares_without_rounding_to_100(tmp_path):
-    # Round robin: Anna 1 -> 5 (total 6) and Ben 1 -> 2 (total 3): the median total is 4.5.
+    # Round Robin: Anna 1 -> 5 (total 6) and Ben 1 -> 2 (total 3): the median total is 4.5.
     two = tmp_path / "two.csv"
     two.write_text("time,id,source,dest\n0,anna,1,5\n0,ben,1,2\n")
     # Cleo calls at 1000 and rides one floor: E1 is idle for 1000 of the run's 1003 steps (99.7%).

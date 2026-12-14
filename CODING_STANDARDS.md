@@ -4,7 +4,7 @@ Read at review (the Standards axis of `code-review`). Judgement calls only; anyt
 
 ## Every rule has a test that goes red without it
 
-For each rule in `docs/assumptions.md` or `docs/display-rules.md` that the change adds or touches, name the test that fails when that rule's line of code is broken (removed, reversed, or a constant changed). A rule with no such test is a finding, even when the code is right: in five of seven tickets an independent review broke a rule's code and every test stayed green (boarding by first call, calls made again going first, nearest car's fallback, the five-slowest cap, the seed for each traffic pattern).
+For each rule in `docs/assumptions.md` or `docs/display-rules.md` that the change adds or touches, name the test that fails when that rule's line of code is broken (removed, reversed, or a constant changed). A rule with no such test is a finding, even when the code is right: in five of seven tickets an independent review broke a rule's code and every test stayed green (boarding by first call, calls made again going first, Nearest Car's fallback, the five-slowest cap, the seed for each traffic pattern).
 
 ## The rules files and the README say what the code does
 

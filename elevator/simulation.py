@@ -56,7 +56,7 @@ def simulate(
 ) -> SimulationResult:
     """Run the building until every passenger has arrived.
 
-    The scheduler is an object with `assign`, or a name such as "nearest-car". Default: lowest added time.
+    The scheduler is an object with `assign`, or a name such as "nearest-car". Default: Lowest Added Time.
     """
     if scheduler is None:
         scheduler = LowestAddedTime()

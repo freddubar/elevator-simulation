@@ -64,7 +64,7 @@ def clock(dom: str) -> str:
 
 
 def test_the_follow_line_tells_each_part_of_a_trip_in_the_approved_wording(evening_page):
-    # p102 under nearest car (the second building): calls at 606, left behind by a full E3 at 634, rides E1.
+    # p102 under Nearest Car (the second building): calls at 606, left behind by a full E3 at 634, rides E1.
     lines = {}
     for step in (600, 640, 650, 660):
         dom, log = open_in_chrome(evening_page, f"?t={step}&follow=p102")
@@ -124,7 +124,7 @@ def test_the_default_comparison_links_to_the_sky_lobby_page_under_its_legend(tmp
                    cwd=ROOT, capture_output=True, text=True, check=True)
     dom, log = open_in_chrome(tmp_path / "compare.html", "?t=5")
     assert "Uncaught" not in log
-    assert ('<p class="note" id="note">The same people in a 6-elevator building under lowest added time, with and without '
+    assert ('<p class="note" id="note">The same people in a 6-elevator building under Lowest Added Time, with and without '
             '<a href="https://freddubar.github.io/elevator-simulation/sky-lobby/">a sky lobby</a>.</p>') in dom
 
 

@@ -179,7 +179,7 @@ def test_the_readme_replay_example_gives_cara_e2_and_saves_two_steps_over_neares
 
 
 def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin_weight_0_and_one_elevator_only():
-    # Independent review, 10 Dec (#99): nothing bounded her wait. #110: lowest added time bounded it with 2 or more
+    # Independent review, 10 Dec (#99): nothing bounded her wait. #110: Lowest Added Time bounded it with 2 or more
     # elevators; #126: no overbooking (C12) bounds it at every weight; #117: the README's small example, published.
     import csv
     from elevator.schedulers import LowestAddedTime
@@ -255,7 +255,7 @@ def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():
     from elevator_tools.experiments import breaking_point
 
     section = readme_part("### 5.6 Breaking point")
-    names = ("lowest added time", "nearest car", "round robin")
+    names = ("Lowest Added Time", "Nearest Car", "Round Robin")
     tables = pattern_tables(section)
     assert all(table[0] == ["Passengers", *(name.capitalize() for name in names)] for table in tables.values())
     points = {f"{pattern.lower()} {name}": breaking_point([(float(row[0]), float(row[i + 1])) for row in table[1:]])
@@ -269,17 +269,17 @@ def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():
     worst = {row[0]: [float(cell) for cell in row[1:]] for row in (line.strip("| ").split(" | ") for line in section.splitlines())
              if row[0] in ("Morning", "Evening", "Lunchtime")}
     lowest, nearest, robin = ([f"{figure:,.0f}" for figure in sorted(column)] for column in zip(*worst.values()))
-    assert (f"its worst wait is {lowest[0]} to {lowest[-1]} time steps, against {robin[0]} to {robin[-1]} for round robin "
-            f"and {nearest[0]} to {nearest[-1]} for nearest car") in section
+    assert (f"its worst wait is {lowest[0]} to {lowest[-1]} time steps, against {robin[0]} to {robin[-1]} for Round Robin "
+            f"and {nearest[0]} to {nearest[-1]} for Nearest Car") in section
     assert points == {
-        "morning lowest added time": 600, "morning nearest car": 500, "morning round robin": 600,
-        "evening lowest added time": None, "evening nearest car": 500, "evening round robin": 600,
-        "lunchtime lowest added time": 600, "lunchtime nearest car": 500, "lunchtime round robin": 600}
-    assert ("more than doubles from its value at 100 passengers by 500 passengers under nearest car in every pattern, "
-            "and by 600 under round robin and, in morning and lunchtime traffic, lowest added time") in section
-    assert "in evening traffic lowest added time's never doubles" in section
+        "morning Lowest Added Time": 600, "morning Nearest Car": 500, "morning Round Robin": 600,
+        "evening Lowest Added Time": None, "evening Nearest Car": 500, "evening Round Robin": 600,
+        "lunchtime Lowest Added Time": 600, "lunchtime Nearest Car": 500, "lunchtime Round Robin": 600}
+    assert ("more than doubles from its value at 100 passengers by 500 passengers under Nearest Car in every pattern, "
+            "and by 600 under Round Robin and, in morning and lunchtime traffic, Lowest Added Time") in section
+    assert "in evening traffic Lowest Added Time's never doubles" in section
     slides = (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
-    assert "more than doubles by 500 passengers under nearest car, and by 600 under the other two" in slides
+    assert "more than doubles by 500 passengers under Nearest Car, and by 600 under the other two" in slides
 
 
 def test_every_rule_the_readme_names_links_to_its_row_with_the_whole_rule_as_hover_text():
@@ -317,7 +317,7 @@ def readme_part(heading: str, raw: bool = False) -> str:
     return text[start: start + 1 + stop.start()] if stop else text[start:]
 
 
-KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under round robin or nearest car, or with a single elevator, someone further along can be passed again and again**",
+KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under Round Robin or Nearest Car, or with a single elevator, someone further along can be passed again and again**",
                 "**No upper limit on a request's time**")
 
 
@@ -403,7 +403,7 @@ def test_section_4_shows_what_each_command_really_prints_and_lists_its_real_comm
 
 def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_added_time_takes_her():
     # Fred, #124: "Time 4 and time 238", screenshots of the page, not a redrawing. The runs decide the two moments: round
-    # robin first leaves Pia behind at 4 (both buildings do, the same step), and lowest added time boards her (22 since #126).
+    # robin first leaves Pia behind at 4 (both buildings do, the same step), and Lowest Added Time boards her (22 since #126).
     from elevator.simulation import Config, simulate
 
     runs = {name: simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), name) for name in ("round-robin", "lowest-added-time")}
@@ -412,7 +412,7 @@ def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_ad
     moments = (first_left_behind["round-robin"], runs["lowest-added-time"].passengers["Pia"].boarded)
     assert moments == (4, 22)
     assert first_left_behind["lowest-added-time"] == 4
-    part = readme_part("### 2.3 How lowest added time meets the brief")
+    part = readme_part("### 2.3 How Lowest Added Time meets the brief")
     shots = re.findall(r"!\[[^\]]+\]\((docs/figures/[\w.-]+)\)", part)
     assert shots == [f"docs/figures/passed-over-{t}.png" for t in moments]
     assert all((ROOT / shot).read_bytes().startswith(b"\x89PNG") for shot in shots)
@@ -421,7 +421,7 @@ def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_ad
 
 def test_section_2_1_shows_caras_example_as_a_picture_in_the_pages_look():
     # #128: the Mermaid boxes became a picture with the page's square elevators; its description was approved word for word,
-    # on the README's clock. Each try's stops are re-run: nearest car sends Cara to E1, lowest added time to E2.
+    # on the README's clock. Each try's stops are re-run: Nearest Car sends Cara to E1, Lowest Added Time to E2.
     from elevator.simulation import Config, simulate
 
     requests = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)]
@@ -438,7 +438,7 @@ def test_section_2_1_shows_caras_example_as_a_picture_in_the_pages_look():
         "and Ben get off at step 17 instead of 15; added time 8 + 4 = 12. Try E2: Cara gets on at step 10 and off at "
         "step 14; added time 10 + 0 = 10. 10 is less than 12: Cara gets E2."
     )
-    part = readme_part("### 2.1 Lowest added time")
+    part = readme_part("### 2.1 Lowest Added Time")
     assert f"![{description}](docs/figures/cara-tries.svg)" in part
     assert "```mermaid" not in (ROOT / "README.md").read_text(encoding="utf-8")
     picture = (ROOT / "docs" / "figures" / "cara-tries.svg").read_text(encoding="utf-8")
@@ -477,16 +477,16 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
     for block in command_output("compare", "--seeds", "10").split("Traffic: ")[1:]:
         pattern = block.split(",")[0].capitalize()
         for name, *figures in re.findall(r"^([a-z-]+)" + r"\s+([\d.]+)" * 5 + r"\s+([\d.]+x)\s+(\d+ of \d+)$", block, re.M):
-            fresh[pattern, name.replace("-", " ")] = figures
+            fresh[pattern, name.replace("-", " ").title()] = figures
         for other, gap, low, high, t, p in re.findall(
                 r"^Paired t-test, lowest-added-time against ([a-z-]+): average total ([\d.]+) shorter per run, 95% confidence "
                 r"interval ([\d.]+) to ([\d.]+), t = ([\d.]+) with 9 degrees of freedom, p (< 0\.001|= [\d.]+)$", block, re.M):
-            tests[f"{other.replace('-', ' ')}, {pattern.lower()}"] = [f"{gap} shorter", f"{low} to {high}", t,
+            tests[f"{other.replace('-', ' ').title()}, {pattern.lower()}"] = [f"{gap} shorter", f"{low} to {high}", t,
                                                                       "below 0.001" if p == "< 0.001" else p[2:]]
     stated = {key: list(figures.values()) for key, figures in section_5_1_table().items()}
     assert len(stated) == 9 and stated == fresh, "README 5.1 no longer matches `compare --seeds 10`: copy the new table"
     # #155: the paired t-test table under the trust table, and what its bullets say about it
-    rows = [line.strip("| ").split(" | ") for line in readme.splitlines() if re.match(r"\| (nearest car|round robin), ", line)]
+    rows = [line.strip("| ").split(" | ") for line in readme.splitlines() if re.match(r"\| (Nearest Car|Round Robin), ", line)]
     assert len(tests) == 6 and {row[0]: row[1:] for row in rows} == tests, "README 5.1's t-tests no longer match the command"
     lows, ts = [float(test[1].split()[0]) for test in tests.values()], [float(test[2]) for test in tests.values()]
     assert f"Even the lowest end of every range is above {int(min(lows))} time steps" in readme
@@ -507,16 +507,16 @@ def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:
 
 @pytest.mark.slow
 def test_the_tables_in_5_5_match_a_fresh_run_of_their_command():
-    # 5.5 also backs the result at the top: 3 elevators under lowest added time against 6 under nearest car, in the morning.
+    # 5.5 also backs the result at the top: 3 elevators under Lowest Added Time against 6 under Nearest Car, in the morning.
     part = readme_part("### 5.5 Elevators needed")
     assert "`python3 -m elevator experiment elevators`" in part
     fresh = experiment_tables(command_output("experiment", "elevators"))  # per pattern: average total, 95th percentile, worst wait
     for pattern, (headings, *rows) in pattern_tables(part).items():
         expected = [["**3 (default)**" if count == "3" else count, *figures] for count, *figures in fresh[pattern][0]]
         assert len(rows) == 6 and rows == expected, f"README 5.5's {pattern} table no longer matches `experiment elevators`"
-    # The morning table under the bold line: 3 elevators under lowest added time (row 3) against 6 under nearest car (row 6)
+    # The morning table under the bold line: 3 elevators under Lowest Added Time (row 3) against 6 under Nearest Car (row 6)
     three, six = ([table[count - 1][column] for table in fresh["Morning"]] for count, column in ((3, 1), (6, 2)))
-    assert f"| 3 elevators, lowest added time | {' | '.join(three)} |" in part and f"| 6 elevators, nearest car | {' | '.join(six)} |" in part
+    assert f"| 3 elevators, Lowest Added Time | {' | '.join(three)} |" in part and f"| 6 elevators, Nearest Car | {' | '.join(six)} |" in part
     assert (f"({three[0]} against {six[0]}), and their long waits are shorter (95th percentile wait {three[1]} against {six[1]}, "
             f"worst wait {three[2]} against {six[2]})") in part
 
@@ -576,7 +576,7 @@ def test_round_robin_and_nearest_car_fail_the_crowd_test_as_many_times_as_sectio
     round_robin, nearest_car = len(failures("round-robin")), len(failures("nearest-car"))
     row = next(line for line in (ROOT / "README.md").read_text(encoding="utf-8").splitlines() if line.startswith("| **Every passenger is served eventually**"))
     row = links_as_their_text(row)
-    assert f"in all {BUILDINGS} buildings; round robin fails it in {round_robin}, nearest car in {nearest_car} " in row
+    assert f"in all {BUILDINGS} buildings; Round Robin fails it in {round_robin}, Nearest Car in {nearest_car} " in row
     assert f"The crowd test: in {BUILDINGS} made-up buildings" in row
     assert f"made to last {CROWD_UNTIL[1] // CROWD_UNTIL[0]} times longer" in row
 
@@ -593,8 +593,8 @@ METHOD_PICTURE = (  # Fred, 2026-12-12 (#135): the four steps with one example e
     "How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; "
     "the brief's measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more "
     "than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every "
-    "push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: lowest "
-    "added time against nearest car and round robin, on the same requests (5.1). For example, the same morning, run by all "
+    "push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest "
+    "Added Time against Nearest Car and Round Robin, on the same requests (5.1). For example, the same morning, run by all "
     "three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building's "
     "traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no "
     "overbooking” (3.3).")
@@ -640,7 +640,7 @@ def test_section_3_2_points_to_5_1_and_lists_the_checks_that_keep_the_comparison
     # Fred, 2026-12-13 (#144): how far to trust the comparison is "analysis iof the statistical significance of the
     # resutls", not a test: it lives in 5.1, and 3.2 keeps only the checks that pass or fail.
     part = links_as_their_text(readme_part("### 3.2 The brief's measure: total time per passenger"))
-    assert ("The brief's measure is compared, not passed or failed: lowest added time against nearest car and round robin, "
+    assert ("The brief's measure is compared, not passed or failed: Lowest Added Time against Nearest Car and Round Robin, "
             "and how far to trust that comparison, are in 5.1. The tests here check only that the comparison is fair and that its figures are right.") in part
     rows = [line.split(" | ") for line in part.splitlines() if line.startswith("| **")]
     assert [row[0].strip("|* ") for row in rows] == ["Every scheduler gets the same passengers",
@@ -657,19 +657,19 @@ def test_section_5_1_ends_with_how_far_to_trust_it_each_row_a_question_answered_
     assert lead in section
     part = links_as_their_text(section.split(lead)[1])
     table = section_5_1_table()
-    patterns, (lowest_added_time, *others) = ("Morning", "Evening", "Lunchtime"), ("lowest added time", "nearest car", "round robin")
+    patterns, (lowest_added_time, *others) = ("Morning", "Evening", "Lunchtime"), ("Lowest Added Time", "Nearest Car", "Round Robin")
 
     def figure(pattern: str, scheduler: str, column: str) -> float:
         return float(table[pattern, scheduler][column].rstrip("x"))
 
     worst = [figure("Morning", name, "Worst wait") for name in (lowest_added_time, *others)]  # #147: one measure for the slowest
-    assert f"Morning, worst wait: {worst[0]:.1f} time steps, against {worst[1]:.1f} for nearest car and {worst[2]:.1f}" in part
+    assert f"Morning, worst wait: {worst[0]:.1f} time steps, against {worst[1]:.1f} for Nearest Car and {worst[2]:.1f}" in part
     assert "Yes: the lowest average total time in the morning, evening and lunchtime." in part and all(
         figure(pattern, lowest_added_time, "Avg total") < figure(pattern, other, "Avg total") for pattern in patterns for other in others)
     won, run = zip(*(map(int, table[pattern, lowest_added_time]["Best in"].split(" of ")) for pattern in patterns))
     assert won == run and f"fastest in all {sum(run)} runs, and in all 150; with 50 traffics per pattern" in part
     # Fred, 2026-12-13 (#147): 150 wins on the same passengers is not chance, put as a coin landing heads 150 times
-    assert "Yes. Lowest added time beats nearest car and round robin in all 150 runs, each on the same passengers" in part
+    assert "Yes. Lowest Added Time beats Nearest Car and Round Robin in all 150 runs, each on the same passengers" in part
     assert "like a coin landing heads 150 times in a row." in part
     vs_best = sorted(figure(pattern, lowest_added_time, "vs best") for pattern in patterns)
     assert f"about twice that ({vs_best[0]:.2f}x to {vs_best[-1]:.2f}x)" in part
@@ -689,7 +689,7 @@ def test_section_3_5_says_what_is_not_checked_with_the_tests_own_sizes():
     assert re.findall(r"^- \*\*([^*]+)\*\*:", part, re.M) == [
         "That everyone is served eventually, in every building", "The rules in bigger buildings", "Real traffic",
         "How close to the best possible schedule", "How a page looks"]
-    assert (f"the crowd test makes up {BUILDINGS} such buildings, and under lowest added time that passenger's wait does not grow "
+    assert (f"the crowd test makes up {BUILDINGS} such buildings, and under Lowest Added Time that passenger's wait does not grow "
             f"when the crowd lasts {CROWD_UNTIL[1] // CROWD_UNTIL[0]} times longer, in all of them") in part
     assert f"covers only the random buildings, kept small so that all {RANDOM_BUILDINGS} run in seconds" in part
     assert "such as section 5's 60 floors and 300 passengers" in part and (
@@ -708,3 +708,21 @@ def test_each_results_part_shows_a_conclusion_and_the_figures_it_rests_on_in_ora
         assert ORANGE.search(bold) and any(ORANGE.search(line) for line in figures), heading
     assert "<details>" not in results and "<table>" not in results
     assert raw.count("$`") == raw.count("`$") == len(ORANGE.findall(raw)), "a maths span in the README that is not orange text"
+
+
+SCHEDULER_NAMES = ("Lowest Added Time", "Nearest Car", "Round Robin")  # Fred, 2026-12-13 (#157): always capitalised
+
+
+def test_the_scheduler_names_are_capitalised_everywhere():
+    """In every file of the project, each scheduler's name in words starts each word with a capital; the command-line
+    values (lowest-added-time) are not names in words."""
+    tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    names = re.compile("|".join(name.replace(" ", r"\s+") for name in SCHEDULER_NAMES), re.I)
+    lower = [
+        f"{path}: {match[0]!r}"
+        for path in tracked
+        if path.endswith((".md", ".py", ".html", ".svg", ".js", ".css", ".toml", ".yml"))
+        for match in names.finditer((ROOT / path).read_text(encoding="utf-8"))
+        if " ".join(match[0].split()) not in SCHEDULER_NAMES
+    ]
+    assert lower == [], f"{len(lower)} scheduler names not capitalised, first: {lower[:5]}"

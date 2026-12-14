@@ -111,7 +111,7 @@ def format_seed_comparison(figures: list[AcrossRuns], tests: list[PairedTest]) -
 
 
 def format_weights(points: list[tuple[float, Figures]]) -> str:
-    """One row per weight: lowest added time's figures, each averaged over the runs (F1, F2)."""
+    """One row per weight: Lowest Added Time's figures, each averaged over the runs (F1, F2)."""
     header = ("weight", "avg total", "p95 wait", "p99 wait", "worst wait")
     rows = [header] + [
         (f"{weight:g}", f"{f.average_total:.2f}", f"{f.wait_p95:.1f}", f"{f.wait_p99:.1f}", f"{f.worst_wait:.1f}")

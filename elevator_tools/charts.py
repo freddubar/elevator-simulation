@@ -15,7 +15,7 @@ ROOM, GOLD = "#4fd1c5", "#f6c35b"
 FONT = '-apple-system, "Segoe UI", Helvetica, Arial, sans-serif'
 PALETTE = (ROOM, GOLD, MUTED)  # the first, second and third line of every chart; the page's red means full, so no line has it
 MORE_ELEVATORS = 2  # the load charts' right-hand column: the same schedulers with this many more elevators
-SCHEDULER_NAMES = {"lowest-added-time": "Lowest added time", "nearest-car": "Nearest car", "round-robin": "Round robin"}
+SCHEDULER_NAMES = {"lowest-added-time": "Lowest Added Time", "nearest-car": "Nearest Car", "round-robin": "Round Robin"}
 WEIGHT_PANELS = (("Average total time", "average total", "average_total", ".2f"),
                  ("95th percentile wait", "mean per-run P95 wait", "wait_p95", ".1f"),
                  ("Worst wait", "mean per-run worst wait", "worst_wait", ".1f"))

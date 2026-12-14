@@ -106,7 +106,7 @@
   <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
   <h1>Elevator simulation</h1>
   <p class="intro">Who should ride which elevator? A destination-dispatch elevator system, simulated in Python, with three ways of deciding compared on the same people.</p>
-  <p>Same people: in a 60-floor building with 3 elevators and 300 passengers, lowest added time's average wait was 27–47% shorter than nearest car's and its average trip, wait plus travel, 16–28% shorter; in morning traffic, 3 elevators under lowest added time did better on average than 6 under nearest car.</p>
+  <p>Same people: in a 60-floor building with 3 elevators and 300 passengers, Lowest Added Time's average wait was 27–47% shorter than Nearest Car's and its average trip, wait plus travel, 16–28% shorter; in morning traffic, 3 elevators under Lowest Added Time did better on average than 6 under Nearest Car.</p>
   <p class="muted">Code and results: <a href="https://github.com/freddubar/elevator-simulation">github.com/freddubar/elevator-simulation</a> · watch it run: <a href="https://freddubar.github.io/elevator-simulation/">freddubar.github.io/elevator-simulation</a></p>
 </section>
 
@@ -120,7 +120,7 @@
 </section>
 
 <section>
-  <h2>My scheduler: lowest added time</h2>
+  <h2>My scheduler: Lowest Added Time</h2>
   <p>Try the new passenger in every elevator, and pick the one that adds the least time for everyone, the new passenger included.</p>
   <div class="row">
     <svg class="diagram try-none" id="diagram" viewBox="0 0 400 420" role="img" aria-label="Two elevators: E1 at floor 3 going up with Anna and Ben, E2 idle at floor 1, and Cara calling at floor 6 for floor 9">
@@ -140,7 +140,7 @@
       <p>Cara calls at floor 6, going to floor 9. E1 is at floor 3 going up, with Anna and Ben inside, both going to floor 13; E2 is idle at floor 1.</p>
       <p data-step="1">Try E1: Cara arrives in 8 steps, Anna and Ben 2 steps later each. Added time: 8 + 4 = 12.</p>
       <p data-step="2">Try E2: Cara arrives in 10 steps, nobody else is delayed. Added time: 10.</p>
-      <p data-step="3"><b class="accent">Cara gets E2.</b> Nearest car would have sent E1, the closer elevator already heading her way.</p>
+      <p data-step="3"><b class="accent">Cara gets E2.</b> Nearest Car would have sent E1, the closer elevator already heading her way.</p>
       <div id="tries"></div>
     </div>
   </div>
@@ -180,10 +180,10 @@
 </section>
 
 <section>
-  <h2>Lowest added time is best in all 30 runs</h2>
+  <h2>Lowest Added Time is best in all 30 runs</h2>
   <table>
     <caption>Average total time per passenger, in time steps, over 10 random traffics of each pattern</caption>
-    <thead><tr><th>Traffic</th><th>Lowest added time</th><th>Nearest car</th><th>Round robin</th></tr></thead>
+    <thead><tr><th>Traffic</th><th>Lowest Added Time</th><th>Nearest Car</th><th>Round Robin</th></tr></thead>
     <tbody>
       <tr><td>Morning</td><td class="best">58.69</td><td>82.02</td><td>86.48</td></tr>
       <tr><td>Evening</td><td class="best">61.00</td><td>72.75</td><td>85.92</td></tr>
@@ -193,9 +193,9 @@
   <div class="cards small">
     <div class="card">
       <h3>The three schedulers</h3>
-      <p><b>Lowest added time</b> (ours): the elevator that adds the least time for everyone.</p>
-      <p><b>Nearest car</b>: the closest elevator that is idle or already heading the passenger's way.</p>
-      <p><b>Round robin</b>: E1, E2, E3, E1, … in turn, wherever they are.</p>
+      <p><b>Lowest Added Time</b> (ours): the elevator that adds the least time for everyone.</p>
+      <p><b>Nearest Car</b>: the closest elevator that is idle or already heading the passenger's way.</p>
+      <p><b>Round Robin</b>: E1, E2, E3, E1, … in turn, wherever they are.</p>
     </div>
     <div class="card">
       <h3>The three traffic patterns</h3>
@@ -207,7 +207,7 @@
     <div class="card">
       <h3>What it means</h3>
       <p>Even its highest run beats the other schedulers' lowest run, in every pattern.</p>
-      <p>Morning: 3 elevators under lowest added time (58.69) beat 6 under nearest car (60.56).</p>
+      <p>Morning: 3 elevators under Lowest Added Time (58.69) beat 6 under Nearest Car (60.56).</p>
     </div>
   </div>
 </section>
@@ -225,7 +225,7 @@
     <svg viewBox="100 852 760 28" aria-hidden="true"><image href="figures/wait-by-load-morning.svg" width="960" height="885"/></svg>
   </div>
   <div class="halves">
-    <p>With 3 elevators the 95th percentile wait more than doubles by 500 passengers under nearest car, and by 600 under the other two.</p>
+    <p>With 3 elevators the 95th percentile wait more than doubles by 500 passengers under Nearest Car, and by 600 under the other two.</p>
     <p>With 5, every scheduler stays under 150 time steps up to 600 passengers.</p>
   </div>
   <p class="muted small">Morning traffic; waits in time steps. From the README's chart, which also shows the median and the 99th percentile.</p>
@@ -259,7 +259,7 @@
   <h2>Call history: idle elevators move toward where people call</h2>
   <div class="row">
     <div class="side">
-      <p>A switch, off by default (<code>--call-history</code>). With it on, lowest added time uses where people called from in the last 300 time steps:</p>
+      <p>A switch, off by default (<code>--call-history</code>). With it on, Lowest Added Time uses where people called from in the last 300 time steps:</p>
       <ul>
         <li>an idle elevator moves toward the floors people called from, instead of staying where it stopped;</li>
         <li>each choice also counts a tenth of the delay it would cause the people likely to call next.</li>
@@ -306,7 +306,7 @@
 <section>
   <h2>A sky lobby is slower here, and where to put it is an open question</h2>
   <table>
-    <caption>Lowest added time, average total time per passenger in time steps, without and with a sky lobby at floor 30</caption>
+    <caption>Lowest Added Time, average total time per passenger in time steps, without and with a sky lobby at floor 30</caption>
     <thead><tr><th>Traffic</th><th>3 elevators, without</th><th>3, with</th><th>6 elevators, without</th><th>6, with</th></tr></thead>
     <tbody>
       <tr><td>Morning</td><td>58.69</td><td>81.27</td><td>52.60</td><td>58.93</td></tr>

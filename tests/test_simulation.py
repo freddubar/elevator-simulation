@@ -97,7 +97,7 @@ def test_scheduler_only_receives_calls_whose_time_has_been_reached():
 
 
 def test_positions_have_every_elevator_at_every_step_and_events_record_each_assignment_boarding_and_arrival():
-    # Round robin: Anna -> E1, Ben -> E2.
+    # Round Robin: Anna -> E1, Ben -> E2.
     result = run([row(0, "anna", 1, 5), row(0, "ben", 1, 3)], elevators=2)
 
     assert result.positions == [(1, 1), (1, 1), (2, 2), (3, 3), (4, 3), (5, 3), (5, 3)]
@@ -121,7 +121,7 @@ def test_summary_has_min_max_and_average_wait_and_total_time():
 
 
 def test_simulation_can_be_called_with_plain_request_tuples_and_default_settings():
-    # The brief's sample as a Python list, with 3 elevators, 60 floors and round robin by default.
+    # The brief's sample as a Python list, with 3 elevators, 60 floors and Round Robin by default.
     result = simulate([(0, "passenger1", 1, 51), (0, "passenger2", 1, 37), (10, "passenger3", 20, 1)])
 
     assert result.positions[0] == (1, 1, 1)
@@ -137,7 +137,7 @@ def test_rows_out_of_time_order_give_the_same_run_as_the_sorted_file_with_ties_i
 
     assert got.positions == expected.positions
     assert got.events == expected.events
-    # Round robin: ben E1, dan E2, then zoe E1 before anna E2 (file order kept at time 5).
+    # Round Robin: ben E1, dan E2, then zoe E1 before anna E2 (file order kept at time 5).
     assert [(e.passenger, e.elevator) for e in got.events if e.kind == "assigned"] == [
         ("ben", "E1"), ("dan", "E2"), ("zoe", "E1"), ("anna", "E2"),
     ]
@@ -288,7 +288,7 @@ def test_calls_made_again_in_the_same_step_reach_the_scheduler_longest_waiting_f
 
 
 def test_someone_given_a_full_elevator_as_it_leaves_their_floor_is_left_behind_and_calls_again():
-    # Capacity 1, round robin. Anna boards E1 at floor 1 (time 1). At time 1 Ben calls from floor 1
+    # Capacity 1, Round Robin. Anna boards E1 at floor 1 (time 1). At time 1 Ben calls from floor 1
     # and is given E1, which leaves full: Ben is left behind, calls again and gets E2.
     rows = [row(0, "anna", 1, 20), row(0, "xav", 1, 2), row(1, "ben", 1, 10)]
     result = run(rows, elevators=2, capacity=1)
@@ -316,7 +316,7 @@ def test_at_a_stop_the_passenger_who_called_first_boards_even_if_assigned_later(
 
 
 def test_calls_made_again_are_assigned_before_first_calls_in_the_same_step():
-    # Round robin, capacity 1. At time 1 Ben (left behind by E1) calls again and Cleo calls for
+    # Round Robin, capacity 1. At time 1 Ben (left behind by E1) calls again and Cleo calls for
     # the first time: Ben is assigned first, so he gets E2 and Cleo gets E1.
     rows = [row(0, "anna", 1, 5), row(0, "bob", 2, 9), row(0, "ben", 1, 5), row(1, "cleo", 1, 7)]
     result = run(rows, elevators=2, capacity=1)
@@ -328,9 +328,9 @@ def test_calls_made_again_are_assigned_before_first_calls_in_the_same_step():
 
 
 def test_nearest_car_assigns_the_closer_of_two_idle_elevators():
-    # Nearest car: Anna (1 -> 5) gets E1. At time 3 Ben calls from floor 2 going up; E1 is at floor 3
+    # Nearest Car: Anna (1 -> 5) gets E1. At time 3 Ben calls from floor 2 going up; E1 is at floor 3
     # heading away from him, so he gets idle E2. At time 20, E1 is idle at floor 5 and E2 idle at
-    # floor 12. Cleo calls from floor 15: E1 is 10 floors away, E2 only 3, so she gets E2 (round robin
+    # floor 12. Cleo calls from floor 15: E1 is 10 floors away, E2 only 3, so she gets E2 (Round Robin
     # would have given E1).
     rows = [row(0, "anna", 1, 5), row(3, "ben", 2, 12), row(20, "cleo", 15, 1)]
     result = simulate(rows, Config(elevators=2), "nearest-car")
@@ -341,10 +341,10 @@ def test_nearest_car_assigns_the_closer_of_two_idle_elevators():
 
 
 def test_nearest_car_passes_over_a_closer_elevator_heading_away():
-    # Nearest car: Anna (1 -> 20) gets E1. At time 2 Ben calls from floor 1 (1 -> 2); E1 has left
+    # Nearest Car: Anna (1 -> 20) gets E1. At time 2 Ben calls from floor 1 (1 -> 2); E1 has left
     # floor 1, so he gets E2, which is idle at floor 2 from time 5. At time 5 Cleo calls from floor 4
     # going down. E1 is closer (floor 5) but heading up, away from her direction; E2 (floor 2, idle)
-    # gets her (round robin would have given E1).
+    # gets her (Round Robin would have given E1).
     rows = [row(0, "anna", 1, 20), row(2, "ben", 1, 2), row(5, "cleo", 4, 1)]
     result = simulate(rows, Config(elevators=2), "nearest-car")
 
@@ -353,7 +353,7 @@ def test_nearest_car_passes_over_a_closer_elevator_heading_away():
 
 
 def test_nearest_car_counts_an_elevator_just_given_a_call_as_heading_the_way_it_will_go():
-    # Nearest car. Carl (1 -> 20) leaves E1 idle at floor 20; E2 stays idle at floor 1. At time 30
+    # Nearest Car. Carl (1 -> 20) leaves E1 idle at floor 20; E2 stays idle at floor 1. At time 30
     # Anna calls from floor 5 going up and gets E2 (4 floors away). In the same step Ben calls from
     # floor 3 going up: E2 is about to head up past floor 3, so it is suitable and closest (2 floors).
     rows = [row(0, "carl", 1, 20), row(30, "anna", 5, 10), row(30, "ben", 3, 10)]
@@ -364,7 +364,7 @@ def test_nearest_car_counts_an_elevator_just_given_a_call_as_heading_the_way_it_
 
 
 def test_nearest_car_falls_back_to_the_closest_elevator_when_none_is_suitable():
-    # Nearest car. Anna (1 -> 20) gets E1; Bob calls from floor 1 at time 2, after E1 has left, and
+    # Nearest Car. Anna (1 -> 20) gets E1; Bob calls from floor 1 at time 2, after E1 has left, and
     # gets E2. At time 5 E1 is at floor 5 and E2 at floor 3, both heading up. Cleo calls from floor 2
     # going down: neither is suitable, so she gets the closest, E2 (1 floor away against 3).
     rows = [row(0, "anna", 1, 20), row(2, "bob", 1, 15), row(5, "cleo", 2, 1)]
@@ -375,7 +375,7 @@ def test_nearest_car_falls_back_to_the_closest_elevator_when_none_is_suitable():
 
 
 def test_nearest_car_counts_an_elevator_at_the_passengers_floor_heading_their_way():
-    # Nearest car. E1 collects Anna at floor 5 and heads down; E2 takes Bob 1 -> 3 and is idle there.
+    # Nearest Car. E1 collects Anna at floor 5 and heads down; E2 takes Bob 1 -> 3 and is idle there.
     # At time 5 Cleo calls from floor 5 going down: E1 is right there heading her way, so she gets E1.
     rows = [row(0, "anna", 5, 1), row(1, "bob", 1, 3), row(5, "cleo", 5, 2)]
     result = simulate(rows, Config(elevators=2), "nearest-car")
@@ -384,7 +384,7 @@ def test_nearest_car_counts_an_elevator_at_the_passengers_floor_heading_their_wa
 
 
 def test_nearest_car_does_not_count_an_empty_elevator_on_its_way_to_someone_as_idle():
-    # Nearest car. E1 is empty but heading up to collect Anna at floor 10. At time 2 it is at floor 3
+    # Nearest Car. E1 is empty but heading up to collect Anna at floor 10. At time 2 it is at floor 3
     # when Cleo calls from there going down: E1 is not idle and not heading her way, so she gets E2.
     rows = [row(0, "anna", 10, 20), row(2, "cleo", 3, 1)]
     result = simulate(rows, Config(elevators=2), "nearest-car")
@@ -398,7 +398,7 @@ def test_an_unknown_scheduler_name_is_refused_with_the_known_names():
 
 
 def test_lowest_added_time_prefers_an_idle_elevator_over_a_closer_one_heading_away():
-    # Lowest added time. Anna (1 -> 30) gets E1; Bob (1 -> 5) gets E2, because riding with Anna would
+    # Lowest Added Time. Anna (1 -> 30) gets E1; Bob (1 -> 5) gets E2, because riding with Anna would
     # add a stop to her trip. At time 18 E1 is at floor 18 heading up to 30 with Anna on board, and
     # E2 is idle at floor 5. Cleo calls from floor 20 going down to 1: E1 would collect her only after
     # going to 30 and back (arrival 62); E2 comes up from 5 (arrival 54). She gets E2.
@@ -412,7 +412,7 @@ def test_lowest_added_time_prefers_an_idle_elevator_over_a_closer_one_heading_aw
 
 
 def test_lowest_added_time_spares_a_crowded_elevator_two_extra_stops():
-    # Lowest added time. Eight people ride E1 from floor 1 to 30. At time 5 (E1 at floor 5 going up)
+    # Lowest Added Time. Eight people ride E1 from floor 1 to 30. At time 5 (E1 at floor 5 going up)
     # Dan calls from floor 7 to 9. E1 is closer and heading his way, but its two extra stops would
     # delay all eight by 2 (added 6 + 16 = 22); idle E2 from floor 1 takes him in 10. He gets E2.
     rows = [row(0, f"p{i}", 1, 30) for i in range(1, 9)] + [row(5, "dan", 7, 9)]
@@ -454,10 +454,10 @@ class FixedScheduler:
 
 
 def test_lowest_added_time_picks_the_elevator_that_really_adds_least_when_nothing_else_happens():
-    # Found by a random search in review. The earlier calls go where lowest added time sent them; the
+    # Found by a random search in review. The earlier calls go where Lowest Added Time sent them; the
     # last call (x2 at time 10) comes after everyone else, and there is room for all. Running the
     # building with x2 on each elevator in turn shows which one really gives the smallest sum of
-    # arrival times; lowest added time must pick that one.
+    # arrival times; Lowest Added Time must pick that one.
     rows = [row(0, "x0", 4, 9), row(1, "x1", 10, 9), row(4, "x3", 16, 18), row(7, "x4", 16, 11), row(10, "x2", 15, 4)]
     config = Config(elevators=2, floors=20, capacity=100)
     routes = {"x0": 0, "x1": 1, "x3": 0, "x4": 0}
@@ -516,7 +516,7 @@ def test_summary_has_median_and_95th_percentile_of_wait_and_total_time():
 
 
 def test_summary_has_passengers_carried_and_idle_share_for_each_elevator():
-    # Round robin: Anna (1 -> 5) on E1, busy for all 6 time steps. Ben calls at 3 (1 -> 2) and gets
+    # Round Robin: Anna (1 -> 5) on E1, busy for all 6 time steps. Ben calls at 3 (1 -> 2) and gets
     # E2, which was idle for steps 0, 1 and 2: 3 of the run's 6 steps.
     result = run([row(0, "anna", 1, 5), row(3, "ben", 1, 2)], elevators=2)
 
@@ -535,7 +535,7 @@ def test_summary_lists_the_slowest_passengers_with_their_total_times():
 
 
 def test_equally_slow_passengers_are_listed_by_first_call():
-    # Round robin, 2 elevators. Zed (time 5) comes before Amy (time 0) in the file; both ride 1 -> 3
+    # Round Robin, 2 elevators. Zed (time 5) comes before Amy (time 0) in the file; both ride 1 -> 3
     # in an elevator of their own, so both have total time 4. Amy called first, so she is listed first.
     result = run([row(5, "zed", 1, 3), row(0, "amy", 1, 3)], elevators=2)
 
@@ -591,7 +591,7 @@ def test_weight_1_without_the_next_callers_delay_gives_exactly_the_results_from_
     pattern, totals, waits
 ):
     # The sums of every passenger's total and wait time on the README's traffic (300 passengers over
-    # 1,800 steps, seed 1), recorded from lowest added time before the weight was added (main at 5b677f7).
+    # 1,800 steps, seed 1), recorded from Lowest Added Time before the weight was added (main at 5b677f7).
     # Lunchtime: recorded by running that same code on the out-and-back lunchtime traffic of #40.
     # next_callers_share=0 leaves out the next callers' delay (C10), which came later.
     result = simulate(
@@ -676,7 +676,7 @@ def test_summary_has_the_99th_percentile_of_wait_and_total_time():
 
 
 def _pia_choice(lobby_calls, scheduler=None, now=300):
-    """Which elevator lowest added time (call history on, unless another scheduler is given) gives Pia (floor 12 -> 2,
+    """Which elevator Lowest Added Time (call history on, unless another scheduler is given) gives Pia (floor 12 -> 2,
     calling at step `now`) after the given lobby calls.
 
     E1 is idle at floor 1. E2 is at floor 20 going up, letting someone off at 22 (free again 3 steps later there).
@@ -740,7 +740,7 @@ def test_a_tenth_of_the_next_callers_delay_decides_a_close_choice():
 
 
 def _nearest_car_choice(busy_floor_calls, call_history):
-    """Which elevator nearest car gives Pia (floor 12 -> 2, calling at step 300) after people called from floor 20.
+    """Which elevator Nearest Car gives Pia (floor 12 -> 2, calling at step 300) after people called from floor 20.
 
     E1 is idle at floor 1, E2 idle at floor 20: both suitable (C8), E2 closer (8 floors against 11).
     """
@@ -794,7 +794,7 @@ def test_without_call_history_an_idle_elevator_stays_where_it_is():
 
 
 def _targets_after(calls, idle, call_history=True, now=None):
-    """Where lowest added time sends `idle` idle elevators after calls from these floors (rule C11)."""
+    """Where Lowest Added Time sends `idle` idle elevators after calls from these floors (rule C11)."""
     scheduler = scheduler_named("lowest-added-time", call_history=call_history)
     view = ElevatorView("E1", 1, None, None, 10, (), ())
     for i, floor in enumerate(calls):
