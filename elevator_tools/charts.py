@@ -107,7 +107,7 @@ def _elevators_chart(traffic: Traffic, lines: dict[str, Line], config: Config) -
     parts = _start(410, f"Average total time with {min(counts)} to {max(counts)} elevators — {traffic.pattern} traffic",
                    f"Three schedulers with {min(counts)} to {max(counts)} elevators and {traffic.passengers} passengers, "
                    f"{traffic.seeds} seeds per building; lines show the average total time.",
-                   f"Too few elevators for {traffic.passengers} passengers: the waits run away",
+                   f"Too few elevators for {traffic.passengers} passengers: the average total time runs away",
                    f"{traffic.pattern.capitalize()} traffic · {traffic.passengers} passengers over {traffic.duration:,} time steps · "
                    f"{config.floors} floors · capacity {config.capacity} · mean across {traffic.seeds} seeded runs")
     series: Series = {

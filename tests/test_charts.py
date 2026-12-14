@@ -253,7 +253,7 @@ def test_elevators_needed_chart_is_the_morning_average_total_with_1_to_6_elevato
     chart = charts[1]["elevators-needed.svg"]
     assert chart.find(f"{SVG}title").text == "Average total time with 1 to 6 elevators — morning traffic"
     texts = [t.text for t in chart.iter(f"{SVG}text")]
-    assert "Too few elevators for 300 passengers: the waits run away" in texts
+    assert "Too few elevators for 300 passengers: the average total time runs away" in texts
     colours = legend(chart)
     assert list(colours) == list(SCHEDULERS)
     (panel,) = panels(chart)
