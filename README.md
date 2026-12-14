@@ -124,7 +124,7 @@ The results are checked in four steps. These are the steps AI evaluation guides 
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (5.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (3.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 276 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 277 tests, run by GitHub on every push and pull request.
 
 3.1, 3.2 and 3.3 use one table: the criterion, how it is checked, the test that checks it (the link opens the test in the code), and the result: ✅ holds, ⚠️ partly, ❌ not done.
 
@@ -160,7 +160,7 @@ Not asked by the brief. Five were set on the first day, 7 December; fairness cam
 | Criterion | How it is checked | Test | Result |
 |---|---|---|---|
 | **No overbooking**: a call never takes the seat of someone assigned earlier ([C12](docs/assumptions.md#c12 "C12: Lowest Added Time does not overbook: it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind more times with it than without; among the other elevators it picks the Lowest Added Time (C5). If every elevator would, it picks the Lowest Added Time among them all. The new passenger may be the one left behind: they called last. This holds at every weight; with one elevator there is no choice.")). *Why:* Pia, further along, was passed by full elevators again and again ([2.3](#23-how-lowest-added-time-meets-the-brief)). | By hand: a call is not sent to an elevator where it would leave someone assigned earlier behind; and the crowd test ([3.1](#31-the-briefs-rules-they-must-hold-in-every-run)). | [`test_simulation.py` › a call is not given an elevator where it would leave behind someone assigned earlier](tests/test_simulation.py#L612 "test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_assigned_earlier")<br>[`test_served_eventually.py` › under Lowest Added Time a longer crowd never makes the lone passenger wait longer](tests/test_served_eventually.py#L44 "test_under_lowest_added_time_a_longer_crowd_never_makes_the_lone_passenger_wait_longer") | ✅ |
-| **Fairness: the slowest people, not only the average**. *Why:* most passengers fast, and nobody left far behind. | The 95th and 99th percentile and the worst wait in every summary; the fairness weight in [5.3](#53-fairness-vs-efficiency-the-fairness-weight). | [`test_simulation.py` › summary has the 99th percentile of wait and total time](tests/test_simulation.py#L664 "test_summary_has_the_99th_percentile_of_wait_and_total_time")<br>[`test_readme.py` › the fairness weight section quotes its chart](tests/test_readme.py#L97 "test_the_fairness_weight_section_quotes_its_chart") | Measured, not passed or failed ([5.3](#53-fairness-vs-efficiency-the-fairness-weight)). |
+| **Fairness: the slowest people, not only the average**. *Why:* most passengers fast, and nobody left far behind. | The 95th and 99th percentile and the worst wait in every summary; the fairness weight in [5.3](#53-fairness-vs-efficiency-the-fairness-weight). | [`test_simulation.py` › summary has the 99th percentile of wait and total time](tests/test_simulation.py#L664 "test_summary_has_the_99th_percentile_of_wait_and_total_time")<br>[`test_readme.py` › the fairness weight section quotes its chart](tests/test_readme.py#L98 "test_the_fairness_weight_section_quotes_its_chart") | Measured, not passed or failed ([5.3](#53-fairness-vs-efficiency-the-fairness-weight)). |
 | **Same seed, same result**. *Why:* so every result can be run again. | The same seed gives the same requests. | [`test_traffic.py` › the same seed gives the same requests and another seed differs](tests/test_traffic.py#L9 "test_the_same_seed_gives_the_same_requests_and_another_seed_differs") | ✅ |
 | **A bad input row is skipped, with its reason**. *Why:* one bad row shouldn't block the whole simulation. | By hand and from the command line: a messy file runs its good rows and lists the bad ones. | [`test_simulation.py` › a bad row is skipped with its reason and the other rows run as normal](tests/test_simulation.py#L170 "test_a_bad_row_is_skipped_with_its_reason_and_the_other_rows_run_as_normal")<br>[`test_command_line.py` › a messy file runs its good rows and lists bad rows by their place after the header](tests/test_command_line.py#L54 "test_a_messy_file_runs_its_good_rows_and_lists_bad_rows_by_their_place_after_the_header") | ✅ |
 | **The engine stays within 850 lines**. *Why:* so every line can be explained. | The size test. | [`test_size.py` › the engine has at most 850 lines](tests/test_size.py#L14 "test_the_engine_has_at_most_850_lines") | ✅ |
@@ -177,7 +177,7 @@ All the tests, sorted by what they check; each test is counted once, so the rows
 | **The rules engine**, at random | 11 | [`test_invariants.py`](tests/test_invariants.py), [`test_served_eventually.py`](tests/test_served_eventually.py) |
 | **The traffic generator** | 19 | [`test_traffic.py`](tests/test_traffic.py) |
 | **What is shown**: the command line, tables, charts and animation pages | 84 | [`test_animation_in_browser.py`](tests/test_animation_in_browser.py), [`test_animation_page.py`](tests/test_animation_page.py), [`test_charts.py`](tests/test_charts.py), [`test_command_line.py`](tests/test_command_line.py), [`test_experiments.py`](tests/test_experiments.py) |
-| **The README, the slides and the engine's size** | 40 | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py), [`test_size.py`](tests/test_size.py) |
+| **The README, the slides and the engine's size** | 41 | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py), [`test_size.py`](tests/test_size.py) |
 
 **The rules engine**, by hand
 
@@ -353,7 +353,7 @@ weight  avg total  p95 wait  p99 wait  worst wait
 python3 -m elevator charts
 ```
 
-Runs the experiments behind the README's four charts again and redraws them in `docs/figures/`, replacing the ones there: the fairness weight chart in [5.3](#53-fairness-vs-efficiency-the-fairness-weight) and the morning, evening and lunchtime wait charts in [5.6](#56-breaking-point). `--seeds 20` averages over 20 traffics instead of 10, and `--out-dir DIR` writes them elsewhere. Each point of a wait chart is the average of the runs' percentiles, not a percentile of every passenger pooled. The code that draws them uses only the standard library.
+Runs the experiments behind the README's four charts again and redraws them in `docs/figures/`, replacing the ones there: the fairness weight chart in [5.3](#53-fairness-vs-efficiency-the-fairness-weight) and the morning, evening and lunchtime wait charts linked from [5.6](#56-breaking-point). `--seeds 20` averages over 20 traffics instead of 10, and `--out-dir DIR` writes them elsewhere. Each point of a wait chart is the average of the runs' percentiles, not a percentile of every passenger pooled. The code that draws them uses only the standard library.
 
 ### 4.5 From Python
 
@@ -412,7 +412,7 @@ elevator_tools/         everything that uses the engine without changing its rul
 
 **The standard set-up**, used everywhere unless a part says otherwise: a 60-floor building, 3 elevators of capacity 10, 300 passengers over 1,800 time steps, and the same 10 random traffics for each pattern (morning, evening and lunchtime: seeds 1 to 10). Every figure is an average over those 10 runs. The worst wait is each run's longest wait, averaged over the runs; the 95th percentile wait is the wait that only 1 passenger in 20 waits longer than.
 
-**In orange:** $`\color{orange}\text{a part's conclusion}`$, and $`\color{orange}\text{the figures it rests on}`$ in its table (in 5.3, where a chart shows them, in the bullet that quotes it).
+**In colour:** each part's main facts, each in a colour of its own ($`\color{orange}\text{orange}`$, then $`\color{dodgerblue}\text{blue}`$, then $`\color{mediumseagreen}\text{green}`$), and in the same colour the few figures in its table that show it (in 5.3, where a chart shows them, in the bullet that quotes it).
 
 **Main findings**
 
@@ -421,36 +421,36 @@ elevator_tools/         everything that uses the engine without changing its rul
 - The fairness weight 1 gives the shortest worst wait in morning and lunchtime traffic; a lower weight would save at most 1.2 time steps on the average total ([5.3](#53-fairness-vs-efficiency-the-fairness-weight)).
 - With the same number of elevators, a sky lobby is slower in every pattern: about a third with 3 elevators, 12–18% with 6 ([5.4](#54-express-elevators-and-a-sky-lobby)).
 - In morning traffic, 3 elevators under Lowest Added Time do better on average than 6 under Nearest Car, and their long waits are shorter ([5.5](#55-elevators-needed)).
-- Lowest Added Time has the shortest long waits at every load: with 600 passengers and 3 elevators, its worst wait is 174 to 281 time steps, against 731 to 1,600 for Round Robin ([5.6](#56-breaking-point)).
+- Every scheduler breaks down once more people call than 3 elevators can carry; with 600 passengers, Lowest Added Time's worst wait is 174 to 281 time steps, against 731 to 1,600 for Round Robin ([5.6](#56-breaking-point)).
 - Call history shortens Lowest Added Time's average total by 4.6 to 5.6 time steps on traffics it was never tuned on ([5.7](#57-with-call-history)).
 
 ### 5.1 The three schedulers compared
 
-**Lowest Added Time has the shortest average wait and total, and the shortest total in all 30 runs. Passengers spend about the same time inside the elevator under all three schedulers (31 to 32 time steps), so $`\color{orange}\text{the whole gain is in the wait}`$.**
+**Lowest Added Time has the shortest average wait and total, and $`\color{orange}\text{the shortest total in all 30 runs}`$. $`\color{dodgerblue}\text{Passengers spend about the same time inside the elevator under all three schedulers}`$ (morning: 31.29 to 31.96 time steps), so the whole gain is in the wait.**
 
 **Morning**
 
 | Scheduler | Avg wait | Avg in elevator | Avg total | Worst wait | Worst total | vs best | Best in |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Lowest Added Time | $`\color{orange}\text{26.74}`$ | $`\color{orange}\text{31.96}`$ | 58.69 | 82.2 | 136.2 | 1.95x | 10 of 10 |
-| Nearest Car | $`\color{orange}\text{50.27}`$ | $`\color{orange}\text{31.75}`$ | 82.02 | 151.8 | 199.4 | 2.73x | 0 of 10 |
-| Round Robin | $`\color{orange}\text{55.19}`$ | $`\color{orange}\text{31.29}`$ | 86.48 | 125.7 | 179.3 | 2.88x | 0 of 10 |
+| Lowest Added Time | 26.74 | $`\color{dodgerblue}\text{31.96}`$ | 58.69 | 82.2 | 136.2 | 1.95x | $`\color{orange}\text{10 of 10}`$ |
+| Nearest Car | 50.27 | $`\color{dodgerblue}\text{31.75}`$ | 82.02 | 151.8 | 199.4 | 2.73x | 0 of 10 |
+| Round Robin | 55.19 | $`\color{dodgerblue}\text{31.29}`$ | 86.48 | 125.7 | 179.3 | 2.88x | 0 of 10 |
 
 **Evening**
 
 | Scheduler | Avg wait | Avg in elevator | Avg total | Worst wait | Worst total | vs best | Best in |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Lowest Added Time | $`\color{orange}\text{30.33}`$ | $`\color{orange}\text{30.67}`$ | 61.00 | 113.7 | 171.6 | 2.07x | 10 of 10 |
-| Nearest Car | $`\color{orange}\text{41.61}`$ | $`\color{orange}\text{31.14}`$ | 72.75 | 155.1 | 195.1 | 2.46x | 0 of 10 |
-| Round Robin | $`\color{orange}\text{55.07}`$ | $`\color{orange}\text{30.85}`$ | 85.92 | 125.8 | 182.0 | 2.91x | 0 of 10 |
+| Lowest Added Time | 30.33 | 30.67 | 61.00 | 113.7 | 171.6 | 2.07x | $`\color{orange}\text{10 of 10}`$ |
+| Nearest Car | 41.61 | 31.14 | 72.75 | 155.1 | 195.1 | 2.46x | 0 of 10 |
+| Round Robin | 55.07 | 30.85 | 85.92 | 125.8 | 182.0 | 2.91x | 0 of 10 |
 
 **Lunchtime**
 
 | Scheduler | Avg wait | Avg in elevator | Avg total | Worst wait | Worst total | vs best | Best in |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Lowest Added Time | $`\color{orange}\text{28.10}`$ | $`\color{orange}\text{31.74}`$ | 59.84 | 98.4 | 153.4 | 1.99x | 10 of 10 |
-| Nearest Car | $`\color{orange}\text{46.44}`$ | $`\color{orange}\text{31.80}`$ | 78.23 | 180.8 | 223.6 | 2.60x | 0 of 10 |
-| Round Robin | $`\color{orange}\text{55.82}`$ | $`\color{orange}\text{31.40}`$ | 87.22 | 125.7 | 181.1 | 2.89x | 0 of 10 |
+| Lowest Added Time | 28.10 | 31.74 | 59.84 | 98.4 | 153.4 | 1.99x | $`\color{orange}\text{10 of 10}`$ |
+| Nearest Car | 46.44 | 31.80 | 78.23 | 180.8 | 223.6 | 2.60x | 0 of 10 |
+| Round Robin | 55.82 | 31.40 | 87.22 | 125.7 | 181.1 | 2.89x | 0 of 10 |
 
 The shortest wait is 1 time step and the shortest total 3 to 4 under every scheduler. "vs best" is the average total divided by the best possible: each passenger with their own elevator waiting at their floor, so the floors they travel plus 2 steps, one to get on and one to get off (30.04 in the morning). 3 elevators cannot give 300 passengers one each, so no scheduler can reach 1.00x; how close one could get is in [7.1](#71-first-find-out-how-much-better-it-could-get).
 
@@ -481,32 +481,32 @@ The shortest wait is 1 time step and the shortest total 3 to 4 under every sched
 
 | Lowest Added Time against | Average gap per run | 95% confidence interval | t | p |
 |---|---:|---:|---:|---:|
-| Nearest Car, morning | 23.32 shorter | $`\color{orange}\text{20.89 to 25.75}`$ | 21.71 | $`\color{orange}\text{below 0.001}`$ |
-| Round Robin, morning | 27.79 shorter | $`\color{orange}\text{26.00 to 29.57}`$ | 35.24 | $`\color{orange}\text{below 0.001}`$ |
-| Nearest Car, evening | 11.75 shorter | $`\color{orange}\text{9.41 to 14.10}`$ | 11.33 | $`\color{orange}\text{below 0.001}`$ |
-| Round Robin, evening | 24.92 shorter | $`\color{orange}\text{22.57 to 27.26}`$ | 24.04 | $`\color{orange}\text{below 0.001}`$ |
-| Nearest Car, lunchtime | 18.40 shorter | $`\color{orange}\text{14.68 to 22.12}`$ | 11.19 | $`\color{orange}\text{below 0.001}`$ |
-| Round Robin, lunchtime | 27.38 shorter | $`\color{orange}\text{25.47 to 29.29}`$ | 32.45 | $`\color{orange}\text{below 0.001}`$ |
+| Nearest Car, morning | 23.32 shorter | 20.89 to 25.75 | 21.71 | below 0.001 |
+| Round Robin, morning | 27.79 shorter | 26.00 to 29.57 | 35.24 | below 0.001 |
+| Nearest Car, evening | 11.75 shorter | $`\color{mediumseagreen}\text{9.41 to 14.10}`$ | 11.33 | below 0.001 |
+| Round Robin, evening | 24.92 shorter | 22.57 to 27.26 | 24.04 | below 0.001 |
+| Nearest Car, lunchtime | 18.40 shorter | 14.68 to 22.12 | 11.19 | below 0.001 |
+| Round Robin, lunchtime | 27.38 shorter | 25.47 to 29.29 | 32.45 | below 0.001 |
 
 - **The average gap** is how many time steps shorter Lowest Added Time's average total is, averaged over the 10 runs.
-- **The 95% confidence interval** is a range for the average gap over all traffics drawn the same way, not only these 10: a range worked out this way holds the true gap 95 times in 100. $`\color{orange}\text{Even the lowest end of every range is above 9 time steps}`$, so the gap is far from 0.
+- **The 95% confidence interval** is a range for the average gap over all traffics drawn the same way, not only these 10: a range worked out this way holds the true gap 95 times in 100. $`\color{mediumseagreen}\text{Even the lowest end of every range is above 9 time steps}`$, so the gap is far from 0.
 - **t** is the average gap divided by how much that average would move from one set of 10 runs to another (its standard error). With 10 runs, a t above 2.26 is needed for 95% confidence; here t is 11 to 35.
-- **p** is the chance, if the two schedulers were in fact equally good, that 10 runs would show a t at least this large, one way or the other: a gap this big for how much it varies. $`\color{orange}\text{Every p is below 0.001}`$, less than 1 chance in 1,000, even after multiplying each by 6 because six comparisons are made at once.
-- **What it does not show.** It says the gap is not the luck of which random traffics were drawn, in this building with this traffic generator. It says nothing about a real building's traffic, or other buildings (those are in [5.2](#52-in-other-buildings)). It also assumes the 10 gaps scatter roughly like a bell curve, which 10 runs cannot confirm; counting wins (the coin) needs no such assumption, and says the same.
+- **p** is the chance, if the two schedulers were in fact equally good, that 10 runs would show a t at least this large, one way or the other: a gap this big for how much it varies. Every p is below 0.001, less than 1 chance in 1,000, even after multiplying each by 6 because six comparisons are made at once.
+- **What it does not show.** It says the gap is not the luck of which random traffics were drawn, in this building with this traffic generator. It says nothing about a real building's traffic, or other buildings (those are in [5.2](#52-in-other-buildings)). It also assumes the 10 gaps scatter roughly like a bell curve, which 10 runs cannot confirm. Counting wins (the coin) needs no such assumption and says the same, and with 50 runs per pattern (`python3 -m elevator compare --seeds 50`), every average gap lands inside its range from 10 runs.
 
 *How it was run:* `python3 -m elevator compare --seeds 10` prints one paired t-test line under each table, for each of the other two schedulers.
 
 ### 5.2 In other buildings
 
-**$`\color{orange}\text{The busier the building, the bigger the lead}`$. With 450 passengers instead of 300, Lowest Added Time's average total is 23–43% shorter than Nearest Car's; in a 20-floor building with 4 elevators, $`\color{orange}\text{Nearest Car ties it in morning traffic}`$.**
+**$`\color{orange}\text{The busier the building, the bigger the lead}`$: in morning traffic, Lowest Added Time's average total is 28% shorter than Nearest Car's with 300 passengers, and 43% with 450. In a 20-floor building with 4 elevators, $`\color{dodgerblue}\text{Nearest Car ties it in morning traffic}`$.**
 
 Average total time under Lowest Added Time against Nearest Car, and how much shorter it is with Lowest Added Time:
 
 | Building | Morning | Evening | Lunchtime |
 |---|---|---|---|
-| The standard one: 60 floors, 3 elevators, 300 passengers | 58.69 against 82.02 ($`\color{orange}\text{28\%}`$) | 61.00 against 72.75 ($`\color{orange}\text{16\%}`$) | 59.84 against 78.23 ($`\color{orange}\text{24\%}`$) |
-| 60 floors, 3 elevators, **450 passengers** | 70.90 against 123.61 ($`\color{orange}\text{43\%}`$) | 67.39 against 87.15 ($`\color{orange}\text{23\%}`$) | 70.11 against 101.59 ($`\color{orange}\text{31\%}`$) |
-| **20 floors, 4 elevators**, 300 passengers | 19.90 against 19.82 ($`\color{orange}\text{−0.4\%}`$) | 19.37 against 20.58 (6%) | 19.44 against 20.41 (5%) |
+| The standard one: 60 floors, 3 elevators, 300 passengers | 58.69 against 82.02 ($`\color{orange}\text{28\%}`$) | 61.00 against 72.75 (16%) | 59.84 against 78.23 (24%) |
+| 60 floors, 3 elevators, **450 passengers** | 70.90 against 123.61 ($`\color{orange}\text{43\%}`$) | 67.39 against 87.15 (23%) | 70.11 against 101.59 (31%) |
+| **20 floors, 4 elevators**, 300 passengers | 19.90 against 19.82 ($`\color{dodgerblue}\text{−0.4\%}`$) | 19.37 against 20.58 (6%) | 19.44 against 20.41 (5%) |
 | **10 floors, 2 elevators**, 300 passengers | 11.50 against 12.35 (7%) | 11.91 against 12.69 (6%) | 11.81 against 12.54 (6%) |
 
 - In the 20-floor building, in the morning, each of the two is best in 5 of the 10 runs. In every other row, Lowest Added Time is best in all 10.
@@ -546,18 +546,18 @@ Example: in E1 the new passenger would arrive in 20 time steps, but E1's extra s
 
 ### 5.4 Express elevators and a sky lobby
 
-**With the same number of elevators, $`\color{orange}\text{a sky lobby is slower in every pattern}`$: about a third slower with 3 elevators, 12–18% with 6.**
+**With the same number of elevators, a sky lobby is slower in every pattern: $`\color{orange}\text{about a third slower with 3 elevators}`$, $`\color{dodgerblue}\text{12–18\% with 6}`$.**
 
 The same 60-floor building with a sky lobby at floor 30. Express elevators stop only at floors 1 and 30, low elevators at floors 1 to 29, high elevators at floors 30 to 60, a third of the elevators each. Someone going from floor 1 to floor 45 changes at floor 30; someone going from floor 28 to floor 35 rides down to floor 1 first and changes twice. The time standing at floor 1 or 30 counts as waiting.
 
 | Traffic | Elevators | Average total, without | Average total, with sky lobby | 95th percentile wait, without | 95th percentile wait, with sky lobby | Worst wait, without | Worst wait, with sky lobby |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Morning | 3 | $`\color{orange}\text{58.69}`$ | $`\color{orange}\text{81.27}`$ | 58.2 | 98.3 | 82.2 | 135.7 |
-| Morning | 6 | $`\color{orange}\text{52.60}`$ | $`\color{orange}\text{58.93}`$ | 49.7 | 55.2 | 66.1 | 77.3 |
-| Evening | 3 | $`\color{orange}\text{61.00}`$ | $`\color{orange}\text{81.23}`$ | 73.2 | 95.9 | 113.7 | 143.7 |
-| Evening | 6 | $`\color{orange}\text{49.87}`$ | $`\color{orange}\text{58.66}`$ | 54.9 | 58.5 | 72.0 | 85.4 |
-| Lunchtime | 3 | $`\color{orange}\text{59.84}`$ | $`\color{orange}\text{81.02}`$ | 63.3 | 94.0 | 98.4 | 132.3 |
-| Lunchtime | 6 | $`\color{orange}\text{51.76}`$ | $`\color{orange}\text{59.36}`$ | 51.6 | 59.0 | 68.9 | 80.7 |
+| Morning | 6 | $`\color{dodgerblue}\text{52.60}`$ | $`\color{dodgerblue}\text{58.93}`$ | 49.7 | 55.2 | 66.1 | 77.3 |
+| Evening | 3 | 61.00 | 81.23 | 73.2 | 95.9 | 113.7 | 143.7 |
+| Evening | 6 | 49.87 | 58.66 | 54.9 | 58.5 | 72.0 | 85.4 |
+| Lunchtime | 3 | 59.84 | 81.02 | 63.3 | 94.0 | 98.4 | 132.3 |
+| Lunchtime | 6 | 51.76 | 59.36 | 51.6 | 59.0 | 68.9 | 80.7 |
 
 - **With 3 elevators**, one of each kind, every call has only one elevator it can go to: the average total time is about a third higher (morning: 58.69 without, 81.27 with).
 - **With 6 elevators** the gap shrinks to 12–18% in the average total time (morning: 52.60 without, 58.93 with), 7–14% in the 95th percentile wait and 17–19% in the worst wait.
@@ -567,12 +567,12 @@ The same 60-floor building with a sky lobby at floor 30. Express elevators stop 
 
 ### 5.5 Elevators needed
 
-**In morning traffic, $`\color{orange}\text{3 elevators under Lowest Added Time do better on average than 6 under Nearest Car}`$ (58.69 against 60.56), and $`\color{orange}\text{their long waits are shorter}`$ (95th percentile wait 58.2 against 104.1, worst wait 82.2 against 121.5).**
+**In morning traffic, $`\color{orange}\text{3 elevators under Lowest Added Time do better on average than 6 under Nearest Car}`$ (58.69 against 60.56), and $`\color{dodgerblue}\text{their long waits are shorter}`$ (95th percentile wait 58.2 against 104.1, worst wait 82.2 against 121.5).**
 
 | Morning | Average total | 95th percentile wait | Worst wait |
 |---|---:|---:|---:|
-| 3 elevators, Lowest Added Time | $`\color{orange}\text{58.69}`$ | $`\color{orange}\text{58.2}`$ | $`\color{orange}\text{82.2}`$ |
-| 6 elevators, Nearest Car | $`\color{orange}\text{60.56}`$ | $`\color{orange}\text{104.1}`$ | $`\color{orange}\text{121.5}`$ |
+| 3 elevators, Lowest Added Time | $`\color{orange}\text{58.69}`$ | $`\color{dodgerblue}\text{58.2}`$ | $`\color{dodgerblue}\text{82.2}`$ |
+| 6 elevators, Nearest Car | $`\color{orange}\text{60.56}`$ | $`\color{dodgerblue}\text{104.1}`$ | $`\color{dodgerblue}\text{121.5}`$ |
 
 Average total time with 1 to 6 elevators:
 
@@ -582,10 +582,10 @@ Average total time with 1 to 6 elevators:
 |---|---:|---:|---:|
 | 1 | 584.38 | 584.38 | 584.38 |
 | 2 | 78.52 | 107.03 | 97.71 |
-| **3 (default)** | $`\color{orange}\text{58.69}`$ | 82.02 | 86.48 |
+| **3 (default)** | 58.69 | 82.02 | 86.48 |
 | 4 | 54.60 | 73.76 | 82.86 |
 | 5 | 53.40 | 66.11 | 78.85 |
-| 6 | 52.60 | $`\color{orange}\text{60.56}`$ | 75.22 |
+| 6 | 52.60 | 60.56 | 75.22 |
 
 **Evening**
 
@@ -617,65 +617,17 @@ Average total time with 1 to 6 elevators:
 
 ### 5.6 Breaking point
 
-**$`\color{orange}\text{Lowest Added Time has the shortest long waits at every load}`$. With 3 elevators and 600 passengers, its worst wait is 174 to 281 time steps, against 731 to 1,600 for Round Robin and 945 to 1,417 for Nearest Car.**
+**Unsurprisingly, every scheduler breaks down once more people call than 3 elevators can carry, but $`\color{orange}\text{Lowest Added Time's long waits stay the shortest}`$: with 600 passengers, its worst wait is 174 to 281 time steps, against 731 to 1,600 for Round Robin and 945 to 1,417 for Nearest Car.**
 
-Worst wait with 3 elevators and 600 passengers:
-
-| Traffic | Lowest Added Time | Nearest Car | Round Robin |
+| Worst wait, 600 passengers | Lowest Added Time | Nearest Car | Round Robin |
 |---|---:|---:|---:|
 | Morning | $`\color{orange}\text{280.6}`$ | 945.4 | 731.1 |
 | Evening | $`\color{orange}\text{173.8}`$ | 1416.8 | 1599.7 |
 | Lunchtime | $`\color{orange}\text{205.5}`$ | 958.0 | 872.5 |
 
-![Morning traffic wait percentiles by passenger load and scheduler, with 3 and 5 elevators](docs/figures/wait-by-load-morning.svg)
+A scheduler breaks at the first load where its 95th percentile wait is more than twice its value at 100 passengers: Nearest Car at 500 passengers in every pattern, Round Robin at 600, and Lowest Added Time at 600 in morning and lunchtime traffic (in evening traffic it has not broken by 600).
 
-![Evening traffic wait percentiles by passenger load and scheduler, with 3 and 5 elevators](docs/figures/wait-by-load-evening.svg)
-
-![Lunchtime traffic wait percentiles by passenger load and scheduler, with 3 and 5 elevators](docs/figures/wait-by-load-lunchtime.svg)
-
-The breaking point is the first load at which a scheduler's 95th percentile wait is more than twice its own value at 100 passengers: more people call than the elevators can carry, and the long waits run away. It compares each scheduler with its own quiet day, not with the others.
-
-- **With 3 elevators** (left), the 95th percentile wait $`\color{orange}\text{more than doubles}`$ from its value at 100 passengers by 500 passengers under Nearest Car in every pattern, and by 600 under Round Robin and, in morning and lunchtime traffic, Lowest Added Time (morning: 93 time steps at 500 passengers, 230 at 600); in evening traffic Lowest Added Time's never doubles (58 with 100 passengers, 105 with 600).
-- **With 5 elevators** (right), Lowest Added Time and Round Robin never break, and Lowest Added Time's 95th percentile wait stays between 49 and 59; Nearest Car breaks at 400 passengers in the morning and 500 at lunchtime.
-- **In morning and lunchtime traffic, Round Robin breaks no sooner than Lowest Added Time** because it is already slow at 100 passengers (morning 95th percentile wait 86.7, against 52.4), though its long waits are longer at every load.
-- The loads stop at 600 because Lowest Added Time slows sharply beyond that (one of the [known limits](#58-known-limits)); at 600 a run takes about 1 second.
-
-95th percentile wait with 3 elevators, the left-hand panels' figures; in orange, each scheduler's breaking point:
-
-**Morning**
-
-| Passengers | Lowest Added Time | Nearest Car | Round Robin |
-|---|---:|---:|---:|
-| 100 | 52.4 | 87.2 | 86.7 |
-| 200 | 53.6 | 112.2 | 104.4 |
-| 300 | 58.2 | 118.7 | 111.3 |
-| 400 | 75.7 | 163.1 | 116.1 |
-| 500 | 92.8 | $`\color{orange}\text{330.2}`$ | 131.2 |
-| 600 | $`\color{orange}\text{230.3}`$ | 655.7 | $`\color{orange}\text{278.5}`$ |
-
-**Evening**
-
-| Passengers | Lowest Added Time | Nearest Car | Round Robin |
-|---|---:|---:|---:|
-| 100 | 58.3 | 77.3 | 87.4 |
-| 200 | 66.8 | 103.9 | 102.7 |
-| 300 | 73.2 | 114.7 | 109.8 |
-| 400 | 81.7 | 132.9 | 117.8 |
-| 500 | 85.3 | $`\color{orange}\text{240.7}`$ | 158.8 |
-| 600 | 104.6 | 628.2 | $`\color{orange}\text{679.0}`$ |
-
-**Lunchtime**
-
-| Passengers | Lowest Added Time | Nearest Car | Round Robin |
-|---|---:|---:|---:|
-| 100 | 55.2 | 89.9 | 87.0 |
-| 200 | 60.6 | 108.9 | 105.5 |
-| 300 | 63.3 | 117.7 | 109.2 |
-| 400 | 72.9 | 134.1 | 114.9 |
-| 500 | 92.3 | $`\color{orange}\text{257.1}`$ | 133.2 |
-| 600 | $`\color{orange}\text{153.7}`$ | 485.3 | $`\color{orange}\text{287.0}`$ |
-
-*How it was run:* `python3 -m elevator experiment load`: every scheduler with 100 to 600 passengers over the same 1,800 time steps, the standard set-up otherwise; `--elevators 5` gives the right-hand panels. It also prints the median, the 99th percentile and the worst wait.
+*How it was run:* `python3 -m elevator experiment load`: every scheduler with 100 to 600 passengers over the same 1,800 time steps, the standard set-up otherwise; it prints each scheduler's waits at each load and its breaking point. `python3 -m elevator charts` draws them: [morning](docs/figures/wait-by-load-morning.svg), [evening](docs/figures/wait-by-load-evening.svg), [lunchtime](docs/figures/wait-by-load-lunchtime.svg).
 
 ### 5.7 With call history
 

@@ -1,9 +1,10 @@
 """The README's figures that drift as the project grows: how many tests (in all, and of each kind in section 3's table), how many rules, the engine's size; the
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
-examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.6,
-worked out by rule F7 from the section's own tables and shown in orange, and its bold line's worst waits from its table; the tables in 5.1 (with its paired t-tests), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
-section 5, a conclusion and the figures it rests on in orange, with no folded table; and every
+examples it quotes (the replay example, the passenger passed again and again), re-run; 5.6 kept short, its bold line's
+worst waits from its one table; the tables in 5.1 (with its paired t-tests), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
+section 5, each fact in a colour of its own shared only by the few figures that show it, with no folded table; the scheduler
+names capitalised in every file; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
 and their picture, its one table shape in 3.1 to 3.3, 3.2's checks that the comparison is fair, 5.1's questions on how far to trust it, answered in words with its own figures, and 3.4's rows, sorted by what they check, each with its count and test files; 3.5's gaps, with the tests' own sizes; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
 
@@ -22,13 +23,14 @@ from test_served_eventually import BUILDINGS, CROWD_UNTIL, failures
 ROOT = Path(__file__).resolve().parent.parent
 RULE_ROW = r"^\| ([A-Z]\d+) \|"  # a rule's row in docs/assumptions.md or docs/display-rules.md
 RULE_LINK = re.compile(r'\[([A-G]\d+)\]\(docs/assumptions\.md#([a-z]\d+) "((?:[^"\\]|\\.)*)"\)')  # [A4](…#a4 "A4: rule")
-ORANGE = re.compile(r"\$`\\color\{orange\}\\text\{([^`]*)\}`\$")  # $`\color{orange}\text{43\%}`$: GitHub's only colour (#155)
+COLOURS = ("orange", "dodgerblue", "mediumseagreen")  # a part's first fact, its second, its third (#157)
+COLOUR = re.compile(r"\$`\\color\{(\w+)\}\\text\{([^`]*)\}`\$")  # $`\color{orange}\text{43\%}`$: GitHub's only colour (#155)
 
 
 def readme_as_read() -> str:
-    """The README with each rule link shown as its code and orange text as its words, as a reader sees it."""
+    """The README with each rule link shown as its code and coloured text as its words, as a reader sees it."""
     text = RULE_LINK.sub(r"\1", (ROOT / "README.md").read_text(encoding="utf-8"))
-    return ORANGE.sub(lambda match: match[1].replace("\\%", "%"), text)
+    return COLOUR.sub(lambda match: match[2].replace("\\%", "%"), text)
 
 
 def links_as_their_text(text: str) -> str:
@@ -250,34 +252,22 @@ def test_the_no_overbooking_example_in_section_2_3_is_what_the_run_does():
         assert line in readme, line
 
 
-def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():
-    # F7 on the 3-elevator table in 5.6; the sentences once read the chart by eye ("from about 400", #99).
-    from elevator_tools.experiments import breaking_point
-
+def test_the_breaking_point_part_is_a_short_fact_whose_bold_line_and_colour_follow_its_table():
+    # Fred, 2026-12-13 (#157): "It is an obvious fact. I jsut wanted to point it out as a fun fact". Its figures are copied
+    # from `experiment load` (about 40 seconds, too slow to re-run here); the breaking points are rule F7 on that output.
     section = readme_part("### 5.6 Breaking point")
-    names = ("Lowest Added Time", "Nearest Car", "Round Robin")
-    tables = pattern_tables(section)
-    assert all(table[0] == ["Passengers", *(name.capitalize() for name in names)] for table in tables.values())
-    points = {f"{pattern.lower()} {name}": breaking_point([(float(row[0]), float(row[i + 1])) for row in table[1:]])
-              for pattern, table in tables.items() for i, name in enumerate(names)}
-    # #155: in orange, each scheduler's breaking point and nothing else
-    raw = pattern_tables(readme_part("### 5.6 Breaking point", raw=True), strip=False)
-    orange = {f"{pattern.lower()} {names[i - 1]}": float(row[0]) for pattern, table in raw.items() for row in table[1:]
-              for i, cell in enumerate(row) if ORANGE.fullmatch(cell)}
-    assert orange == {column: point for column, point in points.items() if point}
-    # The bold line's worst waits at 600 passengers, from the part's own table
+    raw = readme_part("### 5.6 Breaking point", raw=True)
+    assert len(section.split()) < 200 and "![" not in section and section.count("\n|") == 5  # one table: heading, rule, 3 rows
     worst = {row[0]: [float(cell) for cell in row[1:]] for row in (line.strip("| ").split(" | ") for line in section.splitlines())
              if row[0] in ("Morning", "Evening", "Lunchtime")}
     lowest, nearest, robin = ([f"{figure:,.0f}" for figure in sorted(column)] for column in zip(*worst.values()))
     assert (f"its worst wait is {lowest[0]} to {lowest[-1]} time steps, against {robin[0]} to {robin[-1]} for Round Robin "
             f"and {nearest[0]} to {nearest[-1]} for Nearest Car") in section
-    assert points == {
-        "morning Lowest Added Time": 600, "morning Nearest Car": 500, "morning Round Robin": 600,
-        "evening Lowest Added Time": None, "evening Nearest Car": 500, "evening Round Robin": 600,
-        "lunchtime Lowest Added Time": 600, "lunchtime Nearest Car": 500, "lunchtime Round Robin": 600}
-    assert ("more than doubles from its value at 100 passengers by 500 passengers under Nearest Car in every pattern, "
-            "and by 600 under Round Robin and, in morning and lunchtime traffic, Lowest Added Time") in section
-    assert "in evening traffic Lowest Added Time's never doubles" in section
+    assert all(min(row) == row[0] for row in worst.values())  # "Lowest Added Time's long waits stay the shortest"
+    coloured = [line.split(" | ")[1] for line in raw.splitlines() if line.startswith("| ") and "color" in line]
+    assert len(coloured) == 3 and all(COLOUR.fullmatch(cell) for cell in coloured)  # the Lowest Added Time column
+    assert ("Nearest Car at 500 passengers in every pattern, Round Robin at 600, and Lowest Added Time at 600 in morning and "
+            "lunchtime traffic (in evening traffic it has not broken by 600)") in section
     slides = (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
     assert "more than doubles by 500 passengers under Nearest Car, and by 600 under the other two" in slides
 
@@ -454,7 +444,7 @@ def command_output(*arguments: str) -> str:
 
 def pattern_tables(part: str, strip: bool = True) -> dict[str, list[list[str]]]:
     """Each table under a **Morning**, **Evening** or **Lunchtime** label in a README part (#155: one table per pattern):
-    its heading row, then each row, as cells. `strip=False` for a raw part, whose cells may hold orange markup."""
+    its heading row, then each row, as cells. `strip=False` for a raw part, whose cells may hold colour markup."""
     tables = {}
     for pattern, lines in re.findall(r"^\*\*(Morning|Evening|Lunchtime)\*\*\n\n((?:\|.*\n?)+)", part, re.M):
         rows = [[cell.strip() for cell in line.strip()[1:-1].split(" | " if strip else "|")] for line in lines.splitlines()]
@@ -564,6 +554,8 @@ def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
     for text, path, line, name in links:
         # Fred, 2026-12-12 (#135): the Test column reads `file.py` › the test's name with its underscores as spaces
         readable = re.sub(r"(\d)_(\d)", r"\1.\2", name.removeprefix("test_")).replace("_", " ")
+        for scheduler in SCHEDULER_NAMES:  # #157: a scheduler's name capitalised, in a test's name too
+            readable = re.sub(scheduler, scheduler, readable, flags=re.I)
         assert text == f"`{path.removeprefix('tests/')}` › {readable}", f"{text!r} should name {path} and {name}"
         lines = (ROOT / path).read_text(encoding="utf-8").splitlines()
         found = [i for i, source in enumerate(lines, 1) if source.startswith(f"def {name}(")]
@@ -696,18 +688,21 @@ def test_section_3_5_says_what_is_not_checked_with_the_tests_own_sizes():
         "a 60-floor building, 3 elevators of capacity 10, 300 passengers over 1,800 time steps" in readme_part("## 5. Results"))
 
 
-def test_each_results_part_shows_a_conclusion_and_the_figures_it_rests_on_in_orange():
-    # Fred, 2026-12-13 (#155): "highlight certain metrics in a color (say orange) and underline in orange the text with the
-    # conclusion", and "no need to fold the table". GitHub colours text only in its maths, $`\color{orange}\text{…}`$, and
-    # draws no underline there, so the conclusion is orange text too.
+def test_each_results_part_gives_each_fact_a_colour_shared_only_by_the_few_figures_that_show_it():
+    # Fred, 2026-12-13 (#157): "You color the fact test words in blue and the 2/3 numbers in blue. Fact 2 [...] in orange
+    # [...] Overall we dont want too many numbers colored". GitHub colours text only in its maths, $`\color{…}\text{…}`$.
     raw, results = (ROOT / "README.md").read_text(encoding="utf-8"), readme_part("## 5. Results", raw=True)
     for heading in re.findall(r"^### 5\.[1-7] .*$", results, re.M):
         lines = readme_part(heading, raw=True).splitlines()
-        bold = next(line for line in lines if line.startswith("**"))  # the part's answer line
-        figures = [line for line in lines if line.startswith("|" if "5.3" not in heading else "- **The trade-off")]  # 5.3: its chart
-        assert ORANGE.search(bold) and any(ORANGE.search(line) for line in figures), heading
+        is_figure = (lambda line: line.startswith("|")) if "5.3" not in heading else (lambda line: line.startswith("- **The trade-off"))
+        in_figures = Counter(match[0] for line in lines if is_figure(line) for match in COLOUR.findall(line))
+        in_words = Counter(match[0] for line in lines if not is_figure(line) for match in COLOUR.findall(line))
+        assert set(in_figures) == set(in_words) != set(), f"{heading}: each colour in its words and its figures: {in_words}, {in_figures}"
+        assert list(in_words) == list(COLOURS[:len(in_words)]), f"{heading}: its facts take the colours in order"
+        assert max(in_figures.values()) <= 6, f"{heading}: too many figures in one colour: {in_figures}"
     assert "<details>" not in results and "<table>" not in results
-    assert raw.count("$`") == raw.count("`$") == len(ORANGE.findall(raw)), "a maths span in the README that is not orange text"
+    assert raw.count("$`") == raw.count("`$") == len(COLOUR.findall(raw)), "a maths span in the README that is not coloured text"
+    assert {colour for colour, _ in COLOUR.findall(raw)} <= set(COLOURS)
 
 
 SCHEDULER_NAMES = ("Lowest Added Time", "Nearest Car", "Round Robin")  # Fred, 2026-12-13 (#157): always capitalised
