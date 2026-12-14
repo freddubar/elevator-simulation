@@ -102,13 +102,12 @@ def test_the_fairness_weight_section_quotes_its_chart():
     section = readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
     assert "(docs/figures/weight-tradeoff.svg)" in section
     assert "| Traffic | Weight |" not in section  # the chart replaced the table (Fred, 2026-12-08)
-    assert "evening 95th percentile wait is 89.8 time steps, against 73.2 at weight 1" in section
+    assert "Ignoring the delay to others" not in section  # Fred, 14 Dec (#169): "not very useful"
     assert "morning average total time is 68.14 time steps, against 58.69 at weight 1" in section
     # The worst wait is half of fairness (#147): weight 1's reason to stay the default.
     assert "(morning: 58.18 at weight 0.25, against 58.69), weight 1 a shorter worst wait (morning: 82.2, against 92.5 at weight 0.25; lunchtime: 98.4, against 112.2)" in section
     chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
-    for label in ("Evening, weight 0: mean per-run P95 wait 89.8<", "Evening, weight 1: mean per-run P95 wait 73.2<",
-                  "Morning, weight 8: average total 68.14<", "Morning, weight 1: average total 58.69<",
+    for label in ("Morning, weight 8: average total 68.14<", "Morning, weight 1: average total 58.69<",
                   "Morning, weight 0.25: average total 58.18<", "Morning, weight 1: mean per-run worst wait 82.2<",
                   "Morning, weight 0.25: mean per-run worst wait 92.5<", "Lunchtime, weight 1: mean per-run worst wait 98.4<",
                   "Lunchtime, weight 0.25: mean per-run worst wait 112.2<"):
@@ -129,6 +128,16 @@ def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_a
     for line in ("| 0 | 8 + 0 × 4 = 8 | 10 | E1 |", "| 0.25 | 8 + 0.25 × 4 = 9 | 10 | E1 |", "| 1 (default) | 8 + 1 × 4 = 12 | 10 | E2 |"):
         assert line in section, line
     assert "At weight 0, Cara arrives at step 12 and Anna and Ben at step 17. At weight 1, Cara arrives at step 14 and Anna and Ben at step 15." in section
+    # #169, Fred: "What does the 8 refer to?"; and Cara's example "back in this section as well", with 2.1's picture.
+    assert ("The weight says how much one time step of delay to someone else counts, against one time step of the new "
+            "passenger's own time: at weight 0 it counts for nothing, at 1 (the default) the same, and at 8, the highest "
+            "weight in the chart below, eight times as much.") in section
+    recap = ("Cara's example from [2.1](#21-lowest-added-time), recalled. At step 1, Anna and Ben get into E1 at floor 1, both going to floor 13. "
+             "At step 4, Cara calls from floor 6, going to floor 9; E1 is then at floor 3 going up, and E2 is idle at floor 1. "
+             "The scheduler tries her in each elevator:")
+    picture = re.search(r"!\[Cara's example as a tree\.[^]]*\]\(docs/figures/cara-tries\.svg\)", section)
+    assert picture and picture[0] in readme_part("### 2.1 Lowest Added Time"), "5.3 shows 2.1's picture, as 2.1 does"
+    assert section.index(formula) < section.index(recap) < picture.start() < order[1]
 
     cara = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)]
     def run(weight, requests=cara):
