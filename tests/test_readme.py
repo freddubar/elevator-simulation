@@ -2,7 +2,7 @@
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again, call history's next callers' delay), re-run;
-5.5's breaking point kept short, shown by its graph, and its figures re-run; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 5.2 and 5.4, re-run from their commands; in each part of
+5.5's breaking point kept short, shown by its graph, its bold line's worst waits re-run, and its elevators graph with the figures the text keeps (the 1-elevator totals, where Nearest Car overtakes) re-run; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 5.2 and 5.4, re-run from their commands; in each part of
 section 5, each fact in a colour of its own shared only by the few figures that show it, with no folded table; the scheduler
 names capitalised in every file; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
@@ -263,7 +263,11 @@ def test_the_breaking_point_is_a_short_fact_shown_by_its_graph_and_its_bold_line
     label = "**More passengers, the same 3 elevators: the breaking point.**"
     section = whole[whole.index(label):whole.index("**Fewer or more elevators, the same 300 passengers.**")]
     assert len(section.split()) < 200 and "\n|" not in section
-    assert re.findall(r"!\[[^\]]+\]\((docs/figures/[\w.-]+)\)", section) == ["docs/figures/breaking-point.svg"]
+    assert images(section) == ["docs/figures/breaking-point.svg"]
+    # "With 5 elevators (right), they stay under 150 time steps": the graph's 5-elevator points, as drawn
+    five = [float(v) for v in re.findall(r'aria-label="[\w ]+, 5 elevators, \d+ passengers: mean per-run P95 wait ([\d.]+)"',
+                                         (ROOT / "docs" / "figures" / "breaking-point.svg").read_text(encoding="utf-8"))]
+    assert len(five) == 18 and max(five) < 150 and "With 5 elevators (right), they stay under 150 time steps up to 600 passengers." in section
     fresh = command_output("experiment", "load", "--loads", "100,600")
     worst = {}  # {scheduler: [worst wait at 600 passengers in each pattern]}
     for scheduler, figures in re.findall(r"^([a-z-]+):\n.*?^600 +[\d.]+ +[\d.]+ +[\d.]+ +([\d.]+)", fresh, re.M | re.S):
@@ -627,6 +631,11 @@ def test_the_next_callers_delay_example_in_5_6_is_what_the_scheduler_computes():
     assert "Without call history E1 takes the call (41 against 43). With it, E2 does" in part
 
 
+def images(text: str) -> list[str]:
+    """The pictures a README part shows, as their paths."""
+    return re.findall(r"!\[[^\]]+\]\((docs/figures/[\w.-]+)\)", text)
+
+
 def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:
     """Each traffic pattern's tables in an `experiment` command's output: a list of rows of figures per table."""
     tables = {}
@@ -644,7 +653,7 @@ def test_the_elevators_figures_in_5_5_match_a_fresh_run_of_their_command():
     part = readme_part("### 5.5 Elevators needed and the breaking point")
     assert "`python3 -m elevator experiment elevators`" in part and "\n|" not in part
     section = part[part.index("**Fewer or more elevators, the same 300 passengers.**"):]
-    assert re.findall(r"!\[[^\]]+\]\((docs/figures/[\w.-]+)\)", section) == ["docs/figures/elevators-needed.svg"]
+    assert images(section) == ["docs/figures/elevators-needed.svg"]
     fresh = experiment_tables(command_output("experiment", "elevators"))  # per pattern: average total, 95th percentile, worst wait
     totals = {pattern: tables[0] for pattern, tables in fresh.items()}  # rows: elevators, then each scheduler's figure
     one = [totals[pattern][0][1] for pattern in ("Morning", "Evening", "Lunchtime")]

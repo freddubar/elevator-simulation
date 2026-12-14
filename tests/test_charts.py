@@ -1,7 +1,9 @@
 """The charts, written through the command line (test point 6, display rule F9 in docs/display-rules.md).
 
 Every point is checked against the `experiment` command's own table for the same runs: its value,
-its colour (the legend's colour for the line it names), and its place on the axes.
+its colour (the legend's colour for the line it names), and its place on the axes. README 5.5's two graphs (#165): the
+breaking point graph is the morning P95 row, with no ring on its breaking points; the elevators graph starts from 0 and
+marks the standard 3 elevators as the default.
 """
 
 import re
@@ -15,6 +17,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SVG = "{http://www.w3.org/2000/svg}"
 PATTERNS = ("morning", "evening", "lunchtime")
+CHART_NAMES = ["weight-tradeoff.svg", "breaking-point.svg", "elevators-needed.svg"] + [f"wait-by-load-{p}.svg" for p in PATTERNS]
 SCHEDULERS = {"Lowest Added Time": "lowest-added-time", "Nearest Car": "nearest-car", "Round Robin": "round-robin"}
 WEIGHT_POINT = re.compile(r"(\w+), weight ([\d.]+): (average total|mean per-run P95 wait|mean per-run worst wait) ([\d.]+)")
 WEIGHT_PANELS = (("Average total time", "average total", 0), ("95th percentile wait", "mean per-run P95 wait", 1),
@@ -70,7 +73,7 @@ def elevators_table():
     lines = command("experiment", "elevators", "--seeds", "1", "--pattern", "morning").splitlines()
     block = lines[lines.index("Average total time:") + 2:]
     table = {}
-    for line in block[:6]:
+    for line in block[:6]:  # one row per building, 1 to 6 elevators
         elevators, *totals = line.split()
         table.update({(scheduler, elevators): total for scheduler, total in zip(SCHEDULERS.values(), totals)})
     return table
@@ -112,9 +115,8 @@ def assert_linear(values, positions, rising):
 
 def test_charts_command_writes_six_titled_svgs(charts):
     printed, svgs = charts
-    names = ["weight-tradeoff.svg", "breaking-point.svg", "elevators-needed.svg"] + [f"wait-by-load-{pattern}.svg" for pattern in PATTERNS]
-    assert sorted(svgs) == sorted(names)
-    assert all(name in printed for name in names)
+    assert sorted(svgs) == sorted(CHART_NAMES)
+    assert all(name in printed for name in CHART_NAMES)
 
     weight = svgs["weight-tradeoff.svg"]
     assert weight.find(f"{SVG}title").text == "Average total time, 95th percentile wait and worst wait by fairness weight"
@@ -269,6 +271,8 @@ def test_elevators_needed_chart_is_the_morning_average_total_with_1_to_6_elevato
     assert (count_at(left), count_at(right)) == (pytest.approx(1, abs=0.01), pytest.approx(6, abs=0.01))
     assert total_at(bottom) == pytest.approx(0, abs=1)
     assert "Elevators" in [t.text for t in panel.iter(f"{SVG}text")]
+    ticks = [t.text for t in panel.iter(f"{SVG}text") if float(t.get("y")) == bottom + 18]
+    assert ticks == ["1", "2", "3 (default)", "4", "5", "6"]  # the standard building's 3, as the weight chart's "1 (default)"
 
 
 def test_every_weight_is_written_along_the_bottom_evenly_spaced_under_its_points(charts):
@@ -299,6 +303,6 @@ def test_every_chart_has_the_animation_pages_look_written_and_published(charts):
     for svg in [*charts[1].values(), *published.values()]:
         assert svg.find(f"{SVG}rect").get("fill") == ANIMATION_LOOK["background"]
         assert font in [svg.get("font-family"), *(g.get("font-family") for g in svg.iter(f"{SVG}g"))]
-    for name in ["weight-tradeoff.svg", "breaking-point.svg", "elevators-needed.svg"] + [f"wait-by-load-{pattern}.svg" for pattern in PATTERNS]:
+    for name in CHART_NAMES:
         for svg in (charts[1][name], published[name]):
             assert list(legend(svg).values()) == ANIMATION_LOOK["lines"]
