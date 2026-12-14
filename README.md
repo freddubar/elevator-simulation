@@ -164,7 +164,7 @@ Not asked by the brief. Five were set on the first day, 7 December; fairness cam
 | **Same seed, same result**. *Why:* so every result can be run again. | The same seed gives the same requests. | [`test_traffic.py` › the same seed gives the same requests and another seed differs](tests/test_traffic.py#L9 "test_the_same_seed_gives_the_same_requests_and_another_seed_differs") | ✅ |
 | **A bad input row is skipped, with its reason**. *Why:* one bad row shouldn't block the whole simulation. | By hand and from the command line: a messy file runs its good rows and lists the bad ones. | [`test_simulation.py` › a bad row is skipped with its reason and the other rows run as normal](tests/test_simulation.py#L170 "test_a_bad_row_is_skipped_with_its_reason_and_the_other_rows_run_as_normal")<br>[`test_command_line.py` › a messy file runs its good rows and lists bad rows by their place after the header](tests/test_command_line.py#L54 "test_a_messy_file_runs_its_good_rows_and_lists_bad_rows_by_their_place_after_the_header") | ✅ |
 | **The engine stays within 850 lines**. *Why:* so every line can be explained. | The size test. | [`test_size.py` › the engine has at most 850 lines](tests/test_size.py#L14 "test_the_engine_has_at_most_850_lines") | ✅ |
-| **The README and slides match the code**. *Why:* figures drift as the code changes. | Counts, the fairness weight example, the tables in 5.1, 5.2 and 5.4 and the elevators tables in 5.5 re-run, examples re-run, every link. | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py) | ⚠️ The breaking point table in 5.5 and the tables in 5.6 are copied from their commands, not re-run. |
+| **The README and slides match the code**. *Why:* figures drift as the code changes. | Counts, the fairness weight table, the tables in 5.1, 5.2 and 5.4 and the elevators tables in 5.5 re-run, examples re-run, every link. | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py) | ⚠️ The breaking point table in 5.5 and the tables in 5.6 are copied from their commands, not re-run. |
 | **Every rule has a test that fails without it**. *Why:* reviews broke rules with every test still passing. | Each test that passed on its first run was checked by breaking the code on purpose, and the reviews try more breaks. | — (pull requests list the breaks tried, such as [#20](https://github.com/freddubar/elevator-simulation/pull/20)) | ⚠️ By hand, not by a test. |
 
 ### 3.4 Standard software checks
@@ -551,7 +551,7 @@ added time = the new passenger's time + weight × (each other passenger's delay,
 
 For each elevator, the new passenger's time is how many time steps after their call they would arrive (the code counts from step 0 instead, which adds the same to every elevator and changes no choice), and each other passenger's delay is how many steps later someone already assigned to that elevator would arrive with the new call than without it. The call goes to the elevator whose added time is lowest. The weight says how much the delay to others counts: at 0 not at all, at 1 (the default) as much as the new passenger's own time, at 8 eight times as much. Below 1 the scheduler favours the new passenger, above 1 the people already assigned; it never sees the average or the long waits. At every weight, no overbooking applies as well ([C12](docs/assumptions.md#c12 "C12: Lowest Added Time does not overbook: it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind more times with it than without; among the other elevators it picks the elevator whose added time is lowest (C5). If every elevator would, it picks the elevator whose added time is lowest among them all. The new passenger may be the one left behind: they called last. This holds at every weight; with one elevator there is no choice.")): a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would.
 
-**For example:** Cara's call from [2.1](#21-lowest-added-time), at three weights. In E1 she would arrive 8 time steps after calling, and Anna and Ben, already riding E1, would each arrive 2 steps later than without her: 4 in all. In E2 she would arrive 10 steps after calling, and nobody would be delayed.
+Cara's call from [2.1](#21-lowest-added-time), at three weights. In E1 she arrives 8 time steps after calling, but Anna and Ben arrive 2 steps later each (4 in all). In E2 she arrives 10 steps after calling, and nobody is delayed.
 
 | Weight | E1's added time: 8 + weight × 4 | E2's added time: 10 + weight × 0 | Cara gets |
 |---|---|---|---|
@@ -559,7 +559,7 @@ For each elevator, the new passenger's time is how many time steps after their c
 | 0.25 | 8 + 0.25 × 4 = 9 | 10 | E1 |
 | 1 (default) | 8 + 1 × 4 = 12 | 10 | E2 |
 
-At weight 0, Cara arrives at step 12 and Anna and Ben at step 17; at weight 1, Cara at step 14 and Anna and Ben at step 15.
+At weight 0, Cara arrives at step 12 and Anna and Ben at step 17. At weight 1, Cara arrives at step 14 and Anna and Ben at step 15.
 
 The same choice over whole days of traffic: [the standard set-up](#5-results) at weights 0 to 8, one line per traffic pattern.
 

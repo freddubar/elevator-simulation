@@ -128,7 +128,7 @@ def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_a
     assert order == sorted(order), "formula, then Cara's table, then the chart, then the conclusion"
     for line in ("| 0 | 8 + 0 × 4 = 8 | 10 | E1 |", "| 0.25 | 8 + 0.25 × 4 = 9 | 10 | E1 |", "| 1 (default) | 8 + 1 × 4 = 12 | 10 | E2 |"):
         assert line in section, line
-    assert "At weight 0, Cara arrives at step 12 and Anna and Ben at step 17; at weight 1, Cara at step 14 and Anna and Ben at step 15." in section
+    assert "At weight 0, Cara arrives at step 12 and Anna and Ben at step 17. At weight 1, Cara arrives at step 14 and Anna and Ben at step 15." in section
 
     cara = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)]
     def run(weight, requests=cara):
