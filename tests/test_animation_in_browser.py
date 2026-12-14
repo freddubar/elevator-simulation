@@ -153,21 +153,24 @@ def test_following_someone_who_changes_twice_tells_every_ride_in_the_approved_wo
     }
 
 
-def test_the_slides_open_on_the_slide_in_the_link_with_weight_1_shown():
-    dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#9")
+def test_the_slides_open_on_the_slide_in_the_link_with_both_fairness_charts_drawn():
+    dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#10")
     assert "Uncaught" not in log
     shown = re.findall(r'<section class="[^"]*shown[^"]*">\s*<h2>([^<]*)</h2>', dom)
     assert shown == ["The fairness weight"]
-    assert re.search(r'id="count">9 / 13<', dom)
-    assert re.findall(r'<button aria-pressed="true">([^<]*)</button>', dom) == ["1"]
-    visible = re.findall(r'<div data-weight="([^"]+)">', dom)  # a block without "hidden"
-    assert visible == ["1"]
+    assert re.search(r'id="count">10 / 14<', dom)
+    for measure in ("average total", "worst wait"):  # one line per traffic pattern, a point per weight
+        chart = re.search(rf'<svg class="line-chart" data-measure="{measure}".*?</svg>', dom, re.S).group(0)
+        assert chart.count("<polyline") == 3 and chart.count("<circle") == 21, measure
 
 
-def test_slide_7_loads_the_front_page_paused_on_the_morning_and_only_when_shown():
+BUSY_MORNING = 350  # a busy step of the morning set (E14): 7 waiting under Lowest Added Time, 16 and 15 under the others
+
+
+def test_slide_8_loads_the_front_page_paused_on_the_morning_and_only_when_shown():
+    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#8")
+    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == [f"../?set=0&amp;t={BUSY_MORNING}"]
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#7")
-    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == ["../?set=0&amp;t=0"]
-    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#6")
     assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == []
 
 
@@ -177,7 +180,7 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
     for step in (0, 1, 2, 3):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", f"#3.{step}")
         assert "Uncaught" not in log
-        assert re.search(r'id="count">3 / 13<', dom)
+        assert re.search(r'id="count">3 / 14<', dom)
         slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
         shown[step] = re.findall(r'<p data-step="(\d)" class="[^"]*\bon\b', slide)
         plays[step] = re.search(r'<svg[^>]*class="diagram ([^"]*)"', slide).group(1)
