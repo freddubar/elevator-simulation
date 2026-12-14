@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The interview slides, published at /slides/ (display rules E11, E14). Every figure with a decimal point is stated in the
-     README, or for the fairness weight buttons in the chart (tests/test_slides.py). The charts are copied beside this page
+     README, or for the fairness charts drawn here in the README's fairness chart (tests/test_slides.py). The charts are copied beside this page
      under figures/ when the site is published (.github/workflows/pages.yml). -->
 <html lang="en">
 <head>
@@ -16,38 +16,20 @@
   h1 { font-size: 3.2em; line-height: 1.1; margin: 0; color: #fff; }
   h2 { font-size: 1.7em; line-height: 1.2; margin: 0; color: #fff; padding-right: 3em; }
   h3 { font-size: 1.05em; margin: 0 0 0.6vh; color: #4fd1c5; }
-  p, li { margin: 0; max-width: 62em; }
-  ul, ol { margin: 0; padding-left: 1.2em; display: grid; gap: 1.6vh; }
+  p { margin: 0; max-width: 62em; }
   a { color: #4fd1c5; }
   .muted { color: #9aa6b8; }
   .small { font-size: 0.82em; }
   .accent { color: #4fd1c5; }
   code { font: 0.9em ui-monospace, Menlo, monospace; background: #1d2433; border-radius: 6px; padding: 0.15em 0.45em; }
-  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { padding: 0.4em 1em; text-align: right; border-bottom: 1px solid #ffffff1a; }
-  th:first-child, td:first-child { text-align: left; }
-  th { color: #9aa6b8; font-weight: 600; }
-  td.best { color: #4fd1c5; font-weight: 600; }
-  caption { caption-side: bottom; text-align: left; padding-top: 1vh; color: #9aa6b8; }
   .row { display: flex; gap: 3vw; align-items: flex-start; min-height: 0; flex: 1; }
   .side { display: grid; gap: 2vh; align-content: start; flex: 1; }
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; }
   .card { background: #171d29; border-radius: 10px; padding: 1.4em; display: grid; gap: 1.2vh; align-content: start; }
-  .chart { flex: none; background: #10141c; border-radius: 10px; padding: 0.4em; }  /* the charts' own background (#122) */
-  .chart img { display: block; height: 62vh; max-width: 62vw; object-fit: contain; }
-  .chart.wide { margin: 0 -4.5vw; }  /* reaches past the slide's side margins, nearly edge to edge */
-  .chart.wide svg { display: block; width: 100%; }
   .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
-  .chart.big img { height: 64vh; max-width: 60vw; }
-  .readout td, .readout th { padding: 0.25em 0.6em; }
-  .weights { display: flex; gap: 0.3em; flex-wrap: wrap; }
-  .weights button { padding: 0.2em 0.55em; }
   button { font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 0.2em 0.8em; cursor: pointer; }
-  .weights button[aria-pressed="true"] { background: #4fd1c5; color: #10141c; border-color: #4fd1c5; font-weight: 600; }
-  [data-weight] { display: grid; gap: 0.6vh; font-variant-numeric: tabular-nums; }
-  [data-weight][hidden] { display: none; }
   .frame { flex: 1; position: relative; overflow: hidden; border-radius: 10px; }
-  .frame iframe { position: absolute; top: 0; left: 0; width: 142.86%; height: 142.86%; transform: scale(0.7); transform-origin: 0 0; border: 0; background: #10141c; }
+  .frame iframe { position: absolute; top: 0; left: 0; width: 117.65%; height: 117.65%; transform: scale(0.85); transform-origin: 0 0; border: 0; background: #10141c; }
   nav { position: fixed; right: 2vw; bottom: 2vh; display: flex; gap: 0.6em; align-items: center; color: #9aa6b8; font-size: 0.8em; }
   .corner { position: fixed; top: 3vh; right: 2.4vw; width: 2.6em; height: 2.6em; }
   .opening { justify-content: center; align-items: flex-start; }
@@ -79,11 +61,42 @@
   #cara.gone { opacity: 0.15; }
   #cara-off { opacity: 0; }
   #clock { font-variant-numeric: tabular-nums; font-weight: 600; }
-  #stops { list-style: none; padding: 0; gap: 0.6vh; color: #9aa6b8; font-variant-numeric: tabular-nums; }
-  .steps-list { counter-reset: n; list-style: none; padding: 0; gap: 2.4vh; }
-  .steps-list li { counter-increment: n; display: grid; grid-template-columns: 2.2em 1fr; gap: 0.3vh 0.8em; }
-  .steps-list li::before { content: counter(n); grid-row: span 2; width: 1.8em; height: 1.8em; border-radius: 50%; background: #4fd1c5; color: #10141c; font-weight: 700; display: grid; place-items: center; }
-  .steps-list b { color: #fff; }
+  #stops { display: grid; margin: 0; list-style: none; padding: 0; gap: 0.6vh; color: #9aa6b8; font-variant-numeric: tabular-nums; }
+  /* #180: big figures, split bars, cards with icons, the fairness charts drawn here in large type */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; margin-top: 1vh; }
+  .stat { background: #171d29; border-radius: 10px; padding: 1em 1.2em; display: grid; gap: 0.4vh; }
+  .stat b { font-size: 2.6em; line-height: 1.05; color: #4fd1c5; }
+  .stat span { color: #dde3ee; }
+  .big { font-size: 1.35em; }
+  .bars { display: grid; grid-template-columns: auto 1fr; gap: 0.7vh 1.2em; align-items: center; font-variant-numeric: tabular-nums; }
+  .bars h3 { grid-column: 1 / -1; margin-top: 1.2vh; }
+  .bar { display: flex; align-items: center; gap: 0.5em; }
+  .bar span { height: 1.6em; display: flex; align-items: center; padding-left: 0.4em; font-weight: 600; width: calc(var(--v) / 90 * 82%); }  /* 90 time steps: past the longest bar, Round Robin's 87.22 */
+  .bar .wait { background: #e5c07b; color: #10141c; border-radius: 5px 0 0 5px; }
+  .bar .ride { background: #4fd1c540; border-radius: 0 5px 5px 0; }
+  .bar[data-scheduler="Lowest Added Time"] .wait, .bar .without { background: #4fd1c5; }
+  .bar .with { background: #e5c07b; }
+  .bar.sky span { color: #10141c; border-radius: 5px; }
+  section:has([data-step="1"].on) .time-4 { display: none; }  /* the Pia slide: time 4, then time 22 */
+  .key { display: flex; gap: 2em; align-items: center; color: #9aa6b8; }
+  .key i { display: inline-block; width: 1em; height: 1em; border-radius: 3px; vertical-align: -0.15em; margin-right: 0.4em; }
+  .callout { font-size: 1.25em; color: #fff; }
+  .callout b { color: #4fd1c5; }
+  .cards.four { grid-template-columns: repeat(4, 1fr); }
+  .cards.two { grid-template-columns: repeat(2, 1fr); }
+  .card .icon { width: 2.4em; height: 2.4em; color: #4fd1c5; }
+  .card h3 { font-size: 1.15em; }
+  .figure { flex: 1; min-height: 0; display: flex; justify-content: center; }
+  .figure img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .rules-bar { display: flex; height: 2.4em; border-radius: 8px; overflow: hidden; font-weight: 600; }
+  .rules-bar span { display: flex; align-items: center; padding-left: 0.6em; color: #10141c; white-space: nowrap; }
+  .line-chart { width: 100%; height: auto; }
+  .line-chart text { font: 18px -apple-system, Helvetica, Arial, sans-serif; fill: #9aa6b8; }
+  .line-chart .title { font-size: 22px; font-weight: 700; fill: #fff; }
+  .line-chart .grid { stroke: #ffffff14; }
+  .line-chart .default { stroke: #ffffff40; stroke-dasharray: 5 5; }
+  .panel-key { display: flex; gap: 2em; justify-content: center; }
+  .panel-key i { display: inline-block; width: 1.6em; height: 4px; vertical-align: middle; margin-right: 0.4em; }
 </style>
 </head>
 <body>
@@ -103,17 +116,33 @@
   <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
   <h1>Elevator simulation</h1>
   <p class="intro">Who should ride which elevator? A destination-dispatch elevator system, simulated in Python, with three ways of deciding compared on the same people.</p>
-  <p>Same people: in a 60-floor building with 3 elevators and 300 passengers, Lowest Added Time's average wait was 27–47% shorter than Nearest Car's and its average trip, wait plus travel, 16–28% shorter; in morning traffic, 3 elevators under Lowest Added Time did better on average than 6 under Nearest Car.</p>
-  <p class="muted">Code and results: <a href="https://github.com/freddubar/elevator-simulation">github.com/freddubar/elevator-simulation</a> · watch it run: <a href="https://freddubar.github.io/elevator-simulation/">freddubar.github.io/elevator-simulation</a></p>
+  <div class="stats">
+    <div class="stat"><b>27–47%</b><span>shorter average wait than Nearest Car</span></div>
+    <div class="stat"><b>16–28%</b><span>shorter average trip, wait plus travel</span></div>
+    <div class="stat"><b>3 beat 6</b><span>3 elevators under Lowest Added Time did better on average than 6 under Nearest Car, in morning traffic</span></div>
+  </div>
+  <p class="muted">60 floors, 3 elevators, 300 passengers, the same people under each scheduler. Code and results: <a href="https://github.com/freddubar/elevator-simulation">github.com/freddubar/elevator-simulation</a> · watch it run: <a href="https://freddubar.github.io/elevator-simulation/">freddubar.github.io/elevator-simulation</a></p>
 </section>
 
 <section>
   <h2>The brief</h2>
-  <ul>
-    <li>Destination dispatch: each passenger gives their origin and destination when they call, and is assigned one elevator at once.</li>
-    <li>One time step per floor. The simulation moves one time step at a time and never sees a call before its time.</li>
-    <li>Goals: serve everyone, keep total time (wait + travel) low, respect each elevator's capacity and direction.</li>
-  </ul>
+  <div class="row">
+    <svg class="diagram" viewBox="0 0 380 400" role="img" aria-label="A destination-dispatch call: a passenger at floor 1 keys in floor 45 and the panel answers Go to E2">
+      <rect x="40" y="20" width="300" height="360" rx="18" fill="#171d29" stroke="#ffffff22" stroke-width="2"/>
+      <text x="190" y="70" text-anchor="middle" style="font-size: 22px">You are at floor 1</text>
+      <text x="190" y="130" text-anchor="middle" style="font-size: 22px">Where to?</text>
+      <rect x="110" y="150" width="160" height="70" rx="10" fill="#1d2433" stroke="#4fd1c5" stroke-width="2"/>
+      <text x="190" y="198" text-anchor="middle" style="font-size: 40px; font-weight: 700; fill: #fff">45</text>
+      <path d="M190 236 v28 M180 254 l10 12 10 -12" stroke="#4fd1c5" stroke-width="3" fill="none"/>
+      <rect x="80" y="280" width="220" height="74" rx="10" fill="#4fd1c5"/>
+      <text x="190" y="328" text-anchor="middle" style="font-size: 32px; font-weight: 700; fill: #10141c">Go to E2</text>
+    </svg>
+    <div class="side big">
+      <p><b class="accent">Destination dispatch:</b> each passenger gives their origin and destination when they call, and is assigned one elevator at once.</p>
+      <p><b class="accent">One time step per floor.</b> The simulation never sees a call before its time.</p>
+      <p><b class="accent">Goals:</b> serve everyone, keep total time (wait + travel) low, respect each elevator's capacity and direction.</p>
+    </div>
+  </div>
 </section>
 
 <section>
@@ -144,116 +173,101 @@
 </section>
 
 <section>
-  <h2>How I know it's right</h2>
-  <div class="cards">
-    <div class="card">
-      <h3>Worked out by hand</h3>
-      <p>Small cases with a few passengers, worked out on paper: the simulation must give every position and every time.</p>
-      <p class="muted small">The brief's own example: one elevator, a passenger from floor 1 to floor 5 at time 0 waits 1 and travels 5, total 6.</p>
-    </div>
-    <div class="card">
-      <h3>Random buildings</h3>
-      <p>150 random small buildings under each scheduler. After every run, rules that must always hold are checked:</p>
-      <p class="muted small">everyone arrives; no elevator over its capacity; no call seen before its time; nobody faster than with a private elevator.</p>
-    </div>
-    <div class="card">
-      <h3>Tests that can fail</h3>
-      <p>Every test that passed on its first run was broken on purpose, to see it fail.</p>
-      <p class="muted small">GitHub runs every test on every change.</p>
+  <h2>No overbooking: Pia is not passed again and again</h2>
+  <div class="row">
+    <div class="figure pia"><img class="time-4" src="figures/passed-over-4.png" alt="Time 4. In both, the two elevators leave floor 2 full with 4 people each and pass Pia, waiting at floor 3."><img data-step="1" src="figures/passed-over-22.png" alt="Time 22. Left, Round Robin: Pia has just been left behind again and is still waiting at floor 3. Right, Lowest Added Time: she has got on E1 at floor 3, riding to floor 10."></div>
+    <div class="side">
+      <p>A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3. 2 elevators of capacity 4.</p>
+      <div class="stat"><b>1,008</b><span>time steps Pia waits under Round Robin (left), until the crowd stops: full elevators pass her again and again</span></div>
+      <div class="stat"><b>21</b><span>under Lowest Added Time (right): no newcomer is sent to her elevator to take her seat</span></div>
+      <p class="small time-4">Time 4: in both, the two elevators leave floor 2 full and pass Pia. Next: time 22.</p>
+      <p class="small" data-step="1">Time 22: under Round Robin she has just been left behind again; under Lowest Added Time she has got on E1.</p>
+      <p class="muted small">With a single elevator no scheduler can help her. Watch it: <a href="https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia">freddubar.github.io/elevator-simulation/passed-over</a></p>
     </div>
   </div>
+</section>
+
+<section>
+  <h2>How I know it's right</h2>
+  <div class="figure"><img src="figures/how-results-are-checked.svg" alt="How the results are checked, in four steps: set the criteria, check each one, compare with simpler schedulers, say what is not checked; a gap found becomes a new criterion."></div>
+  <p class="big">Each test that passed on its first run was checked by breaking the code on purpose and seeing it fail.</p>
 </section>
 
 <section>
   <h2>How I built it with an AI assistant</h2>
-  <p>50 rules, each written down with who settled it and why: 32 settled by me (14 of them with details left to defaults), 16 defaults the assistant chose, open to change, and 2 from the brief. I approved every line of wording; the assistant wrote the code and the tests.</p>
-  <p>Each change: a ticket, a test seen failing before the code, a review before merging, and GitHub running every test.</p>
+  <p class="callout"><b>About 9 hours of my own time</b>, answering the questions behind every rule, line of wording and slide. The assistant wrote the code and the tests; every change was reviewed before it was merged.</p>
+  <p>50 rules, each written down with who settled it and why:</p>
+  <div class="rules-bar">
+    <span style="flex: 32; background: #4fd1c5">32 settled by me</span><span style="flex: 16; background: #9aa6b8">16 defaults</span><span style="flex: 2; background: #e5c07b"></span>
+  </div>
+  <p class="muted small">32 settled by me (14 of them with details left to defaults) · 16 defaults the assistant chose, open to change · 2 from the brief</p>
   <h3>Where the assistant was wrong, and the rule each mistake created</h3>
-  <ul>
-    <li>Tests that stayed green with the rule's code broken, in 5 of 7 tickets: now every new test must fail when its rule's code is broken on purpose.</li>
-    <li>Rule descriptions that said something the code did not do, on 4 tickets: now each one is checked by running an example.</li>
-    <li>A passenger passed again and again by full elevators, which the small random tests never measured: found by an independent review, fixed by rule C12.</li>
-  </ul>
+  <div class="cards">
+    <div class="card"><h3>Tests that could not fail</h3><p>Green with the rule's code broken, in 5 of 7 tickets.</p><p class="muted">Now every new test must fail when its rule's code is broken on purpose.</p></div>
+    <div class="card"><h3>Descriptions the code did not match</h3><p>Rule descriptions that said something the code did not do, on 4 tickets.</p><p class="muted">Now each one is checked by running an example.</p></div>
+    <div class="card"><h3>A passenger passed again and again</h3><p>By full elevators, which the small random tests never measured.</p><p class="muted">Found by an independent review, fixed by rule C12: no overbooking.</p></div>
+  </div>
 </section>
 
 <section>
   <h2>Lowest Added Time is best in all 30 runs</h2>
-  <table>
-    <caption>Average total time per passenger, in time steps, over 10 random traffics of each pattern</caption>
-    <thead><tr><th>Traffic</th><th>Lowest Added Time</th><th>Nearest Car</th><th>Round Robin</th></tr></thead>
-    <tbody>
-      <tr><td>Morning</td><td class="best">58.69</td><td>82.02</td><td>86.48</td></tr>
-      <tr><td>Evening</td><td class="best">61.00</td><td>72.75</td><td>85.92</td></tr>
-      <tr><td>Lunchtime</td><td class="best">59.84</td><td>78.23</td><td>87.22</td></tr>
-    </tbody>
-  </table>
-  <div class="cards small">
-    <div class="card">
-      <h3>The three schedulers</h3>
-      <p><b>Lowest Added Time</b> (ours): the elevator that adds the least time for everyone.</p>
-      <p><b>Nearest Car</b>: the closest elevator that is idle or already heading the passenger's way.</p>
-      <p><b>Round Robin</b>: E1, E2, E3, E1, … in turn, wherever they are.</p>
-    </div>
-    <div class="card">
-      <h3>The three traffic patterns</h3>
-      <p><b>Morning</b>: about 80% of trips start at floor 1, going up.</p>
-      <p><b>Evening</b>: most trips go down to floor 1.</p>
-      <p><b>Lunchtime</b>: out to floor 1 in the first half, back up in the second.</p>
-      <p class="muted">300 passengers over 1,800 time steps; 60 floors; 3 elevators of capacity 10.</p>
-    </div>
-    <div class="card">
-      <h3>What it means</h3>
-      <p>Even its highest run beats the other schedulers' lowest run, in every pattern.</p>
-      <p>Morning: 3 elevators under Lowest Added Time (58.69) beat 6 under Nearest Car (60.56).</p>
-    </div>
+  <div class="key"><span><i style="background: #4fd1c5"></i><i style="background: #e5c07b"></i>waiting</span><span><i style="background: #4fd1c540"></i>riding</span><span>average per passenger, time steps, 10 traffics of each pattern</span></div>
+  <div class="bars">
+    <h3>Morning</h3>
+    <span>Lowest Added Time</span>
+    <div class="bar" data-pattern="Morning" data-scheduler="Lowest Added Time"><span class="wait" style="--v: 26.74">26.74</span><span class="ride" style="--v: 31.96"></span><b>58.69</b></div>
+    <span>Nearest Car</span>
+    <div class="bar" data-pattern="Morning" data-scheduler="Nearest Car"><span class="wait" style="--v: 50.27">50.27</span><span class="ride" style="--v: 31.75"></span><b>82.02</b></div>
+    <span>Round Robin</span>
+    <div class="bar" data-pattern="Morning" data-scheduler="Round Robin"><span class="wait" style="--v: 55.19">55.19</span><span class="ride" style="--v: 31.29"></span><b>86.48</b></div>
+    <h3>Evening</h3>
+    <span>Lowest Added Time</span>
+    <div class="bar" data-pattern="Evening" data-scheduler="Lowest Added Time"><span class="wait" style="--v: 30.33">30.33</span><span class="ride" style="--v: 30.67"></span><b>61.00</b></div>
+    <span>Nearest Car</span>
+    <div class="bar" data-pattern="Evening" data-scheduler="Nearest Car"><span class="wait" style="--v: 41.61">41.61</span><span class="ride" style="--v: 31.14"></span><b>72.75</b></div>
+    <span>Round Robin</span>
+    <div class="bar" data-pattern="Evening" data-scheduler="Round Robin"><span class="wait" style="--v: 55.07">55.07</span><span class="ride" style="--v: 30.85"></span><b>85.92</b></div>
+    <h3>Lunchtime</h3>
+    <span>Lowest Added Time</span>
+    <div class="bar" data-pattern="Lunchtime" data-scheduler="Lowest Added Time"><span class="wait" style="--v: 28.10">28.10</span><span class="ride" style="--v: 31.74"></span><b>59.84</b></div>
+    <span>Nearest Car</span>
+    <div class="bar" data-pattern="Lunchtime" data-scheduler="Nearest Car"><span class="wait" style="--v: 46.44">46.44</span><span class="ride" style="--v: 31.80"></span><b>78.23</b></div>
+    <span>Round Robin</span>
+    <div class="bar" data-pattern="Lunchtime" data-scheduler="Round Robin"><span class="wait" style="--v: 55.82">55.82</span><span class="ride" style="--v: 31.40"></span><b>87.22</b></div>
   </div>
+  <p class="callout">The whole gain is in the wait. <b>Best in 150 of 150 runs</b> (50 traffics of each pattern): if the schedulers were equally good, that would be like a coin landing heads 150 times in a row.</p>
+  <p class="muted small">Nearest Car: the closest elevator that is idle or already heading the passenger's way. Round Robin: E1, E2, E3, E1, … in turn. Morning: about 80% of trips start at floor 1, going up; evening: most go down to floor 1; lunchtime: out, then back.</p>
 </section>
 
 <section>
   <h2>Watch it: the same morning, three schedulers</h2>
-  <!-- the site's front page (E11), opened paused at step 0 on the morning set (E6, E8); loaded when this slide is shown -->
-  <div class="frame"><iframe data-src="../?set=0&amp;t=0" title="The three schedulers replaying the same morning"></iframe></div>
+  <!-- the site's front page (E11), opened paused on the morning set (E6, E8) at a busy step; loaded when this slide is shown -->
+  <div class="frame"><iframe data-src="../?set=0&amp;t=350" title="The three schedulers replaying the same morning"></iframe></div>
 </section>
 
 <section>
-  <h2>Breaking point: 3 elevators bend, 5 do not</h2>
-  <div class="chart wide">
-    <svg viewBox="60 331 870 254" role="img" aria-label="95th percentile wait by passenger load and scheduler, with 3 and 5 elevators, morning traffic"><image href="figures/wait-by-load-morning.svg" width="960" height="885"/></svg>
-    <svg viewBox="100 852 760 28" aria-hidden="true"><image href="figures/wait-by-load-morning.svg" width="960" height="885"/></svg>
-  </div>
-  <div class="halves">
-    <p>With 3 elevators the 95th percentile wait more than doubles by 500 passengers under Nearest Car, and by 600 under the other two.</p>
+  <h2>Breaking point: Nearest Car breaks first</h2>
+  <div class="figure"><img src="figures/breaking-point.svg" alt="95th percentile wait as passengers grow, with 3 and 5 elevators, morning traffic"></div>
+  <div class="halves big">
+    <p>In the morning, with 3 elevators the 95th percentile wait more than doubles by 500 passengers under Nearest Car, and by 600 under the other two.</p>
     <p>With 5, every scheduler stays under 150 time steps up to 600 passengers.</p>
   </div>
-  <p class="muted small">Morning traffic; waits in time steps. From the README's chart, which also shows the median and the 99th percentile.</p>
+  <p class="muted small">Morning traffic; waits in time steps. Nearest Car breaks at 500 passengers in every pattern.</p>
 </section>
 
 <section>
   <h2>The fairness weight</h2>
   <p class="small"><code>added time = the new passenger's time + weight × (each other passenger's delay, added up)</code></p>
-  <p class="small">At every weight, a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would.</p>
-  <div class="row">
-    <div class="chart big"><img src="figures/weight-tradeoff.svg" alt="Average total time, 95th percentile wait and worst wait at each fairness weight, one line per traffic pattern"></div>
-    <div class="side small">
-      <div class="weights" id="weights">
-        <button>0</button><button>0.25</button><button>0.5</button><button>1</button><button>2</button><button>4</button><button>8</button>
-      </div>
-      <div data-weight="0" hidden><table class="readout"><thead><tr><th>Weight 0</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.33</td><td>58.0</td></tr><tr><td>Evening</td><td>64.68</td><td>89.8</td></tr><tr><td>Lunchtime</td><td>61.99</td><td>73.9</td></tr></tbody></table></div>
-      <div data-weight="0.25" hidden><table class="readout"><thead><tr><th>Weight 0.25</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.18</td><td>57.3</td></tr><tr><td>Evening</td><td>60.70</td><td>76.1</td></tr><tr><td>Lunchtime</td><td>59.22</td><td>64.0</td></tr></tbody></table></div>
-      <div data-weight="0.5" hidden><table class="readout"><thead><tr><th>Weight 0.5</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.44</td><td>57.5</td></tr><tr><td>Evening</td><td>59.80</td><td>71.2</td></tr><tr><td>Lunchtime</td><td>60.48</td><td>66.7</td></tr></tbody></table></div>
-      <div data-weight="1" hidden><table class="readout"><thead><tr><th>Weight 1</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>58.69</td><td>58.2</td></tr><tr><td>Evening</td><td>61.00</td><td>73.2</td></tr><tr><td>Lunchtime</td><td>59.84</td><td>63.3</td></tr></tbody></table></div>
-      <div data-weight="2" hidden><table class="readout"><thead><tr><th>Weight 2</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>59.14</td><td>60.1</td></tr><tr><td>Evening</td><td>61.71</td><td>74.3</td></tr><tr><td>Lunchtime</td><td>60.53</td><td>65.8</td></tr></tbody></table></div>
-      <div data-weight="4" hidden><table class="readout"><thead><tr><th>Weight 4</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>62.91</td><td>71.0</td></tr><tr><td>Evening</td><td>64.50</td><td>80.2</td></tr><tr><td>Lunchtime</td><td>63.88</td><td>75.6</td></tr></tbody></table></div>
-      <div data-weight="8" hidden><table class="readout"><thead><tr><th>Weight 8</th><th>Average total</th><th>95th pct wait</th></tr></thead><tbody><tr><td>Morning</td><td>68.14</td><td>82.3</td></tr><tr><td>Evening</td><td>69.25</td><td>85.3</td></tr><tr><td>Lunchtime</td><td>67.58</td><td>80.5</td></tr></tbody></table></div>
-      <p>A middle weight is best on both. Weight 1 stays the default.</p>
-      <p class="small">Weight 0.25 has a slightly lower average (under 1 time step less in every pattern); weight 1 has the shorter 95th percentile wait in evening and lunchtime traffic. I kept 1 rather than choose the best value on the same days these results come from.</p>
-    </div>
+  <div class="halves">
+    <svg class="line-chart" data-measure="average total" data-weights="0,0.25,0.5,1,2,4,8" data-series='{"Morning": [58.33, 58.18, 58.44, 58.69, 59.14, 62.91, 68.14], "Evening": [64.68, 60.7, 59.8, 61.0, 61.71, 64.5, 69.25], "Lunchtime": [61.99, 59.22, 60.48, 59.84, 60.53, 63.88, 67.58]}' viewBox="0 0 600 360" role="img" aria-label="Average total time at each fairness weight, one line per traffic pattern"></svg>
+    <svg class="line-chart" data-measure="worst wait" data-weights="0,0.25,0.5,1,2,4,8" data-series='{"Morning": [104.8, 92.5, 83.5, 82.2, 96.1, 106.3, 107.1], "Evening": [120.3, 113.3, 113.6, 113.7, 107.1, 113.1, 116.1], "Lunchtime": [119.2, 112.2, 108.3, 98.4, 108.0, 111.6, 106.6]}' viewBox="0 0 600 360" role="img" aria-label="Worst wait at each fairness weight, one line per traffic pattern"></svg>
   </div>
-  <p class="muted small">Try it: <code>python3 -m elevator compare --weight 0 --seeds 10 --pattern evening</code></p>
+  <div class="panel-key"><span><i style="background: #4fd1c5"></i>Morning</span><span><i style="background: #f6c35b"></i>Evening</span><span><i style="background: #9aa6b8"></i>Lunchtime</span><span class="muted">weights evenly spaced, not to scale</span></div>
+  <p class="callout">Weight 1 stays the default: it gives <b>the shortest worst wait in morning and lunchtime traffic</b>, while a lower weight would save at most 1.2 time steps on the average total.</p>
 </section>
 
 <section>
-  <h2>A sky lobby: what it is for</h2>
+  <h2>A sky lobby: slower here, built for space</h2>
   <div class="row">
     <svg class="diagram" viewBox="0 0 330 430" role="img" aria-label="A 60-floor building with a sky lobby at floor 30: express elevators from floor 1 to 30, low elevators at floors 1 to 29, and high elevators at floors 30 to 60 in the same shafts above them">
       <rect x="20" y="20" width="230" height="392" rx="4" fill="#171d29" stroke="#ffffff22"/>
@@ -267,48 +281,54 @@
     </svg>
     <div class="side">
       <p><b class="lobby">Express</b> elevators run between floor 1 and the sky lobby at floor 30; <b>low</b> elevators serve floors 1 to 29, <b class="accent">high</b> elevators floors 30 to 60.</p>
-      <p>Low and high elevators never share a floor, so a real tower can stack their shafts one above the other, as drawn here: the lower floors give up less room to elevator shafts. (The simulation counts elevators and times, not shafts.)</p>
-      <p>Real towers build sky lobbies for space, not only for speed: One World Trade Center has one "to reduce the amount of space devoted to elevators" (<a href="https://en.wikipedia.org/wiki/Sky_lobby">Wikipedia: Sky lobby</a>).</p>
+      <div class="key"><span><i style="background: #4fd1c5"></i>without</span><span><i style="background: #e5c07b"></i>with a sky lobby</span><span>average total, morning, time steps</span></div>
+      <div class="bars">
+        <span>3 elevators</span><div class="bar sky"><span class="without" style="--v: 58.69">58.69</span></div>
+        <span></span><div class="bar sky"><span class="with" style="--v: 81.27">81.27</span></div>
+        <span>6 elevators</span><div class="bar sky"><span class="without" style="--v: 52.60">52.60</span></div>
+        <span></span><div class="bar sky"><span class="with" style="--v: 58.93">58.93</span></div>
+      </div>
+      <p class="callout">About <b>a third slower with 3 elevators</b>, where every call has only one elevator it can go to, and <b>12–18% with 6</b>, in every pattern.</p>
+      <p>Every floor takes the same time here, so the express run gains nothing over many short ones.</p>
+      <p>Real towers build them for space: more usable office space on each floor (<a href="https://en.wikipedia.org/wiki/Sky_lobby">Wikipedia: Sky lobby</a>).</p>
     </div>
   </div>
 </section>
 
 <section>
-  <h2>A sky lobby is slower here, and where to put it is an open question</h2>
-  <table>
-    <caption>Lowest Added Time, average total time per passenger in time steps, without and with a sky lobby at floor 30</caption>
-    <thead><tr><th>Traffic</th><th>3 elevators, without</th><th>3, with</th><th>6 elevators, without</th><th>6, with</th></tr></thead>
-    <tbody>
-      <tr><td>Morning</td><td>58.69</td><td>81.27</td><td>52.60</td><td>58.93</td></tr>
-      <tr><td>Evening</td><td>61.00</td><td>81.23</td><td>49.87</td><td>58.66</td></tr>
-      <tr><td>Lunchtime</td><td>59.84</td><td>81.02</td><td>51.76</td><td>59.36</td></tr>
-    </tbody>
-  </table>
-  <ul>
-    <li>With 3 elevators about a third slower, with 6 elevators 12 to 18% slower: every change of elevator adds a wait, each call has fewer elevators to choose from, and every floor takes one time step, so the express run gains nothing.</li>
-    <li>Putting it in the middle (floor 30) is not necessarily right: the best floor depends on where people travel. Real towers put theirs at very different heights, some with two or more.</li>
-    <li>Worth its own experiment: the sky lobby's floor and the split of elevators as settings, measured against the flow of people, like the fairness weight.</li>
-  </ul>
+  <h2>Could a true optimizer do better?</h2>
+  <p class="callout"><b>Not for each call</b>, as long as each passenger keeps the elevator shown to them, as the brief requires.</p>
+  <div class="cards">
+    <div class="card"><h3>The only choice left</h3><p>Everyone who called before already has their elevator, and elevators sweep. So the only choice is which elevator takes the new passenger: Lowest Added Time tries them all.</p></div>
+    <div class="card"><h3>What the industry does</h3><p>TK Elevator's published scheduler uses the same rule, at weight 1, and never changes an elevator once shown.</p><p class="muted small">Smith &amp; Peters, 2002</p></div>
+    <div class="card"><h3>What research found</h3><p>A true optimizer, in a simulation: waits "almost identical" to a rule like Lowest Added Time that places one call at a time. It did better only when people could be told their elevator later.</p><p class="muted small">Hiller, Klug &amp; Tuchscherer, 2014</p></div>
+  </div>
+  <p class="big">The room left is in what the brief leaves open: guessing where calls will come from, the order of stops, and rules for the whole flow of people.</p>
 </section>
 
 <section>
   <h2>What the model leaves out</h2>
-  <ul>
-    <li><b>Movement:</b> every floor takes one time step, and every stop one more however many people get on. A real elevator speeds up and slows down, and boarding ten people takes longer than boarding one.</li>
-    <li><b>People:</b> everyone is at the door when their elevator arrives, travels alone, and never gives up or takes the stairs. Capacity counts people, not wheelchairs, prams or trolleys, and nobody has priority.</li>
-    <li><b>Building:</b> elevators never break down, go out of service or get held at a floor, no floor is restricted, and there is no fire or power-cut mode.</li>
-    <li><b>Traffic and measures:</b> calls are spread at random over the period, not in bursts when a train arrives or a meeting ends, and only time is measured, not energy, wear or a crowded lobby.</li>
-  </ul>
+  <div class="cards four big">
+    <div class="card"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3"/></svg><h3>Movement</h3><p>Every floor takes one time step. A real elevator speeds up and slows down, and boarding ten people takes longer than one.</p></div>
+    <div class="card"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M15 20c0-3 1.5-5 4-5"/></svg><h3>People</h3><p>Everyone is at the door, travels alone, and never gives up or takes the stairs.</p></div>
+    <div class="card"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg><h3>Building</h3><p>Elevators never break down or go out of service; no fire or power-cut mode.</p></div>
+    <div class="card"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h3>Traffic and measures</h3><p>Calls come at random, not in bursts; only time is measured, not energy or wear.</p></div>
+  </div>
 </section>
 
 <section>
   <h2>What comes next</h2>
-  <ol class="steps-list">
-    <li><b>Measure how much is left to win.</b><span>Today a trip takes about twice as long as with a private elevator, but no building gives 300 people their own. The perfect run, the same day planned knowing every call in advance, gives the real target: a solver for a short day, trial and error for a full one.</span></li>
-    <li><b>Close the gap.</b><span>Try keeping the elevators spread out, zones and a rush mode, and keep a change only if it wins on traffics never used to tune it.</span></li>
-    <li><b>Model the elevators' speed.</b><span>Today every floor takes one time step. A real elevator speeds up after a stop, goes faster between floors, and slows down as it approaches the floor where it stops. That rewards fewer stops and long express runs, and could change the sky lobby result.</span></li>
-    <li><b>Place the sky lobby by the flow of people.</b><span>Try its floor and the split of elevators as settings, measured on the traffic, like the fairness weight.</span></li>
-  </ol>
+  <p class="big">Almost all the time lost against a private elevator is waiting for an elevator to come back from somewhere else. Each change: tuned on days 1 to 10, kept only if it beats Lowest Added Time on days 11 to 30.</p>
+  <div class="cards four small">
+    <div class="card"><h3>Keep them spread out</h3><p>Elevators bunch up like buses on a route, leaving long gaps.</p></div>
+    <div class="card"><h3>Zones</h3><p>Each elevator serves one band of floors and floor 1.</p></div>
+    <div class="card"><h3>Rush mode</h3><p>When a rush starts, send each elevator that empties straight back to floor 1.</p></div>
+    <div class="card"><h3>Call history</h3><p>Send idle elevators toward the floors that called in the last few minutes.</p></div>
+    <div class="card"><h3>Reassignment before boarding</h3><p>Lower waits, but the brief assigns each call at once.</p></div>
+    <div class="card"><h3>Stops in any order</h3><p>Instead of sweeping: on small cases in light and normal traffic, KONE's researchers found the best total times 0 to 16% shorter.</p></div>
+    <div class="card"><h3>A hard limit on waiting</h3><p>So no scheduler can pass someone again and again.</p></div>
+    <div class="card"><h3>Model the elevators' speed</h3><p>A long run without stops gains the most: it could change the sky lobby result.</p></div>
+  </div>
   <p class="muted">Code and results: <a href="https://github.com/freddubar/elevator-simulation">github.com/freddubar/elevator-simulation</a></p>
 </section>
 
@@ -384,12 +404,24 @@ function play(run) {  // slide 3: puts both elevators and Cara back where they s
 function forward() { if (step < stepsOf(current)) show(current, step + 1); else show(current + 1); }
 function backward() { if (step > 0) show(current, step - 1); else if (current > 0) show(current - 1, stepsOf(current - 1)); }
 
-function pickWeight(weight) {
-  for (const button of document.getElementById("weights").children) button.setAttribute("aria-pressed", String(button.textContent === weight));
-  for (const block of document.querySelectorAll("[data-weight]")) block.hidden = block.dataset.weight !== weight;
+const PATTERN_COLOURS = { Morning: "#4fd1c5", Evening: "#f6c35b", Lunchtime: "#9aa6b8" };  // as in the README's chart
+
+function drawLineChart(svg) {  // the fairness slide: one line per pattern, a point per weight, from the chart's figures
+  const weights = svg.dataset.weights.split(","), series = JSON.parse(svg.dataset.series), all = Object.values(series).flat();
+  const lo = Math.floor(Math.min(...all) / 10) * 10, hi = Math.ceil(Math.max(...all) / 10) * 10;
+  const x = i => 70 + i * 500 / (weights.length - 1), y = v => 50 + (hi - v) * 250 / (hi - lo);
+  const parts = [`<text class="title" x="70" y="26">${svg.dataset.measure === "worst wait" ? "Worst wait" : "Average total time"}</text>`];
+  for (let v = lo; v <= hi; v += 10) parts.push(`<line class="grid" x1="70" x2="570" y1="${y(v)}" y2="${y(v)}"/><text x="58" y="${y(v) + 6}" text-anchor="end">${v}</text>`);
+  weights.forEach((w, i) => parts.push(`<text x="${x(i)}" y="330" text-anchor="middle">${w === "1" ? "1 (default)" : w}</text>`));
+  parts.push(`<line class="default" x1="${x(weights.indexOf("1"))}" x2="${x(weights.indexOf("1"))}" y1="50" y2="300"/>`);
+  for (const [pattern, values] of Object.entries(series)) {
+    const colour = PATTERN_COLOURS[pattern];
+    parts.push(`<polyline fill="none" stroke="${colour}" stroke-width="4" points="${values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`);
+    values.forEach((v, i) => parts.push(`<circle cx="${x(i)}" cy="${y(v)}" r="6" fill="${colour}"><title>${pattern}, weight ${weights[i]}: ${v}</title></circle>`));
+  }
+  svg.innerHTML = parts.join("");
 }
 
-for (const button of document.getElementById("weights").children) button.onclick = () => { pickWeight(button.textContent); button.blur(); };
 document.getElementById("back").onclick = backward;
 document.getElementById("next").onclick = forward;
 addEventListener("keydown", e => {
@@ -397,7 +429,7 @@ addEventListener("keydown", e => {
   if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); backward(); }
 });
 
-pickWeight("1");
+document.querySelectorAll(".line-chart").forEach(drawLineChart);
 const [slide, part] = location.hash.slice(1).split(".");  // #N opens slide N, #N.S at its step S
 show((parseInt(slide, 10) || 1) - 1, parseInt(part, 10) || 0);
 </script>
