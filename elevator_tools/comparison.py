@@ -1,5 +1,7 @@
 """Figures across several runs of the same building, one run per seed (assumption D7)."""
 
+import math
+import statistics
 from dataclasses import dataclass
 
 from elevator.simulation import SimulationResult
@@ -57,3 +59,55 @@ def across_runs(runs: list[list[tuple[str, SimulationResult]]]) -> list[AcrossRu
             best_in=best_in,
         ))
     return figures
+
+
+@dataclass(frozen=True)
+class PairedTest:
+    """A paired t-test of how much shorter the first scheduler's average total is than another's, run by run (#155)."""
+
+    against: str
+    runs: int
+    gap: float  # the other's average total minus the first one's, averaged over the runs
+    low: float  # 95% confidence interval for that gap
+    high: float
+    t: float
+    p: float  # two-sided
+
+
+def paired_tests(runs: list[list[tuple[str, SimulationResult]]]) -> list[PairedTest]:
+    """The first scheduler against each other one; none with fewer than 2 runs."""
+    count = len(runs)
+    if count < 2:
+        return []
+    tests = []
+    for i, (name, _) in enumerate(runs[0][1:], start=1):
+        gaps = [run[i][1].summary.total_average - run[0][1].summary.total_average for run in runs]
+        gap, error = statistics.fmean(gaps), statistics.stdev(gaps) / math.sqrt(count)
+        t = gap / error if error else math.copysign(math.inf, gap) if gap else 0.0  # every gap the same
+        margin = critical_t(count - 1) * error
+        tests.append(PairedTest(name, count, gap, gap - margin, gap + margin, t, two_sided_p(t, count - 1)))
+    return tests
+
+
+def two_sided_p(t: float, df: int) -> float:
+    """The chance of a t at least this far from 0 under Student's t with `df` degrees of freedom (Abramowitz and
+    Stegun 26.7.3 and 26.7.4, exact for whole degrees of freedom; the standard library has no t distribution, D6)."""
+    theta = math.atan(abs(t) / math.sqrt(df))
+    cos2, term, series = math.cos(theta) ** 2, 1.0, 1.0
+    for k in range(2 if df % 2 else 1, df - 1, 2):
+        term *= cos2 * k / (k + 1)
+        series += term
+    if df % 2:
+        inside = 2 / math.pi * (theta + (math.sin(theta) * math.cos(theta) * series if df > 1 else 0))
+    else:
+        inside = math.sin(theta) * series
+    return max(0.0, 1 - inside)
+
+
+def critical_t(df: int) -> float:
+    """The t whose two-sided p is 0.05, for a 95% confidence interval: 2.262 for 9 degrees of freedom."""
+    low, high = 0.0, 1000.0
+    for _ in range(100):
+        middle = (low + high) / 2
+        low, high = (middle, high) if two_sided_p(middle, df) > 0.05 else (low, middle)
+    return low

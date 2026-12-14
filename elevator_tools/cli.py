@@ -18,7 +18,7 @@ from elevator_tools import experiments
 from elevator_tools.animation import (
     RUN_LEGEND, SKY_LOBBY_NOTE, PageSet, compare_legend, sky_lobby_legend, write_animation_page,
 )
-from elevator_tools.comparison import across_runs
+from elevator_tools.comparison import across_runs, paired_tests
 from elevator_tools.charts import write_charts
 
 TRAFFIC_DEFAULTS = {"passengers": 300, "duration": 1800, "seed": 1}  # compare's generated traffic (D7)
@@ -238,7 +238,7 @@ def _compare_seeds(
             f"Traffic: {pattern}, {settings['passengers']} passengers over {settings['duration']} time steps, "
             f"seeds {seeds[0]}-{seeds[-1]} ({building_text})"
         )
-        print(format_seed_comparison(across_runs(runs)))
+        print(format_seed_comparison(across_runs(runs), paired_tests(runs)))
         print()
 
 
