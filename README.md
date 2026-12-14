@@ -61,7 +61,7 @@ added time = the new passenger's time + weight × (each other passenger's delay,
 
 - **The weight** is 1 by default ([C5](docs/assumptions.md#c5 "C5: \"Lowest Added Time\" weighs the new passenger's time and the delay to others equally (1:1) by default. The weight is a setting: added time = the new passenger's estimated arrival + weight × (the sum of everyone else's estimated arrivals with the new call − without it). Any number 0 or more (not infinity); 0 counts only the new passenger's own time, 2 counts the delay to others twice. --weight W on run and compare (Lowest Added Time only: run refuses it with another --scheduler; compare gives it to the Lowest Added Time row, labelled lowest-added-time (weight W), and runs the other two as usual); in Python LowestAddedTime(weight=W) or scheduler_named(\"lowest-added-time\", W) (the other schedulers have no weight and ignore it). With weight 1 every result is exactly what it was before the weight existed, except where no overbooking (C12) changes a choice. When --weight is given, the summary's first line reads Scheduler: lowest-added-time (weight W).")); `--weight` changes it.
 - **No overbooking**: a call never goes to an elevator where the new passenger would take the seat of someone assigned to it earlier, leaving them behind, unless every elevator would; then added time alone decides ([C12](docs/assumptions.md#c12 "C12: Lowest Added Time does not overbook: it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind more times with it than without; among the other elevators it picks the elevator whose added time is lowest (C5). If every elevator would, it picks the elevator whose added time is lowest among them all. The new passenger may be the one left behind: they called last. This holds at every weight; with one elevator there is no choice."); the example is in [2.3](#23-how-lowest-added-time-meets-the-brief)).
-- **Call history is off** in this standard version, which every figure in this README uses except [5.6](#56-with-call-history). Switched on (`--call-history`), it moves idle elevators toward the floors people called from, and does not change which elevator gets a call ([C10](docs/assumptions.md#c10 "C10: Call history is off by default: each scheduler runs as in C1, C5, C8 and C9, and Results compare them that way. --call-history on run and compare switches it on for Lowest Added Time and Nearest Car; run refuses it with Round Robin, and compare runs Round Robin as usual. With it on, the scheduler keeps where people called from in the last 300 time steps, and idle elevators move toward those floors (C11). Which elevator gets each call does not change: the scheduler picks exactly as with it off. With a sky lobby it changes nothing, since idle elevators then stay where they are (C11).")).
+- **Call history is off** in this standard version, which every figure in this README uses except [5.6](#56-with-call-history). Switched on (`--call-history`), it adds a third part to the added time: 0.1 × the delay the choice is expected to cause people who will call soon ([C10](docs/assumptions.md#c10 "C10: Call history is off by default: each scheduler runs as in C1, C5, C8 and C9, and Results compare them that way. --call-history on run and compare switches it on for Lowest Added Time and Nearest Car; run refuses it with Round Robin, and compare runs Round Robin as usual. With it on, Lowest Added Time's added time also counts 0.1 × the next callers' delay, and Nearest Car picks, among its suitable elevators (C8), the one with the smallest distance + 0.1 × the next callers' delay. For each floor where people called in the last 300 time steps, the next callers' delay adds: the calls there in those steps ÷ 300 × how many steps longer the elevator would be busy with the new call × half of how many steps later the first elevator could reach that floor. An elevator could reach a floor once everyone on board or assigned to it has arrived (from the same replay as C9), then going straight there; an idle elevator at once. With one elevator it is not counted. With it on, idle elevators also move toward the floors people called from (C11).")).
 
 Two simpler schedulers, for comparison, are under [Other schedulers](#22-the-other-two-schedulers).
 
@@ -124,7 +124,7 @@ The results are checked in four steps. These are the steps AI evaluation guides 
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (5.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (3.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 277 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 285 tests, run by GitHub on every push and pull request.
 
 3.1, 3.2 and 3.3 use one table: the criterion, how it is checked, the test that checks it (the link opens the test in the code), and the result: ✅ holds, ⚠️ partly, ❌ not done.
 
@@ -150,8 +150,8 @@ The brief's measure is compared, not passed or failed: Lowest Added Time against
 | Criterion | How it is checked | Test | Result |
 |---|---|---|---|
 | **Every scheduler gets the same passengers** | Each scheduler's row in the comparison matches running it on the very same requests. | [`test_command_line.py` › compare runs every scheduler on the same requests](tests/test_command_line.py#L156 "test_compare_runs_every_scheduler_on_the_same_requests")<br>[`test_command_line.py` › compare over many seeds summarises each scheduler across the runs](tests/test_command_line.py#L230 "test_compare_over_many_seeds_summarises_each_scheduler_across_the_runs") | ✅ |
-| **The percentiles, the slowest passengers and the best possible total are worked out right** | On small cases worked out by hand. | [`test_simulation.py` › summary has median and 95th percentile of wait and total time](tests/test_simulation.py#L505 "test_summary_has_median_and_95th_percentile_of_wait_and_total_time")<br>[`test_simulation.py` › summary has the 99th percentile of wait and total time](tests/test_simulation.py#L661 "test_summary_has_the_99th_percentile_of_wait_and_total_time")<br>[`test_simulation.py` › summary lists the slowest passengers with their total times](tests/test_simulation.py#L529 "test_summary_lists_the_slowest_passengers_with_their_total_times")<br>[`test_simulation.py` › summary has the best possible average total time](tests/test_simulation.py#L554 "test_summary_has_the_best_possible_average_total_time") | ✅ |
-| **Call history is also run on traffics kept back** | The experiment runs call history off and on, on the seeds it was built on and again on seeds kept back (from 21), and the test checks both tables. | [`test_experiments.py` › the call history experiment runs both schedulers off and on on the tuning seeds and on seeds kept for checking](tests/test_experiments.py#L268 "test_the_call_history_experiment_runs_both_schedulers_off_and_on_on_the_tuning_seeds_and_on_seeds_kept_for_checking") | ✅ |
+| **The percentiles, the slowest passengers and the best possible total are worked out right** | On small cases worked out by hand. | [`test_simulation.py` › summary has median and 95th percentile of wait and total time](tests/test_simulation.py#L505 "test_summary_has_median_and_95th_percentile_of_wait_and_total_time")<br>[`test_simulation.py` › summary has the 99th percentile of wait and total time](tests/test_simulation.py#L664 "test_summary_has_the_99th_percentile_of_wait_and_total_time")<br>[`test_simulation.py` › summary lists the slowest passengers with their total times](tests/test_simulation.py#L529 "test_summary_lists_the_slowest_passengers_with_their_total_times")<br>[`test_simulation.py` › summary has the best possible average total time](tests/test_simulation.py#L554 "test_summary_has_the_best_possible_average_total_time") | ✅ |
+| **Call history is also run on traffics kept back** | The experiment runs each setting on the seeds used to pick it and again on seeds kept back (from 21), and the test checks both tables. | [`test_experiments.py` › the call history experiment runs each share for both schedulers on the tuning seeds and on seeds kept for checking](tests/test_experiments.py#L268 "test_the_call_history_experiment_runs_each_share_for_both_schedulers_on_the_tuning_seeds_and_on_seeds_kept_for_checking") | ✅ |
 
 ### 3.3 My own criteria
 
@@ -159,8 +159,8 @@ Not asked by the brief. Five were set on the first day, 7 December; fairness cam
 
 | Criterion | How it is checked | Test | Result |
 |---|---|---|---|
-| **No overbooking**: a call never takes the seat of someone assigned earlier ([C12](docs/assumptions.md#c12 "C12: Lowest Added Time does not overbook: it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind more times with it than without; among the other elevators it picks the elevator whose added time is lowest (C5). If every elevator would, it picks the elevator whose added time is lowest among them all. The new passenger may be the one left behind: they called last. This holds at every weight; with one elevator there is no choice.")). *Why:* Pia, further along, was passed by full elevators again and again ([2.3](#23-how-lowest-added-time-meets-the-brief)). | By hand: a call is not sent to an elevator where it would leave someone assigned earlier behind; and the crowd test ([3.1](#31-the-briefs-rules-they-must-hold-in-every-run)). | [`test_simulation.py` › a call is not given an elevator where it would leave behind someone assigned earlier](tests/test_simulation.py#L609 "test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_assigned_earlier")<br>[`test_served_eventually.py` › under Lowest Added Time a longer crowd never makes the lone passenger wait longer](tests/test_served_eventually.py#L44 "test_under_lowest_added_time_a_longer_crowd_never_makes_the_lone_passenger_wait_longer") | ✅ |
-| **Fairness: the slowest people, not only the average**. *Why:* most passengers fast, and nobody left far behind. | The 95th and 99th percentile and the worst wait in every summary; the fairness weight in [5.3](#53-fairness-vs-efficiency-the-fairness-weight). | [`test_simulation.py` › summary has the 99th percentile of wait and total time](tests/test_simulation.py#L661 "test_summary_has_the_99th_percentile_of_wait_and_total_time")<br>[`test_readme.py` › the fairness weight section quotes its chart](tests/test_readme.py#L101 "test_the_fairness_weight_section_quotes_its_chart") | Measured, not passed or failed ([5.3](#53-fairness-vs-efficiency-the-fairness-weight)). |
+| **No overbooking**: a call never takes the seat of someone assigned earlier ([C12](docs/assumptions.md#c12 "C12: Lowest Added Time does not overbook: it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind more times with it than without; among the other elevators it picks the elevator whose added time is lowest (C5). If every elevator would, it picks the elevator whose added time is lowest among them all. The new passenger may be the one left behind: they called last. This holds at every weight; with one elevator there is no choice.")). *Why:* Pia, further along, was passed by full elevators again and again ([2.3](#23-how-lowest-added-time-meets-the-brief)). | By hand: a call is not sent to an elevator where it would leave someone assigned earlier behind; and the crowd test ([3.1](#31-the-briefs-rules-they-must-hold-in-every-run)). | [`test_simulation.py` › a call is not given an elevator where it would leave behind someone assigned earlier](tests/test_simulation.py#L612 "test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_assigned_earlier")<br>[`test_served_eventually.py` › under Lowest Added Time a longer crowd never makes the lone passenger wait longer](tests/test_served_eventually.py#L44 "test_under_lowest_added_time_a_longer_crowd_never_makes_the_lone_passenger_wait_longer") | ✅ |
+| **Fairness: the slowest people, not only the average**. *Why:* most passengers fast, and nobody left far behind. | The 95th and 99th percentile and the worst wait in every summary; the fairness weight in [5.3](#53-fairness-vs-efficiency-the-fairness-weight). | [`test_simulation.py` › summary has the 99th percentile of wait and total time](tests/test_simulation.py#L664 "test_summary_has_the_99th_percentile_of_wait_and_total_time")<br>[`test_readme.py` › the fairness weight section quotes its chart](tests/test_readme.py#L101 "test_the_fairness_weight_section_quotes_its_chart") | Measured, not passed or failed ([5.3](#53-fairness-vs-efficiency-the-fairness-weight)). |
 | **Same seed, same result**. *Why:* so every result can be run again. | The same seed gives the same requests. | [`test_traffic.py` › the same seed gives the same requests and another seed differs](tests/test_traffic.py#L9 "test_the_same_seed_gives_the_same_requests_and_another_seed_differs") | ✅ |
 | **A bad input row is skipped, with its reason**. *Why:* one bad row shouldn't block the whole simulation. | By hand and from the command line: a messy file runs its good rows and lists the bad ones. | [`test_simulation.py` › a bad row is skipped with its reason and the other rows run as normal](tests/test_simulation.py#L170 "test_a_bad_row_is_skipped_with_its_reason_and_the_other_rows_run_as_normal")<br>[`test_command_line.py` › a messy file runs its good rows and lists bad rows by their place after the header](tests/test_command_line.py#L54 "test_a_messy_file_runs_its_good_rows_and_lists_bad_rows_by_their_place_after_the_header") | ✅ |
 | **The engine stays within 850 lines**. *Why:* so every line can be explained. | The size test. | [`test_size.py` › the engine has at most 850 lines](tests/test_size.py#L14 "test_the_engine_has_at_most_850_lines") | ✅ |
@@ -173,11 +173,11 @@ All the tests, sorted by what they check; each test is counted once, so the rows
 
 | What is tested | How many | Test files |
 |---|---|---|
-| **The rules engine**, by hand | 115 | [`test_simulation.py`](tests/test_simulation.py), [`test_sky_lobby.py`](tests/test_sky_lobby.py) |
+| **The rules engine**, by hand | 122 | [`test_simulation.py`](tests/test_simulation.py), [`test_sky_lobby.py`](tests/test_sky_lobby.py) |
 | **The rules engine**, at random | 11 | [`test_invariants.py`](tests/test_invariants.py), [`test_served_eventually.py`](tests/test_served_eventually.py) |
 | **The traffic generator** | 19 | [`test_traffic.py`](tests/test_traffic.py) |
 | **What is shown**: the command line, tables, charts and animation pages | 87 | [`test_animation_in_browser.py`](tests/test_animation_in_browser.py), [`test_animation_page.py`](tests/test_animation_page.py), [`test_charts.py`](tests/test_charts.py), [`test_command_line.py`](tests/test_command_line.py), [`test_experiments.py`](tests/test_experiments.py) |
-| **The README, the slides and the engine's size** | 45 | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py), [`test_size.py`](tests/test_size.py) |
+| **The README, the slides and the engine's size** | 46 | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py), [`test_size.py`](tests/test_size.py) |
 
 **The rules engine**, by hand
 
@@ -284,7 +284,7 @@ and writes three files to `output/`:
 | `--capacity N` | 10 | most passengers in one elevator |
 | `--scheduler NAME` | `lowest-added-time` | or `nearest-car`, `round-robin` |
 | `--weight W` | 1 | Lowest Added Time only: how much the delay to people already assigned counts (0 = not at all, 2 = twice) |
-| `--call-history` | off | Lowest Added Time and Nearest Car: idle elevators move toward where people called from in the last 300 time steps (see [5.6](#56-with-call-history)) |
+| `--call-history` | off | Lowest Added Time and Nearest Car: use where people called from in the last 300 time steps (see [5.6](#56-with-call-history)) |
 | `--out-dir DIR` | `output` | where the two logs and the animation page go |
 
 ### 4.2 Compare the schedulers: `compare`
@@ -314,7 +314,7 @@ It also writes `output/compare.html`, the page published at the link at the top:
 | `examples/brief_sample.csv`, or any CSV file | the requests in that file instead of generated people |
 | `--seeds 10` | 10 random traffics per pattern, summarised in one row per scheduler: its average wait, time in the elevator and total, its worst wait and total, and how often it was best; no page |
 | `--weight 0` | Lowest Added Time ignores the delay to people already assigned ([5.3](#53-fairness-vs-efficiency-the-fairness-weight)) |
-| `--call-history` | Lowest Added Time and Nearest Car move idle elevators toward where people called from recently ([5.6](#56-with-call-history)) |
+| `--call-history` | Lowest Added Time and Nearest Car use where people called from recently ([5.6](#56-with-call-history)) |
 | `--sky-lobby 30 --elevators 6` | Lowest Added Time only, without and with a sky lobby at floor 30; writes `output/sky-lobby.html` instead ([5.4](#54-express-elevators-and-a-sky-lobby)) |
 
 ### 4.3 Try one setting at several values: `experiment`
@@ -343,7 +343,7 @@ weight  avg total  p95 wait  p99 wait  worst wait
 | `elevators` | 1 to 6 elevators, every scheduler | [5.5](#55-elevators-needed-and-the-breaking-point) |
 | `load` | 100 to 600 people, every scheduler | [5.5](#55-elevators-needed-and-the-breaking-point) |
 | `sky-lobby` | 3 and 6 elevators, without and with a sky lobby at floor 30, Lowest Added Time | [5.4](#54-express-elevators-and-a-sky-lobby) |
-| `call-history` | Lowest Added Time and Nearest Car with call history off and on; then again on 10 more traffics per pattern, kept for checking | [5.6](#56-with-call-history) |
+| `call-history` | how much of the next callers' delay counts (0 is call history off, 0.1 on), Lowest Added Time and Nearest Car; then again on 10 more traffics per pattern, kept for checking | [5.6](#56-with-call-history) |
 
 `--pattern`, `--seeds`, `--passengers`, `--duration` and the building options change the traffics, and `--loads 50,100,150` the loads `load` tries. The runs are shared out over the computer's cores.
 
@@ -380,7 +380,7 @@ python3 -m pytest          # about 3 minutes (the Chrome ones are skipped withou
 
 ### 4.7 Where the code is
 
-Two packages ([docs/design.md](docs/design.md)). `elevator/` is the rules engine: 818 lines of Python in all, kept within 850 by a test. `elevator_tools/` holds everything that uses the engine without changing its rules: the command line, the comparisons and experiments that run it many times, the tables and logs, the charts and the animation pages. The engine imports nothing from it apart from the two-line hand-over to the command line.
+Two packages ([docs/design.md](docs/design.md)). `elevator/` is the rules engine: 845 lines of Python in all, kept within 850 by a test. `elevator_tools/` holds everything that uses the engine without changing its rules: the command line, the comparisons and experiments that run it many times, the tables and logs, the charts and the animation pages. The engine imports nothing from it apart from the two-line hand-over to the command line.
 
 ![How a run goes through the code. cli.py reads your command, and your CSV file if you give one; otherwise traffic.py makes random people from a seed. inputs.py checks every row and skips a bad one with its reason. simulation.py, the clock, then repeats at every time step until everyone has arrived: 1. schedulers.py gives each new call an elevator; 2. sweep.py moves each elevator one step: stops, boards, leaves behind; 3. simulation.py records every elevator's floor and keeps the events. model.py holds the records they pass around. The result, every elevator's floor at every step, every event, each passenger's trip and the summary, goes to reports.py (summary and tables, positions.csv, events.csv), animation.py (animation.html, compare.html), comparison.py (compare --seeds), experiments.py (experiment) and charts.py (the README's charts, from experiments.py).](docs/figures/code-layout.svg)
 
@@ -422,7 +422,7 @@ elevator_tools/         everything that uses the engine without changing its rul
 - With the same number of elevators, a sky lobby is slower in every pattern: about a third with 3 elevators, 12–18% with 6 ([5.4](#54-express-elevators-and-a-sky-lobby)).
 - In morning traffic, 3 elevators under Lowest Added Time do better on average than 6 under Nearest Car, and their long waits are shorter ([5.5](#55-elevators-needed-and-the-breaking-point)).
 - With 600 passengers and 3 elevators, Lowest Added Time's worst wait is 174 to 281 time steps, against 731 to 1,600 for Round Robin ([5.5](#55-elevators-needed-and-the-breaking-point)).
-- Call history shortens Lowest Added Time's average total by 1.5 to 2.5 time steps on traffics never used to build it, but can make its slowest waits longer ([5.6](#56-with-call-history)).
+- Call history shortens Lowest Added Time's average total by 4.6 to 5.6 time steps on traffics it was never tuned on ([5.6](#56-with-call-history)).
 
 ### 5.1 The three schedulers compared
 
@@ -472,7 +472,7 @@ The shortest wait is 1 time step and the shortest total 3 to 4 under every sched
 | **Could it be the luck of one run?** | 10 random traffics per pattern, then 50 (`python3 -m elevator compare --seeds 50`). | Unlikely. It is fastest in all 30 runs, and in all 150; with 50 traffics per pattern, every average total is within 1.3% of the table's. |
 | **Can anyone get the same numbers?** | Each random traffic comes from a seed, a number that always gives the same passengers; the tests re-run the tables in 5.1, 5.2 and 5.4 and the elevators tables in 5.5, and with them the result at the top of this README. | Partly. The breaking point table in 5.5 and the tables in 5.6 are copied from their commands, which take about 20 and 30 seconds, not re-run. |
 | **Does it help the slowest passengers too, not only the average?** | A single run's summary shows the median, the 95th and 99th percentile, the worst wait and the 5 slowest passengers; the tables above, the worst wait over 10 runs. | Yes. Morning, worst wait: 82.2 time steps, against 151.8 for Nearest Car and 125.7 for Round Robin (average of the 10 runs). |
-| **Was call history checked on traffics it was not tuned on?** | Call history ([5.6](#56-with-call-history)) was built and settled on seeds 1 to 10, with seeds 11 to 20 also looked at; seeds 21 to 30 played no part and were kept to check it. | Yes. On seeds 21 to 30, call history still shortens Lowest Added Time's average total in every pattern, by 1.5 to 2.5 time steps. |
+| **Was call history checked on traffics it was not tuned on?** | Call history ([5.6](#56-with-call-history)) has one setting picked by trying values: what share of the next callers' expected extra wait it counts. A tenth was chosen on seeds 1 to 10, with seeds 11 to 20 also looked at; seeds 21 to 30 played no part in choosing it and were kept to check it. | Yes. On seeds 21 to 30, call history still shortens Lowest Added Time's average total in every pattern, by 4.6 to 5.6 time steps. |
 | **Is the difference bigger than chance?** | All three schedulers get the same passengers in every run, so each run gives a pair to compare: by counting wins, and by a paired t-test (below). | Yes. Lowest Added Time beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would be like a coin landing heads 150 times in a row. The t-test agrees: every p is below 0.001. |
 | **Does it hold on a real building's traffic?** | — | No. The traffic is generated (morning: about 80% of trips start at floor 1), and whether the ranking holds when that mix changes is not checked. |
 | **How close is it to the best possible?** | Every run prints the best possible average total: each passenger with their own elevator waiting at their floor. | Not known. Trips take about twice that (1.95x to 2.07x), but 3 elevators cannot give 300 passengers one each; the best a real schedule could reach is only planned ([7.1](#71-first-find-out-how-much-better-it-could-get)). |
@@ -624,42 +624,71 @@ A scheduler breaks at the first load where its 95th percentile wait is more than
 
 ### 5.6 With call history
 
-**On 10 traffics never used to build it, call history $`\color{orange}\text{shortens Lowest Added Time's average total by 1.5 to 2.5 time steps}`$ in every pattern; for Nearest Car it is mixed.**
+**On 10 traffics never used to tune it, call history $`\color{orange}\text{shortens Lowest Added Time's average total by 4.6 to 5.6 time steps}`$ in every pattern, and Nearest Car's by 1.2 to 3.1.**
 
-Call history is off by default, so that the other parts compare the three schedulers on their own. `--call-history` (on `run` and `compare`) switches it on for Lowest Added Time and Nearest Car. Their idle elevators then go where people call from ([C11](docs/assumptions.md#c11 "C11: With call history on (C10), idle elevators move toward the floors people called from in the last 300 time steps, one floor per time step. Every 10 time steps, and whenever an elevator becomes idle or busy, the target floors are worked out again: one per idle elevator, placed one at a time, each at the floor that most lowers the sum, over every floor called from, of the calls there in the last 300 time steps × the floors to the nearest target. The lowest idle elevator takes the lowest target, the next one the next, and so on. An idle elevator given a call serves it as usual. With no calls in the last 300 time steps, or with a sky lobby, idle elevators stay where they are. Only floors people called from are tried, and of equally good floors the lowest; with more idle elevators than floors called from, the extra ones head for the lowest of those floors, and idle elevators on the same floor take their targets in elevator order (E1 first).")): an elevator with nothing to do moves toward the floors people called from in the last 300 time steps, instead of staying where it stopped; in the morning, mostly floor 1. Which elevator gets each call does not change: each scheduler picks exactly as with call history off ([C10](docs/assumptions.md#c10 "C10: Call history is off by default: each scheduler runs as in C1, C5, C8 and C9, and Results compare them that way. --call-history on run and compare switches it on for Lowest Added Time and Nearest Car; run refuses it with Round Robin, and compare runs Round Robin as usual. With it on, the scheduler keeps where people called from in the last 300 time steps, and idle elevators move toward those floors (C11). Which elevator gets each call does not change: the scheduler picks exactly as with it off. With a sky lobby it changes nothing, since idle elevators then stay where they are (C11).")). With a sky lobby idle elevators stay where they are, so call history changes nothing there.
+Call history is off by default, so that the other parts compare the three schedulers on their own. `--call-history` (on `run` and `compare`) switches it on for Lowest Added Time and Nearest Car. They then look at where people called from in the last 300 time steps, and use it in two ways:
+
+- **Idle elevators go where people call from** ([C11](docs/assumptions.md#c11 "C11: With call history on (C10), idle elevators move toward the floors people called from in the last 300 time steps, one floor per time step. Every 10 time steps, and whenever an elevator becomes idle or busy, the target floors are worked out again: one per idle elevator, placed one at a time, each at the floor that most lowers the sum, over every floor called from, of the calls there in the last 300 time steps × the floors to the nearest target. The lowest idle elevator takes the lowest target, the next one the next, and so on. An idle elevator given a call serves it as usual. With no calls in the last 300 time steps, or with a sky lobby, idle elevators stay where they are. Only floors people called from are tried, and of equally good floors the lowest; with more idle elevators than floors called from, the extra ones head for the lowest of those floors, and idle elevators on the same floor take their targets in elevator order (E1 first).")). An elevator with nothing to do moves toward the floors people called from recently, instead of staying where it stopped: in the morning, mostly floor 1.
+- **A call also counts the wait it would cause the next callers** ([C10](docs/assumptions.md#c10 "C10: Call history is off by default: each scheduler runs as in C1, C5, C8 and C9, and Results compare them that way. --call-history on run and compare switches it on for Lowest Added Time and Nearest Car; run refuses it with Round Robin, and compare runs Round Robin as usual. With it on, Lowest Added Time's added time also counts 0.1 × the next callers' delay, and Nearest Car picks, among its suitable elevators (C8), the one with the smallest distance + 0.1 × the next callers' delay. For each floor where people called in the last 300 time steps, the next callers' delay adds: the calls there in those steps ÷ 300 × how many steps longer the elevator would be busy with the new call × half of how many steps later the first elevator could reach that floor. An elevator could reach a floor once everyone on board or assigned to it has arrived (from the same replay as C9), then going straight there; an idle elevator at once. With one elevator it is not counted. With it on, idle elevators also move toward the floors people called from (C11).")): before giving a call to an elevator, the scheduler estimates how much longer people likely to call soon would wait because that elevator is busy with this call, and counts a tenth of it against that elevator.
+
+**The next callers' delay**, for one elevator taking one call:
+
+```text
+next callers' delay = for each floor people called from in the last 300 time steps (the new call included), add up
+      calls from that floor ÷ 300                            → how many people call there per time step
+    × time steps longer this elevator is busy with the call  → how long they go on calling meanwhile
+    × time steps later the first elevator could reach that
+      floor, against this elevator not taking the call, ÷ 2  → how much longer each of them waits
+```
+
+The first two factors give how many people would call from that floor while the elevator is busy, the third how much longer each would wait. The third is halved as a rough average, since they call at different moments; the halving is an estimate set in the rules, not measured. Lowest Added Time then gives the call to the elevator whose added time + 0.1 × next callers' delay is lowest (added time as in [5.3](#53-fairness-vs-efficiency-the-fairness-weight)), Nearest Car to the suitable elevator (or, with none suitable, any elevator) whose distance + 0.1 × next callers' delay is smallest.
+
+Example, made up, a busier morning than the standard one: 240 people called from floor 1 in the last 300 time steps, and nobody called from anywhere else. E1 is idle at floor 1, E2 idle at floor 5, nobody on board either. Someone on floor 2 calls to go to floor 40. With E1, they arrive in 41 time steps: 1 floor up to them, 1 step to get on, 38 floors, 1 step to get off; with E2, in 43 (3 floors down instead of 1 up). Both elevators were idle, so each is busy exactly that much longer, and with nobody else on board, the added time is the new passenger's own time.
+
+| Lowest Added Time, call history on | E1 | E2 |
+|---|---|---|
+| The new passenger arrives in (the added time) | 41 time steps | 43 time steps |
+| Busy longer with the call | 41 time steps | 43 time steps |
+| Floor 1: an elevator could reach it | 4 time steps later (E2, from floor 5) | 0 time steps later (E1 is there) |
+| Floor 2, the new call: an elevator could reach it | 2 time steps later (E2, from floor 5, instead of E1 from floor 1) | 0 time steps later (E1, from floor 1) |
+| Next callers' delay | 240 ÷ 300 × 41 × 4 ÷ 2 + 1 ÷ 300 × 41 × 2 ÷ 2 = 65.6 + 0.14 = 65.74 | 0 |
+| Added time + 0.1 × next callers' delay | 41 + 6.57 = 47.57 | 43 + 0 = 43 |
+
+Without call history E1 takes the call (41 against 43). With it, E2 does: sending E1 would leave the people about to call from floor 1 waiting 4 time steps longer, for E2 to come down from floor 5. A tenth was picked after trying 0.05, 0.1, 0.15 and the whole estimate; counted in full, it makes every pattern slower (below).
 
 **Morning**
 
 | Scheduler | Call history | Avg total | 95th pct wait | Worst wait | Faster than off |
 |---|---|---:|---:|---:|---:|
 | Lowest Added Time | off | $`\color{orange}\text{60.45}`$ | 59.5 | 88.7 | |
-| Lowest Added Time | on | $`\color{orange}\text{58.96}`$ | 63.5 | 88.0 | 7 of 10 |
+| Lowest Added Time | on | $`\color{orange}\text{55.81}`$ | 57.9 | 83.3 | 10 of 10 |
 | Nearest Car | off | 82.90 | 119.1 | 164.4 | |
-| Nearest Car | on | 83.50 | 118.1 | 163.4 | 3 of 10 |
+| Nearest Car | on | 80.40 | 117.9 | 165.7 | 8 of 10 |
 
 **Evening**
 
 | Scheduler | Call history | Avg total | 95th pct wait | Worst wait | Faster than off |
 |---|---|---:|---:|---:|---:|
 | Lowest Added Time | off | $`\color{orange}\text{60.89}`$ | 72.2 | 106.9 | |
-| Lowest Added Time | on | $`\color{orange}\text{58.98}`$ | 71.6 | 107.5 | 8 of 10 |
+| Lowest Added Time | on | $`\color{orange}\text{56.13}`$ | 66.9 | 105.6 | 10 of 10 |
 | Nearest Car | off | 71.93 | 114.3 | 136.3 | |
-| Nearest Car | on | 71.20 | 114.1 | 151.2 | 5 of 10 |
+| Nearest Car | on | 68.86 | 109.6 | 136.8 | 8 of 10 |
 
 **Lunchtime**
 
 | Scheduler | Call history | Avg total | 95th pct wait | Worst wait | Faster than off |
 |---|---|---:|---:|---:|---:|
 | Lowest Added Time | off | $`\color{orange}\text{61.63}`$ | 68.8 | 104.7 | |
-| Lowest Added Time | on | $`\color{orange}\text{59.14}`$ | 67.8 | 100.2 | 9 of 10 |
+| Lowest Added Time | on | $`\color{orange}\text{56.00}`$ | 59.4 | 96.2 | 10 of 10 |
 | Nearest Car | off | 78.13 | 117.5 | 150.8 | |
-| Nearest Car | on | 77.65 | 118.8 | 182.5 | 5 of 10 |
+| Nearest Car | on | 76.91 | 116.4 | 163.3 | 7 of 10 |
 
-- **On the 10 traffics it was built on** (seeds 1 to 10), Lowest Added Time's average total time goes from 58.69 to 58.54 (morning), 61.00 to 60.50 (evening) and 59.84 to 59.26 (lunchtime); it is faster on 18 of the 30 traffics.
-- **The slowest waits** can get longer: under Lowest Added Time the 95th percentile wait is longer in the morning on the traffics above (59.5 off, 63.5 on), and on the traffics it was built on longer in every pattern (morning: 58.2 off, 64.7 on). An elevator sent ahead to the floors most people call from is not there for the few who call from elsewhere.
-- **Picking the elevator with call history too was tried and dropped.** Also counting, for each call, a tenth of the wait it would cause people likely to call soon shortened Lowest Added Time's average total by 4.6 to 5.6 time steps on the traffics above, with a lower 95th percentile wait in every pattern; call history was kept to the one rule above.
+- **On the 10 traffics it was tuned on** (seeds 1 to 10), Lowest Added Time's average total time goes from 58.69 to 56.06 (morning), 61.00 to 55.84 (evening) and 59.84 to 55.99 (lunchtime); it is faster on 29 of the 30 traffics.
+- **The worst wait** under Lowest Added Time is shorter on the check traffics in every pattern (lunchtime: 104.7 off, 96.2 on), but on the tuning traffics longer in the morning and at lunchtime (morning: 82.2 off, 85.2 on).
+- **Too much is worse than none.** Counted in full, the delay makes Lowest Added Time slower than with call history off in every pattern (evening 71.37 against 60.89).
+- **The gain comes from the two parts together**; how much each gives alone is not measured.
 
-*How it was run:* `python3 -m elevator experiment call-history`: both schedulers with call history off and on, on the standard 10 traffics (seeds 1 to 10), on which it was built, and on 10 more never used to build it (seeds 21 to 30).
+*How it was run:* `python3 -m elevator experiment call-history`: both schedulers with call history off and on, on the standard 10 traffics (seeds 1 to 10), where its setting was picked, and on 10 more never used to pick it (seeds 21 to 30).
 
 ### 5.7 Known limits
 

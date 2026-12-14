@@ -37,7 +37,8 @@ def main(argv: list[str] | None = None) -> None:
     )
     scheduler_options.add_argument(
         "--call-history", action="store_true",
-        help="Lowest Added Time and Nearest Car: move idle elevators toward recent callers (off by default)",
+        help="Lowest Added Time and Nearest Car: also count a tenth of the next callers' delay and move idle elevators "
+        "toward recent callers (off by default)",
     )
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -77,7 +78,7 @@ def main(argv: list[str] | None = None) -> None:
     experiment.add_argument(
         "name", choices=EXPERIMENTS,
         help="weights: Lowest Added Time's fairness weight; elevators: 1 to 6 elevators; load: more and more passengers; "
-        "sky-lobby: 3 and 6 elevators without and with a sky lobby; call-history: Lowest Added Time and Nearest Car with call history off and on",
+        "sky-lobby: 3 and 6 elevators without and with a sky lobby; call-history: how much of the next callers' delay counts",
     )
     experiment.add_argument("--elevators", type=int, help=f"default {Config.elevators} (not with elevators)")
     experiment.add_argument("--floors", type=int, default=Config.floors)
@@ -91,7 +92,7 @@ def main(argv: list[str] | None = None) -> None:
         "--loads", type=_loads,
         help=f"load only: passengers to try, comma-separated (default: {','.join(map(str, experiments.LOADS))})",
     )
-    experiment.add_argument("--sky-lobby", type=int, help="sky-lobby: its floor (default: half the floors, at least 3)")
+    experiment.add_argument("--sky-lobby", type=int, help="sky-lobby: its floor (default: half the floors, at least 3); call-history: a building with one there")
     experiment.add_argument(
         "--duration", type=int, default=TRAFFIC_DEFAULTS["duration"],
         help="time steps over which people call (default: %(default)s)",
@@ -265,8 +266,8 @@ def _experiment_defaults(args: argparse.Namespace, parser: argparse.ArgumentPars
         parser.error("--loads is for experiment load only")
     if args.name == "sky-lobby" and args.elevators is not None:
         parser.error("experiment sky-lobby tries 3 and 6 elevators: leave out --elevators")
-    if args.name != "sky-lobby" and args.sky_lobby is not None:
-        parser.error("--sky-lobby is for experiment sky-lobby only")
+    if args.name not in ("sky-lobby", "call-history") and args.sky_lobby is not None:
+        parser.error("--sky-lobby is for experiments sky-lobby and call-history only")
     if args.name == "sky-lobby" and args.sky_lobby is None:
         args.sky_lobby = max(3, args.floors // 2)  # low elevators need two floors below it (F11, G1)
     if args.elevators is None:
@@ -311,12 +312,18 @@ def _experiment(args: argparse.Namespace, config: Config, parser: argparse.Argum
         print(f"Every scheduler with {', '.join(map(str, args.loads))} passengers over the same period.")
         tables = [format_load(lines, points) for lines, points in zip(results, breaking)]
     else:
+        try:
+            config = replace(config, sky_lobby=args.sky_lobby)  # None: no sky lobby (F12)
+        except ValueError as error:
+            parser.error(str(error))
         checks = [replace(t, first_seed=experiments.CHECK_SEEDS_FROM) for t in traffics]
-        traffics = [t for pair in zip(traffics, checks) for t in pair]  # each pattern: the seeds it was built on, then check seeds
+        traffics = [t for pair in zip(traffics, checks) for t in pair]  # each pattern: picking seeds, then check seeds
         patterns = [t.pattern for t in traffics]
         results = experiments.call_history(traffics, config)
-        print("Lowest Added Time and Nearest Car with call history off (the default) and on.")
-        print(f"Built on seeds 1-10; seeds from {experiments.CHECK_SEEDS_FROM} were kept for checking it.")
+        building = f", with a sky lobby at floor {args.sky_lobby}" if args.sky_lobby else ""
+        print(f"Lowest Added Time and Nearest Car with each share of the next callers' delay counted{building} "
+              "(0: call history off, the default; 0.1: call history on; 1: counted in full).")
+        print(f"The share was picked on seeds 1-10; seeds from {experiments.CHECK_SEEDS_FROM} were kept for checking it.")
         tables = [format_call_history(by_name, args.seeds) for by_name in results]
     print("Each figure is the average over the runs.\n")
     for pattern, traffic, table in zip(patterns, traffics, tables):

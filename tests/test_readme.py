@@ -2,7 +2,7 @@
 fairness weight part, in order (the formula, Cara's example recalled with 2.1's picture and re-run at three weights, the
 chart, the conclusion), its figures matching the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
-examples it quotes (the replay example, the passenger passed again and again), re-run;
+examples it quotes (the replay example, the passenger passed again and again, call history's next callers' delay), re-run;
 5.5's breaking point kept short, shown by its graph, its bold line's worst waits re-run, and its elevators graph with the figures the text keeps (the 1-elevator totals, where Nearest Car overtakes) re-run; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 5.2 and 5.4, re-run from their commands; in each part of
 section 5, each fact in a colour of its own shared only by the few figures that show it, with no folded table; the scheduler
 names capitalised in every file; and every
@@ -626,6 +626,46 @@ def test_the_two_bell_curves_in_5_1_draw_the_worked_rows_own_figures():
     assert f"{normal:.2f}" == "1.96" and f"with 50 runs it is {critical_t(49):.2f}" in readme
     assert f"95 in 100 land within {cut:.4f} of the middle" in readme
     assert f"95 in 100 land within {normal:.2f} of its middle" in readme
+
+
+def test_the_next_callers_delay_example_in_5_6_is_what_the_scheduler_computes():
+    # Fred, 2026-12-13 (#161): "this is still very cryptic [...] Where is the formula to make things clearer?"
+    from elevator.model import Call, ElevatorView
+    from elevator.schedulers import CALL_HISTORY_SHARE, CALLS_KEPT, CallHistory, _replay, scheduler_named
+
+    part = readme_part("### 5.6 With call history")
+    now, calls = 300, 240  # 240 calls from floor 1 in the last 300 time steps, nobody else
+    elevators = [ElevatorView(name, floor, None, None, 10, (), ()) for name, floor in (("E1", 1), ("E2", 5))]
+    new = Call("new", now, 2, 40)
+
+    def history() -> CallHistory:  # what the scheduler holds when it weighs the call: the new call counts too (C10)
+        made = CallHistory()
+        for k in range(calls):
+            made.add(Call(f"p{k}", now - calls + 1 + k, 1, 30), now - calls + 1 + k)
+        made.add(new, now)
+        return made
+
+    assert CALLS_KEPT == 300 and CALL_HISTORY_SHARE == 0.1
+    free = [_replay(view, now)[1] for view in elevators]
+    for i, view in enumerate(elevators):
+        arrivals, free_with_call, _ = _replay(view, now, new)
+        own, busy = arrivals["new"] - now, free_with_call[0] - free[i][0]
+        assert own == busy == (41, 43)[i]
+        delay = history().next_callers_delay(free, i, free_with_call, now)
+        if view.name == "E1":  # floor 1 waits 4 steps longer for E2 from floor 5, floor 2 2 steps longer
+            floor_1, floor_2 = calls / CALLS_KEPT * busy * 4 / 2, 1 / CALLS_KEPT * busy * 2 / 2
+            assert delay == pytest.approx(floor_1 + floor_2)
+            assert (f"{calls} ÷ {CALLS_KEPT} × {busy} × 4 ÷ 2 + 1 ÷ {CALLS_KEPT} × {busy} × 2 ÷ 2 = {floor_1:g} + "
+                    f"{floor_2:.2f} = {delay:.2f}") in part
+        else:
+            assert delay == 0
+        assert f"{own} + {CALL_HISTORY_SHARE * delay:.2f} = {own + CALL_HISTORY_SHARE * delay:.2f}" in part or (
+            delay == 0 and f"{own} + 0 = {own}" in part)
+    off, on = (scheduler_named("lowest-added-time", None, share) for share in (False, True))
+    on._history = history()
+    on._history._calls.pop()  # assign adds the new call itself
+    assert [elevators[s.assign(new, elevators, now)].name for s in (off, on)] == ["E1", "E2"]
+    assert "Without call history E1 takes the call (41 against 43). With it, E2 does" in part
 
 
 def images(text: str) -> list[str]:

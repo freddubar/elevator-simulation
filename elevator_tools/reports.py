@@ -123,14 +123,14 @@ def format_weights(points: list[tuple[float, Figures]]) -> str:
     return _table(rows)
 
 
-def format_call_history(by_name: dict[str, list[tuple[bool, Figures, int]]], runs: int) -> str:
-    """A table per scheduler, call history off then on: its figures, each averaged over the runs, and on how many
-    runs its average total time is lower than with call history off (F12)."""
-    parts, header = [], ("call history", "avg total", "p95 wait", "worst wait", "faster than off")
+def format_call_history(by_name: dict[str, list[tuple[float, Figures, int]]], runs: int) -> str:
+    """A table per scheduler, one row per share of the next callers' delay: its figures, each averaged over the
+    runs, and on how many runs its average total time is lower than without call history (F12)."""
+    parts, header = [], ("next callers", "avg total", "p95 wait", "worst wait", "faster than 0")
     for name, points in by_name.items():
         rows = [header] + [
-            ("on" if on else "off", f"{f.average_total:.2f}", f"{f.wait_p95:.1f}", f"{f.worst_wait:.1f}", f"{faster}/{runs}")
-            for on, f, faster in points
+            (f"{value:g}", f"{f.average_total:.2f}", f"{f.wait_p95:.1f}", f"{f.worst_wait:.1f}", f"{faster}/{runs}")
+            for value, f, faster in points
         ]
         parts += [f"{name}:", _table(rows)]
     return "\n".join(parts)
