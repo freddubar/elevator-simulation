@@ -481,9 +481,47 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
     assert len(tests) == 6 and {row[0]: row[1:] for row in rows} == tests, "README 5.1's t-tests no longer match the command"
     lows, ts = [float(test[1].split()[0]) for test in tests.values()], [float(test[2]) for test in tests.values()]
     assert f"Even the lowest end of every range is above {int(min(lows))} time steps" in readme
-    assert f"here t is {int(min(ts))} to {int(max(ts))}." in readme and "a t above 2.26 is needed" in readme
+    assert f"t is {int(min(ts))} to {int(max(ts))}, where 2.26 is needed for 95% confidence" in readme
     from elevator_tools.comparison import critical_t, two_sided_p
     assert f"{critical_t(9):.2f}" == "2.26" and 6 * two_sided_p(min(ts), 9) < 0.001  # "even after multiplying each by 6"
+
+
+@pytest.mark.slow
+def test_the_t_test_worked_through_in_5_1_is_its_rows_own_calculation():
+    # Fred, 2026-12-13 (#159): "explain a bit better and with some calculations what the t stat and p values mean". The
+    # row with the smallest t, Nearest Car in the evening, re-run on its 10 traffics and worked through step by step.
+    import math
+    import statistics
+
+    from elevator.schedulers import scheduler_named
+    from elevator.simulation import Config, simulate
+    from elevator.traffic import generate
+    from elevator_tools.comparison import critical_t, two_sided_p
+
+    readme = readme_part("### 5.1 The three schedulers compared")
+    config, totals = Config(), {"Lowest Added Time": [], "Nearest Car": []}
+    for seed in range(1, 11):
+        rows = generate("evening", 300, config.floors, 1800, seed)
+        for name, values in totals.items():
+            values.append(simulate(rows, config, scheduler_named(name.lower().replace(" ", "-"), None, False)).summary.total_average)
+    gaps = [near - low for low, near in zip(totals["Lowest Added Time"], totals["Nearest Car"])]
+    for label, figures in (*totals.items(), ("Gap", gaps)):
+        assert f"| {label} | {' | '.join(f'{f:.2f}' for f in figures)} |" in readme, label
+    mean, sd = statistics.fmean(gaps), statistics.stdev(gaps)
+    error, cut = sd / math.sqrt(10), critical_t(9)
+    t, p = mean / error, two_sided_p(mean / error, 9)
+    # Each step written to 4 decimals, and each step's sum done on the written figures gives the written result.
+    m4, sd4, root4, e4, cut4, margin4 = (round(x, 4) for x in (mean, sd, math.sqrt(10), error, cut, cut * error))
+    assert round(sd4 / root4, 4) == e4 and round(m4 / e4, 2) == round(t, 2) and round(cut4 * e4, 4) == margin4
+    assert (round(m4 - margin4, 2), round(m4 + margin4, 2)) == (round(mean - cut * error, 2), round(mean + cut * error, 2))
+    assert f"add up to {sum(gaps):.3f} (before each is rounded); divided by 10, that is **{m4:.4f}** time steps" in readme
+    assert f"about **{sd4:.4f}** time steps from the average" in readme
+    assert f"{sd4:.4f} ÷ √10 = {sd4:.4f} ÷ {root4:.4f} = **{e4:.4f}**" in readme
+    assert f"{m4:.4f} ÷ {e4:.4f} = **{t:.2f}**" in readme
+    assert (f"{m4:.4f} ± {cut4:.4f} × {e4:.4f} = {m4:.4f} ± {margin4:.4f}, so **{mean - cut * error:.2f} to "
+            f"{mean + cut * error:.2f}**") in readme
+    assert f"p = **{p:.7f}**, about 1 chance in {round(1 / p, -5):,.0f}" in readme
+    assert f"At t = {cut:.2f}, p would be {two_sided_p(cut, 9):.2f}" in readme
 
 
 def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:

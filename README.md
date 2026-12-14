@@ -124,7 +124,7 @@ The results are checked in four steps. These are the steps AI evaluation guides 
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (5.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (3.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 278 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 279 tests, run by GitHub on every push and pull request.
 
 3.1, 3.2 and 3.3 use one table: the criterion, how it is checked, the test that checks it (the link opens the test in the code), and the result: ✅ holds, ⚠️ partly, ❌ not done.
 
@@ -177,7 +177,7 @@ All the tests, sorted by what they check; each test is counted once, so the rows
 | **The rules engine**, at random | 11 | [`test_invariants.py`](tests/test_invariants.py), [`test_served_eventually.py`](tests/test_served_eventually.py) |
 | **The traffic generator** | 19 | [`test_traffic.py`](tests/test_traffic.py) |
 | **What is shown**: the command line, tables, charts and animation pages | 85 | [`test_animation_in_browser.py`](tests/test_animation_in_browser.py), [`test_animation_page.py`](tests/test_animation_page.py), [`test_charts.py`](tests/test_charts.py), [`test_command_line.py`](tests/test_command_line.py), [`test_experiments.py`](tests/test_experiments.py) |
-| **The README, the slides and the engine's size** | 41 | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py), [`test_size.py`](tests/test_size.py) |
+| **The README, the slides and the engine's size** | 42 | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py), [`test_size.py`](tests/test_size.py) |
 
 **The rules engine**, by hand
 
@@ -488,12 +488,24 @@ The shortest wait is 1 time step and the shortest total 3 to 4 under every sched
 | Nearest Car, lunchtime | 18.40 shorter | 14.68 to 22.12 | 11.19 | below 0.001 |
 | Round Robin, lunchtime | 27.38 shorter | 25.47 to 29.29 | 32.45 | below 0.001 |
 
-- **The average gap** is how many time steps shorter Lowest Added Time's average total is, averaged over the 10 runs.
-- **The 95% confidence interval** is a range for the average gap over all traffics drawn the same way, not only these 10: a range worked out this way holds the true gap 95 times in 100. $`\color{mediumseagreen}\text{Even the lowest end of every range is above 9 time steps}`$, so the gap is far from 0.
-- **t** is the average gap divided by how much that average would move from one set of 10 runs to another (its standard error). With 10 runs, a t above 2.26 is needed for 95% confidence; here t is 11 to 35.
-- **p** is the chance, if the two schedulers were in fact equally good, that 10 runs would show a t at least this large, one way or the other: a gap this big for how much it varies. Every p is below 0.001, less than 1 chance in 1,000, even after multiplying each by 6 because six comparisons are made at once.
+**One row worked through: Lowest Added Time against Nearest Car, evening**, the row with the smallest t. Each of the 10 traffics (seeds 1 to 10) is run under both schedulers, and the gap is Nearest Car's average total minus Lowest Added Time's:
+
+| Seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Lowest Added Time | 57.85 | 57.01 | 58.48 | 62.31 | 63.18 | 61.44 | 64.07 | 64.14 | 59.53 | 61.99 |
+| Nearest Car | 74.69 | 70.54 | 71.11 | 73.63 | 70.19 | 73.96 | 79.38 | 71.19 | 72.02 | 70.82 |
+| Gap | 16.84 | 13.53 | 12.64 | 11.32 | 7.02 | 12.52 | 15.31 | 7.05 | 12.49 | 8.83 |
+
+1. **The average gap.** The 10 gaps add up to 117.537 (before each is rounded); divided by 10, that is **11.7537** time steps.
+2. **How much the gaps vary.** They run from 7.02 to 16.84: a typical gap is about **3.2806** time steps from the average (their standard deviation).
+3. **The standard error** is how much the average of 10 gaps would move if 10 other traffics were drawn. Averaging cancels part of the scatter, so it is the scatter divided by the square root of the number of runs: 3.2806 ÷ √10 = 3.2806 ÷ 3.1623 = **1.0374** time steps.
+4. **t** is the average gap counted in standard errors: 11.7537 ÷ 1.0374 = **11.33**. The gap is 11 times the amount by which the luck of the draw typically moves it.
+5. **The 95% confidence interval** is 11.7537 ± 2.2622 × 1.0374 = 11.7537 ± 2.3468, so **9.41 to 14.10** time steps. The 2.2622 comes from Student's t table for 10 runs (9 degrees of freedom: 10 − 1): the average of 10 gaps lands within 2.2622 standard errors of the true average gap 95 times in 100. So a range worked out this way holds the true average gap, over all traffics drawn the same way, 95 times in 100.
+6. **p** answers: if Lowest Added Time and Nearest Car were in fact equally good, so that the true gap is 0, how often would 10 runs give a t as far from 0 as 11.33, either way? Here p = **0.0000013**, about 1 chance in 800,000. At t = 2.26, p would be 0.05, 1 chance in 20, the usual line beyond which a gap is called more than chance.
+
+- **Every row, read the same way.** $`\color{mediumseagreen}\text{Even the lowest end of every range is above 9 time steps}`$, so the gap is far from 0. t is 11 to 35, where 2.26 is needed for 95% confidence. Every p is below 0.001, less than 1 chance in 1,000, even after multiplying each by 6 because six comparisons are made at once.
 - **What it does not show.** It says the gap is not the luck of which random traffics were drawn, in this building with this traffic generator. It says nothing about a real building's traffic, or other buildings (those are in [5.2](#52-in-other-buildings)). It also assumes the 10 gaps scatter roughly like a bell curve, which 10 runs cannot confirm. Counting wins (the coin) needs no such assumption, and says the same.
-- **Are 10 runs enough?** Yes: with 50 runs per pattern (`python3 -m elevator compare --seeds 50`), every average gap lands inside its range from 10 runs (Nearest Car, morning: 22.84, inside 20.89 to 25.75).
+- **Are 10 runs enough?** For this conclusion, yes. On 50 traffics per pattern (`python3 -m elevator compare --seeds 50`), the t-test says the same, with ranges less than half as wide (Nearest Car, morning: 21.86 to 23.82, against 20.89 to 25.75 with 10) and t from 27 to 73. With 50 runs the bell-curve assumption also matters much less: an average of 50 gaps scatters close to a bell curve whatever shape the gaps themselves have. The 50 traffics include the 10 above, so this adds runs; it is not a separate check.
 
 *How it was run:* `python3 -m elevator compare --seeds 10` prints one paired t-test line under each table, for each of the other two schedulers.
 
