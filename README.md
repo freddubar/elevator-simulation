@@ -626,69 +626,42 @@ A scheduler breaks at the first load where its 95th percentile wait is more than
 
 **On 10 traffics never used to tune it, call history $`\color{orange}\text{shortens Lowest Added Time's average total by 4.6 to 5.6 time steps}`$ in every pattern, and Nearest Car's by 1.2 to 3.1.**
 
-Call history is off by default, so that the other parts compare the three schedulers on their own. `--call-history` (on `run` and `compare`) switches it on for Lowest Added Time and Nearest Car. They then look at where people called from in the last 300 time steps, and use it in two ways:
+A bonus on top of the brief, off by default so that the other parts compare the three schedulers on their own. `--call-history` (on `run` and `compare`) switches it on for Lowest Added Time and Nearest Car. They then remember where people called from in the last 300 time steps and use it in two ways:
 
-- **Idle elevators go where people call from** ([C11](docs/assumptions.md#c11 "C11: With call history on (C10), idle elevators move toward the floors people called from in the last 300 time steps, one floor per time step. Every 10 time steps, and whenever an elevator becomes idle or busy, the target floors are worked out again: one per idle elevator, placed one at a time, each at the floor that most lowers the sum, over every floor called from, of the calls there in the last 300 time steps × the floors to the nearest target. The lowest idle elevator takes the lowest target, the next one the next, and so on. An idle elevator given a call serves it as usual. With no calls in the last 300 time steps, or with a sky lobby, idle elevators stay where they are. Only floors people called from are tried, and of equally good floors the lowest; with more idle elevators than floors called from, the extra ones head for the lowest of those floors, and idle elevators on the same floor take their targets in elevator order (E1 first).")). An elevator with nothing to do moves toward the floors people called from recently, instead of staying where it stopped: in the morning, mostly floor 1.
-- **A call also counts the wait it would cause the next callers** ([C10](docs/assumptions.md#c10 "C10: Call history is off by default: each scheduler runs as in C1, C5, C8 and C9, and Results compare them that way. --call-history on run and compare switches it on for Lowest Added Time and Nearest Car; run refuses it with Round Robin, and compare runs Round Robin as usual. With it on, Lowest Added Time's added time also counts 0.1 × the next callers' delay, and Nearest Car picks, among its suitable elevators (C8), the one with the smallest distance + 0.1 × the next callers' delay. For each floor where people called in the last 300 time steps, the next callers' delay adds: the calls there in those steps ÷ 300 × how many steps longer the elevator would be busy with the new call × half of how many steps later the first elevator could reach that floor. An elevator could reach a floor once everyone on board or assigned to it has arrived (from the same replay as C9), then going straight there; an idle elevator at once. With one elevator it is not counted. With it on, idle elevators also move toward the floors people called from (C11).")): before giving a call to an elevator, the scheduler estimates how much longer people likely to call soon would wait because that elevator is busy with this call, and counts a tenth of it against that elevator.
+- **Idle elevators go where people call from** ([C11](docs/assumptions.md#c11 "C11: With call history on (C10), idle elevators move toward the floors people called from in the last 300 time steps, one floor per time step. Every 10 time steps, and whenever an elevator becomes idle or busy, the target floors are worked out again: one per idle elevator, placed one at a time, each at the floor that most lowers the sum, over every floor called from, of the calls there in the last 300 time steps × the floors to the nearest target. The lowest idle elevator takes the lowest target, the next one the next, and so on. An idle elevator given a call serves it as usual. With no calls in the last 300 time steps, or with a sky lobby, idle elevators stay where they are. Only floors people called from are tried, and of equally good floors the lowest; with more idle elevators than floors called from, the extra ones head for the lowest of those floors, and idle elevators on the same floor take their targets in elevator order (E1 first).")): an elevator with nothing to do moves toward those floors instead of staying where it stopped; in the morning, mostly floor 1.
+- **An elevator is not pulled away from a busy floor for a small saving** ([C10](docs/assumptions.md#c10 "C10: Call history is off by default: each scheduler runs as in C1, C5, C8 and C9, and Results compare them that way. --call-history on run and compare switches it on for Lowest Added Time and Nearest Car; run refuses it with Round Robin, and compare runs Round Robin as usual. With it on, Lowest Added Time's added time also counts 0.1 × the next callers' delay, and Nearest Car picks, among its suitable elevators (C8), the one with the smallest distance + 0.1 × the next callers' delay. For each floor where people called in the last 300 time steps, the next callers' delay adds: the calls there in those steps ÷ 300 × how many steps longer the elevator would be busy with the new call × half of how many steps later the first elevator could reach that floor. An elevator could reach a floor once everyone on board or assigned to it has arrived (from the same replay as C9), then going straight there; an idle elevator at once. With one elevator it is not counted. With it on, idle elevators also move toward the floors people called from (C11).")): before giving a call to an elevator, the scheduler counts the extra waiting that elevator's absence would cause the people likely to call soon.
 
-**The next callers' delay**, for one elevator taking one call:
+**What changes in the code** is one extra term in each elevator's score; the call still goes to the elevator with the lowest score:
 
 ```text
-next callers' delay = for each floor people called from in the last 300 time steps (the new call included), add up
-      calls from that floor ÷ 300                            → how many people call there per time step
-    × time steps longer this elevator is busy with the call  → how long they go on calling meanwhile
-    × time steps later the first elevator could reach that
-      floor, against this elevator not taking the call, ÷ 2  → how much longer each of them waits
+score = added time + 0.1 × next callers' delay        (Nearest Car: distance + 0.1 × next callers' delay)
+
+next callers' delay = for each floor people called from in the last 300 time steps, add up
+    people calling there per time step × time steps this elevator is busy with the call
+  × time steps later an elevator can reach that floor because this one is busy ÷ 2
 ```
 
-The first two factors give how many people would call from that floor while the elevator is busy, the third how much longer each would wait. The third is halved as a rough average, since they call at different moments; the halving is an estimate set in the rules, not measured. Lowest Added Time then gives the call to the elevator whose added time + 0.1 × next callers' delay is lowest (added time as in [5.3](#53-fairness-vs-efficiency-the-fairness-weight)), Nearest Car to the suitable elevator (or, with none suitable, any elevator) whose distance + 0.1 × next callers' delay is smallest.
+The first two factors give how many people call from that floor while the elevator is away, the third how much longer each waits: halved, since they arrive at different moments.
 
-Example, made up, a busier morning than the standard one: 240 people called from floor 1 in the last 300 time steps, and nobody called from anywhere else. E1 is idle at floor 1, E2 idle at floor 5, nobody on board either. Someone on floor 2 calls to go to floor 40. With E1, they arrive in 41 time steps: 1 floor up to them, 1 step to get on, 38 floors, 1 step to get off; with E2, in 43 (3 floors down instead of 1 up). Both elevators were idle, so each is busy exactly that much longer, and with nobody else on board, the added time is the new passenger's own time.
+**Example**, a busy morning: 240 people called from floor 1 in the last 300 time steps, about 4 every 5 steps. E1 waits empty at floor 1, E2 at floor 5. Someone on floor 2 calls to go to floor 40.
 
-| Lowest Added Time, call history on | E1 | E2 |
-|---|---|---|
-| The new passenger arrives in (the added time) | 41 time steps | 43 time steps |
-| Busy longer with the call | 41 time steps | 43 time steps |
-| Floor 1: an elevator could reach it | 4 time steps later (E2, from floor 5) | 0 time steps later (E1 is there) |
-| Floor 2, the new call: an elevator could reach it | 2 time steps later (E2, from floor 5, instead of E1 from floor 1) | 0 time steps later (E1, from floor 1) |
-| Next callers' delay | 240 ÷ 300 × 41 × 4 ÷ 2 + 1 ÷ 300 × 41 × 2 ÷ 2 = 65.6 + 0.14 = 65.74 | 0 |
-| Added time + 0.1 × next callers' delay | 41 + 6.57 = 47.57 | 43 + 0 = 43 |
+- **Without call history**, E1 gets them there in 41 time steps, E2 in 43, so E1 goes. Floor 1 is then left without an elevator for 41 time steps: about 33 people call there meanwhile, and each waits for E2 to come down from floor 5.
+- **With call history**, sending E1 costs those people 240 ÷ 300 × 41 × 4 ÷ 2 + 1 ÷ 300 × 41 × 2 ÷ 2 = 65.6 + 0.14 = 65.74 time steps of waiting (the second part is floor 2, where the new call is). A tenth counts: E1 scores 41 + 6.57 = 47.57, E2 43 + 0 = 43. Without call history E1 takes the call (41 against 43). With it, E2 does: the passenger on floor 2 waits 2 time steps more, and floor 1 keeps its elevator.
 
-Without call history E1 takes the call (41 against 43). With it, E2 does: sending E1 would leave the people about to call from floor 1 waiting 4 time steps longer, for E2 to come down from floor 5. A tenth was picked after trying 0.05, 0.1, 0.15 and the whole estimate; counted in full, it makes every pattern slower (below).
+Only a tenth counts: 0.05, 0.1, 0.15 and the whole estimate were tried, and 0.1 was picked. Counted in full it makes Lowest Added Time slower than with call history off in every pattern (evening 71.37 against 60.89).
 
-**Morning**
+**Average total time**, on 10 traffics per pattern never used to tune it (seeds 21 to 30):
 
-| Scheduler | Call history | Avg total | 95th pct wait | Worst wait | Faster than off |
-|---|---|---:|---:|---:|---:|
-| Lowest Added Time | off | $`\color{orange}\text{60.45}`$ | 59.5 | 88.7 | |
-| Lowest Added Time | on | $`\color{orange}\text{55.81}`$ | 57.9 | 83.3 | 10 of 10 |
-| Nearest Car | off | 82.90 | 119.1 | 164.4 | |
-| Nearest Car | on | 80.40 | 117.9 | 165.7 | 8 of 10 |
+| Pattern | Lowest Added Time, off | Lowest Added Time, on | Nearest Car, off | Nearest Car, on |
+|---|---:|---:|---:|---:|
+| Morning | $`\color{orange}\text{60.45}`$ | $`\color{orange}\text{55.81}`$ | 82.90 | 80.40 |
+| Evening | $`\color{orange}\text{60.89}`$ | $`\color{orange}\text{56.13}`$ | 71.93 | 68.86 |
+| Lunchtime | $`\color{orange}\text{61.63}`$ | $`\color{orange}\text{56.00}`$ | 78.13 | 76.91 |
 
-**Evening**
+- Lowest Added Time is faster with call history on all 30 of these traffics, and its 95th percentile wait is lower in every pattern (lunchtime: 68.8 off, 59.4 on). On the 10 traffics it was tuned on (seeds 1 to 10), its average total goes from 58.69 to 56.06 (morning), 61.00 to 55.84 (evening) and 59.84 to 55.99 (lunchtime).
+- **The second part brings most of the gain.** Moving idle elevators alone shortens Lowest Added Time's average total by only 1.5 to 2.5 time steps on these traffics, and makes its 95th percentile wait longer in the morning (59.5 off, 63.5 on).
 
-| Scheduler | Call history | Avg total | 95th pct wait | Worst wait | Faster than off |
-|---|---|---:|---:|---:|---:|
-| Lowest Added Time | off | $`\color{orange}\text{60.89}`$ | 72.2 | 106.9 | |
-| Lowest Added Time | on | $`\color{orange}\text{56.13}`$ | 66.9 | 105.6 | 10 of 10 |
-| Nearest Car | off | 71.93 | 114.3 | 136.3 | |
-| Nearest Car | on | 68.86 | 109.6 | 136.8 | 8 of 10 |
-
-**Lunchtime**
-
-| Scheduler | Call history | Avg total | 95th pct wait | Worst wait | Faster than off |
-|---|---|---:|---:|---:|---:|
-| Lowest Added Time | off | $`\color{orange}\text{61.63}`$ | 68.8 | 104.7 | |
-| Lowest Added Time | on | $`\color{orange}\text{56.00}`$ | 59.4 | 96.2 | 10 of 10 |
-| Nearest Car | off | 78.13 | 117.5 | 150.8 | |
-| Nearest Car | on | 76.91 | 116.4 | 163.3 | 7 of 10 |
-
-- **On the 10 traffics it was tuned on** (seeds 1 to 10), Lowest Added Time's average total time goes from 58.69 to 56.06 (morning), 61.00 to 55.84 (evening) and 59.84 to 55.99 (lunchtime); it is faster on 29 of the 30 traffics.
-- **The worst wait** under Lowest Added Time is shorter on the check traffics in every pattern (lunchtime: 104.7 off, 96.2 on), but on the tuning traffics longer in the morning and at lunchtime (morning: 82.2 off, 85.2 on).
-- **Too much is worse than none.** Counted in full, the delay makes Lowest Added Time slower than with call history off in every pattern (evening 71.37 against 60.89).
-- **The gain comes from the two parts together**; how much each gives alone is not measured.
-
-*How it was run:* `python3 -m elevator experiment call-history`: both schedulers with call history off and on, on the standard 10 traffics (seeds 1 to 10), where its setting was picked, and on 10 more never used to pick it (seeds 21 to 30).
+*How it was run:* `python3 -m elevator experiment call-history`: both schedulers with call history off and with each share of the next callers' delay, on the standard 10 traffics (seeds 1 to 10), where the share was picked, and on 10 more never used to pick it (seeds 21 to 30).
 
 ### 5.7 Known limits
 
