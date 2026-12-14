@@ -97,12 +97,12 @@ def test_the_slides_and_the_readme_say_what_the_model_leaves_out_in_the_same_wor
 
 
 def test_the_call_history_bars_are_the_results_tables_traffics_as_the_readme_states_them():
-    # Off is slide 6's Lowest Added Time on the same traffics; off and on are README 5.7's "X to Y (pattern)".
+    # Off is slide 6's Lowest Added Time on the same traffics; off and on are README 5.6's "X to Y (pattern)".
     html = SLIDES.read_text(encoding="utf-8")
     table = dict(re.findall(r'<tr><td>(\w+)</td><td class="best">([\d.]+)</td>', html))
     bars = {(pattern, switch): figure for pattern, switch, figure in
             re.findall(r'<span>(\w+), (off|on)</span><div class="bar[^"]*">([\d.]+)</div>', html)}
-    readme = (ROOT / "README.md").read_text(encoding="utf-8").split("### 5.7 With call history\n")[1].split("\n### ")[0]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8").split("### 5.6 With call history\n")[1].split("\n### ")[0]
     stated = {pattern.capitalize(): (off, on) for off, on, pattern in
               re.findall(r"([\d.]+) to ([\d.]+) \((morning|evening|lunchtime)\)", readme)}
     assert sorted(table) == sorted(stated) == ["Evening", "Lunchtime", "Morning"]
@@ -123,7 +123,7 @@ def test_the_headline_on_slide_1_and_atop_the_readme_follows_the_results_tables(
         shorter = [1 - float(table[p, "Lowest Added Time"][column]) / float(table[p, "Nearest Car"][column])
                    for p in ("Morning", "Evening", "Lunchtime")]
         assert f"{words} {round(100 * min(shorter))}–{round(100 * max(shorter))}%" in HEADLINE
-    rows = {row[0].strip("*"): row[1:] for row in pattern_tables(readme_part("### 5.5 Elevators needed"))["Morning"][1:]}
+    rows = {row[0].strip("*"): row[1:] for row in pattern_tables(readme_part("### 5.5 Elevators needed and the breaking point"))["Morning"][1:]}
     assert float(rows["3 (default)"][0]) < float(rows["6"][1])  # morning: Lowest Added Time with 3 against Nearest Car with 6
     html = SLIDES.read_text(encoding="utf-8")
     opening = re.search(r'<section class="opening">(.*?)</section>', html, re.S).group(1)
