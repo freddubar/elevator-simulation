@@ -2,7 +2,7 @@
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again), re-run; and the breaking points in 5.6,
-worked out by rule F7 from the section's own tables and shown in orange; the tables in 5.1 (with its paired t-tests), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
+worked out by rule F7 from the section's own tables and shown in orange, and its bold line's worst waits from its table; the tables in 5.1 (with its paired t-tests), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
 section 5, a conclusion and the figures it rests on in orange, with no folded table; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
 and their picture, its one table shape in 3.1 to 3.3, 3.2's checks that the comparison is fair, 5.1's questions on how far to trust it, answered in words with its own figures, and 3.4's rows, sorted by what they check, each with its count and test files; 3.5's gaps, with the tests' own sizes; section 4's samples, re-run from their commands, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
@@ -95,8 +95,7 @@ def test_each_row_of_section_3_4_counts_the_tests_in_its_files():
 
 
 def test_the_fairness_weight_section_quotes_its_chart():
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("### 5.3 Fairness vs efficiency: the fairness weight\n")[1].split("\n### ")[0]
+    section = readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
     assert "(docs/figures/weight-tradeoff.svg)" in section
     assert "| Traffic | Weight |" not in section  # the chart replaced the table (Fred, 2026-12-08)
     assert "evening 95th percentile wait is 89.8 time steps, against 73.2 at weight 1" in section
@@ -262,7 +261,7 @@ def test_the_breaking_points_in_the_readme_follow_the_rule_on_its_own_table():
     points = {f"{pattern.lower()} {name}": breaking_point([(float(row[0]), float(row[i + 1])) for row in table[1:]])
               for pattern, table in tables.items() for i, name in enumerate(names)}
     # #155: in orange, each scheduler's breaking point and nothing else
-    raw = pattern_tables((ROOT / "README.md").read_text(encoding="utf-8").split("\n### 5.6 ")[1].split("\n### ")[0], strip=False)
+    raw = pattern_tables(readme_part("### 5.6 Breaking point", raw=True), strip=False)
     orange = {f"{pattern.lower()} {names[i - 1]}": float(row[0]) for pattern, table in raw.items() for row in table[1:]
               for i, cell in enumerate(row) if ORANGE.fullmatch(cell)}
     assert orange == {column: point for column, point in points.items() if point}
@@ -309,9 +308,9 @@ def pia_example() -> list[tuple[int, str, int, int]]:
         return [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(file)]
 
 
-def readme_part(heading: str) -> str:
-    """The README from a heading to the next heading of the same or a higher level, as a reader sees it."""
-    text = readme_as_read()
+def readme_part(heading: str, raw: bool = False) -> str:
+    """The README from a heading to the next heading of the same or a higher level, as a reader sees it, or as written."""
+    text = (ROOT / "README.md").read_text(encoding="utf-8") if raw else readme_as_read()
     level = heading.split(" ")[0]
     start = text.index(f"\n{heading}\n")
     stop = re.search(rf"\n#{{1,{len(level)}}} ", text[start + 1:])
@@ -701,11 +700,11 @@ def test_each_results_part_shows_a_conclusion_and_the_figures_it_rests_on_in_ora
     # Fred, 2026-12-13 (#155): "highlight certain metrics in a color (say orange) and underline in orange the text with the
     # conclusion", and "no need to fold the table". GitHub colours text only in its maths, $`\color{orange}\text{…}`$, and
     # draws no underline there, so the conclusion is orange text too.
-    raw = (ROOT / "README.md").read_text(encoding="utf-8")
-    results = raw.split("\n## 5. Results\n")[1].split("\n## 6. ")[0]
-    for number in range(1, 8):
-        lines = results.split(f"\n### 5.{number} ")[1].split("\n### ")[0].splitlines()
-        assert any(ORANGE.search(line) for line in lines if not line.startswith("|")), f"5.{number}: no conclusion in orange"
-        assert any(ORANGE.search(line) for line in lines if line.startswith("|")), f"5.{number}: no figure in orange"
+    raw, results = (ROOT / "README.md").read_text(encoding="utf-8"), readme_part("## 5. Results", raw=True)
+    for heading in re.findall(r"^### 5\.[1-7] .*$", results, re.M):
+        lines = readme_part(heading, raw=True).splitlines()
+        bold = next(line for line in lines if line.startswith("**"))  # the part's answer line
+        figures = [line for line in lines if line.startswith("|" if "5.3" not in heading else "- **The trade-off")]  # 5.3: its chart
+        assert ORANGE.search(bold) and any(ORANGE.search(line) for line in figures), heading
     assert "<details>" not in results and "<table>" not in results
     assert raw.count("$`") == raw.count("`$") == len(ORANGE.findall(raw)), "a maths span in the README that is not orange text"

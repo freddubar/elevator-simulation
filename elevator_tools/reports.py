@@ -81,10 +81,10 @@ def format_comparison(results: list[tuple[str, SimulationResult]], first_column:
     return _table(rows) + "\n" + BEST_POSSIBLE.format(summaries[0].best_possible_average, "")
 
 
-def format_seed_comparison(figures: list[AcrossRuns], tests: list[PairedTest] = ()) -> str:
+def format_seed_comparison(figures: list[AcrossRuns], tests: list[PairedTest]) -> str:
     """One row per scheduler, summarising several runs (one per seed) on the same building: the brief's summary
-    statistics (D4) averaged over the runs, then the shortest wait and total in any run, and the median wait and the
-    times left behind, averaged over the runs."""
+    statistics (D4) averaged over the runs, then the shortest wait and total in any run, the median wait and the
+    times left behind, averaged over the runs, and a paired t-test line for each other scheduler (none for one run)."""
     header = ("scheduler", "avg wait", "avg in elevator", "avg total", "worst wait", "worst total", "vs best", "best in")
     rows = [header] + [
         (
@@ -102,7 +102,7 @@ def format_seed_comparison(figures: list[AcrossRuns], tests: list[PairedTest] = 
         f"Median wait and times left behind, averaged over the runs: {medians_and_left_behind}",
         BEST_POSSIBLE.format(figures[0].best_possible_average, f"; average of the {runs} runs"),
         *(
-            f"Paired t-test, {figures[0].scheduler} against {test.against}: average total {test.mean:.2f} shorter per run, "
+            f"Paired t-test, {figures[0].scheduler} against {test.against}: average total {test.gap:.2f} shorter per run, "
             f"95% confidence interval {test.low:.2f} to {test.high:.2f}, t = {test.t:.2f} with {test.runs - 1} degrees of "
             f"freedom, p {'< 0.001' if test.p < 0.001 else f'= {test.p:.3f}'}"
             for test in tests

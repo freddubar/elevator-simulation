@@ -67,8 +67,8 @@ class PairedTest:
 
     against: str
     runs: int
-    mean: float  # the other's average total minus the first one's, averaged over the runs
-    low: float  # 95% confidence interval for that mean
+    gap: float  # the other's average total minus the first one's, averaged over the runs
+    low: float  # 95% confidence interval for that gap
     high: float
     t: float
     p: float  # two-sided
@@ -82,10 +82,10 @@ def paired_tests(runs: list[list[tuple[str, SimulationResult]]]) -> list[PairedT
     tests = []
     for i, (name, _) in enumerate(runs[0][1:], start=1):
         gaps = [run[i][1].summary.total_average - run[0][1].summary.total_average for run in runs]
-        mean, error = statistics.fmean(gaps), statistics.stdev(gaps) / math.sqrt(count)
-        t = mean / error if error else math.copysign(math.inf, mean) if mean else 0.0  # every gap the same
+        gap, error = statistics.fmean(gaps), statistics.stdev(gaps) / math.sqrt(count)
+        t = gap / error if error else math.copysign(math.inf, gap) if gap else 0.0  # every gap the same
         margin = critical_t(count - 1) * error
-        tests.append(PairedTest(name, count, mean, mean - margin, mean + margin, t, two_sided_p(t, count - 1)))
+        tests.append(PairedTest(name, count, gap, gap - margin, gap + margin, t, two_sided_p(t, count - 1)))
     return tests
 
 
@@ -104,10 +104,10 @@ def two_sided_p(t: float, df: int) -> float:
     return max(0.0, 1 - inside)
 
 
-def critical_t(df: int, p: float = 0.05) -> float:
-    """The t whose two-sided p is `p`: 2.262 for 9 degrees of freedom at 0.05."""
+def critical_t(df: int) -> float:
+    """The t whose two-sided p is 0.05, for a 95% confidence interval: 2.262 for 9 degrees of freedom."""
     low, high = 0.0, 1000.0
     for _ in range(100):
         middle = (low + high) / 2
-        low, high = (middle, high) if two_sided_p(middle, df) > p else (low, middle)
+        low, high = (middle, high) if two_sided_p(middle, df) > 0.05 else (low, middle)
     return low

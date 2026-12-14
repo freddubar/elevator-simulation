@@ -18,7 +18,7 @@ Figures set side by side to be compared (on a slide, in a table, in one sentence
 
 ## Orange marks what a conclusion rests on
 
-In each part of the README's Results, a conclusion is orange in its words and the figures it rests on are orange in its table, and nothing else is: an orange figure no orange words use, or orange words whose figures no table shows, is a finding. GitHub colours text only through its maths, `$`\color{orange}\text{…}`$` (`%` written `\%`), and draws no underline there, so the words are orange too (Fred, #155: "highlight certain metrics in a color (say orange) and underline in orange the text with the conclusion").
+In each part of the README's Results, a conclusion is orange in its words and the figures it rests on are orange in its table (where a chart shows them instead, as in 5.3, in the bullet that quotes the chart), and nothing else is but the key line under the set-up: an orange figure no orange words use, or orange words whose figures are nowhere orange, is a finding. A made-up example is not a result. GitHub colours text only through its maths, `$`\color{orange}\text{…}`$` (`%` written `\%`), and draws no underline there, so the words are orange too (Fred, #155: "highlight certain metrics in a color (say orange) and underline in orange the text with the conclusion").
 
 ## Section 3 checks; Results analyses
 

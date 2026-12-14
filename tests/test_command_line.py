@@ -1,6 +1,8 @@
-"""The command line, once: the brief's sample with default settings."""
+"""The command line, once: the brief's sample with default settings; and the paired t-test `compare --seeds` prints,
+checked against Student's t."""
 
 import csv
+import math
 import re
 import statistics
 import subprocess
@@ -265,16 +267,18 @@ def test_compare_over_many_seeds_summarises_each_scheduler_across_the_runs():
         in out
     )
     # #155: a paired t-test of the first scheduler against each other one, run by run on the same passengers; 3.182 is
-    # Student's t for 95% with 3 degrees of freedom, from the printed tables.
+    # Student's t for 95% with 3 degrees of freedom, from the printed tables, and with 3 degrees of freedom the two-sided
+    # p is 1 - 2/pi x (a + sin a cos a), a = atan(t / sqrt 3) (Abramowitz and Stegun 26.7.3). Here p is 0.068 and 0.033.
     for other in names[1:]:
         gaps = [run[other].total_average - run["lowest-added-time"].total_average for run in runs]
-        mean, error = statistics.fmean(gaps), statistics.stdev(gaps) / 2
-        line = next(line for line in out.splitlines() if line.startswith(f"Paired t-test, lowest-added-time against {other}:"))
-        assert line.startswith(
-            f"Paired t-test, lowest-added-time against {other}: average total {mean:.2f} shorter per run, "
-            f"95% confidence interval {mean - 3.182 * error:.2f} to {mean + 3.182 * error:.2f}, t = {mean / error:.2f} "
-            "with 3 degrees of freedom, p "
-        ), line
+        gap, error = statistics.fmean(gaps), statistics.stdev(gaps) / 2
+        angle = math.atan(gap / error / math.sqrt(3))
+        p = 1 - 2 / math.pi * (angle + math.sin(angle) * math.cos(angle))
+        assert (
+            f"Paired t-test, lowest-added-time against {other}: average total {gap:.2f} shorter per run, "
+            f"95% confidence interval {gap - 3.182 * error:.2f} to {gap + 3.182 * error:.2f}, t = {gap / error:.2f} "
+            f"with 3 degrees of freedom, p = {p:.3f}"
+        ) in out.splitlines()
 
 
 def test_compare_over_many_seeds_starts_at_the_chosen_seed_counts_ties_and_checks_its_options(tmp_path):
@@ -286,6 +290,9 @@ def test_compare_over_many_seeds_starts_at_the_chosen_seed_counts_ties_and_check
     assert [line.split(" (")[0] for line in out.splitlines() if line.startswith("Traffic:")] == [
         f"Traffic: {pattern}, 1 passengers over 10 time steps, seeds 4-5" for pattern in ("morning", "evening", "lunchtime")
     ]
+    # One run gives no paired t-test (#155): it needs at least 2 runs to see how much the gap varies.
+    single = compare("--passengers", "20", "--duration", "150", "--seeds", "1")
+    assert single.returncode == 0 and "Paired t-test" not in single.stdout
     # One passenger: every scheduler gives the same time, so each is counted best in both runs.
     assert [line.split()[-3:] for line in out.splitlines() if line.startswith(("lowest", "nearest", "round"))] == [
         ["2", "of", "2"]
