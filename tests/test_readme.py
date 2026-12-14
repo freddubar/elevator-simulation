@@ -114,6 +114,31 @@ def test_the_fairness_weight_section_quotes_its_chart():
         assert label in chart, label
 
 
+def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_and_concludes_after_the_chart():
+    # Fred, 14 Dec (#164): the weight introduced through the formula, shown whole (2.1's line, which fits GitHub's
+    # page); the example is Cara's from 2.1; "Weight 1 stays the default" is "a conclusion we draw after the graphs".
+    from elevator.schedulers import LowestAddedTime
+    from elevator.simulation import Config, simulate
+
+    section = readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
+    formula = "```text\nadded time = the new passenger's time + weight × (each other passenger's delay, added up)\n```"
+    order = [section.index(formula), section.index("| Weight | E1's added time: 8 + weight × 4 | E2's added time: 10 + weight × 0 | Cara gets |"),
+             section.index("(docs/figures/weight-tradeoff.svg)"), section.index("**Weight 1 stays the default:")]
+    assert order == sorted(order), "formula, then Cara's table, then the chart, then the conclusion"
+    for line in ("| 0 | 8 + 0 × 4 = 8 | 10 + 0 × 0 = 10 | E1 |", "| 0.25 | 8 + 0.25 × 4 = 9 | 10 + 0.25 × 0 = 10 | E1 |",
+                 "| 1 (default) | 8 + 1 × 4 = 12 | 10 + 1 × 0 = 10 | E2 |"):
+        assert line in section, line
+    assert "At weight 0, Cara arrives at step 12 and Anna and Ben at step 17; at weight 1, Cara at step 14 and Anna and Ben at step 15." in section
+
+    cara = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)]
+    def run(weight, requests=cara):
+        return simulate(requests, Config(elevators=2), LowestAddedTime(weight=weight)).passengers
+    assert {p.arrived for p in run(1, cara[:2]).values()} == {15}  # Anna and Ben with nobody else
+    assert [(run(w)["Cara"].elevator, run(w)["Cara"].total, run(w)["Anna"].arrived) for w in (0, 0.25, 1)] == [
+        ("E1", 8, 17), ("E1", 8, 17), ("E2", 10, 15)]  # in E1 she delays Anna and Ben 2 steps each: 4 in all
+    assert (run(0)["Cara"].arrived, run(1)["Cara"].arrived, run(1)["Ben"].arrived) == (12, 14, 15)
+
+
 def test_the_readme_is_numbered_with_the_brief_last():
     # Owner, 2026-12-09 (#79): numbered sections, the Bonus parts inside Results, the brief's checklist at the very bottom.
     readme = (ROOT / "README.md").read_text(encoding="utf-8")

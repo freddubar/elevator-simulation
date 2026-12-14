@@ -124,7 +124,7 @@ The results are checked in four steps. These are the steps AI evaluation guides 
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (5.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (3.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 281 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 282 tests, run by GitHub on every push and pull request.
 
 3.1, 3.2 and 3.3 use one table: the criterion, how it is checked, the test that checks it (the link opens the test in the code), and the result: ✅ holds, ⚠️ partly, ❌ not done.
 
@@ -177,7 +177,7 @@ All the tests, sorted by what they check; each test is counted once, so the rows
 | **The rules engine**, at random | 11 | [`test_invariants.py`](tests/test_invariants.py), [`test_served_eventually.py`](tests/test_served_eventually.py) |
 | **The traffic generator** | 19 | [`test_traffic.py`](tests/test_traffic.py) |
 | **What is shown**: the command line, tables, charts and animation pages | 85 | [`test_animation_in_browser.py`](tests/test_animation_in_browser.py), [`test_animation_page.py`](tests/test_animation_page.py), [`test_charts.py`](tests/test_charts.py), [`test_command_line.py`](tests/test_command_line.py), [`test_experiments.py`](tests/test_experiments.py) |
-| **The README, the slides and the engine's size** | 44 | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py), [`test_size.py`](tests/test_size.py) |
+| **The README, the slides and the engine's size** | 45 | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py), [`test_size.py`](tests/test_size.py) |
 
 **The rules engine**, by hand
 
@@ -543,23 +543,25 @@ Average total time under Lowest Added Time against Nearest Car, and how much sho
 
 ### 5.3 Fairness vs efficiency: the fairness weight
 
-**Weight 1 stays the default: it gives $`\color{orange}\text{the shortest worst wait in morning and lunchtime traffic}`$, while a lower weight would save at most 1.2 time steps on the average total.**
+The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait and worst wait (nobody left far behind). Lowest Added Time makes that trade-off at every call, through the weight in its formula ([2.1](#21-lowest-added-time)):
 
-The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait and worst wait (nobody left far behind). Lowest Added Time makes that trade-off at every call. For each elevator it works out
-
-```
-added time = the new passenger's own time + weight × the delay to the people already in that elevator
+```text
+added time = the new passenger's time + weight × (each other passenger's delay, added up)
 ```
 
-and gives the call to the elevator whose added time is lowest. Weight 0 ignores the delay to others, 1 (the default) counts it as much as the new passenger's own time, and 8 counts it eight times. The scheduler never sees the average or the long waits: the weight only decides whom to favour, below 1 the new passenger, above 1 the people already assigned. At every weight, no overbooking applies as well ([C12](docs/assumptions.md#c12 "C12: Lowest Added Time does not overbook: it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind more times with it than without; among the other elevators it picks the elevator whose added time is lowest (C5). If every elevator would, it picks the elevator whose added time is lowest among them all. The new passenger may be the one left behind: they called last. This holds at every weight; with one elevator there is no choice.")): a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would.
+For each elevator, the new passenger's time is how many time steps after their call they would arrive, and each other passenger's delay is how many steps later someone already assigned to that elevator would arrive with the new call than without it. The call goes to the elevator whose added time is lowest. The weight says how much the delay to others counts: at 0 not at all, at 1 (the default) as much as the new passenger's own time, at 8 eight times as much. Below 1 the scheduler favours the new passenger, above 1 the people already assigned; it never sees the average or the long waits. At every weight, no overbooking applies as well ([C12](docs/assumptions.md#c12 "C12: Lowest Added Time does not overbook: it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind more times with it than without; among the other elevators it picks the elevator whose added time is lowest (C5). If every elevator would, it picks the elevator whose added time is lowest among them all. The new passenger may be the one left behind: they called last. This holds at every weight; with one elevator there is no choice.")): a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would.
 
-Example: in E1 the new passenger would arrive in 20 time steps, but E1's extra stops would delay the people already in it by 12 time steps in all; in E2 they would arrive in 30, and E2 has nobody to delay.
+**Example:** Cara's call from [2.1](#21-lowest-added-time), at three weights. In E1 she would arrive 8 time steps after calling, and Anna and Ben, already riding E1, would each arrive 2 steps later than without her: 4 in all. In E2 she would arrive 10 steps after calling, and nobody would be delayed.
 
-| Weight | E1 | E2 | The call goes to |
+| Weight | E1's added time: 8 + weight × 4 | E2's added time: 10 + weight × 0 | Cara gets |
 |---|---|---|---|
-| 0 | 20 + 0 × 12 = 20 | 30 + 0 × 0 = 30 | E1 |
-| 0.5 | 20 + 0.5 × 12 = 26 | 30 + 0.5 × 0 = 30 | E1 |
-| 1 (default) | 20 + 1 × 12 = 32 | 30 + 1 × 0 = 30 | E2 |
+| 0 | 8 + 0 × 4 = 8 | 10 + 0 × 0 = 10 | E1 |
+| 0.25 | 8 + 0.25 × 4 = 9 | 10 + 0.25 × 0 = 10 | E1 |
+| 1 (default) | 8 + 1 × 4 = 12 | 10 + 1 × 0 = 10 | E2 |
+
+At weight 0, Cara arrives at step 12 and Anna and Ben at step 17; at weight 1, Cara at step 14 and Anna and Ben at step 15.
+
+The same choice over whole days of traffic: the standard set-up at weights 0 to 8, one line per traffic pattern.
 
 ![Average total time, 95th percentile wait and worst wait at each fairness weight, one line per traffic pattern](docs/figures/weight-tradeoff.svg)
 
@@ -567,6 +569,8 @@ Example: in E1 the new passenger would arrive in 20 time steps, but E1's extra s
 - **The trade-off is in the worst wait.** Weight 0.25 or 0.5 gives a slightly lower average total (morning: 58.18 at weight 0.25, against 58.69), weight 1 a shorter worst wait (morning: $`\color{orange}\text{82.2}`$, against $`\color{orange}\text{92.5}`$ at weight 0.25; lunchtime: $`\color{orange}\text{98.4}`$, against $`\color{orange}\text{112.2}`$).
 - **Ignoring the delay to others makes the long waits longer.** At weight 0, the evening 95th percentile wait is 89.8 time steps, against 73.2 at weight 1.
 - **Counting it too heavily slows everyone.** At weight 8, the morning average total time is 68.14 time steps, against 58.69 at weight 1.
+
+**Weight 1 stays the default: it gives $`\color{orange}\text{the shortest worst wait in morning and lunchtime traffic}`$, while a lower weight would save at most 1.2 time steps on the average total.**
 
 *How it was run:* `python3 -m elevator experiment weights`: Lowest Added Time at weights 0, 0.25, 0.5, 1, 2, 4 and 8, the standard set-up. `python3 -m elevator charts` draws the chart from the same runs.
 
