@@ -2,7 +2,7 @@
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again), re-run; 5.6 kept short, its bold line's
-worst waits from its one table; the tables in 5.1 (with its paired t-tests), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
+worst waits from its one table; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
 section 5, each fact in a colour of its own shared only by the few figures that show it, with no folded table; the scheduler
 names capitalised in every file; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
@@ -481,7 +481,7 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
     assert len(tests) == 6 and {row[0]: row[1:] for row in rows} == tests, "README 5.1's t-tests no longer match the command"
     lows, ts = [float(test[1].split()[0]) for test in tests.values()], [float(test[2]) for test in tests.values()]
     assert f"Even the lowest end of every range is above {int(min(lows))} time steps" in readme
-    assert f"t is {int(min(ts))} to {int(max(ts))}, where 2.26 is needed for 95% confidence" in readme
+    assert f"t is {int(min(ts))} to {int(max(ts))}, where above 2.26 gives p below 0.05" in readme
     from elevator_tools.comparison import critical_t, two_sided_p
     assert f"{critical_t(9):.2f}" == "2.26" and 6 * two_sided_p(min(ts), 9) < 0.001  # "even after multiplying each by 6"
 
@@ -489,23 +489,25 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
 @pytest.mark.slow
 def test_the_t_test_worked_through_in_5_1_is_its_rows_own_calculation():
     # Fred, 2026-12-13 (#159): "explain a bit better and with some calculations what the t stat and p values mean". The
-    # row with the smallest t, Nearest Car in the evening, re-run on its 10 traffics and worked through step by step.
+    # row whose range starts lowest, Nearest Car in the evening, re-run on its 10 traffics and worked through step by step.
     import math
     import statistics
 
     from elevator.schedulers import scheduler_named
     from elevator.simulation import Config, simulate
     from elevator.traffic import generate
+    from elevator_tools.cli import TRAFFIC_DEFAULTS
     from elevator_tools.comparison import critical_t, two_sided_p
+    from elevator_tools.reports import SCHEDULER_NAMES
 
     readme = readme_part("### 5.1 The three schedulers compared")
-    config, totals = Config(), {"Lowest Added Time": [], "Nearest Car": []}
+    config, totals = Config(), {"lowest-added-time": [], "nearest-car": []}
     for seed in range(1, 11):
-        rows = generate("evening", 300, config.floors, 1800, seed)
+        rows = generate("evening", TRAFFIC_DEFAULTS["passengers"], config.floors, TRAFFIC_DEFAULTS["duration"], seed)
         for name, values in totals.items():
-            values.append(simulate(rows, config, scheduler_named(name.lower().replace(" ", "-"), None, False)).summary.total_average)
-    gaps = [near - low for low, near in zip(totals["Lowest Added Time"], totals["Nearest Car"])]
-    for label, figures in (*totals.items(), ("Gap", gaps)):
+            values.append(simulate(rows, config, scheduler_named(name, None, False)).summary.total_average)
+    gaps = [near - low for low, near in zip(totals["lowest-added-time"], totals["nearest-car"])]
+    for label, figures in (*((SCHEDULER_NAMES[name], values) for name, values in totals.items()), ("Gap", gaps)):
         assert f"| {label} | {' | '.join(f'{f:.2f}' for f in figures)} |" in readme, label
     mean, sd = statistics.fmean(gaps), statistics.stdev(gaps)
     error, cut = sd / math.sqrt(10), critical_t(9)
@@ -515,13 +517,18 @@ def test_the_t_test_worked_through_in_5_1_is_its_rows_own_calculation():
     assert round(sd4 / root4, 4) == e4 and round(m4 / e4, 2) == round(t, 2) and round(cut4 * e4, 4) == margin4
     assert (round(m4 - margin4, 2), round(m4 + margin4, 2)) == (round(mean - cut * error, 2), round(mean + cut * error, 2))
     assert f"add up to {sum(gaps):.3f} (before each is rounded); divided by 10, that is **{m4:.4f}** time steps" in readme
-    assert f"about **{sd4:.4f}** time steps from the average" in readme
+    assert f"Their standard deviation, the usual measure of how far gaps sit from their average, is **{sd4:.4f}** time steps" in readme
     assert f"{sd4:.4f} ÷ √10 = {sd4:.4f} ÷ {root4:.4f} = **{e4:.4f}**" in readme
     assert f"{m4:.4f} ÷ {e4:.4f} = **{t:.2f}**" in readme
     assert (f"{m4:.4f} ± {cut4:.4f} × {e4:.4f} = {m4:.4f} ± {margin4:.4f}, so **{mean - cut * error:.2f} to "
             f"{mean + cut * error:.2f}**") in readme
     assert f"p = **{p:.7f}**, about 1 chance in {round(1 / p, -5):,.0f}" in readme
-    assert f"At t = {cut:.2f}, p would be {two_sided_p(cut, 9):.2f}" in readme
+    assert f"At t = {cut:.2f}, p would be {two_sided_p(cut, 9):.2f}, 1 chance in {round(1 / two_sided_p(cut, 9))}" in readme
+    assert f"They run from {min(gaps):.2f} to {max(gaps):.2f}" in readme and f"The gap is {int(t)} times" in readme
+    assert "(9 degrees of freedom: 10 − 1)" in readme and "whose range starts lowest (in green)" in readme
+    lows = {row: float(cells[1].split()[0]) for row, *cells in (line.strip("| ").split(" | ") for line in readme.splitlines()
+            if re.match(r"\| (Nearest Car|Round Robin), ", line))}
+    assert min(lows, key=lows.get) == "Nearest Car, evening" and lows["Nearest Car, evening"] == round(mean - cut * error, 2)
 
 
 def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:
