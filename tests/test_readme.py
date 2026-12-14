@@ -1,8 +1,8 @@
 """The README's figures that drift as the project grows: how many tests (in all, and of each kind in section 3's table), how many rules, the engine's size; the
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
-examples it quotes (the replay example, the passenger passed again and again), re-run; 5.6 kept short, its bold line's
-worst waits from its one table; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
+examples it quotes (the replay example, the passenger passed again and again, call history's next callers' delay), re-run;
+5.5's breaking point kept short, its bold line's worst waits from its one table; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
 section 5, each fact in a colour of its own shared only by the few figures that show it, with no folded table; the scheduler
 names capitalised in every file; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
@@ -124,8 +124,8 @@ def test_the_readme_is_numbered_with_the_brief_last():
     results = readme.split("\n## 5. Results\n")[1].split("\n## ")[0]
     assert re.findall(r"^### (.+)$", results, re.M) == [
         "5.1 The three schedulers compared", "5.2 In other buildings", "5.3 Fairness vs efficiency: the fairness weight",
-        "5.4 Express elevators and a sky lobby", "5.5 Elevators needed", "5.6 Breaking point", "5.7 With call history",
-        "5.8 Known limits"]  # Fred, 2026-12-13 (#147): the brief's measure, the brief's bonuses, then my own questions
+        "5.4 Express elevators and a sky lobby", "5.5 Elevators needed and the breaking point", "5.6 With call history",
+        "5.7 Known limits"]  # Fred, 2026-12-13 (#147): the brief's measure, the brief's bonuses, then my own questions
     checks = readme.split("\n## 3. How the results are checked\n")[1].split("\n## ")[0]
     assert re.findall(r"^### (.+)$", checks, re.M) == [  # Fred, 2026-12-12 (#130): sorted by criterion
         "3.1 The brief's rules: they must hold in every run", "3.2 The brief's measure: total time per passenger",
@@ -253,17 +253,20 @@ def test_the_no_overbooking_example_in_section_2_3_is_what_the_run_does():
         assert line in readme, line
 
 
-def test_the_breaking_point_part_is_a_short_fact_whose_bold_line_and_colour_follow_its_table():
-    # Fred, 2026-12-13 (#157): "It is an obvious fact. I jsut wanted to point it out as a fun fact". Its figures are copied
-    # from `experiment load` (about 20 seconds, 40 on a busy Mac: too slow to re-run here); the breaking points are rule F7 on that output.
-    section = readme_part("### 5.6 Breaking point")
-    raw = readme_part("### 5.6 Breaking point", raw=True)
+def test_the_breaking_point_is_a_short_fact_whose_bold_line_and_colour_follow_its_table():
+    # Fred, 2026-12-13 (#157): "It is an obvious fact. I jsut wanted to point it out as a fun fact"; #161: "isn't 5.5 and
+    # 5.6 kind of the same things? Couldnt we combine them both?" It closes 5.5. Its figures are copied from
+    # `experiment load` (about 20 seconds, 40 on a busy Mac: too slow to re-run here); the breaking points are rule F7 on that output.
+    whole = readme_part("### 5.5 Elevators needed and the breaking point")
+    label = "**More passengers, the same 3 elevators: the breaking point.**"
+    section = whole[whole.index(label):]
+    raw = readme_part("### 5.5 Elevators needed and the breaking point", raw=True).split(label)[1]
     assert len(section.split()) < 200 and "![" not in section and section.count("\n|") == 5  # one table: heading, rule, 3 rows
     worst = {row[0]: [float(cell) for cell in row[1:]] for row in (line.strip("| ").split(" | ") for line in section.splitlines())
              if row[0] in ("Morning", "Evening", "Lunchtime")}
     lowest, nearest, robin = ([f"{figure:,.0f}" for figure in sorted(column)] for column in zip(*worst.values()))
-    assert (f"its worst wait is {lowest[0]} to {lowest[-1]} time steps, against {robin[0]} to {robin[-1]} for Round Robin "
-            f"and {nearest[0]} to {nearest[-1]} for Nearest Car") in section
+    assert (f"Lowest Added Time's long waits stay the shortest in every pattern (worst wait {lowest[0]} to {lowest[-1]} time "
+            f"steps, against {robin[0]} to {robin[-1]} for Round Robin and {nearest[0]} to {nearest[-1]} for Nearest Car)") in whole
     assert all(min(row) == row[0] for row in worst.values())  # "Lowest Added Time's long waits stay the shortest"
     coloured = [line.split(" | ")[1] for line in raw.splitlines() if line.startswith("| ") and "color" in line]
     assert len(coloured) == 3 and all(COLOUR.fullmatch(cell) for cell in coloured)  # the Lowest Added Time column
@@ -315,11 +318,11 @@ KNOWN_LIMITS = ("**Speed under heavy overload.**", "**Under Round Robin or Neare
 def test_the_known_limits_are_findings_at_the_end_of_results_not_assumptions():
     # Fred, #122: "those are conclusions that we made after trying the algorithm"
     assumptions = readme_part("## 1. Assumptions, simplifications and trade-offs")
-    limits = readme_part("### 5.8 Known limits")
+    limits = readme_part("### 5.7 Known limits")
     results = readme_part("## 5. Results")
     assert "Known limits" not in assumptions and not any(limit in assumptions for limit in KNOWN_LIMITS)
     assert all(limit in limits for limit in KNOWN_LIMITS)
-    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.8 is the last part of Results"
+    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.7 is the last part of Results"
 
 
 HOW_IT_WORKS_OPENING = """## 2. How it works
@@ -531,6 +534,38 @@ def test_the_t_test_worked_through_in_5_1_is_its_rows_own_calculation():
     assert min(lows, key=lows.get) == "Nearest Car, evening" and lows["Nearest Car, evening"] == round(mean - cut * error, 2)
 
 
+def test_the_next_callers_delay_example_in_5_6_is_what_the_scheduler_computes():
+    # Fred, 2026-12-13 (#161): "this is still very cryptic [...] Where is the formula to make things clearer?"
+    from elevator.model import Call, ElevatorView
+    from elevator.schedulers import CALL_HISTORY_SHARE, CALLS_KEPT, CallHistory, _replay, scheduler_named
+
+    part = readme_part("### 5.6 With call history")
+    now, calls = 300, 240  # 240 calls from floor 1 in the last 300 time steps, nobody else
+    elevators = [ElevatorView(name, floor, None, None, 10, (), ()) for name, floor in (("E1", 1), ("E2", 5))]
+    new = Call("new", now, 2, 40)
+
+    def history() -> CallHistory:
+        made = CallHistory()
+        for k in range(calls):
+            made.add(Call(f"p{k}", now - calls + 1 + k, 1, 30), now - calls + 1 + k)
+        return made
+
+    assert CALLS_KEPT == 300 and CALL_HISTORY_SHARE == 0.1
+    free = [_replay(view, now)[1] for view in elevators]
+    for i, (view, other) in enumerate(zip(elevators, reversed(elevators))):
+        arrivals, free_with_call, _ = _replay(view, now, new)
+        own, busy = arrivals["new"] - now, free_with_call[0] - free[i][0]
+        later = other.floor - 1 if view.floor == 1 else 0  # with E1 busy, E2 comes down from floor 5
+        delay = history().next_callers_delay(free, i, free_with_call, now)
+        assert delay == calls / CALLS_KEPT * busy * later / 2
+        cell = f"{calls} ÷ {CALLS_KEPT} × {busy} × {later} ÷ 2 = {delay:g}"
+        assert cell in part and f"{own} + {CALL_HISTORY_SHARE * delay:g} = {own + CALL_HISTORY_SHARE * delay:g}" in part, cell
+    off, on = (scheduler_named("lowest-added-time", None, share) for share in (False, True))
+    on._history = history()
+    assert [elevators[s.assign(new, elevators, now)].name for s in (off, on)] == ["E1", "E2"]
+    assert "Without call history E1 takes the call (41 against 43). With it, E2 does" in part
+
+
 def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:
     """Each traffic pattern's tables in an `experiment` command's output: a list of rows of figures per table."""
     tables = {}
@@ -544,7 +579,7 @@ def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:
 @pytest.mark.slow
 def test_the_tables_in_5_5_match_a_fresh_run_of_their_command():
     # 5.5 also backs the result at the top: 3 elevators under Lowest Added Time against 6 under Nearest Car, in the morning.
-    part = readme_part("### 5.5 Elevators needed")
+    part = readme_part("### 5.5 Elevators needed and the breaking point")
     assert "`python3 -m elevator experiment elevators`" in part
     fresh = experiment_tables(command_output("experiment", "elevators"))  # per pattern: average total, 95th percentile, worst wait
     for pattern, (headings, *rows) in pattern_tables(part).items():
@@ -738,7 +773,7 @@ def test_each_results_part_gives_each_fact_a_colour_shared_only_by_the_few_figur
     # Fred, 2026-12-13 (#157): "You color the fact test words in blue and the 2/3 numbers in blue. Fact 2 [...] in orange
     # [...] Overall we dont want too many numbers colored". GitHub colours text only in its maths, $`\color{…}\text{…}`$.
     raw, results = (ROOT / "README.md").read_text(encoding="utf-8"), readme_part("## 5. Results", raw=True)
-    for heading in re.findall(r"^### 5\.[1-7] .*$", results, re.M):
+    for heading in re.findall(r"^### 5\.[1-6] .*$", results, re.M):
         lines = readme_part(heading, raw=True).splitlines()
         is_figure = (lambda line: line.startswith("|")) if "5.3" not in heading else (lambda line: line.startswith("- **The trade-off"))
         in_figures = Counter(match[0] for line in lines if is_figure(line) for match in COLOUR.findall(line))
