@@ -164,7 +164,7 @@ Not asked by the brief. Five were set on the first day, 7 December; fairness cam
 | **Same seed, same result**. *Why:* so every result can be run again. | The same seed gives the same requests. | [`test_traffic.py` › the same seed gives the same requests and another seed differs](tests/test_traffic.py#L9 "test_the_same_seed_gives_the_same_requests_and_another_seed_differs") | ✅ |
 | **A bad input row is skipped, with its reason**. *Why:* one bad row shouldn't block the whole simulation. | By hand and from the command line: a messy file runs its good rows and lists the bad ones. | [`test_simulation.py` › a bad row is skipped with its reason and the other rows run as normal](tests/test_simulation.py#L170 "test_a_bad_row_is_skipped_with_its_reason_and_the_other_rows_run_as_normal")<br>[`test_command_line.py` › a messy file runs its good rows and lists bad rows by their place after the header](tests/test_command_line.py#L54 "test_a_messy_file_runs_its_good_rows_and_lists_bad_rows_by_their_place_after_the_header") | ✅ |
 | **The engine stays within 850 lines**. *Why:* so every line can be explained. | The size test. | [`test_size.py` › the engine has at most 850 lines](tests/test_size.py#L14 "test_the_engine_has_at_most_850_lines") | ✅ |
-| **The README and slides match the code**. *Why:* figures drift as the code changes. | Counts, the fairness weight table, the tables in 5.1, 5.2, 5.4 and 5.5 re-run, examples re-run, every link. | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py) | ⚠️ The breaking point table in 5.5 and the tables in 5.6 are copied from their commands, not re-run. |
+| **The README and slides match the code**. *Why:* figures drift as the code changes. | Counts, the fairness weight table, the tables in 5.1, 5.2 and 5.4 and the elevators tables in 5.5 re-run, examples re-run, every link. | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py) | ⚠️ The breaking point table in 5.5 and the tables in 5.6 are copied from their commands, not re-run. |
 | **Every rule has a test that fails without it**. *Why:* reviews broke rules with every test still passing. | Each test that passed on its first run was checked by breaking the code on purpose, and the reviews try more breaks. | — (pull requests list the breaks tried, such as [#20](https://github.com/freddubar/elevator-simulation/pull/20)) | ⚠️ By hand, not by a test. |
 
 ### 3.4 Standard software checks
@@ -470,7 +470,7 @@ The shortest wait is 1 time step and the shortest total 3 to 4 under every sched
 |---|---|---|
 | **Is it better than simpler schedulers?** | Nearest Car and Round Robin get exactly the same passengers, at the same times. | Yes: the lowest average total time in the morning, evening and lunchtime. |
 | **Could it be the luck of one run?** | 10 random traffics per pattern, then 50 (`python3 -m elevator compare --seeds 50`). | Unlikely. It is fastest in all 30 runs, and in all 150; with 50 traffics per pattern, every average total is within 1.3% of the table's. |
-| **Can anyone get the same numbers?** | Each random traffic comes from a seed, a number that always gives the same passengers; the tests re-run the tables in 5.1, 5.2, 5.4 and 5.5, and with them the result at the top of this README. | Partly. The breaking point table in 5.5 and the tables in 5.6 are copied from their commands, which take about 20 and 30 seconds, not re-run. |
+| **Can anyone get the same numbers?** | Each random traffic comes from a seed, a number that always gives the same passengers; the tests re-run the tables in 5.1, 5.2 and 5.4 and the elevators tables in 5.5, and with them the result at the top of this README. | Partly. The breaking point table in 5.5 and the tables in 5.6 are copied from their commands, which take about 20 and 30 seconds, not re-run. |
 | **Does it help the slowest passengers too, not only the average?** | A single run's summary shows the median, the 95th and 99th percentile, the worst wait and the 5 slowest passengers; the tables above, the worst wait over 10 runs. | Yes. Morning, worst wait: 82.2 time steps, against 151.8 for Nearest Car and 125.7 for Round Robin (average of the 10 runs). |
 | **Was call history checked on traffics it was not tuned on?** | Call history ([5.6](#56-with-call-history)) has one setting picked by trying values: what share of the next callers' expected extra wait it counts. A tenth was chosen on seeds 1 to 10, with seeds 11 to 20 also looked at; seeds 21 to 30 played no part in choosing it and were kept to check it. | Yes. On seeds 21 to 30, call history still shortens Lowest Added Time's average total in every pattern, by 4.6 to 5.6 time steps. |
 | **Is the difference bigger than chance?** | All three schedulers get the same passengers in every run, so each run gives a pair to compare: by counting wins, and by a paired t-test (below). | Yes. Lowest Added Time beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would be like a coin landing heads 150 times in a row. The t-test agrees: every p is below 0.001. |
@@ -632,7 +632,7 @@ Average total time with 1 to 6 elevators:
 
 *How it was run:* `python3 -m elevator experiment elevators`: every scheduler with 1 to 6 elevators, the standard set-up; it also prints the 95th percentile and worst wait. The middle passenger's waits: `python3 -m elevator compare --seeds 10 --pattern morning`, with `--elevators 6` for Nearest Car's.
 
-**More passengers, the same 3 elevators: the breaking point.** Unsurprisingly, long waits grow once more people call than 3 elevators can carry. Worst wait with 600 passengers:
+**More passengers, the same 3 elevators: the breaking point.** Unsurprisingly, long waits grow once more people call than 3 elevators can carry.
 
 | Worst wait, 600 passengers | Lowest Added Time | Nearest Car | Round Robin |
 |---|---:|---:|---:|
@@ -655,24 +655,26 @@ Call history is off by default, so that the other parts compare the three schedu
 
 **The next callers' delay**, for one elevator taking one call:
 
-```
-next callers' delay = for each floor people called from in the last 300 time steps, add up
-      calls from that floor ÷ 300                              how many people call there per time step
-    × time steps longer this elevator is busy with the call    how long they go on calling meanwhile
-    × time steps later an elevator could reach that floor ÷ 2   how much longer each of them waits
+```text
+next callers' delay = for each floor people called from in the last 300 time steps (the new call included), add up
+      calls from that floor ÷ 300                            → how many people call there per time step
+    × time steps longer this elevator is busy with the call  → how long they go on calling meanwhile
+    × time steps later the first elevator could reach that
+      floor, against this elevator not taking the call, ÷ 2  → how much longer each of them waits
 ```
 
-The first two factors give how many people would call from that floor while the elevator is busy, the third how much longer each would wait. The third is halved as a rough average, since they call at different moments; the halving is an estimate set in the rules, not measured. Lowest Added Time then gives the call to the elevator whose added time + 0.1 × next callers' delay is lowest (added time as in [5.3](#53-fairness-vs-efficiency-the-fairness-weight)), Nearest Car to the suitable elevator whose distance + 0.1 × next callers' delay is smallest.
+The first two factors give how many people would call from that floor while the elevator is busy, the third how much longer each would wait. The third is halved as a rough average, since they call at different moments; the halving is an estimate set in the rules, not measured. Lowest Added Time then gives the call to the elevator whose added time + 0.1 × next callers' delay is lowest (added time as in [5.3](#53-fairness-vs-efficiency-the-fairness-weight)), Nearest Car to the suitable elevator (or, with none suitable, any elevator) whose distance + 0.1 × next callers' delay is smallest.
 
-Example, made up: in the morning, 240 people called from floor 1 in the last 300 time steps, and nobody called from anywhere else. E1 is idle at floor 1, E2 idle at floor 5, nobody on board either. Someone on floor 2 calls to go to floor 40.
+Example, made up, a busier morning than the standard one: 240 people called from floor 1 in the last 300 time steps, and nobody called from anywhere else. E1 is idle at floor 1, E2 idle at floor 5, nobody on board either. Someone on floor 2 calls to go to floor 40. With E1, they arrive in 41 time steps: 1 floor up to them, 1 step to get on, 38 floors, 1 step to get off; with E2, in 43 (3 floors down instead of 1 up). Both elevators were idle, so each is busy exactly that much longer, and with nobody else on board, the added time is the new passenger's own time.
 
 | Lowest Added Time, call history on | E1 | E2 |
 |---|---|---|
-| The new passenger arrives in | 41 time steps | 43 time steps |
+| The new passenger arrives in (the added time) | 41 time steps | 43 time steps |
 | Busy longer with the call | 41 time steps | 43 time steps |
-| An elevator could reach floor 1 | 4 time steps later (E2, from floor 5) | 0 time steps later (E1 is there) |
-| Next callers' delay | 240 ÷ 300 × 41 × 4 ÷ 2 = 65.6 | 240 ÷ 300 × 43 × 0 ÷ 2 = 0 |
-| Added time + 0.1 × next callers' delay | 41 + 6.56 = 47.56 | 43 + 0 = 43 |
+| Floor 1: an elevator could reach it | 4 time steps later (E2, from floor 5) | 0 time steps later (E1 is there) |
+| Floor 2, the new call: an elevator could reach it | 2 time steps later (E2, from floor 5, instead of E1 from floor 1) | 0 time steps later (E1, from floor 1) |
+| Next callers' delay | 240 ÷ 300 × 41 × 4 ÷ 2 + 1 ÷ 300 × 41 × 2 ÷ 2 = 65.6 + 0.14 = 65.74 | 0 |
+| Added time + 0.1 × next callers' delay | 41 + 6.57 = 47.57 | 43 + 0 = 43 |
 
 Without call history E1 takes the call (41 against 43). With it, E2 does: sending E1 would leave the people about to call from floor 1 waiting 4 time steps longer, for E2 to come down from floor 5. A tenth was picked after trying 0.05, 0.1, 0.15 and the whole estimate; counted in full, it makes every pattern slower (below).
 

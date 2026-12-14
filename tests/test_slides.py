@@ -97,7 +97,7 @@ def test_the_slides_and_the_readme_say_what_the_model_leaves_out_in_the_same_wor
 
 
 def test_the_call_history_bars_are_the_results_tables_traffics_as_the_readme_states_them():
-    # Off is slide 6's Lowest Added Time on the same traffics; off and on are README 5.7's "X to Y (pattern)".
+    # Off is slide 6's Lowest Added Time on the same traffics; off and on are README 5.6's "X to Y (pattern)".
     html = SLIDES.read_text(encoding="utf-8")
     table = dict(re.findall(r'<tr><td>(\w+)</td><td class="best">([\d.]+)</td>', html))
     bars = {(pattern, switch): figure for pattern, switch, figure in
