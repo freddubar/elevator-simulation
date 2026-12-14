@@ -124,7 +124,7 @@ The results are checked in four steps. These are the steps AI evaluation guides 
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (5.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (3.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 283 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 285 tests, run by GitHub on every push and pull request.
 
 3.1, 3.2 and 3.3 use one table: the criterion, how it is checked, the test that checks it (the link opens the test in the code), and the result: ✅ holds, ⚠️ partly, ❌ not done.
 
@@ -176,7 +176,7 @@ All the tests, sorted by what they check; each test is counted once, so the rows
 | **The rules engine**, by hand | 122 | [`test_simulation.py`](tests/test_simulation.py), [`test_sky_lobby.py`](tests/test_sky_lobby.py) |
 | **The rules engine**, at random | 11 | [`test_invariants.py`](tests/test_invariants.py), [`test_served_eventually.py`](tests/test_served_eventually.py) |
 | **The traffic generator** | 19 | [`test_traffic.py`](tests/test_traffic.py) |
-| **What is shown**: the command line, tables, charts and animation pages | 85 | [`test_animation_in_browser.py`](tests/test_animation_in_browser.py), [`test_animation_page.py`](tests/test_animation_page.py), [`test_charts.py`](tests/test_charts.py), [`test_command_line.py`](tests/test_command_line.py), [`test_experiments.py`](tests/test_experiments.py) |
+| **What is shown**: the command line, tables, charts and animation pages | 87 | [`test_animation_in_browser.py`](tests/test_animation_in_browser.py), [`test_animation_page.py`](tests/test_animation_page.py), [`test_charts.py`](tests/test_charts.py), [`test_command_line.py`](tests/test_command_line.py), [`test_experiments.py`](tests/test_experiments.py) |
 | **The README, the slides and the engine's size** | 46 | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py), [`test_size.py`](tests/test_size.py) |
 
 **The rules engine**, by hand
@@ -241,7 +241,7 @@ Everything runs from that folder as `python3 -m elevator` followed by one of fou
 | [`run FILE`](#41-run-one-simulation-run) | runs one simulation on the requests in a CSV file | a summary on screen; two logs and an animation page in `output/` | under a second |
 | [`compare`](#42-compare-the-schedulers-compare) | runs the three schedulers on exactly the same people | one table per traffic pattern; `output/compare.html` | about a second |
 | [`experiment NAME`](#43-try-one-setting-at-several-values-experiment) | runs one setting at several values on 10 random traffics per pattern | tables of averages, the source of the figures in [Results](#5-results) | 3 to 45 seconds |
-| [`charts`](#44-redraw-the-readmes-charts-charts) | runs the experiments behind the README's four charts again and redraws them | four SVG files in `docs/figures/` | about 45 seconds |
+| [`charts`](#44-redraw-the-readmes-charts-charts) | runs the experiments behind the README's six charts again and redraws them | six SVG files in `docs/figures/` | about 50 seconds |
 
 ### 4.1 Run one simulation: `run`
 
@@ -353,7 +353,7 @@ weight  avg total  p95 wait  p99 wait  worst wait
 python3 -m elevator charts
 ```
 
-Runs the experiments behind the README's four charts again and redraws them in `docs/figures/`, replacing the ones there: the fairness weight chart in [5.3](#53-fairness-vs-efficiency-the-fairness-weight) and the morning, evening and lunchtime wait charts linked from [5.5](#55-elevators-needed-and-the-breaking-point). `--seeds 20` averages over 20 traffics instead of 10, and `--out-dir DIR` writes them elsewhere. Each point of a wait chart is the average of the runs' percentiles, not a percentile of every passenger pooled. The code that draws them uses only the standard library.
+Runs the experiments behind the README's six charts again and redraws them in `docs/figures/`, replacing the ones there: the fairness weight chart in [5.3](#53-fairness-vs-efficiency-the-fairness-weight), and in [5.5](#55-elevators-needed-and-the-breaking-point) the breaking point and elevators graphs and the morning, evening and lunchtime wait charts it links. `--seeds 20` averages over 20 traffics instead of 10, and `--out-dir DIR` writes them elsewhere. Each point of a wait chart is the average of the runs' percentiles, not a percentile of every passenger pooled. The code that draws them uses only the standard library.
 
 ### 4.5 From Python
 
@@ -597,69 +597,27 @@ The same 60-floor building with a sky lobby at floor 30. Express elevators stop 
 
 ### 5.5 Elevators needed and the breaking point
 
-**In morning traffic, $`\color{orange}\text{3 elevators under Lowest Added Time do better on average than 6 under Nearest Car}`$ (58.69 against 60.56), and $`\color{dodgerblue}\text{their long waits are shorter}`$ (95th percentile wait 58.2 against 104.1, worst wait 82.2 against 121.5). With 3 elevators and 600 passengers, $`\color{mediumseagreen}\text{Lowest Added Time's long waits stay the shortest}`$ in every pattern (worst wait 174 to 281 time steps, against 731 to 1,600 for Round Robin and 945 to 1,417 for Nearest Car).**
+**In morning traffic, $`\color{orange}\text{3 elevators under Lowest Added Time do better on average than 6 under Nearest Car}`$ ($`\color{orange}\text{58.69}`$ against $`\color{orange}\text{60.56}`$), and $`\color{dodgerblue}\text{their long waits are shorter}`$ (95th percentile wait $`\color{dodgerblue}\text{58.2}`$ against $`\color{dodgerblue}\text{104.1}`$, worst wait $`\color{dodgerblue}\text{82.2}`$ against $`\color{dodgerblue}\text{121.5}`$). With 3 elevators and 600 passengers, $`\color{mediumseagreen}\text{Lowest Added Time's long waits stay the shortest}`$ in every pattern (worst wait $`\color{mediumseagreen}\text{174}`$ to $`\color{mediumseagreen}\text{281}`$ time steps, against 731 to 1,600 for Round Robin and 945 to 1,417 for Nearest Car).**
 
-Two sides of one question, how much traffic the elevators can carry: more elevators for the same 300 passengers, then more passengers for the same 3 elevators.
+Two sides of one question, how much traffic the elevators can carry: more passengers for the same 3 elevators, then fewer or more elevators for the same 300 passengers.
 
-**More elevators, the same 300 passengers.**
+**More passengers, the same 3 elevators: the breaking point.** Unsurprisingly, long waits grow once more people call than 3 elevators can carry. With 5 elevators (right), they stay under 150 time steps up to 600 passengers.
 
-| Morning | Average total | 95th percentile wait | Worst wait |
-|---|---:|---:|---:|
-| 3 elevators, Lowest Added Time | $`\color{orange}\text{58.69}`$ | $`\color{dodgerblue}\text{58.2}`$ | $`\color{dodgerblue}\text{82.2}`$ |
-| 6 elevators, Nearest Car | $`\color{orange}\text{60.56}`$ | $`\color{dodgerblue}\text{104.1}`$ | $`\color{dodgerblue}\text{121.5}`$ |
+![95th percentile wait as passengers grow, with 3 and 5 elevators — morning traffic](docs/figures/breaking-point.svg)
 
-Average total time with 1 to 6 elevators:
+A scheduler breaks at the first load where its 95th percentile wait is more than twice its value at 100 passengers. With 3 elevators: Nearest Car at 500 passengers in every pattern, Round Robin at 600, and Lowest Added Time at 600 in morning and lunchtime traffic (in evening traffic it has not broken by 600).
 
-**Morning**
+*How it was run:* `python3 -m elevator experiment load`: every scheduler with 100 to 600 passengers over the same 1,800 time steps, the standard set-up otherwise; it prints each scheduler's waits at each load and its breaking point. `python3 -m elevator charts` draws the graph above, and every percentile with 3 and 5 elevators: [morning](docs/figures/wait-by-load-morning.svg), [evening](docs/figures/wait-by-load-evening.svg), [lunchtime](docs/figures/wait-by-load-lunchtime.svg).
 
-| Elevators | Lowest Added Time | Nearest Car | Round Robin |
-|---|---:|---:|---:|
-| 1 | 584.38 | 584.38 | 584.38 |
-| 2 | 78.52 | 107.03 | 97.71 |
-| **3 (default)** | 58.69 | 82.02 | 86.48 |
-| 4 | 54.60 | 73.76 | 82.86 |
-| 5 | 53.40 | 66.11 | 78.85 |
-| 6 | 52.60 | 60.56 | 75.22 |
+**Fewer or more elevators, the same 300 passengers.**
 
-**Evening**
+![Average total time with 1 to 6 elevators — morning traffic](docs/figures/elevators-needed.svg)
 
-| Elevators | Lowest Added Time | Nearest Car | Round Robin |
-|---|---:|---:|---:|
-| 1 | 483.99 | 483.99 | 483.99 |
-| 2 | 78.01 | 96.73 | 99.82 |
-| **3 (default)** | 61.00 | 72.75 | 85.92 |
-| 4 | 53.41 | 63.37 | 81.58 |
-| 5 | 50.99 | 58.92 | 77.00 |
-| 6 | 49.87 | 55.95 | 73.56 |
-
-**Lunchtime**
-
-| Elevators | Lowest Added Time | Nearest Car | Round Robin |
-|---|---:|---:|---:|
-| 1 | 367.55 | 367.55 | 367.55 |
-| 2 | 76.22 | 104.52 | 98.92 |
-| **3 (default)** | 59.84 | 78.23 | 87.22 |
-| 4 | 54.92 | 68.53 | 82.23 |
-| 5 | 52.31 | 61.96 | 79.48 |
-| 6 | 51.76 | 58.63 | 75.70 |
-
+- With 1 elevator every scheduler gives the same result, since every call must go to it: an average total of 584.38 time steps in morning traffic, 483.99 in evening and 367.55 at lunchtime. Going from 1 elevator to 2 is the biggest gain; after 3, each extra elevator helps less (morning: 58.69, 54.60, 53.40, 52.60).
 - In every pattern, 3 elevators under Lowest Added Time beat 4 under Nearest Car and 6 under Round Robin on the average total. In evening traffic Nearest Car with 5 elevators overtakes it; at lunchtime it takes 6 (58.63).
 - With 6 elevators, Nearest Car's typical passenger waits less: the passenger in the middle waits 15.7 time steps, against 24.6 under Lowest Added Time with 3.
-- With 1 elevator every scheduler gives the same result, since every call must go to it. Going from 1 elevator to 2 is the biggest gain; after 3, each extra elevator helps less (morning: 58.69, 54.60, 53.40, 52.60).
 
 *How it was run:* `python3 -m elevator experiment elevators`: every scheduler with 1 to 6 elevators, the standard set-up; it also prints the 95th percentile and worst wait. The middle passenger's waits: `python3 -m elevator compare --seeds 10 --pattern morning`, with `--elevators 6` for Nearest Car's.
-
-**More passengers, the same 3 elevators: the breaking point.** Unsurprisingly, long waits grow once more people call than 3 elevators can carry.
-
-| Worst wait, 600 passengers | Lowest Added Time | Nearest Car | Round Robin |
-|---|---:|---:|---:|
-| Morning | $`\color{mediumseagreen}\text{280.6}`$ | 945.4 | 731.1 |
-| Evening | $`\color{mediumseagreen}\text{173.8}`$ | 1416.8 | 1599.7 |
-| Lunchtime | $`\color{mediumseagreen}\text{205.5}`$ | 958.0 | 872.5 |
-
-A scheduler breaks at the first load where its 95th percentile wait is more than twice its value at 100 passengers: Nearest Car at 500 passengers in every pattern, Round Robin at 600, and Lowest Added Time at 600 in morning and lunchtime traffic (in evening traffic it has not broken by 600).
-
-*How it was run:* `python3 -m elevator experiment load`: every scheduler with 100 to 600 passengers over the same 1,800 time steps, the standard set-up otherwise; it prints each scheduler's waits at each load and its breaking point. `python3 -m elevator charts` draws them: [morning](docs/figures/wait-by-load-morning.svg), [evening](docs/figures/wait-by-load-evening.svg), [lunchtime](docs/figures/wait-by-load-lunchtime.svg).
 
 ### 5.6 With call history
 

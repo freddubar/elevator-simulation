@@ -5,7 +5,7 @@ the charts they show are the README's, published beside them; the fairness weigh
 import re
 from pathlib import Path
 
-from test_readme import pattern_tables, readme_part, section_5_1_table
+from test_readme import readme_part, section_5_1_table
 
 ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
@@ -132,8 +132,10 @@ def test_the_headline_on_slide_1_and_atop_the_readme_follows_the_results_tables(
         shorter = [1 - float(table[p, "Lowest Added Time"][column]) / float(table[p, "Nearest Car"][column])
                    for p in ("Morning", "Evening", "Lunchtime")]
         assert f"{words} {round(100 * min(shorter))}–{round(100 * max(shorter))}%" in HEADLINE
-    rows = {row[0].strip("*"): row[1:] for row in pattern_tables(readme_part("### 5.5 Elevators needed and the breaking point"))["Morning"][1:]}
-    assert float(rows["3 (default)"][0]) < float(rows["6"][1])  # morning: Lowest Added Time with 3 against Nearest Car with 6
+    # morning: Lowest Added Time with 3 against Nearest Car with 6, in 5.5's bold line (its figures re-run in test_readme.py)
+    three, six = re.search(r"3 elevators under Lowest Added Time do better on average than 6 under Nearest Car \(([\d.]+) "
+                           r"against ([\d.]+)\)", readme_part("### 5.5 Elevators needed and the breaking point")).groups()
+    assert float(three) < float(six)
     html = SLIDES.read_text(encoding="utf-8")
     opening = re.search(r'<section class="opening">(.*?)</section>', html, re.S).group(1)
     assert f"Same people: {HEADLINE}." in plain(opening)
