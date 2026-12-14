@@ -587,16 +587,13 @@ def test_the_weight_decides_whether_the_delay_to_others_counts():
     "pattern, totals, waits",
     [("morning", 17592, 7845), ("evening", 17356, 8266), ("lunchtime", 17119, 7899)],
 )
-def test_weight_1_without_the_next_callers_delay_gives_exactly_the_results_from_before_either_existed(
+def test_weight_1_gives_exactly_the_results_from_before_the_weight_existed(
     pattern, totals, waits
 ):
     # The sums of every passenger's total and wait time on the README's traffic (300 passengers over
     # 1,800 steps, seed 1), recorded from Lowest Added Time before the weight was added (main at 5b677f7).
     # Lunchtime: recorded by running that same code on the out-and-back lunchtime traffic of #40.
-    # next_callers_share=0 leaves out the next callers' delay (C10), which came later.
-    result = simulate(
-        generate(pattern, 300, 60, 1800, seed=1), Config(), LowestAddedTime(weight=1, next_callers_share=0)
-    )
+    result = simulate(generate(pattern, 300, 60, 1800, seed=1), Config(), LowestAddedTime(weight=1))
 
     records = result.passengers.values()
     assert (sum(r.total for r in records), sum(r.wait for r in records)) == (totals, waits)
@@ -674,213 +671,18 @@ def test_summary_has_the_99th_percentile_of_wait_and_total_time():
     assert (s.wait_p95, s.total_p95, s.wait_max) == (381, 383, 401)
 
 
-
-def _pia_choice(lobby_calls, scheduler=None, now=300):
-    """Which elevator Lowest Added Time (call history on, unless another scheduler is given) gives Pia (floor 12 -> 2,
-    calling at step `now`) after the given lobby calls.
-
-    E1 is idle at floor 1. E2 is at floor 20 going up, letting someone off at 22 (free again 3 steps later there).
-    On her own Pia takes 23 steps with E1 (11 up, a stop, 10 down, a stop) and 25 with E2 (2 up, a stop, 10 down,
-    a stop, 10 down, a stop); she delays nobody either way.
-    """
-    scheduler = scheduler or scheduler_named("lowest-added-time", call_history=True)
-    idle = ElevatorView("E1", 1, None, None, 10, (), ())
-    for i, time in enumerate(lobby_calls):  # earlier calls only teach where people call; their choice is not looked at
-        scheduler.assign(Call(f"lobby{i}", time, 1, 5), [idle, idle], time)
-    views = [idle, ElevatorView("E2", 20, Direction.UP, Direction.UP, 10, (22,), ())]
-    return ["E1", "E2"][scheduler.assign(Call("pia", now, 12, 2), views, now)]
-
-
-def test_lowest_added_time_keeps_the_lobby_elevator_free_when_the_lobby_is_busy():
-    # Rule C10. 30 lobby calls in the last 300 steps: one every 10. Sending E1 to Pia keeps it busy 23 steps,
-    # and the first elevator able to reach the lobby gets there at step 324 instead of 300: 24 steps later.
-    # Next callers' delay for E1: 30/300 x 23 x 24/2 = 27.6, plus Pia's own floor 12 (1/300 x 23 x 2/2 = 0.08,
-    # E2 now reaching it first, 2 steps later). E1: 23 + 0.1 x 27.68 = 25.77. E2 leaves the lobby to E1
-    # and floor 12 to E1 too: 25 + 0. She gets E2.
-    assert _pia_choice(lobby_calls=range(100, 130)) == "E2"
-
-
-def test_the_next_callers_delay_counts_calls_per_300_steps_even_before_step_300():
-    # Rule C10. At step 50, 20 lobby calls (steps 10 to 29) count as 20 per 300 steps, not 20 in the 51 steps so
-    # far. E1: 23 + 0.1 x (20/300 x 23 x 24/2 + 1/300 x 23 x 2/2) = 23 + 1.85 = 24.85, against E2's 25: E1.
-    assert _pia_choice(lobby_calls=range(10, 30), now=50) == "E1"
-
-
-def test_calls_300_or_more_steps_ago_no_longer_count():
-    # Rule C10. The 30 lobby calls that sent Pia to E2 above, made at step 0 instead: 300 steps before her call,
-    # so they no longer count. Only her own call is left (1/300 x 23 x 2/2 x 0.1 = 0.008): E1, 23.01 against 25.
-    assert _pia_choice(lobby_calls=[0] * 30) == "E1"
-
-
-def test_by_default_call_history_is_off_and_pia_gets_the_elevator_best_for_her_alone():
-    # Rule C10: call history is off by default, so the busy lobby does not count, and Pia gets E1 (23 against 25).
-    assert _pia_choice(lobby_calls=range(100, 130), scheduler=LowestAddedTime()) == "E1"
-
-
-def test_the_next_callers_delay_counts_only_the_extra_steps_a_busy_elevator_is_kept_busy():
-    # Rule C10. E1 is idle at floor 30; E2 is at floor 3 going down to let someone off at floor 1 (free there at
-    # step 303). Pia calls at step 300 from floor 12 to 2. On her own: E1 takes 30 steps (18 down, a stop, 10 down,
-    # a stop); E2 takes 26 (2 down, a stop at 1, 11 up, a stop, 10 down, a stop) and is then free at step 326,
-    # 23 steps later than without her, not 26. With E2 the lobby is first reached at step 327 (E2 from floor 2)
-    # instead of 303: 24 steps later; floor 12 at step 318 (E1) instead of 314: 4 later. 42 lobby calls:
-    # E2: 26 + 0.1 x (42/300 x 23 x 24/2 + 1/300 x 23 x 4/2) = 26 + 3.88 = 29.88 against E1's 30 + 0: E2.
-    # Counting 24 extra steps would give 26 + 4.05 = 30.05, and E2's whole 26 steps 26 + 4.39 = 30.39: E1 both times.
-    scheduler = scheduler_named("lowest-added-time", call_history=True)
-    idle_at_30 = ElevatorView("E1", 30, None, None, 10, (), ())
-    for i, time in enumerate(range(100, 142)):
-        scheduler.assign(Call(f"lobby{i}", time, 1, 5), [idle_at_30, idle_at_30], time)
-    views = [idle_at_30, ElevatorView("E2", 3, Direction.DOWN, Direction.DOWN, 10, (1,), ())]
-    assert scheduler.assign(Call("pia", 300, 12, 2), views, 300) == 1
-
-
-def test_a_tenth_of_the_next_callers_delay_decides_a_close_choice():
-    # Rule C10, its share. 24 lobby calls: E1 for Pia counts 23 + 0.1 x (24/300 x 23 x 24/2 + 1/300 x 23 x 2/2)
-    # = 23 + 2.22 = 25.22 against E2's 25: E2. At 0.08 it would be 23 + 1.77 = 24.77: E1.
-    assert _pia_choice(lobby_calls=range(100, 124)) == "E2"
-
-
-def _nearest_car_choice(busy_floor_calls, call_history):
-    """Which elevator Nearest Car gives Pia (floor 12 -> 2, calling at step 300) after people called from floor 20.
-
-    E1 is idle at floor 1, E2 idle at floor 20: both suitable (C8), E2 closer (8 floors against 11).
-    """
-    scheduler = scheduler_named("nearest-car", call_history=call_history)
+def test_nearest_car_takes_the_closest_suitable_elevator():
+    # Rule C8. E1 is idle at floor 1, E2 idle at floor 20: both suitable, so Pia (floor 12 -> 2) gets E2, 8 floors away
+    # against 11.
     views = [ElevatorView("E1", 1, None, None, 10, (), ()), ElevatorView("E2", 20, None, None, 10, (), ())]
-    for i, time in enumerate(busy_floor_calls):  # earlier calls only teach where people call
-        scheduler.assign(Call(f"top{i}", time, 20, 25), views, time)
-    return ["E1", "E2"][scheduler.assign(Call("pia", 300, 12, 2), views, 300)]
+    assert scheduler_named("nearest-car").assign(Call("pia", 300, 12, 2), views, 300) == 1
 
 
-def test_nearest_car_with_call_history_keeps_the_elevator_at_a_busy_floor_free():
-    # Rule C10. 60 calls from floor 20 in the last 300 steps. Sending E2 to Pia keeps it busy 20 steps (8 down, a
-    # stop, 10 down, a stop), and floor 20 is then first reached by E1 from floor 1, 19 steps later; floor 12 by
-    # E1 at step 311 instead of E2 at 308, 3 later. E2: 8 + 0.1 x (60/300 x 20 x 19/2 + 1/300 x 20 x 3/2) = 11.81.
-    # E1 leaves both to E2: 11 + 0. She gets E1.
-    assert _nearest_car_choice(range(100, 160), call_history=True) == "E1"
-
-
-def test_nearest_car_without_call_history_takes_the_closest_elevator():
-    # Rule C8: call history off, so the busy floor does not count, and Pia gets E2 (8 floors against 11).
-    assert _nearest_car_choice(range(100, 160), call_history=False) == "E2"
-
-
-def test_nearest_car_with_call_history_still_takes_the_closest_when_the_other_floor_is_quiet():
-    # Rule C10. 47 calls from floor 20: E2 is 8 + 0.1 x (47/300 x 20 x 19/2 + 1/300 x 20 x 3/2) = 10.99, under E1's 11.
-    assert _nearest_car_choice(range(100, 147), call_history=True) == "E2"
-
-
-def _anna_then_ben(call_history, name="lowest-added-time"):
-    # One elevator, 20 floors. Anna calls at step 0 from floor 1 to 10: she boards at 1 and arrives at step 11,
-    # leaving the elevator idle at floor 10. Ben calls at step 30 from floor 1 to 5.
-    rows = [row(0, "anna", 1, 10), row(30, "ben", 1, 5)]
-    return simulate(rows, Config(elevators=1, floors=20), scheduler_named(name, call_history=call_history))
-
-
-def test_with_call_history_an_idle_elevator_moves_toward_the_floors_people_called_from():
-    # Rule C11. The only call in the last 300 steps came from floor 1, so the idle elevator goes back down one floor
-    # per step, from 10 at step 11 to 1 at step 20, and waits there. Ben boards at once (30 -> 31), rides 4 floors
-    # and gets off at 5: arrives at step 36.
-    result = _anna_then_ben(call_history=True)
-    assert [floor for (floor,) in result.positions[11:22]] == [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1]
-    assert result.passengers["ben"].arrived == 36
-
-
-def test_without_call_history_an_idle_elevator_stays_where_it_is():
-    # Rule C4. The elevator waits at floor 10; for Ben it comes down 9 floors (30 -> 39), stops to board him (40),
+def test_an_idle_elevator_stays_where_it_is():
+    # Rule C4. One elevator, 20 floors. Anna (1 -> 10, step 0) boards at 1 and arrives at step 11, leaving it idle at
+    # floor 10, where it waits. For Ben (1 -> 5, step 30) it comes down 9 floors (30 -> 39), stops to board him (40),
     # rides 4 floors (44) and stops (45).
-    result = _anna_then_ben(call_history=False)
+    rows = [row(0, "anna", 1, 10), row(30, "ben", 1, 5)]
+    result = simulate(rows, Config(elevators=1, floors=20), LowestAddedTime())
     assert {floor for (floor,) in result.positions[11:31]} == {10}
     assert result.passengers["ben"].arrived == 45
-
-
-def _targets_after(calls, idle, call_history=True, now=None):
-    """Where Lowest Added Time sends `idle` idle elevators after calls from these floors (rule C11)."""
-    scheduler = scheduler_named("lowest-added-time", call_history=call_history)
-    view = ElevatorView("E1", 1, None, None, 10, (), ())
-    for i, floor in enumerate(calls):
-        scheduler.assign(Call(f"p{i}", i, floor, floor % 20 + 1), [view, view], i)
-    return scheduler.idle_targets(idle, len(calls) if now is None else now)
-
-
-def test_idle_elevators_spread_over_the_floors_people_called_from():
-    # Rule C11. Calls: floor 1 x10, floor 20 x2, floor 30 x1. One target: floor 1 (2 x 19 + 29 = 67 floors to it in all,
-    # against 200 for floor 20). A second: floor 20 (leaves 10, against 20 for floor 30). A third: floor 30 (leaves 0).
-    calls = [1] * 10 + [20, 20, 30]
-    assert _targets_after(calls, 1) == [1]
-    assert _targets_after(calls, 2) == [1, 20]
-    assert _targets_after(calls, 3) == [1, 20, 30]
-
-
-def test_equally_good_targets_go_to_the_lowest_floor():
-    # Rule C11. One call each from floors 5 and 15: either floor leaves 10 floors in all, so the lower one.
-    assert _targets_after([5, 15], 1) == [5]
-
-
-def test_idle_elevators_have_no_target_without_call_history_or_without_calls():
-    assert _targets_after([1] * 10, 1, call_history=False) == []
-    assert _targets_after([], 2) == []
-
-
-def test_idle_targets_are_worked_out_again_every_10_steps():
-    # Rule C11. 40 floors, 2 elevators. Anna (1 -> 40) takes E1 at step 0 and keeps it busy past step 40; E2 stays idle
-    # at floor 1, the only floor called from. At steps 21-23 calls from floors 26, 27 and 28 go to E1, which passes
-    # them on its way up; nobody becomes idle or busy, so E2's target is worked out again only at step 30: then the
-    # four calls put it at floor 26 (25 + 0 + 1 + 2 = 28 floors, tied with 27, so the lower), and E2 starts up.
-    rows = [row(0, "anna", 1, 40), row(21, "b", 26, 39), row(22, "c", 27, 39), row(23, "d", 28, 39)]
-    result = simulate(rows, Config(elevators=2, floors=40), scheduler_named("lowest-added-time", call_history=True))
-    assert {result.passengers[p].elevator for p in "anna b c d".split()} == {"E1"}
-    assert [e2 for _, e2 in result.positions[20:33]] == [1] * 11 + [2, 3]
-
-
-def test_targets_come_lowest_first_whatever_order_they_were_placed_in():
-    # Rule C11. Floor 20 x10 and floor 1 x2: floor 20 is placed first, then floor 1; they are listed lowest first.
-    assert _targets_after([20] * 10 + [1, 1], 2) == [1, 20]
-
-
-def test_the_lowest_idle_elevator_takes_the_lowest_target():
-    # Rule C11. 20 floors, 2 elevators. Anna (1 -> 15) rides E1; Ben (1 -> 5) and then Dan (12 -> 13) ride E2. At step 16
-    # both are idle, E1 at 15 and E2 at 13. Calls so far: floor 1 twice, floor 12 once, so the targets are 1 and 12:
-    # E2, the lower, heads down to 1 (reached at step 28) and E1 to 12 (reached at step 19).
-    rows = [row(0, "anna", 1, 15), row(0, "ben", 1, 5), row(0, "dan", 12, 13), row(60, "eve", 8, 9)]
-    result = simulate(rows, Config(elevators=2, floors=20), scheduler_named("lowest-added-time", call_history=True))
-    assert [result.passengers[p].elevator for p in ("anna", "ben", "dan")] == ["E1", "E2", "E2"]
-    assert result.positions[16] == (15, 13)
-    assert result.positions[19][0] == 12 and result.positions[28] == (12, 1)
-
-
-def test_with_call_history_nearest_cars_idle_elevator_moves_too():
-    # Rule C11 applies to both schedulers that use call history: the same climb down to floor 1 as above.
-    result = _anna_then_ben(call_history=True, name="nearest-car")
-    assert [floor for (floor,) in result.positions[11:21]] == [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
-
-
-def test_idle_elevators_ignore_calls_more_than_300_steps_old_even_with_no_newer_call():
-    # Rule C11, "in the last 300 time steps". One elevator, 20 floors. Anna (1 -> 10, step 0) leaves it idle at 10;
-    # it heads for floor 1, her floor, and waits there. Ben (10 -> 9, step 290) takes it up again: it boards him at
-    # step 300 and lets him off at 9 at step 302, idle. Anna's call is now over 300 steps old, so only Ben's floor 10
-    # counts: the elevator goes up to 10 (it would head down to 1 if Anna's call still counted: a tie, so the lower).
-    rows = [row(0, "anna", 1, 10), row(290, "ben", 10, 9), row(500, "carl", 10, 11)]
-    result = simulate(rows, Config(elevators=1, floors=20), scheduler_named("lowest-added-time", call_history=True))
-    assert result.positions[20] == (1,) and result.passengers["ben"].arrived == 302
-    assert [floor for (floor,) in result.positions[302:305]] == [9, 10, 10]
-
-
-def test_a_call_exactly_300_steps_old_no_longer_counts_for_idle_targets():
-    # Rule C11. A call from floor 5 at step 0 and one from floor 15 at step 1. At step 300 the first is 300 steps old
-    # and drops out, so the target is 15; at step 299 both count (a tie), so the lower, 5.
-    assert _targets_after([5, 15], 1, now=300) == [15]
-    assert _targets_after([5, 15], 1, now=299) == [5]
-
-
-def test_extra_idle_elevators_head_for_the_lowest_floor_called_from():
-    # Rule C11. Calls from floors 1 and 20 only, three idle elevators: the third adds nothing anywhere, so the lowest.
-    assert _targets_after([1, 20], 3) == [1, 1, 20]
-
-
-def test_idle_elevators_on_the_same_floor_take_targets_in_elevator_order():
-    # Rule C11. 4 elevators, all at floor 1. Anna (1 -> 2) takes E1 and Ben (20 -> 19) takes E2, so E3 and E4 are idle
-    # at floor 1 with calls from floors 1 and 20: E3, first in order, takes floor 1 and stays; E4 heads up to 20.
-    rows = [row(0, "anna", 1, 2), row(0, "ben", 20, 19)]
-    result = simulate(rows, Config(elevators=4, floors=20), scheduler_named("lowest-added-time", call_history=True))
-    assert [result.passengers[p].elevator for p in ("anna", "ben")] == ["E1", "E2"]
-    assert [floors[2:] for floors in result.positions[:4]] == [(1, 1), (1, 2), (1, 3), (1, 4)]
