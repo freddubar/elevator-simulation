@@ -33,8 +33,11 @@ def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list
     more = replace(config, elevators=config.elevators + MORE_ELEVATORS)
     for traffic, lines, more_lines in zip(traffics, experiments.load(traffics, experiments.LOADS, config),
                                           experiments.load(traffics, experiments.LOADS, more)):
-        charts[f"wait-by-load-{traffic.pattern}.svg"] = _load_chart(traffic, {config.elevators: lines, more.elevators: more_lines},
-                                                                    config)
+        by_elevators = {config.elevators: lines, more.elevators: more_lines}
+        charts[f"wait-by-load-{traffic.pattern}.svg"] = _load_chart(traffic, by_elevators, config)
+        if traffic.pattern == "morning":
+            charts["breaking-point.svg"] = _breaking_point_chart(traffic, by_elevators)
+            charts["elevators-needed.svg"] = _elevators_chart(traffic, experiments.elevators([traffic], config)[0], config)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, svg in charts.items():
         (out_dir / name).write_text(svg, encoding="utf-8")
@@ -79,18 +82,7 @@ def _load_chart(traffic: Traffic, lines_by_elevators: dict[int, dict[str, Line]]
                    f"mean per-run percentiles across {seeds} seeded runs")
     loads = [load for load, _ in next(iter(lines_by_elevators[fewer].values()))]
     for i, (percentile, attribute) in enumerate(PERCENTILES):
-        row = {
-            elevators: {
-                SCHEDULER_NAMES[scheduler]: [
-                    (load, getattr(f, attribute),
-                     f"{SCHEDULER_NAMES[scheduler]}, {elevators} elevators, {load:g} passengers: "
-                     f"mean per-run {percentile} wait {getattr(f, attribute):.1f}")
-                    for load, f in line
-                ]
-                for scheduler, line in lines.items()
-            }
-            for elevators, lines in lines_by_elevators.items()
-        }
+        row = {elevators: _load_series(lines, elevators, percentile, attribute) for elevators, lines in lines_by_elevators.items()}
         waits = [y for series in row.values() for points in series.values() for _, y, _ in points]
         for j, (elevators, series) in enumerate(row.items()):
             parts += _panel(100 + i * 255, 190, series, (min(loads), max(loads)), _domain(waits, from_zero=True),
@@ -99,6 +91,64 @@ def _load_chart(traffic: Traffic, lines_by_elevators: dict[int, dict[str, Line]]
     parts.append(_text(25, 100 + 255 + 95, "Mean per-run percentile wait (time steps)", 13, anchor="middle", rotate=-90))
     parts += _legend(list(SCHEDULER_NAMES.values()), 865, 235)
     return "\n".join([*parts, "</g>", "</svg>"])
+
+
+def _breaking_point_chart(traffic: Traffic, lines_by_elevators: dict[int, dict[str, Line]]) -> str:
+    """README 5.5's breaking point (Fred, #165): one traffic's P95 row of its load chart, without the other percentiles."""
+    fewer, more = lines_by_elevators
+    parts = _start(430, f"95th percentile wait as passengers grow, with {fewer} and {more} elevators — {traffic.pattern} traffic",
+                   f"Three schedulers with {fewer} elevators (left) and {more} elevators (right), {traffic.seeds} seeds per load; "
+                   "lines show the mean of each run's 95th percentile wait.",
+                   f"Too many passengers for {fewer} elevators: the long waits run away",
+                   f"{traffic.pattern.capitalize()} traffic · 95th percentile wait · passengers over {traffic.duration:,} "
+                   f"time steps · mean across {traffic.seeds} seeded runs")
+    row = {elevators: _load_series(lines, elevators, "P95", "wait_p95") for elevators, lines in lines_by_elevators.items()}
+    loads = [load for load, *_ in next(iter(row[fewer].values()))]
+    waits = [y for series in row.values() for points in series.values() for _, y, _ in points]
+    for j, (elevators, series) in enumerate(row.items()):
+        parts += _panel(110, 220, series, (min(loads), max(loads)), _domain(waits, from_zero=True), len(loads) - 1, 4,
+                        "Passengers", f"{elevators} elevators", left=LEFT + j * (HALF_WIDTH + COLUMN_GAP), width=HALF_WIDTH)
+    parts.append(_text(25, 220, "Time steps", 13, anchor="middle", rotate=-90))
+    parts += _legend(list(SCHEDULER_NAMES.values()), 400, 235)
+    return "\n".join([*parts, "</g>", "</svg>"])
+
+
+def _elevators_chart(traffic: Traffic, lines: dict[str, Line], config: Config) -> str:
+    """README 5.5's other side of the breaking point (Fred, #165): one traffic's average total with 1 to 6 elevators."""
+    counts = [count for count, _ in next(iter(lines.values()))]
+    parts = _start(410, f"Average total time with {min(counts)} to {max(counts)} elevators — {traffic.pattern} traffic",
+                   f"Three schedulers with {min(counts)} to {max(counts)} elevators and {traffic.passengers} passengers, "
+                   f"{traffic.seeds} seeds per building; lines show the average total time.",
+                   f"Too few elevators for {traffic.passengers} passengers: the waits run away",
+                   f"{traffic.pattern.capitalize()} traffic · {traffic.passengers} passengers over {traffic.duration:,} time steps · "
+                   f"{config.floors} floors · capacity {config.capacity} · mean across {traffic.seeds} seeded runs")
+    series: Series = {
+        SCHEDULER_NAMES[scheduler]: [
+            (count, f.average_total,
+             f"{SCHEDULER_NAMES[scheduler]}, {count:g} elevator{'s' * (count != 1)}: average total {f.average_total:.2f}")
+            for count, f in line
+        ]
+        for scheduler, line in lines.items()
+    }
+    totals = [y for points in series.values() for _, y, _ in points]
+    parts += _panel(110, 220, series, (min(counts), max(counts)), _domain(totals, from_zero=True), len(counts) - 1, 4,
+                    "Elevators")
+    parts.append(_text(25, 220, "Time steps", 13, anchor="middle", rotate=-90))
+    parts += _legend(list(SCHEDULER_NAMES.values()), 380, 235)
+    return "\n".join([*parts, "</g>", "</svg>"])
+
+
+def _load_series(lines: dict[str, Line], elevators: int, percentile: str, attribute: str) -> Series:
+    """One panel's lines: each scheduler's wait percentile at each load."""
+    return {
+        SCHEDULER_NAMES[scheduler]: [
+            (load, getattr(f, attribute),
+             f"{SCHEDULER_NAMES[scheduler]}, {elevators} elevators, {load:g} passengers: "
+             f"mean per-run {percentile} wait {getattr(f, attribute):.1f}")
+            for load, f in line
+        ]
+        for scheduler, line in lines.items()
+    }
 
 
 def _start(height: int, title: str, description: str, heading: str, subtitle: str) -> list[str]:

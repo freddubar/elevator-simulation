@@ -2,7 +2,7 @@
 fairness weight table, whose squares and bold must follow its own figures and whose figures must match the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again, call history's next callers' delay), re-run;
-5.5's breaking point kept short, its bold line's worst waits from its one table; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 5.2, 5.4 and 5.5, re-run from their commands; in each part of
+5.5's breaking point kept short, shown by its graph, and its figures re-run; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 5.2 and 5.4, re-run from their commands; in each part of
 section 5, each fact in a colour of its own shared only by the few figures that show it, with no folded table; the scheduler
 names capitalised in every file; and every
 check section 3 links to, at its test's first line, named as its file and its name with spaces; section 3's four steps
@@ -253,23 +253,27 @@ def test_the_no_overbooking_example_in_section_2_3_is_what_the_run_does():
         assert line in readme, line
 
 
-def test_the_breaking_point_is_a_short_fact_whose_bold_line_and_colour_follow_its_table():
+@pytest.mark.slow
+def test_the_breaking_point_is_a_short_fact_shown_by_its_graph_and_its_bold_line_matches_a_fresh_run():
     # Fred, 2026-12-13 (#157): "It is an obvious fact. I jsut wanted to point it out as a fun fact"; #161: "isn't 5.5 and
-    # 5.6 kind of the same things? Couldnt we combine them both?" It closes 5.5. Its figures are copied from
-    # `experiment load` (about 20 seconds, 40 on a busy Mac: too slow to re-run here); the breaking points are rule F7 on that output.
+    # 5.6 kind of the same things? Couldnt we combine them both?"; #165: "I think the graphs worked better here than the
+    # tables. No need for too many graphs though." The bold line's worst waits at 600 passengers, from `experiment load`
+    # at 100 and 600 passengers only (the breaking points are rule F7 on its full output: about 20 seconds, too slow here).
     whole = readme_part("### 5.5 Elevators needed and the breaking point")
     label = "**More passengers, the same 3 elevators: the breaking point.**"
-    section = whole[whole.index(label):]
-    raw = readme_part("### 5.5 Elevators needed and the breaking point", raw=True).split(label)[1]
-    assert len(section.split()) < 200 and "![" not in section and section.count("\n|") == 5  # one table: heading, rule, 3 rows
-    worst = {row[0]: [float(cell) for cell in row[1:]] for row in (line.strip("| ").split(" | ") for line in section.splitlines())
-             if row[0] in ("Morning", "Evening", "Lunchtime")}
-    lowest, nearest, robin = ([f"{figure:,.0f}" for figure in sorted(column)] for column in zip(*worst.values()))
+    section = whole[whole.index(label):whole.index("**Fewer or more elevators, the same 300 passengers.**")]
+    assert len(section.split()) < 200 and "\n|" not in section
+    assert re.findall(r"!\[[^\]]+\]\((docs/figures/[\w.-]+)\)", section) == ["docs/figures/breaking-point.svg"]
+    fresh = command_output("experiment", "load", "--loads", "100,600")
+    worst = {}  # {scheduler: [worst wait at 600 passengers in each pattern]}
+    for scheduler, figures in re.findall(r"^([a-z-]+):\n.*?^600 +[\d.]+ +[\d.]+ +[\d.]+ +([\d.]+)", fresh, re.M | re.S):
+        worst.setdefault(scheduler, []).append(float(figures))
+    lowest, nearest, robin = ([f"{figure:,.0f}" for figure in sorted(worst[name])]
+                              for name in ("lowest-added-time", "nearest-car", "round-robin"))
+    assert all(len(figures) == 3 for figures in worst.values())
     assert (f"Lowest Added Time's long waits stay the shortest in every pattern (worst wait {lowest[0]} to {lowest[-1]} time "
             f"steps, against {robin[0]} to {robin[-1]} for Round Robin and {nearest[0]} to {nearest[-1]} for Nearest Car)") in whole
-    assert all(min(row) == row[0] for row in worst.values())  # "Lowest Added Time's long waits stay the shortest"
-    coloured = [line.split(" | ")[1] for line in raw.splitlines() if line.startswith("| ") and "color" in line]
-    assert len(coloured) == 3 and all(COLOUR.fullmatch(cell) for cell in coloured)  # the Lowest Added Time column
+    assert all(min(column) == column[0] for column in zip(*worst.values()))  # "Lowest Added Time's long waits stay the shortest"
     assert ("Nearest Car at 500 passengers in every pattern, Round Robin at 600, and Lowest Added Time at 600 in morning and "
             "lunchtime traffic (in evening traffic it has not broken by 600)") in section
     slides = (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
@@ -390,9 +394,9 @@ def test_section_4_shows_what_each_command_really_prints_and_lists_its_real_comm
     compare_options = output("compare", "--help")
     added = re.findall(r"^\| `(--[a-z-]+)", readme_part("### 4.2 Compare the schedulers: `compare`"), re.M)
     assert added and all(f" {option} " in compare_options for option in added)
-    charts = re.findall(r"\(docs/figures/((?:weight-tradeoff|wait-by-load-\w+)\.svg)\)", readme_as_read())
-    assert len(charts) == 4 and "four SVG files" in overview
-    assert "the README's four charts again" in readme_part("### 4.4 Redraw the README's charts: `charts`")
+    charts = re.findall(r"\(docs/figures/((?:weight-tradeoff|breaking-point|elevators-needed|wait-by-load-\w+)\.svg)\)", readme_as_read())
+    assert len(charts) == 6 and "six SVG files" in overview
+    assert "the README's six charts again" in readme_part("### 4.4 Redraw the README's charts: `charts`")
 
 
 def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_added_time_takes_her():
@@ -634,17 +638,26 @@ def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:
 
 
 @pytest.mark.slow
-def test_the_tables_in_5_5_match_a_fresh_run_of_their_command():
-    # 5.5 also backs the result at the top: 3 elevators under Lowest Added Time against 6 under Nearest Car, in the morning.
+def test_the_elevators_figures_in_5_5_match_a_fresh_run_of_their_command():
+    # Fred, #165: a graph in place of the three tables; the figures the text keeps are re-run. 5.5 also backs the result
+    # at the top: 3 elevators under Lowest Added Time against 6 under Nearest Car, in the morning.
     part = readme_part("### 5.5 Elevators needed and the breaking point")
-    assert "`python3 -m elevator experiment elevators`" in part
+    assert "`python3 -m elevator experiment elevators`" in part and "\n|" not in part
+    section = part[part.index("**Fewer or more elevators, the same 300 passengers.**"):]
+    assert re.findall(r"!\[[^\]]+\]\((docs/figures/[\w.-]+)\)", section) == ["docs/figures/elevators-needed.svg"]
     fresh = experiment_tables(command_output("experiment", "elevators"))  # per pattern: average total, 95th percentile, worst wait
-    for pattern, (headings, *rows) in pattern_tables(part).items():
-        expected = [["**3 (default)**" if count == "3" else count, *figures] for count, *figures in fresh[pattern][0]]
-        assert len(rows) == 6 and rows == expected, f"README 5.5's {pattern} table no longer matches `experiment elevators`"
-    # The morning table under the bold line: 3 elevators under Lowest Added Time (row 3) against 6 under Nearest Car (row 6)
+    totals = {pattern: tables[0] for pattern, tables in fresh.items()}  # rows: elevators, then each scheduler's figure
+    one = [totals[pattern][0][1] for pattern in ("Morning", "Evening", "Lunchtime")]
+    assert all(len(set(totals[pattern][0][1:])) == 1 for pattern in totals)  # "every scheduler gives the same result"
+    assert (f"an average total of {one[0]} time steps in morning traffic, {one[1]} in evening and {one[2]} at lunchtime") in section
+    assert f"(morning: {', '.join(row[1] for row in totals['Morning'][2:])})" in section
+    assert f"at lunchtime it takes 6 ({totals['Lunchtime'][5][2]})" in section
+    for pattern, rows in totals.items():  # 3 under Lowest Added Time beat 4 under Nearest Car and 6 under Round Robin
+        assert float(rows[2][1]) < float(rows[3][2]) and float(rows[2][1]) < float(rows[5][3]), pattern
+    evening, lunchtime = totals["Evening"], totals["Lunchtime"]
+    assert float(evening[3][2]) > float(evening[2][1]) > float(evening[4][2])  # Nearest Car with 5 overtakes it
+    assert float(lunchtime[4][2]) > float(lunchtime[2][1]) > float(lunchtime[5][2])  # at lunchtime it takes 6
     three, six = ([table[count - 1][column] for table in fresh["Morning"]] for count, column in ((3, 1), (6, 2)))
-    assert f"| 3 elevators, Lowest Added Time | {' | '.join(three)} |" in part and f"| 6 elevators, Nearest Car | {' | '.join(six)} |" in part
     assert (f"({three[0]} against {six[0]}), and their long waits are shorter (95th percentile wait {three[1]} against {six[1]}, "
             f"worst wait {three[2]} against {six[2]})") in part
 
@@ -835,6 +848,10 @@ def test_each_results_part_gives_each_fact_a_colour_shared_only_by_the_few_figur
         is_figure = (lambda line: line.startswith("|")) if "5.3" not in heading else (lambda line: line.startswith("- **The trade-off"))
         in_figures = Counter(match[0] for line in lines if is_figure(line) for match in COLOUR.findall(line))
         in_words = Counter(match[0] for line in lines if not is_figure(line) for match in COLOUR.findall(line))
+        if "5.5" in heading:  # #165: graphs in place of its tables, so its figures sit beside their words in the bold line
+            matches = [match for line in lines for match in COLOUR.findall(line)]
+            in_figures = Counter(colour for colour, text in matches if re.fullmatch(r"[\d.,]+", text))
+            in_words = Counter(colour for colour, text in matches if not re.fullmatch(r"[\d.,]+", text))
         assert set(in_figures) == set(in_words) != set(), f"{heading}: each colour in its words and its figures: {in_words}, {in_figures}"
         assert list(in_words) == list(COLOURS[:len(in_words)]), f"{heading}: its facts take the colours in order"
         assert max(in_figures.values()) <= 6, f"{heading}: too many figures in one colour: {in_figures}"

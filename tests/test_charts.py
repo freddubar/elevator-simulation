@@ -64,6 +64,18 @@ def load_table():
     return table
 
 
+@pytest.fixture(scope="module")
+def elevators_table():
+    # {(scheduler, elevators): average total} for morning traffic, from `experiment elevators`
+    lines = command("experiment", "elevators", "--seeds", "1", "--pattern", "morning").splitlines()
+    block = lines[lines.index("Average total time:") + 2:]
+    table = {}
+    for line in block[:6]:
+        elevators, *totals = line.split()
+        table.update({(scheduler, elevators): total for scheduler, total in zip(SCHEDULERS.values(), totals)})
+    return table
+
+
 def points(group):
     return [(float(c.get("cx")), float(c.get("cy")), c.get("fill"), c.get("aria-label")) for c in group.iter(f"{SVG}circle")]
 
@@ -98,9 +110,9 @@ def assert_linear(values, positions, rising):
     return lambda position: v0 + (position - p0) / scale
 
 
-def test_charts_command_writes_four_titled_svgs(charts):
+def test_charts_command_writes_six_titled_svgs(charts):
     printed, svgs = charts
-    names = ["weight-tradeoff.svg"] + [f"wait-by-load-{pattern}.svg" for pattern in PATTERNS]
+    names = ["weight-tradeoff.svg", "breaking-point.svg", "elevators-needed.svg"] + [f"wait-by-load-{pattern}.svg" for pattern in PATTERNS]
     assert sorted(svgs) == sorted(names)
     assert all(name in printed for name in names)
 
@@ -198,6 +210,67 @@ def test_points_sit_on_straight_scales_and_load_panels_span_the_loads_from_zero_
             assert axes(fewer)[2] < axes(more)[1]  # 5 elevators to the right of 3
 
 
+def test_breaking_point_chart_is_the_morning_p95_row_with_3_and_5_elevators_on_one_scale_and_no_rings(charts, load_table):
+    # Fred, #165: "Too many people lead to the design to break if we dont have enough elevators. And that breakin g point
+    # is obvuious on graphs"; graph A, no rings: the lines bending up show the break
+    chart = charts[1]["breaking-point.svg"]
+    assert chart.find(f"{SVG}title").text == "95th percentile wait as passengers grow, with 3 and 5 elevators — morning traffic"
+    texts = [t.text for t in chart.iter(f"{SVG}text")]
+    assert "Too many passengers for 3 elevators: the long waits run away" in texts
+    assert texts.count("Passengers") == 2
+    colours = legend(chart)
+    assert list(colours) == list(SCHEDULERS)
+    plots = panels(chart)
+    assert [heading(panel) for panel in plots] == ["3 elevators", "5 elevators"]
+    seen, scales = [], []
+    for panel, panel_elevators in zip(plots, ("3", "5")):
+        found = []
+        for x, y, fill, label in points(panel):
+            scheduler, elevators, load, named, value = LOAD_POINT.fullmatch(label).groups()
+            assert (named, elevators) == ("P95", panel_elevators)
+            assert value == load_table["morning", SCHEDULERS[scheduler], elevators, load]["P95"]
+            assert fill == colours[scheduler]
+            seen.append((scheduler, elevators, load))
+            found.append((x, y, float(load), float(value)))
+        load_at = assert_linear([f[2] for f in found], [f[0] for f in found], rising=True)
+        wait_at = assert_linear([f[3] for f in found], [f[1] for f in found], rising=False)
+        bottom, left, right = axes(panel)
+        assert (load_at(left), load_at(right)) == (pytest.approx(100, abs=1), pytest.approx(600, abs=1))
+        assert wait_at(bottom) == pytest.approx(0, abs=1)
+        top = min(float(line.get("y1")) for line in panel.iter(f"{SVG}line") if line.get("class") == "axis")
+        assert all(top <= y <= bottom for _, y, *_ in found)  # the tallest line stays inside its panel
+        scales.append(wait_at(bottom - 100))
+    assert scales[0] == pytest.approx(scales[1], abs=0.5)
+    assert sorted(seen) == sorted((s, e, load) for s in SCHEDULERS for e in ("3", "5")
+                                  for load in ("100", "200", "300", "400", "500", "600"))
+    assert all(c.get("aria-label") for c in chart.iter(f"{SVG}circle"))  # every circle is a point: no rings
+
+
+def test_elevators_needed_chart_is_the_morning_average_total_with_1_to_6_elevators(charts, elevators_table):
+    # Fred, #165: graph B, the other side of the breaking point: too few elevators for the same 300 passengers
+    chart = charts[1]["elevators-needed.svg"]
+    assert chart.find(f"{SVG}title").text == "Average total time with 1 to 6 elevators — morning traffic"
+    texts = [t.text for t in chart.iter(f"{SVG}text")]
+    assert "Too few elevators for 300 passengers: the waits run away" in texts
+    colours = legend(chart)
+    assert list(colours) == list(SCHEDULERS)
+    (panel,) = panels(chart)
+    found, seen = [], []
+    for x, y, fill, label in points(panel):
+        scheduler, elevators, value = re.fullmatch(r"([\w ]+), (\d) elevators?: average total ([\d.]+)", label).groups()
+        assert value == elevators_table[SCHEDULERS[scheduler], elevators]
+        assert fill == colours[scheduler]
+        seen.append((scheduler, elevators))
+        found.append((x, y, float(elevators), float(value)))
+    assert sorted(seen) == sorted((s, str(e)) for s in SCHEDULERS for e in range(1, 7))
+    count_at = assert_linear([f[2] for f in found], [f[0] for f in found], rising=True)
+    total_at = assert_linear([f[3] for f in found], [f[1] for f in found], rising=False)
+    bottom, left, right = axes(panel)
+    assert (count_at(left), count_at(right)) == (pytest.approx(1, abs=0.01), pytest.approx(6, abs=0.01))
+    assert total_at(bottom) == pytest.approx(0, abs=1)
+    assert "Elevators" in [t.text for t in panel.iter(f"{SVG}text")]
+
+
 def test_every_weight_is_written_along_the_bottom_evenly_spaced_under_its_points(charts):
     weight = charts[1]["weight-tradeoff.svg"]
     for panel in panels(weight):
@@ -226,6 +299,6 @@ def test_every_chart_has_the_animation_pages_look_written_and_published(charts):
     for svg in [*charts[1].values(), *published.values()]:
         assert svg.find(f"{SVG}rect").get("fill") == ANIMATION_LOOK["background"]
         assert font in [svg.get("font-family"), *(g.get("font-family") for g in svg.iter(f"{SVG}g"))]
-    for name in ["weight-tradeoff.svg"] + [f"wait-by-load-{pattern}.svg" for pattern in PATTERNS]:
+    for name in ["weight-tradeoff.svg", "breaking-point.svg", "elevators-needed.svg"] + [f"wait-by-load-{pattern}.svg" for pattern in PATTERNS]:
         for svg in (charts[1][name], published[name]):
             assert list(legend(svg).values()) == ANIMATION_LOOK["lines"]
