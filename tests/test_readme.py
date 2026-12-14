@@ -484,9 +484,9 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
     assert len(tests) == 6 and {row[0]: row[1:] for row in rows} == tests, "README 5.1's t-tests no longer match the command"
     lows, ts = [float(test[1].split()[0]) for test in tests.values()], [float(test[2]) for test in tests.values()]
     assert f"Even the lowest end of every range is above {int(min(lows))} time steps" in readme
-    assert f"t is {int(min(ts))} to {int(max(ts))}, where above 2.26 gives p below 0.05" in readme
+    assert f"t is {int(min(ts))} to {int(max(ts))}, far beyond 2.26, the line for p = 0.05" in readme
     from elevator_tools.comparison import critical_t, two_sided_p
-    assert f"{critical_t(9):.2f}" == "2.26" and 6 * two_sided_p(min(ts), 9) < 0.001  # "even after multiplying each by 6"
+    assert f"{critical_t(9):.2f}" == "2.26" and 6 * two_sided_p(min(ts), 9) < 0.001  # "multiplies each p by 6, and every p is still below 0.001"
 
 
 @pytest.mark.slow
@@ -532,6 +532,28 @@ def test_the_t_test_worked_through_in_5_1_is_its_rows_own_calculation():
     lows = {row: float(cells[1].split()[0]) for row, *cells in (line.strip("| ").split(" | ") for line in readme.splitlines()
             if re.match(r"\| (Nearest Car|Round Robin), ", line))}
     assert min(lows, key=lows.get) == "Nearest Car, evening" and lows["Nearest Car, evening"] == round(mean - cut * error, 2)
+
+
+def test_the_two_bell_curves_in_5_1_draw_the_worked_rows_own_figures():
+    # Fred, 2026-12-14 (#163): "Could you simplify and add a bell curve graph maybe that helps understanding? What is the
+    # 1.96 you refer to?" Each picture's description is its title, and every cut-off it draws is the calculation's own.
+    from html import unescape
+    from statistics import NormalDist
+
+    from elevator_tools.comparison import critical_t, two_sided_p
+
+    readme = readme_part("### 5.1 The three schedulers compared")
+    t, error, cut, normal = 11.33, 1.0374, critical_t(9), NormalDist().inv_cdf(0.975)
+    for name, figures in (("bell-curve", (f"{cut:.2f}", f"{normal:.2f}", f"{cut * error:.2f} time steps")),
+                          ("bell-curve-p", (f"{cut:.2f}", f"{t:.2f}", f"{two_sided_p(t, 9):.7f}", "5 in 100"))):
+        picture = (ROOT / "docs" / "figures" / f"{name}.svg").read_text(encoding="utf-8")
+        title = unescape(re.search(r"<title>(.*?)</title>", picture).group(1))
+        assert f"![{title}](docs/figures/{name}.svg)" in readme, name
+        for figure in figures:
+            assert figure in unescape(picture), (name, figure)
+    assert f"{normal:.2f}" == "1.96" and f"With 50 runs it is {critical_t(49):.2f}" in readme
+    assert f"95 in 100 land within {cut:.4f} of the middle" in readme
+    assert f"95 in 100 land within {normal:.2f} of its middle" in readme
 
 
 def test_the_next_callers_delay_example_in_5_6_is_what_the_scheduler_computes():
