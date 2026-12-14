@@ -4,7 +4,7 @@ Read at review (the Standards axis of `code-review`). Judgement calls only; anyt
 
 ## Every rule has a test that goes red without it
 
-For each rule in `docs/assumptions.md` or `docs/display-rules.md` that the change adds or touches, name the test that fails when that rule's line of code is broken (removed, reversed, or a constant changed). A rule with no such test is a finding, even when the code is right: in five of seven tickets an independent review broke a rule's code and every test stayed green (boarding by first call, calls made again going first, nearest car's fallback, the five-slowest cap, the seed for each traffic pattern).
+For each rule in `docs/assumptions.md` or `docs/display-rules.md` that the change adds or touches, name the test that fails when that rule's line of code is broken (removed, reversed, or a constant changed). A rule with no such test is a finding, even when the code is right: in five of seven tickets an independent review broke a rule's code and every test stayed green (boarding by first call, calls made again going first, Nearest Car's fallback, the five-slowest cap, the seed for each traffic pattern).
 
 ## The rules files and the README say what the code does
 
@@ -16,9 +16,13 @@ When a change alters traffic, a scheduler or a default, every figure in the READ
 
 Figures set side by side to be compared (on a slide, in a table, in one sentence) come from the same traffics and settings; a footnote saying they differ is not enough. On #86 the call history slide's bars came from seeds 21 to 30 beside slide 5's table from seeds 1 to 10; the review added a grey footnote saying so, and the owner still read it as a mismatch.
 
-## Orange marks what a conclusion rests on
+## A colour per fact, on the few figures that show it
 
-In each part of the README's Results, a conclusion is orange in its words and the figures it rests on are orange in its table (where a chart shows them instead, as in 5.3, in the bullet that quotes the chart), and nothing else is but the key line under the set-up: an orange figure no orange words use, or orange words whose figures are nowhere orange, is a finding. A made-up example is not a result. GitHub colours text only through its maths, `$`\color{orange}\text{…}`$` (`%` written `\%`), and draws no underline there, so the words are orange too (Fred, #155: "highlight certain metrics in a color (say orange) and underline in orange the text with the conclusion").
+In each part of the README's Results, each main fact has a colour of its own, in order orange, blue (`dodgerblue`), green (`mediumseagreen`), and the same colour marks the few figures in its table that show that fact (where a chart shows them instead, as in 5.3, in the bullet that quotes the chart): a handful per fact, never a whole column of context. A coloured figure no words of its colour use, coloured words whose figures are nowhere in that colour, or a table coloured throughout is a finding; nothing else is coloured but the key line under the set-up. A made-up example is not a result. GitHub colours text only through its maths, `$`\color{orange}\text{…}`$` (`%` written `\%`), and draws no underline there, so the words are coloured too (Fred, #157: "You color the fact test words in blue and the 2/3 numbers in blue. [...] Overall we dont want too many numbers colored").
+
+## Scheduler names are capitalised
+
+Lowest Added Time, Nearest Car and Round Robin are written with capitals wherever a name appears in words, in prose, code comments and test names' readings alike; the command-line values (`lowest-added-time`) stay as they are (Fred, #157). `tests/test_readme.py` checks every file.
 
 ## Section 3 checks; Results analyses
 

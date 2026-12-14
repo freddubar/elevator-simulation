@@ -55,7 +55,7 @@ class _Run:
     seed: int
     config: Config
     scheduler: str
-    weight: float | None = None  # lowest added time's weight; None for the scheduler's default
+    weight: float | None = None  # Lowest Added Time's weight; None for the scheduler's default
     next_callers_share: float | None = None  # the share of the next callers' delay counted; None: the scheduler's default
 
 
@@ -64,7 +64,7 @@ Line = list[tuple[float, Figures]]
 
 
 def weights(traffics: Sequence[Traffic], config: Config) -> list[Line]:
-    """For each traffic, lowest added time at each weight in WEIGHTS (F2)."""
+    """For each traffic, Lowest Added Time at each weight in WEIGHTS (F2)."""
     settings = [[_Run(traffic, 0, config, "lowest-added-time", weight) for weight in WEIGHTS] for traffic in traffics]
     return [list(zip(WEIGHTS, row)) for row in _figures_for(settings)]
 
@@ -94,7 +94,7 @@ def load(traffics: Sequence[Traffic], loads: Sequence[int], config: Config) -> l
 
 
 def sky_lobby(traffics: Sequence[Traffic], config: Config, floor: int) -> list[dict[str, Line]]:
-    """For each traffic, lowest added time with each number of elevators in SKY_LOBBY_COUNTS, without and with
+    """For each traffic, Lowest Added Time with each number of elevators in SKY_LOBBY_COUNTS, without and with
     a sky lobby at `floor` (F11), as {"without": line, "with sky lobby": line}.
 
     `config` gives the floors and capacity; its number of elevators is not used.

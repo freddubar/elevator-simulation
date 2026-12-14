@@ -138,15 +138,15 @@ _Avoid_: future cost, look-ahead penalty
 How much the delay to people already assigned counts in the added time: 1 (the default) counts it as much as the new passenger's own time, 0 not at all, 2 twice as much.
 _Avoid_: alpha, penalty factor, lever (fine in speech, not as the setting's name)
 
-**Lowest added time**:
+**Lowest Added Time**:
 The main scheduler: it assigns each call to the elevator with the smallest added time.
 _Avoid_: smart dispatch, optimal
 
-**Nearest car**:
+**Nearest Car**:
 A comparison scheduler: it assigns each call to the closest elevator that is idle or heading toward the passenger's origin in their direction; with call history on, it adds a tenth of each one's next callers' delay to its distance.
 _Avoid_: closest elevator
 
-**Round robin**:
+**Round Robin**:
 A comparison scheduler: it assigns calls to elevators in turn, E1, E2, …, then back to E1.
 _Avoid_: rotation
 

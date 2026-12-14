@@ -1,6 +1,6 @@
 """How one elevator moves through a time step: the sweep, stops, boarding and leaving people behind.
 
-Used by the simulation, and by lowest added time to replay an elevator's route (docs/design.md).
+Used by the simulation, and by Lowest Added Time to replay an elevator's route (docs/design.md).
 Rules: docs/assumptions.md.
 """
 
@@ -14,7 +14,7 @@ class Waiting:
     """The passengers assigned to an elevator and not yet on board, in the order they were assigned.
 
     They are also grouped by origin floor, so a time step only looks at the people on its own floor:
-    that keeps long queues fast, which matters for lowest added time's replays.
+    that keeps long queues fast, which matters for Lowest Added Time's replays.
     """
 
     def __init__(self, requests: Iterable[Request] = ()) -> None:

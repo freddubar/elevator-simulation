@@ -10,6 +10,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from elevator.simulation import Config, SimulationResult
+from elevator_tools.reports import SCHEDULER_NAMES
 
 # The page's fixed wording (approved by the owner, spec #21) and how many latest events it lists (E5, E6).
 WORDS = {
@@ -52,7 +53,7 @@ def compare_legend(buildings: int) -> str:
 
 # Under the default comparison's legend, the one the site publishes: a link to the sky lobby page (E13).
 SKY_LOBBY_NOTE = {
-    "before": "The same people in a 6-elevator building under lowest added time, with and without ",
+    "before": "The same people in a 6-elevator building under Lowest Added Time, with and without ",
     "link": "a sky lobby",
     "after": ".",
     "href": "https://freddubar.github.io/elevator-simulation/sky-lobby/",
@@ -63,7 +64,7 @@ def sky_lobby_legend(building: Config) -> str:
     """The sky lobby page's legend (E13), for the building with the sky lobby."""
     lobby, top = building.sky_lobby, building.floors
     return (
-        "The two buildings get exactly the same people, calling at the same moments, and both use lowest added time. "
+        "The two buildings get exactly the same people, calling at the same moments, and both use Lowest Added Time. "
         "In the building with the sky "
         f"lobby, express elevators stop only at floors 1 and {lobby}, low elevators at floors 1 to {lobby - 1} and high "
         f"elevators at floors {lobby} to {top}; low and high elevators never meet, so a trip between their floors takes "
@@ -119,9 +120,13 @@ def _set_data(page_set: PageSet) -> dict:
     }
 
 
-def scheduler_title(name: str) -> str:
-    """lowest-added-time -> Lowest added time."""
-    return name.replace("-", " ").capitalize()
+def scheduler_title(label: str) -> str:
+    """`lowest-added-time (weight 2)` -> `Lowest Added Time (weight 2)` (#157); a building's name -> its words, the first
+    capitalised."""
+    name, bracket, settings = label.partition(" (")
+    if name in SCHEDULER_NAMES:
+        return SCHEDULER_NAMES[name] + bracket + settings
+    return label.replace("-", " ").capitalize()
 
 
 def _run_data(name: str, result: SimulationResult, building: Config) -> dict:

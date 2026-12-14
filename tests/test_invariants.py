@@ -71,7 +71,7 @@ def watching(make):
     return scheduler
 
 
-# Every scheduler, plus lowest added time at the two ends of the fairness lever (C5), and the two schedulers
+# Every scheduler, plus Lowest Added Time at the two ends of the fairness lever (C5), and the two schedulers
 # that take call history with it on (C10, C11: idle elevators move toward the floors people called from).
 SCHEDULER_MAKERS = {
     **{name: lambda name=name: scheduler_named(name) for name in SCHEDULERS},

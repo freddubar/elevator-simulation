@@ -7,6 +7,9 @@ from elevator.simulation import Config, SimulationResult
 from elevator_tools.comparison import AcrossRuns, PairedTest
 from elevator_tools.experiments import ELEVATOR_COUNTS, SKY_LOBBY_COUNTS, Figures, Line, Traffic
 
+# Each scheduler's name in words, capitalised (Fred, #157), for pages and charts; tables print the command-line value.
+SCHEDULER_NAMES = {"lowest-added-time": "Lowest Added Time", "nearest-car": "Nearest Car", "round-robin": "Round Robin"}
+
 
 def write_positions_log(result: SimulationResult, path: Path) -> None:
     """One row per time step from 0: the floor of every elevator."""
@@ -111,7 +114,7 @@ def format_seed_comparison(figures: list[AcrossRuns], tests: list[PairedTest]) -
 
 
 def format_weights(points: list[tuple[float, Figures]]) -> str:
-    """One row per weight: lowest added time's figures, each averaged over the runs (F1, F2)."""
+    """One row per weight: Lowest Added Time's figures, each averaged over the runs (F1, F2)."""
     header = ("weight", "avg total", "p95 wait", "p99 wait", "worst wait")
     rows = [header] + [
         (f"{weight:g}", f"{f.average_total:.2f}", f"{f.wait_p95:.1f}", f"{f.wait_p99:.1f}", f"{f.worst_wait:.1f}")

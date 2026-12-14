@@ -184,7 +184,7 @@ def test_the_sky_lobby_experiment_runs_lowest_added_time_with_3_and_6_elevators_
     )
     assert done.returncode == 0, done.stderr
 
-    assert "Lowest added time without and with a sky lobby at floor 7 (express, low and high elevators in thirds)." in done.stdout
+    assert "Lowest Added Time without and with a sky lobby at floor 7 (express, low and high elevators in thirds)." in done.stdout
     found = tables(done.stdout, "Traffic: morning, 40 passengers over 150 time steps, seeds 1-2 (3 and 6 elevators, 15 floors, capacity 10)")
     assert list(found) == ["Average total time:", "95th percentile wait:", "Worst wait:"]
     expected = {}

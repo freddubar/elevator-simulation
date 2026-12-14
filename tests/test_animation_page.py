@@ -50,7 +50,7 @@ def test_the_brief_sample_writes_the_page_beside_the_logs_with_each_step_picture
     data = page_data(page)
     assert data["floors"] == 60 and data["capacity"] == 10
     run = only_run(data)
-    assert run["scheduler"] == "Lowest added time"
+    assert run["scheduler"] == "Lowest Added Time"
     assert run["names"] == ["E1", "E2", "E3"]
     assert len(run["steps"]) == 53  # times 0 to 52, like the positions log
 
@@ -146,7 +146,7 @@ def test_the_average_wait_so_far_has_one_decimal(tmp_path):
 
 
 def test_someone_left_behind_moves_to_the_door_of_the_elevator_their_new_call_is_given(tmp_path):
-    # Round robin, two elevators of one place: anna -> E1, ben -> E2, cara -> E1. E1 takes anna (first in the
+    # Round Robin, two elevators of one place: anna -> E1, ben -> E2, cara -> E1. E1 takes anna (first in the
     # file) and leaves cara behind; her new call is next in turn, E2, so her dot moves to E2's door.
     _, page = run_page(
         tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,1,6\n0,cara,1,7\n",
@@ -203,7 +203,7 @@ def test_compare_writes_one_page_with_a_building_per_scheduler_for_each_traffic_
     ]
     for page_set in data["sets"]:
         runs = page_set["runs"]
-        assert [run["scheduler"] for run in runs] == ["Lowest added time", "Nearest car", "Round robin"]
+        assert [run["scheduler"] for run in runs] == ["Lowest Added Time", "Nearest Car", "Round Robin"]
         # Same people, same calls: every passenger calls at the same step under each scheduler.
         assert len(first_calls(runs[0])) == 20
         assert first_calls(runs[0]) == first_calls(runs[1]) == first_calls(runs[2])
@@ -261,7 +261,7 @@ def test_each_step_lists_the_floors_where_someone_made_their_first_call(tmp_path
 
 
 def test_every_building_of_a_set_flashes_the_same_floors_at_the_same_steps(tmp_path):
-    _, page = compare_page(tmp_path, "--pattern", "evening")  # nearest car leaves people behind here
+    _, page = compare_page(tmp_path, "--pattern", "evening")  # Nearest Car leaves people behind here
     [evening] = page_data(page)["sets"]
     runs = evening["runs"]
 
@@ -277,7 +277,7 @@ def test_the_waiting_charts_of_a_set_share_the_largest_number_waiting_in_any_of_
     assert [s["waiting_peak"] for s in sets] == [21, 21, 19]  # each set its own scale, not the page's
     lunchtime = sets[2]
 
-    # Most waiting at once: 12 (lowest added time), 18 (nearest car), 19 (round robin); at most 10 ride at once.
+    # Most waiting at once: 12 (Lowest Added Time), 18 (Nearest Car), 19 (Round Robin); at most 10 ride at once.
     assert [max(picture["counters"][0] for picture in run["steps"]) for run in lunchtime["runs"]] == [12, 18, 19]
     assert lunchtime["waiting_peak"] == 19
 
@@ -324,10 +324,10 @@ def test_each_step_lists_where_someone_was_left_behind_by_a_full_elevator(tmp_pa
     assert steps[1]["left"] == [[0, 1]]  # [elevator index, floor]
     assert [s for s, picture in enumerate(steps) if picture["left"]] == [1]
 
-    # The owner's case: evening, nearest car. E2 passes floor 20 full at step 836 and leaves p130 behind.
+    # The owner's case: evening, Nearest Car. E2 passes floor 20 full at step 836 and leaves p130 behind.
     _, page = compare_page(tmp_path, "--pattern", "evening")
     nearest = page_data(page)["sets"][0]["runs"][1]
-    assert nearest["scheduler"] == "Nearest car"
+    assert nearest["scheduler"] == "Nearest Car"
     assert nearest["steps"][836]["left"] == [[1, 20]]
     assert nearest["steps"][836]["elevators"][1][1] == 10  # still full: p130 did not get on
 
@@ -335,12 +335,12 @@ def test_each_step_lists_where_someone_was_left_behind_by_a_full_elevator(tmp_pa
 # ---------- the sky lobby page (#68) ----------
 
 def test_compare_can_show_chosen_schedulers_only_and_its_legend_counts_the_buildings(tmp_path):
-    # #117: the published passed-over page shows round robin and lowest added time, in that order.
+    # #117: the published passed-over page shows Round Robin and Lowest Added Time, in that order.
     stdout, page = compare_page(tmp_path, str(ROOT / "examples" / "pia-passed-over.csv"), "--elevators", "2", "--floors",
                                 "10", "--capacity", "4", "--schedulers", "round-robin,lowest-added-time")
     data = page_data(page)
     [page_set] = data["sets"]
-    assert [run["scheduler"] for run in page_set["runs"]] == ["Round robin", "Lowest added time"]
+    assert [run["scheduler"] for run in page_set["runs"]] == ["Round Robin", "Lowest Added Time"]
     assert data["legend"].startswith("The two buildings get exactly the same people, calling at the same moments. Square:")
     assert stdout.split("\n")[2].startswith("round-robin") and stdout.split("\n")[3].startswith("lowest-added-time")
     site = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")  # published at /passed-over/ (E15)
@@ -388,7 +388,7 @@ def test_compare_with_a_sky_lobby_writes_its_own_page_with_the_building_without_
         assert lobby["kinds"] == ["express", "express", "low", "low", "high", "high"]
         assert lobby["sky_lobby"] == 30
     assert data["legend"].startswith(
-        "The two buildings get exactly the same people, calling at the same moments, and both use lowest added time. "
+        "The two buildings get exactly the same people, calling at the same moments, and both use Lowest Added Time. "
         "In the building with the sky "
         "lobby, express elevators stop only at floors 1 and 30, low elevators at floors 1 to 29 and high elevators at "
         "floors 30 to 60; low and high elevators never meet, so a trip between their floors takes a low elevator to "
@@ -461,7 +461,7 @@ def test_only_the_default_comparison_links_to_the_sky_lobby_page(tmp_path):
     # The site publishes `compare` with its defaults; the sky lobby page runs the same traffic (E11, E13).
     _, page = compare_page(tmp_path)
     assert page_data(page)["note"] == {
-        "before": "The same people in a 6-elevator building under lowest added time, with and without ",
+        "before": "The same people in a 6-elevator building under Lowest Added Time, with and without ",
         "link": "a sky lobby",
         "after": ".",
         "href": "https://freddubar.github.io/elevator-simulation/sky-lobby/",
@@ -573,3 +573,12 @@ def test_every_buildings_last_counters_agree_with_its_summary(tmp_path, options)
             waiting, riding, arrived, average_wait = run["steps"][-1]["counters"]
             assert (waiting, riding, arrived) == (0, 0, summary.passengers), (pattern, run["scheduler"])
             assert average_wait == round(summary.wait_average, 1), (pattern, run["scheduler"])
+
+
+def test_a_buildings_heading_capitalises_the_schedulers_name_with_its_settings_too():
+    # Fred, 2026-12-13 (#157): the scheduler names "should always be shown with the first letter in Capital".
+    from elevator_tools.animation import scheduler_title
+
+    assert scheduler_title("lowest-added-time (weight 2, call history)") == "Lowest Added Time (weight 2, call history)"
+    assert scheduler_title("nearest-car") == "Nearest Car"
+    assert scheduler_title("every-elevator-stops-at-every-floor (call history)") == "Every elevator stops at every floor (call history)"
