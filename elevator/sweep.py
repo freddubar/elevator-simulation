@@ -71,11 +71,10 @@ def step(
     capacity: int,
     passengers: dict[str, PassengerRecord],
     events: list[Event],
-    target: int | None = None,
 ) -> list[Request]:
-    """One time step t -> t+1 for one elevator: a stop, a move, or staying put (or, idle, one floor toward `target`).
+    """One time step t -> t+1 for one elevator: a stop, a move, or staying put.
 
-    Rules: A3, A4, B2, B3, B6, B9-B12, C3, C4, C11, G3. Returns those who call again: the passengers left behind
+    Rules: A3, A4, B2, B3, B6, B9-B12, C3, C4, G3. Returns those who call again: the passengers left behind
     (B7) and those changing (at the sky lobby or floor 1), each with a request for the rest of their trip (G3).
     """
 
@@ -122,8 +121,6 @@ def step(
         left_behind = [r for r in waiting_here if r not in elevator.just_left_behind]
         if direction is not None:
             elevator.floor += direction.value
-        elif target is not None and target != here:  # idle, heading for its target (C11)
-            elevator.floor += 1 if target > here else -1
         elevator.just_left_behind = []
     for request in left_behind:
         elevator.waiting.remove(request)

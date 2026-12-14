@@ -162,17 +162,6 @@ def test_a_change_call_reaches_the_scheduler_before_a_first_call_made_in_the_sam
     ]
 
 
-def test_with_a_sky_lobby_idle_elevators_stay_where_they_are_even_with_call_history():
-    # Rule C11. 20 floors, sky lobby at 10: E1 express (1, 10), E2 low (1-9), E3 high (10-20). Anna (12 -> 18) rides
-    # E3, which is idle at 18 from step 10; Ben calls from floor 12 at step 40. Without a sky lobby the idle elevators
-    # would head for floor 12; here they stay where they are.
-    from elevator.schedulers import scheduler_named
-
-    result = run([row(0, "anna", 12, 18), row(40, "ben", 12, 14)], floors=20, sky_lobby=10,
-                 scheduler=scheduler_named("lowest-added-time", call_history=True))
-    assert set(result.positions[10:41]) == {(1, 1, 18)}
-
-
 def test_from_a_low_floor_to_a_high_floor_one_rides_down_to_floor_1_then_express_then_high():
     # 3 elevators: E1 express (1 and 30), E2 low (1-29), E3 high (30-60). p211, 28 -> 35 (#81): E2 fetches them
     # at 28 and takes them down to 1, E1 takes them up to 30, E3 on to 35. Waits: 28 + 1 + 1.

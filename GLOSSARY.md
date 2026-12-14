@@ -83,7 +83,7 @@ An elevator's way of serving stops: it keeps its direction while it has stops ah
 _Avoid_: SCAN, LOOK, elevator algorithm (that name is reserved for the scheduler)
 
 **Idle**:
-An elevator with no passengers on board and none assigned to it; it stays where it is, unless call history is on: then it moves toward the floors people called from recently.
+An elevator with no passengers on board and none assigned to it; it stays where it is.
 _Avoid_: parked, free, empty (an empty elevator can still have assigned passengers to collect)
 
 ## Outcomes for a passenger
@@ -119,20 +119,12 @@ The rule that chooses which elevator a call is assigned to.
 _Avoid_: dispatcher, controller, strategy
 
 **Added time**:
-For one elevator, the new passenger's estimated total time, plus the delay that serving them would add for everyone already assigned to that elevator times the fairness weight; with call history on, plus a tenth of the next callers' delay.
+For one elevator, the new passenger's estimated total time, plus the delay that serving them would add for everyone already assigned to that elevator times the fairness weight.
 _Avoid_: cost, penalty, score
 
 **Overbooking**:
 Assigning a call to an elevator where the new passenger would take the seat of someone assigned to it earlier, so that person is left behind.
 _Avoid_: keeping a seat, holding a seat
-
-**Call history**:
-Where people called from in the last 300 time steps. A scheduler switched to use it also counts the next callers' delay, and its idle elevators move toward the floors people called from; without it, each call goes to the elevator best for it as if nobody else will call, and idle elevators stay where they are.
-_Avoid_: travel history, look-ahead, prediction
-
-**Next callers' delay**:
-For one elevator, the extra waiting that taking a call is expected to cause people who will call while it is busy with it, estimated from where people called in the last 300 time steps.
-_Avoid_: future cost, look-ahead penalty
 
 **Fairness weight**:
 How much the delay to people already assigned counts in the added time: 1 (the default) counts it as much as the new passenger's own time, 0 not at all, 2 twice as much.
@@ -143,7 +135,7 @@ The main scheduler: it assigns each call to the elevator with the smallest added
 _Avoid_: smart dispatch, optimal
 
 **Nearest Car**:
-A comparison scheduler: it assigns each call to the closest elevator that is idle or heading toward the passenger's origin in their direction; with call history on, it adds a tenth of each one's next callers' delay to its distance.
+A comparison scheduler: it assigns each call to the closest elevator that is idle or heading toward the passenger's origin in their direction.
 _Avoid_: closest elevator
 
 **Round Robin**:

@@ -80,9 +80,6 @@
   #cara-off { opacity: 0; }
   #clock { font-variant-numeric: tabular-nums; font-weight: 600; }
   #stops { list-style: none; padding: 0; gap: 0.6vh; color: #9aa6b8; font-variant-numeric: tabular-nums; }
-  .bars { display: grid; grid-template-columns: auto 1fr; gap: 0.7vh 1em; align-items: center; font-variant-numeric: tabular-nums; }
-  .bar { height: 1.3em; border-radius: 4px; background: #5b6577; color: #fff; font-size: 0.85em; padding: 0 0.5em; display: flex; align-items: center; justify-content: flex-end; }
-  .bar.on { background: #4fd1c5; color: #10141c; font-weight: 600; }
   .steps-list { counter-reset: n; list-style: none; padding: 0; gap: 2.4vh; }
   .steps-list li { counter-increment: n; display: grid; grid-template-columns: 2.2em 1fr; gap: 0.3vh 0.8em; }
   .steps-list li::before { content: counter(n); grid-row: span 2; width: 1.8em; height: 1.8em; border-radius: 50%; background: #4fd1c5; color: #10141c; font-weight: 700; display: grid; place-items: center; }
@@ -169,7 +166,7 @@
 
 <section>
   <h2>How I built it with an AI assistant</h2>
-  <p>53 rules, each written down with who settled it and why: 35 settled by me (17 of them with details left to defaults), 16 defaults the assistant chose, open to change, and 2 from the brief. I approved every line of wording; the assistant wrote the code and the tests.</p>
+  <p>50 rules, each written down with who settled it and why: 32 settled by me (14 of them with details left to defaults), 16 defaults the assistant chose, open to change, and 2 from the brief. I approved every line of wording; the assistant wrote the code and the tests.</p>
   <p>Each change: a ticket, a test seen failing before the code, a review before merging, and GitHub running every test.</p>
   <h3>Where the assistant was wrong, and the rule each mistake created</h3>
   <ul>
@@ -253,33 +250,6 @@
     </div>
   </div>
   <p class="muted small">Try it: <code>python3 -m elevator compare --weight 0 --seeds 10 --pattern evening</code></p>
-</section>
-
-<section>
-  <h2>Call history: idle elevators move toward where people call</h2>
-  <div class="row">
-    <div class="side">
-      <p>A switch, off by default (<code>--call-history</code>). With it on, Lowest Added Time uses where people called from in the last 300 time steps:</p>
-      <ul>
-        <li>an idle elevator moves toward the floors people called from, instead of staying where it stopped;</li>
-        <li>each choice also counts a tenth of the delay it would cause the people likely to call next.</li>
-      </ul>
-      <p>Counted in full, that delay made it slower than with the switch off, in every pattern: too much is worse than none.</p>
-    </div>
-    <div class="side">
-      <h3>Average total time, on the results table's 10 traffics</h3>
-      <div class="bars">
-        <span>Morning, off</span><div class="bar">58.69</div>
-        <span>Morning, on</span><div class="bar on">56.06</div>
-        <span>Evening, off</span><div class="bar">61.00</div>
-        <span>Evening, on</span><div class="bar on">55.84</div>
-        <span>Lunchtime, off</span><div class="bar">59.84</div>
-        <span>Lunchtime, on</span><div class="bar on">55.99</div>
-      </div>
-      <p>Faster on 29 of the 30 traffics; the 95th percentile wait is lower too, in every pattern.</p>
-      <p>On 10 more traffics, never used to tune it, it is faster too: morning 60.45 → 55.81, evening 60.89 → 56.13, lunchtime 61.63 → 56.00.</p>
-    </div>
-  </div>
 </section>
 
 <section>
@@ -427,7 +397,6 @@ addEventListener("keydown", e => {
   if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); backward(); }
 });
 
-for (const bar of document.querySelectorAll(".bar")) bar.style.width = `${Number(bar.textContent) / 65 * 100}%`;  // scale: 0 to 65 time steps
 pickWeight("1");
 const [slide, part] = location.hash.slice(1).split(".");  // #N opens slide N, #N.S at its step S
 show((parseInt(slide, 10) || 1) - 1, parseInt(part, 10) || 0);
