@@ -432,7 +432,7 @@ elevator_tools/         everything that uses the engine without changing its rul
 
 | Scheduler | Avg wait | Avg in elevator | Avg total | Worst wait | Worst total | vs best | Best in |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Lowest Added Time | 26.74 | $`\color{dodgerblue}\text{31.96}`$ | 58.69 | 82.2 | 136.2 | 1.95x | $`\color{orange}\text{10 of 10}`$ |
+| Lowest Added Time | 26.74 | $`\color{dodgerblue}\text{31.96}`$ | 58.69 | 82.2 | 136.2 | 1.95x | $`\color{orange}\text{10 of 10}`$ |
 | Nearest Car | 50.27 | $`\color{dodgerblue}\text{31.75}`$ | 82.02 | 151.8 | 199.4 | 2.73x | 0 of 10 |
 | Round Robin | 55.19 | $`\color{dodgerblue}\text{31.29}`$ | 86.48 | 125.7 | 179.3 | 2.88x | 0 of 10 |
 
@@ -440,7 +440,7 @@ elevator_tools/         everything that uses the engine without changing its rul
 
 | Scheduler | Avg wait | Avg in elevator | Avg total | Worst wait | Worst total | vs best | Best in |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Lowest Added Time | 30.33 | 30.67 | 61.00 | 113.7 | 171.6 | 2.07x | $`\color{orange}\text{10 of 10}`$ |
+| Lowest Added Time | 30.33 | 30.67 | 61.00 | 113.7 | 171.6 | 2.07x | $`\color{orange}\text{10 of 10}`$ |
 | Nearest Car | 41.61 | 31.14 | 72.75 | 155.1 | 195.1 | 2.46x | 0 of 10 |
 | Round Robin | 55.07 | 30.85 | 85.92 | 125.8 | 182.0 | 2.91x | 0 of 10 |
 
@@ -448,7 +448,7 @@ elevator_tools/         everything that uses the engine without changing its rul
 
 | Scheduler | Avg wait | Avg in elevator | Avg total | Worst wait | Worst total | vs best | Best in |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Lowest Added Time | 28.10 | 31.74 | 59.84 | 98.4 | 153.4 | 1.99x | $`\color{orange}\text{10 of 10}`$ |
+| Lowest Added Time | 28.10 | 31.74 | 59.84 | 98.4 | 153.4 | 1.99x | $`\color{orange}\text{10 of 10}`$ |
 | Nearest Car | 46.44 | 31.80 | 78.23 | 180.8 | 223.6 | 2.60x | 0 of 10 |
 | Round Robin | 55.82 | 31.40 | 87.22 | 125.7 | 181.1 | 2.89x | 0 of 10 |
 

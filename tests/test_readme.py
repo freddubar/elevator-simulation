@@ -30,7 +30,8 @@ COLOUR = re.compile(r"\$`\\color\{(\w+)\}\\text\{([^`]*)\}`\$")  # $`\color{oran
 def readme_as_read() -> str:
     """The README with each rule link shown as its code and coloured text as its words, as a reader sees it."""
     text = RULE_LINK.sub(r"\1", (ROOT / "README.md").read_text(encoding="utf-8"))
-    return COLOUR.sub(lambda match: match[2].replace("\\%", "%"), text)
+    # A coloured "10 of 10" in a narrow column takes no-break spaces, or GitHub wraps it out of sight (#157).
+    return COLOUR.sub(lambda match: match[2].replace("\\%", "%").replace("\u00a0", " "), text)
 
 
 def links_as_their_text(text: str) -> str:
