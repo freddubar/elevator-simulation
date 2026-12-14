@@ -1,6 +1,6 @@
 """The README's figures that drift as the project grows: how many tests (in all, and of each kind in section 3's table), how many rules, the engine's size; 5.3's
-fairness weight part, in order (the formula, Cara's example re-run at three weights, the chart, the conclusion), its figures
-matching the chart; and
+fairness weight part, in order (the formula, Cara's example recalled with 2.1's picture and re-run at three weights, the
+chart, the conclusion), its figures matching the chart; and
 the README's order (numbered sections, the brief's checklist last), with every link inside it leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again, call history's next callers' delay), re-run;
 5.5's breaking point kept short, shown by its graph, its bold line's worst waits re-run, and its elevators graph with the figures the text keeps (the 1-elevator totals, where Nearest Car overtakes) re-run; the tables in 5.1 (with its paired t-tests, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 5.2 and 5.4, re-run from their commands; in each part of
@@ -102,7 +102,7 @@ def test_the_fairness_weight_section_quotes_its_chart():
     section = readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
     assert "(docs/figures/weight-tradeoff.svg)" in section
     assert "| Traffic | Weight |" not in section  # the chart replaced the table (Fred, 2026-12-08)
-    assert "Ignoring the delay to others" not in section  # Fred, 14 Dec (#169): "not very useful"
+    assert "Ignoring the delay to others" not in section and "89.8" not in section  # Fred, 2026-12-14 (#169): "not very useful"
     assert "morning average total time is 68.14 time steps, against 58.69 at weight 1" in section
     # The worst wait is half of fairness (#147): weight 1's reason to stay the default.
     assert "(morning: 58.18 at weight 0.25, against 58.69), weight 1 a shorter worst wait (morning: 82.2, against 92.5 at weight 0.25; lunchtime: 98.4, against 112.2)" in section
@@ -128,13 +128,12 @@ def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_a
     for line in ("| 0 | 8 + 0 × 4 = 8 | 10 | E1 |", "| 0.25 | 8 + 0.25 × 4 = 9 | 10 | E1 |", "| 1 (default) | 8 + 1 × 4 = 12 | 10 | E2 |"):
         assert line in section, line
     assert "At weight 0, Cara arrives at step 12 and Anna and Ben at step 17. At weight 1, Cara arrives at step 14 and Anna and Ben at step 15." in section
-    # #169, Fred: "What does the 8 refer to?"; and Cara's example "back in this section as well", with 2.1's picture.
+    # Fred, 2026-12-14 (#169): "What does the 8 refer to?"; and Cara's example "back in this section as well", 2.1's picture.
     assert ("The weight says how much one time step of delay to someone else counts, against one time step of the new "
-            "passenger's own time: at weight 0 it counts for nothing, at 1 (the default) the same, and at 8, the highest "
-            "weight in the chart below, eight times as much.") in section
-    recap = ("Cara's example from [2.1](#21-lowest-added-time), recalled. At step 1, Anna and Ben get into E1 at floor 1, both going to floor 13. "
-             "At step 4, Cara calls from floor 6, going to floor 9; E1 is then at floor 3 going up, and E2 is idle at floor 1. "
-             "The scheduler tries her in each elevator:")
+            "passenger's own time: at weight 0 it counts for nothing, at 1 (the default) the same, and at 8 (the highest "
+            "weight in the chart further down) eight times as much.") in section
+    recap = ("Cara's example from [2.1](#21-lowest-added-time), recalled: Anna and Ben are riding E1 up from floor 1 to floor 13 "
+             "when, at step 4, Cara calls from floor 6, going to floor 9. The scheduler tries her in each elevator:")
     picture = re.search(r"!\[Cara's example as a tree\.[^]]*\]\(docs/figures/cara-tries\.svg\)", section)
     assert picture and picture[0] in readme_part("### 2.1 Lowest Added Time"), "5.3 shows 2.1's picture, as 2.1 does"
     assert section.index(formula) < section.index(recap) < picture.start() < order[1]
@@ -210,6 +209,9 @@ def test_the_readme_replay_example_gives_cara_e2_and_saves_two_steps_over_neares
     requests = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)]
     lowest = simulate(requests, Config(elevators=2)).passengers
     nearest = simulate(requests, Config(elevators=2), "nearest-car").passengers
+    # #169 review: they call at step 1 and board at step 2, so 2.1 says they "call … and get E1", not "get into E1" at step 1.
+    assert "At step 1, Anna and Ben call from floor 1, both going to floor 13, and get E1." in readme_part("### 2.1 Lowest Added Time")
+    assert (lowest["Anna"].boarded, lowest["Ben"].boarded) == (2, 2)
     assert {p: (r.elevator, r.arrived, r.total) for p, r in lowest.items()} == {
         "Anna": ("E1", 15, 14), "Ben": ("E1", 15, 14), "Cara": ("E2", 14, 10)}
     assert {p: (r.elevator, r.arrived, r.total) for p, r in nearest.items()} == {
