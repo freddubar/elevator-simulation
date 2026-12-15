@@ -16,6 +16,8 @@ Each rule code in the README carries the whole rule as hover text (sections 1 to
 
 Before putting a README line about the tests to Fred for approval, open each test it describes and run `tests/test_readme.py` with the draft in place.
 
+Before putting a slide line to Fred, find the README sentence (`readme_part`) or the `docs/assumptions.md` row it rests on and quote it beside the line in the effort's checkpoint; a line about what was run quotes that section's *How it was run*.
+
 ## Coding standards
 
 `CODING_STANDARDS.md`: the rules reviewers enforce.

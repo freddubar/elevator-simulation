@@ -239,11 +239,25 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
     assert plays == {0: "try-none", 1: "try-e1", 2: "try-e2", 3: "chosen"}
 
 
-def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after():
+def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_deck_plays_through(tmp_path):
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#1")
     assert re.search(r'<body class="first">', dom) and 'class="logo"' in dom
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#2")
     assert '<body class="first">' not in dom and '<svg class="corner"' in dom
+    # The deck as it is given: from slide 1 to the last, one right arrow at a time, with the room version beside it as
+    # the site publishes it. Opening a slide by its link missed one break: reached by arrow, the live morning loaded
+    # hidden and stopped drawing (#182, found only by the independent review).
+    site = tmp_path / "site"
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--schedulers",
+                    "lowest-added-time,nearest-car", "--out-dir", str(site / "room")], cwd=ROOT, capture_output=True, text=True, check=True)
+    (site / "room" / "compare.html").rename(site / "room" / "index.html")
+    shutil.copytree(ROOT / "docs" / "figures", site / "slides" / "figures")  # as the site publishes them beside the slides
+    (site / "slides" / "index.html").write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
+        "../room/?", "../room/index.html?").replace(  # a file link names the page: a folder opens no index.html
+        "</body>", "<script>const walk = setInterval(() => { if (current === slides.length - 1 && step === stepsOf(current)) "
+                   "{ clearInterval(walk); document.body.dataset.walked = 'yes'; } else forward(); }, 400);</script></body>"))
+    dom, log = open_in_chrome(site / "slides" / "index.html", "#1", seconds=30)
+    assert 'data-walked="yes"' in dom and "Uncaught" not in log, re.findall(r"Uncaught[^\n]*", log)
 
 
 def test_each_try_on_slide_3_counts_the_time_steps_and_names_every_stop():

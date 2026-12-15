@@ -128,6 +128,7 @@ function draw(b, clock) {
   const ended = Math.ceil(clock) > b.run.steps.length - 1;  // its run is over while another building's goes on
   const t = Math.min(clock, b.run.steps.length - 1);
   const dpr = devicePixelRatio || 1, W = b.canvas.clientWidth;
+  if (W < 100) return;  // hidden, or too narrow for its shafts (the slides moved on): drawn again once it shows
   const H = ROOM ? Math.max(200, innerHeight - 170)  // the room version: room for the name and the two counts, never none
                  : Math.max(320, Math.min(900, innerHeight - 440));  // room for the counters and six events  // leaves room for the counters and six events
   if (b.canvas.width !== Math.round(W * dpr) || b.canvas.height !== Math.round(H * dpr)) {
