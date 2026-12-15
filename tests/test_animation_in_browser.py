@@ -1,4 +1,5 @@
-"""The animation page in Chrome, for what only the browser does: playing, following one person; and the interview slides.
+"""The animation page in Chrome, for what only the browser does: playing, following one person, the room version for the
+slides (E16); and the interview slides.
 
 The page is written through the command line, then opened in headless Chrome, which prints the page as it
 stands after a few seconds of play. Skipped where no Chrome is installed (GitHub's test machines have one).
@@ -40,13 +41,13 @@ def evening_page(tmp_path_factory):
     return out / "compare.html"
 
 
-def open_in_chrome(page: Path, query: str = "", seconds: int = 3) -> tuple[str, str]:
+def open_in_chrome(page: Path, query: str = "", seconds: int = 3, window: str = "1440,900") -> tuple[str, str]:
     """The page as Chrome shows it after `seconds` of virtual time, and Chrome's log (page errors land there)."""
     assert CHROME, "Chrome is missing on this test machine"
     done = subprocess.run(
         [
             CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--enable-logging=stderr", "--v=0",
-            "--window-size=1440,900", f"--virtual-time-budget={seconds * 1000}", "--dump-dom", page.as_uri() + query,
+            f"--window-size={window}", f"--virtual-time-budget={seconds * 1000}", "--dump-dom", page.as_uri() + query,
         ],
         capture_output=True, text=True, timeout=60,
     )
@@ -153,28 +154,75 @@ def test_following_someone_who_changes_twice_tells_every_ride_in_the_approved_wo
     }
 
 
-def test_the_slides_open_on_the_slide_in_the_link_with_both_fairness_charts_drawn():
-    dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#10")
-    assert "Uncaught" not in log
-    shown = re.findall(r'<section class="[^"]*shown[^"]*">\s*<h2>([^<]*)</h2>', dom)
-    assert shown == ["The fairness weight"]
-    assert re.search(r'id="count">10 / 14<', dom)
-    for measure in ("average total", "worst wait"):  # one line per traffic pattern, a point per weight
-        chart = re.search(rf'<svg class="line-chart" data-measure="{measure}".*?</svg>', dom, re.S).group(0)
-        assert chart.count("<polyline") == 3 and chart.count("<circle") == 21, measure
-        points = [(float(cy), float(v)) for cy, v in re.findall(r'<circle [^>]*cy="([\d.]+)"[^>]*><title>[^<]*: ([\d.]+)</title>', chart)]
-        assert len(points) == 21
-        assert all(cy_a > cy_b for cy_a, a in points for cy_b, b in points if a < b), f"{measure}: a higher figure is drawn lower"
+ROOM_START = 255  # the room version's first frame (E16): nobody waiting under Lowest Added Time, 18 under Nearest Car
 
 
-BUSY_MORNING = 350  # a busy step of the morning set (E14): 7 waiting under Lowest Added Time, 16 and 15 under the others
+def test_the_room_version_shows_the_buildings_frozen_and_a_click_plays_it_at_a_quarter_speed(tmp_path):
+    # Fred, 15 Dec (#182): "super super clear", "very tight"; "You press play": it opens frozen, and a click plays it.
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--schedulers",
+                    "lowest-added-time,nearest-car", "--out-dir", str(tmp_path)], cwd=ROOT, capture_output=True, text=True, check=True)
+    page = tmp_path / "compare.html"
+    dom, log = open_in_chrome(page, f"?room&t={ROOM_START}")
+    assert "Uncaught" not in log and '<body class="room">' in dom
+    assert "Uncaught" not in open_in_chrome(page, f"?room&t={ROOM_START}", window="600,120")[1]  # a window too short to draw in
+    assert clock(dom).startswith(f"Time {ROOM_START} / ")
+    assert re.findall(r"<span>Waiting<b>(\d+)</b></span>", dom) == ["0", "18"]
+    looks = tmp_path / "looks.html"  # what the room sees, written where the printed page shows it
+    looks.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
+      const seen = el => getComputedStyle(el).display !== "none";
+      document.body.dataset.shown = ["header", ".events", ".follow-line", ".chart"].filter(s => seen(document.querySelector(s))).join(" ");
+      document.body.dataset.counts = [...document.querySelector(".counters").children].filter(seen).map(c => c.firstChild.textContent).join("|");
+      document.body.dataset.scale = getComputedStyle(document.body).getPropertyValue("--scale").trim();
+      document.body.dataset.tall = String(document.querySelector(".building canvas").clientHeight === innerHeight - 170);
+    </script></body>"""))
+    dom, _ = open_in_chrome(looks, f"?room&t={ROOM_START}")
+    assert 'data-shown=""' in dom  # no header (switch, title, legend, controls), events, follow line or waiting chart
+    assert 'data-counts="Waiting|Average wait so far"' in dom and 'data-scale="1.8"' in dom and 'data-tall="true"' in dom
+    # Inside the slides, a key pressed in it goes to the slides (it keeps no keys of its own), as a message to the page around it.
+    framed = tmp_path / "framed.html"
+    framed.write_text(page.read_text(encoding="utf-8").replace("</body>", "<script>dispatchEvent(new KeyboardEvent('keydown', "
+                                                              "{ key: 'ArrowRight' }));</script></body>"))
+    around = tmp_path / "around.html"
+    around.write_text(f'<body><iframe src="{framed.name}?room&t={ROOM_START}"></iframe><script>addEventListener("message", '
+                      'e => { document.body.dataset.key = e.data.slideKey; });</script></body>')
+    dom, _ = open_in_chrome(around)
+    assert 'data-key="ArrowRight"' in dom
+    clicked = tmp_path / "clicked.html"  # a click, then the speed it plays at, written where the printed page shows it
+    clicked.write_text(page.read_text(encoding="utf-8").replace("</body>", "<script>document.body.click(); "
+                       "document.body.dataset.speed = document.getElementById('speed').value;</script></body>"))
+    dom, _ = open_in_chrome(clicked, f"?room&t={ROOM_START}", seconds=3)
+    assert re.search(r'id="play">⏸ Pause<', dom)  # playing (headless Chrome hardly moves the clock on)
+    assert 'data-speed="0.125"' in dom  # an eighth of the usual speed (E6), slow enough to watch
 
 
-def test_slide_8_loads_the_front_page_paused_on_the_morning_and_only_when_shown():
-    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#8")
-    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == [f"../?set=0&amp;t={BUSY_MORNING}"]
-    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#7")
+def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_takes_its_keys(tmp_path):
+    # Fred, 15 Dec: the two simpler rules on Cara's example, one at a time, then the live morning on the third right arrow.
+    for step, shown in ((0, []), (1, ["1"]), (2, ["1", "2"]), (3, ["1", "2", "3"])):
+        dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", f"#5.{step}")
+        slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
+        on = {n for attrs, n in re.findall(r'<\w+ ([^>]*data-step="(\d)"[^>]*)>', slide) if re.search(r'class="[^"]*\bon\b', attrs)}
+        assert sorted(on) == shown, step
+        assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == ([f"../room/?room&amp;t={ROOM_START}"] if step == 3 else []), step
+    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#4")
     assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == []
+    # Reached the usual way, from step 0, it loads only once it shows: loaded hidden, it would have no height to draw in.
+    pressed = tmp_path / "pressed.html"
+    pressed.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
+        "</body>", "<script>document.body.dataset.before = document.querySelector('.shown iframe').getAttribute('src'); "
+                   "forward(); forward(); forward();</script></body>"))
+    dom, _ = open_in_chrome(pressed, "#5")
+    assert 'data-before=""' not in dom and "data-before" in dom  # not loaded at step 0 (getAttribute gives null)
+    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == [f"../room/?room&amp;t={ROOM_START}"]
+    # A key pressed in the animation, once clicked, comes to the slides as a message: the right arrow still moves on.
+    page = tmp_path / "slides.html"
+    page.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
+        "</body>", '<script>postMessage({ slideKey: "ArrowRight" }, "*");</script></body>'))
+    dom, _ = open_in_chrome(page, "#5.3")
+    assert re.search(r'id="count">6 / 14<', dom)
+    looks = tmp_path / "looks.html"  # on the third step the example gives way to the live morning
+    looks.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace("</body>", "<script>"
+                     "document.body.dataset.example = getComputedStyle(document.querySelector('.shown .before-live')).display;</script></body>"))
+    assert 'data-example="none"' in open_in_chrome(looks, "#5.3")[0] and 'data-example="flex"' in open_in_chrome(looks, "#5.2")[0]
 
 
 def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
@@ -200,14 +248,14 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after():
 
 def test_each_try_on_slide_3_counts_the_time_steps_and_names_every_stop():
     # One time step per floor and per stop (A4): E1 from floor 3 stops at 6 (step 4), 9 (step 8) and 13 (step 13);
-    # E2 from floor 1 stops at 6 (step 6) and 9 (step 10). Played at 0.4 s a step, so 8 s sees both to the end.
+    # E2 from floor 1 stops at 6 (step 6) and 9 (step 10). Played at 1 s a step, so 16 s sees both to the end.
     tries = {
         "#3.1": ("e1", -336, 13, ["Step 4: Cara gets on at floor 6", "Step 8: Cara gets off at floor 9",
                                   "Step 13: Anna and Ben get off at floor 13 (step 11 without Cara)"]),
         "#3.2": ("e2", -224, 10, ["Step 6: Cara gets on at floor 6", "Step 10: Cara gets off at floor 9"]),
     }
     for link, (car, offset, last, stops) in tries.items():
-        dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", link, seconds=8)
+        dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", link, seconds=16)
         assert "Uncaught" not in log
         assert re.search(rf'<g id="{car}" style="transform: translateY\({offset}px\)', dom), f"{car} did not end at its last floor"
         assert re.search(rf'id="clock">Time steps since Cara\'s call: {last}<', dom)
@@ -217,10 +265,10 @@ def test_each_try_on_slide_3_counts_the_time_steps_and_names_every_stop():
 
 def test_partway_through_a_try_cara_rides_and_the_elevator_is_at_the_counted_step():
     e1 = [3, 4, 5, 6, 6, 7, 8, 9, 9, 10, 11, 12, 13, 13]  # E1's floor at each time step since Cara's call (A4)
-    dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#3.1", seconds=2)
+    dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#3.1", seconds=6)
     assert "Uncaught" not in log
     step = int(re.search(r'id="clock">Time steps since Cara\'s call: (\d+)<', dom).group(1))
-    assert 4 <= step < 8, f"at 0.4 s a step, 2 s in should be while Cara rides, not step {step}"
+    assert 4 <= step < 8, f"at 1 s a step, 6 s in should be while Cara rides, not step {step}"
     assert re.search(rf'<g id="e1" style="transform: translateY\({-(e1[step] - 1) * 28}px\)', dom)
     assert re.search(r'<g id="e1"[^>]*>.*?<circle class="aboard on"', dom, re.S), "Cara is not drawn inside E1"
     assert re.search(r'<g id="cara" class="gone"', dom) and not re.search(r'<g id="cara-off" class="on"', dom)

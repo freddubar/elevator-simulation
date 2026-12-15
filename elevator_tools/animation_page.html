@@ -37,6 +37,15 @@
   .follow-line:empty { display: none; }
   .controls input[list] { width: 120px; font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 4px 8px; }
   .events .step { opacity: .6; margin-right: 8px; }
+  /* ?room: the version for a room, the slides (E16): no legend, controls or events; big buildings and counts */
+  .room { --scale: 1.8; }  /* how much bigger the room version draws its elevators, dots and labels */
+  .room header, .room .events, .room .follow-line, .room .chart { display: none; }
+  .room #stage { padding: 12px; gap: 24px; flex-wrap: nowrap; }
+  .room .building { padding: 18px 22px; gap: 12px; min-width: 0; max-width: none !important; }
+  .room .building h2 { font-size: 30px; }
+  .room .counters { font-size: 22px; gap: 4px 28px; }
+  .room .counters b { font-size: 40px; }
+  .room .counters span:nth-child(n+2):not(:last-child) { display: none; }
 </style>
 </head>
 <body>
@@ -62,6 +71,9 @@
 <script>
 "use strict";
 const DATA = JSON.parse(document.getElementById("run-data").textContent);
+const ROOM = new URLSearchParams(location.search).has("room");  // the version for a room, the slides (E16)
+if (ROOM) document.body.classList.add("room");
+const K = Number(getComputedStyle(document.body).getPropertyValue("--scale")) || 1;  // the room version draws bigger (E16)
 const SECONDS_AT_1X = 60;  // a whole run plays in about a minute at the starting speed (E6)
 const WORDS = DATA.words;
 
@@ -116,18 +128,19 @@ function draw(b, clock) {
   const ended = Math.ceil(clock) > b.run.steps.length - 1;  // its run is over while another building's goes on
   const t = Math.min(clock, b.run.steps.length - 1);
   const dpr = devicePixelRatio || 1, W = b.canvas.clientWidth;
-  const H = Math.max(320, Math.min(900, innerHeight - 440));  // leaves room for the counters and six events
+  const H = ROOM ? Math.max(200, innerHeight - 170)  // the room version: room for the name and the two counts, never none
+                 : Math.max(320, Math.min(900, innerHeight - 440));  // room for the counters and six events  // leaves room for the counters and six events
   if (b.canvas.width !== Math.round(W * dpr) || b.canvas.height !== Math.round(H * dpr)) {
     b.canvas.width = Math.round(W * dpr); b.canvas.height = Math.round(H * dpr); b.canvas.style.height = H + "px";
   }
   const ctx = b.canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  const floors = DATA.floors, top = 18, left = 28;
+  const floors = DATA.floors, top = 18, left = 28 * K;
   const bottom = b.run.kinds ? 58 : 44;  // room under floor 1 for the names (E7), and each one's kind (E13)
   const fh = (H - top - bottom) / floors, yOf = f => top + (floors - f + 0.5) * fh;
-  const dotUnit = 0.55 * (H - top - bottom) / Math.max(floors, 60);  // a short building's dots as big as a 60-floor one's (E2)
+  const dotUnit = K * 0.55 * (H - top - bottom) / Math.max(floors, 60);  // a short building's dots as big as a 60-floor one's (E2)
   const lane = (W - left) / b.run.names.length, shaftX = i => left + lane * (i + 0.6);
-  const R = Math.max(10, Math.min(16, lane * 0.16));
+  const R = K * Math.max(10, Math.min(16, lane * 0.16));
   const doorX = (i, r) => shaftX(i) - R - 8 - r;  // centre of a dot of radius r beside elevator i's door
   // Between steps s and s+1 the elevator moves from its floor at s to its floor at s+1, and what happens during
   // that time (doors open for a stop, people getting on) is logged at s+1, so it is drawn from step s+1.
@@ -148,7 +161,7 @@ function draw(b, clock) {
   ctx.lineWidth = 1;
 
   const every = floors <= 10 ? 1 : floors <= 30 ? 5 : 10;
-  ctx.font = "10px sans-serif"; ctx.textAlign = "right";
+  ctx.font = `${10 * K}px sans-serif`; ctx.textAlign = "right";
   for (let f = 1; f <= floors; f++) if (f === 1 || f % every === 0) {
     ctx.fillStyle = "#5b6577"; ctx.fillText(f, left - 8, yOf(f) + 3);
     ctx.strokeStyle = "#ffffff0c"; ctx.beginPath(); ctx.moveTo(left, yOf(f)); ctx.lineTo(W, yOf(f)); ctx.stroke();
@@ -167,7 +180,7 @@ function draw(b, clock) {
     if (b.run.kinds && b.run.kinds[i] === "express") {  // an express elevator stops only at its two ends
       ctx.fillStyle = "#ffffff55"; for (const f of [lo, hi]) ctx.fillRect(x - 6, yOf(f) - 1, 12, 2);
     }
-    ctx.fillStyle = "#8995a8"; ctx.textAlign = "center"; ctx.font = "600 11px sans-serif";
+    ctx.fillStyle = "#8995a8"; ctx.textAlign = "center"; ctx.font = `600 ${11 * K}px sans-serif`;
     if (b.run.kinds) {  // its kind under its name
       ctx.fillText(name, x, H - 22); ctx.font = "10px sans-serif"; ctx.fillText(b.run.kinds[i], x, H - 8);
     } else ctx.fillText(name, x, H - 8);
@@ -178,8 +191,8 @@ function draw(b, clock) {
     const cx = doorX(i, r), cy = yOf(floor);
     ctx.fillStyle = crowdColour(n); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.fillStyle = "#10141c"; ctx.textAlign = "center"; ctx.font = `700 ${Math.max(8, Math.min(12, r))}px sans-serif`;
-    ctx.fillText(n, cx, cy + 3.5);
+    ctx.fillStyle = "#10141c"; ctx.textAlign = "center"; ctx.font = `700 ${Math.max(8, Math.min(12 * K, r))}px sans-serif`;
+    ctx.fillText(n, cx, cy + 3.5 * K);
     if (place && place.waiting === i && place.floor === floor) {  // the person being followed waits here (E10)
       ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, 2 * Math.PI); ctx.stroke();
       ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "600 11px sans-serif";
@@ -218,7 +231,7 @@ function draw(b, clock) {
       ctx.textAlign = fitsRight ? "left" : "right"; ctx.fillText(followed, fitsRight ? x + half + 14 : x - half - 14, y + 4);
     }
     if (open && !ended) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; square(x, y, half + 5, 6); ctx.stroke(); }
-    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "700 12px sans-serif"; ctx.fillText(load, x, y + 4);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = `700 ${12 * K}px sans-serif`; ctx.fillText(load, x, y + 4 * K);
     const dir = frac > 0 && toFloor !== fromFloor ? Math.sign(toFloor - fromFloor) : nextDir;  // while moving, the way it is going
     if (dir) {  // an arrow the way it moves next (E4): a stem and a head
       const out = place && place.riding === i ? 9 : open && !ended ? 5 : 0;  // starts outside the frames around it
@@ -345,9 +358,11 @@ function frame(now) {
   before = now; render(); requestAnimationFrame(frame);
 }
 function setPlaying(on) { playing = on; $("play").textContent = on ? "⏸ Pause" : "▶ Play"; }
-$("play").onclick = () => { if (t >= lastStep) t = 0; setPlaying(!playing); };
+function togglePlay() { if (t >= lastStep) t = 0; setPlaying(!playing); }
+$("play").onclick = togglePlay;
 $("slider").oninput = () => { t = Number($("slider").value); shown = -1; };
 addEventListener("keydown", e => {
+  if (ROOM && parent !== window) { e.preventDefault(); parent.postMessage({ slideKey: e.key }, "*"); return; }  // the slides keep their keys (E16)
   if (e.key === " " && !e.target.closest("input, select, textarea, button")) { e.preventDefault(); $("play").click(); }
 });
 addEventListener("resize", () => { shown = -1; });
@@ -366,6 +381,11 @@ set = DATA.sets[Math.min(DATA.sets.length - 1, Math.max(0, Math.floor(Number(sta
 showSet(set);
 if (start.has("follow")) follow(start.get("follow"));  // ?follow=ID
 if (start.has("t")) t = Math.min(lastStep, Math.max(0, Number(start.get("t")) || 0)); else setPlaying(true);
+if (ROOM) {  // the room version: an eighth of the speed, and a click anywhere plays or pauses (E16)
+  $("speed").add(new Option("⅛x", "0.125"), 0);  // slower than the page offers elsewhere (E6)
+  $("speed").value = "0.125";
+  addEventListener("click", togglePlay);
+}
 render();  // the first picture at once, before the first animation frame (a slow browser may wait for it)
 requestAnimationFrame(frame);
 </script>
