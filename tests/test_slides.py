@@ -1,10 +1,9 @@
-"""The interview slides (site/slides/index.html, published at /slides/, E11 and E14): every figure with a decimal point
-is one the README states, so the slides cannot drift from the results they present; slide 1's three figures and the
-results slide's wait/ride bars follow README 5.1, the sky lobby bars 5.4; the fairness charts drawn on the slide plot the
-README's fairness chart; the pictures are the README's, published beside them; the formula, the AI slide's counts of who
-settled the rules and the leaves-out cards' headings follow the README and the rules file."""
+"""The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
+part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
+the results bars and the fair middle follow README 5.1 and 5.3, the dial sums Cara's example from 5.3, the sky lobby line
+5.4, the rules bar the rules file; the pictures are the README's, published beside them; the animation slide shows the
+room version of the morning comparison, which the site publishes."""
 
-import json
 import re
 from pathlib import Path
 
@@ -12,39 +11,66 @@ from test_readme import readme_part, section_5_1_table
 
 ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
-WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")
+
+# Fred, 15 Dec (#182): five parts, in this order (round 3), each settled in its own round; the shape approved in Chrome
+# (round 12). The backup slides moved to their own deck (#183).
+STORY = [
+    # 1. The problem
+    "Who should ride which elevator?", "The task, and why it's hard",
+    # 2. My answer
+    "My rule: pick the elevator that adds the least time for everyone", "The dial: how much does the others' delay count?",
+    "Two simpler rules to compare against", "Watch it: the same morning, my rule against Nearest Car",
+    # 3. Does it work?
+    "In the morning rush, people wait about half as long", "Over whole days, counting everyone equally is the fair middle",
+    "Good on average can still be unfair to one person",
+    # 4. How I went about it
+    "Every open question in the brief became a written rule", "Making sure I solved the brief's problem",
+    "One change, start to finish: Pia", "Where the AI was wrong, and what each mistake changed",
+    # 5. Limits and next steps
+    "What my model can't tell you: the sky lobby", "What I'd try next", "Questions?",
+]
 
 
-def test_the_fairness_charts_on_the_slide_plot_the_readme_charts_figures():
-    # Fred, 14 Dec (#180): "Two panels, large": average total and worst wait at each weight, drawn on the slide in large
-    # type from the figures the README's chart states.
-    chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
-    html = SLIDES.read_text(encoding="utf-8")
-    drawn = {measure: json.loads(data) for measure, data in
-             re.findall(r'<svg class="line-chart" data-measure="([^"]+)" data-weights="[^"]*" data-series=\'([^\']+)\'', html)}
-    assert sorted(drawn) == ["average total", "worst wait"]
-    for measure, label in (("average total", "average total"), ("worst wait", "mean per-run worst wait")):
-        for pattern in ("Morning", "Evening", "Lunchtime"):
-            stated = [float(re.search(rf"{pattern}, weight {re.escape(w)}: {label} ([\d.]+)<", chart).group(1)) for w in WEIGHTS]
-            assert drawn[measure][pattern] == stated, f"{measure}, {pattern}"
-    assert re.findall(r'data-weights="([^"]*)"', html) == [",".join(WEIGHTS)] * 2
+def html() -> str:
+    return SLIDES.read_text(encoding="utf-8")
 
 
-def test_every_other_figure_on_the_slides_is_in_the_readme():
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    html = SLIDES.read_text(encoding="utf-8")
-    text = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S))
-    figures = set(re.findall(r"\d+\.\d+", text))
-    assert len(figures) > 20, "the slides show too few figures: did the tables go?"
-    missing = sorted(f for f in figures if not re.search(rf"(?<![\d.]){re.escape(f)}(?![\d])", readme))
-    assert not missing, f"figures on the slides that the README does not state: {missing}"
+def plain(markup: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>|\*\*", " ", markup)).replace(" .", ".").replace(" ,", ",")
 
 
-def test_the_charts_on_the_slides_are_the_readmes_published_beside_them():
-    shown = set(re.findall(r'<img [^>]*src="figures/([^"]+)"', SLIDES.read_text(encoding="utf-8")))
-    assert sorted(shown) == ["breaking-point.svg", "how-results-are-checked.svg", "passed-over-22.png", "passed-over-4.png"]
+def slide(title: str) -> str:
+    """The text of the slide with this title, as the room reads it."""
+    return plain(re.search(rf"<h[12]>{re.escape(title)}</h[12]>(.*?)</section>", html(), re.S).group(1))
+
+
+def test_the_slides_tell_the_story_in_its_five_parts_in_order():
+    sections = re.findall(r"<section[^>]*>(.*?)</section>", html(), re.S)
+    assert [re.search(r"<h[12]>([^<]*)</h[12]>", s).group(1) for s in sections] == STORY
+
+
+def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
+    # Fred, 15 Dec (#182): "One rush, clear number": the morning, rounded; evening and lunchtime are said aloud.
+    table = section_5_1_table()
+    bars = re.findall(r'<div class="bar" data-pattern="Morning" data-scheduler="([\w ]+)">\s*<span class="wait" style="--v: ([\d.]+)">'
+                      r'about (\d+)</span>\s*<span class="ride" style="--v: ([\d.]+)"></span>', html())
+    assert [b[0] for b in bars] == ["Lowest Added Time", "Nearest Car", "Round Robin"]
+    for scheduler, wait, about, ride in bars:
+        row = table["Morning", scheduler]
+        assert (wait, ride) == (row["Avg wait"], row["Avg in elevator"]) and int(about) == round(float(wait)), scheduler
+    mine, nearest = (float(table["Morning", s]["Avg wait"]) for s in ("Lowest Added Time", "Nearest Car"))
+    assert 0.4 < mine / nearest < 0.6  # "about half as long"
+    shown = slide("In the morning rush, people wait about half as long")
+    assert "my rule was best in all 150, like a coin landing heads 150 times in a row" in shown
+    assert ("beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would "
+            "be like a coin landing heads 150 times in a row") in readme_part("### 5.1 The three schedulers compared")
+
+
+def test_the_pictures_on_the_slides_are_the_readmes_published_beside_them():
+    shown = set(re.findall(r'<img [^>]*src="figures/([^"]+)"', html()))
+    assert sorted(shown) == ["passed-over-22.png", "passed-over-4.png"]
     for name in shown:
-        assert (ROOT / "docs" / "figures" / name).exists(), f"no chart docs/figures/{name}"
+        assert (ROOT / "docs" / "figures" / name).exists(), f"no picture docs/figures/{name}"
     assert "cp -r docs/figures _site/slides/figures" in (ROOT / ".github" / "workflows" / "pages.yml").read_text()
 
 
@@ -60,91 +86,67 @@ def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():
             floors.append(floor)  # the stop itself
         return floors
 
-    html = SLIDES.read_text(encoding="utf-8")
-    played = {car: [int(f) for f in re.search(rf'elevator: "{car}", floors: \[([\d, ]+)\]', html).group(1).split(", ")]
+    played = {car: [int(f) for f in re.search(rf'elevator: "{car}", floors: \[([\d, ]+)\]', html()).group(1).split(", ")]
               for car in ("e1", "e2")}
     assert played == {"e1": route(3, [6, 9, 13]), "e2": route(1, [6, 9])}
-    assert re.search(r"#stops \{[^}]*display: grid;[^}]*margin: 0;", html), "the list of stops lost its layout"
+    assert re.search(r"#stops \{[^}]*display: grid;[^}]*margin: 0;", html()), "the list of stops lost its layout"
 
 
-def plain(markup: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>|\*\*", "", markup))
+def test_the_dial_slide_sums_caras_example_at_weights_0_1_and_2():
+    # Fred, 15 Dec (#182): "Cara's time only matter (the parameter is 0), it matters equally (the parameter is 1) or it
+    # matters much less (the parameter is 2)". Her 8 and 10 and Anna and Ben's 4 are README 5.3's, as are the arrivals.
+    readme = readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
+    assert "| 0 | 8 + 0 × 4 = 8 | 10 | E1 |" in readme and "| 1 (default) | 8 + 1 × 4 = 12 | 10 | E2 |" in readme
+    arrives = {elevator: re.search(rf"At weight {w}, Cara arrives at step (\d+) and Anna and Ben at step (\d+)\.", readme).groups()
+               for elevator, w in (("E1", 0), ("E2", 1))}
+    shown = slide("The dial: how much does the others' delay count?")
+    assert "added time = Cara's time + weight × Anna and Ben's delay" in shown
+    cards = re.findall(r"Weight (\d): [^E]*E1: 8 \+ \1 × 4 = (\d+) E2: 10 \+ \1 × 0 = (\d+) Cara gets (E\d)\. "
+                       r"Cara arrives at step (\d+), Anna and Ben at step (\d+)\.", shown)
+    assert [c[0] for c in cards] == ["0", "1", "2"]
+    for weight, e1, e2, gets, cara, anna_and_ben in cards:
+        assert (int(e1), int(e2)) == (8 + int(weight) * 4, 10), weight
+        assert gets == ("E1" if int(e1) < int(e2) else "E2"), weight
+        assert (cara, anna_and_ben) == arrives[gets], weight
 
 
-def test_the_fairness_weight_slide_shows_the_readmes_formula():
-    # Fred, 14 Dec (#164): "Same line on the slide": the slide and README 2.1 and 5.3 show one formula.
-    html = SLIDES.read_text(encoding="utf-8")
-    slide = re.search(r"<h2>The fairness weight</h2>(.*?)</section>", html, re.S).group(1)
-    formula = "added time = the new passenger's time + weight × (each other passenger's delay, added up)"
-    assert re.findall(r"<code>(added time = .*?)</code>", slide) == [formula]
-    assert f"```text\n{formula}\n```" in readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
+def test_the_fair_middle_and_the_sky_lobby_round_the_readmes_figures():
+    # Fred, 15 Dec (#182): the dial over whole days in part 3; the sky lobby as what the model can't tell you, in part 5.
+    weights = readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
+    default, lower = (float(f) for f in re.search(r"weight 1 a shorter worst wait \(morning: ([\d.]+), against ([\d.]+) at weight 0.25",
+                                                   weights).groups())
+    saves = float(re.search(r"a lower weight would save at most ([\d.]+) time steps on the average total", weights).group(1))
+    heavy, usual = (float(f) for f in re.search(r"At weight 8, the morning average total time is ([\d.]+) time steps, against ([\d.]+) "
+                                                 r"at weight 1", weights).groups())
+    shown = slide("Over whole days, counting everyone equally is the fair middle")
+    assert f"The average is at most about {round(saves)} step shorter." in shown
+    assert f"the worst wait gets longer: {round(lower)} steps instead of {round(default)} in the morning" in shown
+    assert f"Everyone is about {round(100 * (heavy / usual - 1))}% slower." in shown
+    assert "about a third slower with 3 elevators" in readme_part("### 5.4 Express elevators and a sky lobby")
+    assert "In my model it is about a third slower, with 3 elevators." in slide("What my model can't tell you: the sky lobby")
 
 
-def test_the_leaves_out_slide_has_a_card_for_each_part_of_readme_7_3():
-    # Fred, 14 Dec (#180): "Leaves-out cards": a card per part, headed as in README 7.3, with a short line.
-    html = SLIDES.read_text(encoding="utf-8")
-    slide = re.search(r"<h2>What the model leaves out</h2>(.*?)</section>", html, re.S).group(1)
-    section = (ROOT / "README.md").read_text(encoding="utf-8").split("### 7.3 What the model leaves out\n")[1].split("\n## ")[0]
-    titles = re.findall(r"<section[^>]*>\s*(?:<[^h][^>]*>\s*)*<h2>([^<]*)</h2>", html)
-    assert titles[-2:] == ["What the model leaves out", "What comes next"], titles[-3:]
-    assert re.findall(r"<h3>([^<]*)</h3>", slide) == re.findall(r"^- \*\*([^*:]+):\*\*", section, re.M)
-
-
-HEADLINE = ("in a 60-floor building with 3 elevators and 300 passengers, Lowest Added Time's average wait was 27–47% shorter than "
-            "Nearest Car's and its average trip, wait plus travel, 16–28% shorter; in morning traffic, 3 elevators under Lowest "
-            "Added Time did better on average than 6 under Nearest Car")  # the owner's approved words (#113, scoped in #147)
-
-
-def test_slide_1_and_the_results_slide_follow_the_results_tables():
-    # Fred, 14 Dec (#180): "Big numbers, slide 1" and "Wait/ride bars": the README's headline as three figures, and
-    # 5.1's average wait and time in the elevator as one split bar per scheduler.
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    table = section_5_1_table()  # (pattern, scheduler): {column heading: figure}, from the README 5.1 table
-    html = SLIDES.read_text(encoding="utf-8")
-    opening = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.search(r'<section class="opening">(.*?)</section>', html, re.S).group(1)))
-    for column, words in (("Avg wait", "average wait was"), ("Avg total", "average trip, wait plus travel,")):
-        shorter = [1 - float(table[p, "Lowest Added Time"][column]) / float(table[p, "Nearest Car"][column])
-                   for p in ("Morning", "Evening", "Lunchtime")]
-        span = f"{round(100 * min(shorter))}–{round(100 * max(shorter))}%"
-        assert f"{words} {span}" in HEADLINE
-        label = {"Avg wait": "shorter average wait than Nearest Car", "Avg total": "shorter average trip, wait plus travel"}[column]
-        assert f"{span} {label}" in opening
-    # morning: Lowest Added Time with 3 against Nearest Car with 6, in 5.5's bold line (its figures re-run in test_readme.py)
-    three, six = re.search(r"3 elevators under Lowest Added Time do better on average than 6 under Nearest Car \(([\d.]+) "
-                           r"against ([\d.]+)\)", readme_part("### 5.5 Elevators needed and the breaking point")).groups()
-    assert float(three) < float(six)
-    assert "3 beat 6 3 elevators under Lowest Added Time did better on average than 6 under Nearest Car, in morning traffic" in opening
-    top = readme.split("\n**Watch it run:**")[0]
-    assert f"**The result:** on the same people, {HEADLINE} ([Results](#5-results))." in top
-    bars = re.findall(r'<div class="bar" data-pattern="(\w+)" data-scheduler="([\w ]+)">\s*<span class="wait" style="--v: ([\d.]+)">'
-                      r'([\d.]+)</span>\s*<span class="ride" style="--v: ([\d.]+)"></span>\s*<b>([\d.]+)</b>', html)
-    assert len(bars) == 9
-    for pattern, scheduler, wait, wait_label, ride, total in bars:
-        row = table[pattern, scheduler]
-        assert (wait, wait_label, ride, total) == (row["Avg wait"], row["Avg wait"], row["Avg in elevator"], row["Avg total"])
-    sky = re.findall(r'<div class="bar sky"><span class="(without|with)" style="--v: ([\d.]+)">([\d.]+)</span></div>', html)
-    stated = {elevators: (without, with_) for elevators, without, with_ in re.findall(
-        r"^\| Morning \| (\d) \| ([\d.]+) \| ([\d.]+) \|", readme_part("### 5.4 Express elevators and a sky lobby"), re.M)}
-    assert sky == [("without", stated["3"][0], stated["3"][0]), ("with", stated["3"][1], stated["3"][1]),
-                   ("without", stated["6"][0], stated["6"][0]), ("with", stated["6"][1], stated["6"][1])]
-
-
-def test_the_ai_slide_follows_how_i_know_its_right_and_counts_who_settled_the_rules_in_the_rules_file():
-    html = SLIDES.read_text(encoding="utf-8")
-    titles = re.findall(r"<section[^>]*>\s*(?:<[^h][^>]*>\s*)*<h2>([^<]*)</h2>", html)
-    i = titles.index("How I know it's right")
-    assert titles[i + 1] == "How I built it with an AI assistant"
+def test_the_rules_slide_counts_who_settled_the_rules_in_the_rules_file():
     who = [row.split("|")[3] for row in re.findall(r"^\| [A-Z]\d+ \|.*$", (ROOT / "docs" / "assumptions.md").read_text(
         encoding="utf-8"), re.M)]  # the "Settled by" cell of every rule
     mine = sum("Fred" in w for w in who)
-    partly = sum("Fred" in w and "Default" in w for w in who)
     defaults = sum("Default" in w and "Fred" not in w for w in who)
     brief = len(who) - mine - defaults
-    shown = plain(re.search(r"<h2>How I built it with an AI assistant</h2>(.*?)</section>", html, re.S).group(1))
+    shown = slide("Every open question in the brief became a written rule")
     for words in (f"{len(who)} rules, each written down with who settled it and why", f"{mine} settled by me",
-                  f"{partly} of them with details left to defaults", f"{defaults} defaults the assistant chose, open to change",
-                  f"{brief} from the brief"):
+                  f"{defaults} defaults the assistant chose, open to change", f"{brief} from the brief"):
         assert words in shown, words
-    segments = re.findall(r'<span style="flex: (\d+); background: [^"]+">([^<]*)</span>', html)
+    segments = re.findall(r'<span style="flex: (\d+); background: [^"]+">([^<]*)</span>', html())
     assert [int(n) for n, _ in segments] == [mine, defaults, brief]
     assert [label for _, label in segments] == [f"{mine} settled by me", f"{defaults} defaults", ""]
+
+
+def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publishes():
+    # Fred, 15 Dec (#182): "super super clear", "very tight": two buildings, the room version (E16), frozen at step 255
+    # until a click.
+    frames = re.findall(r'<iframe data-src="([^"]+)"', html())
+    assert frames == ["../room/?room&amp;t=255"]
+    pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
+    assert ("python -m elevator compare --pattern morning --schedulers lowest-added-time,nearest-car --out-dir build-site/room"
+            in pages)
+    assert "mkdir -p _site/room && cp build-site/room/compare.html _site/room/index.html" in pages

@@ -153,27 +153,30 @@ def test_following_someone_who_changes_twice_tells_every_ride_in_the_approved_wo
     }
 
 
-def test_the_slides_open_on_the_slide_in_the_link_with_both_fairness_charts_drawn():
-    dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#10")
-    assert "Uncaught" not in log
-    shown = re.findall(r'<section class="[^"]*shown[^"]*">\s*<h2>([^<]*)</h2>', dom)
-    assert shown == ["The fairness weight"]
-    assert re.search(r'id="count">10 / 14<', dom)
-    for measure in ("average total", "worst wait"):  # one line per traffic pattern, a point per weight
-        chart = re.search(rf'<svg class="line-chart" data-measure="{measure}".*?</svg>', dom, re.S).group(0)
-        assert chart.count("<polyline") == 3 and chart.count("<circle") == 21, measure
-        points = [(float(cy), float(v)) for cy, v in re.findall(r'<circle [^>]*cy="([\d.]+)"[^>]*><title>[^<]*: ([\d.]+)</title>', chart)]
-        assert len(points) == 21
-        assert all(cy_a > cy_b for cy_a, a in points for cy_b, b in points if a < b), f"{measure}: a higher figure is drawn lower"
+ROOM_START = 255  # the room version's first frame (E16): nobody waiting under Lowest Added Time, 18 under Nearest Car
 
 
-BUSY_MORNING = 350  # a busy step of the morning set (E14): 7 waiting under Lowest Added Time, 16 and 15 under the others
+def test_the_room_version_shows_the_buildings_frozen_and_a_click_plays_it_at_a_quarter_speed(tmp_path):
+    # Fred, 15 Dec (#182): "super super clear", "very tight"; "You press play": it opens frozen, and a click plays it.
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--schedulers",
+                    "lowest-added-time,nearest-car", "--out-dir", str(tmp_path)], cwd=ROOT, capture_output=True, text=True, check=True)
+    page = tmp_path / "compare.html"
+    dom, log = open_in_chrome(page, f"?room&t={ROOM_START}")
+    assert "Uncaught" not in log and '<body class="room">' in dom
+    assert clock(dom).startswith(f"Time {ROOM_START} / ")
+    assert re.findall(r"<span>Waiting<b>(\d+)</b></span>", dom) == ["0", "18"]
+    clicked = tmp_path / "clicked.html"  # a click, then the speed it plays at, written where the printed page shows it
+    clicked.write_text(page.read_text(encoding="utf-8").replace("</body>", "<script>document.body.click(); "
+                       "document.body.dataset.speed = document.getElementById('speed').value;</script></body>"))
+    dom, _ = open_in_chrome(clicked, f"?room&t={ROOM_START}", seconds=3)
+    assert int(re.match(r"Time (\d+)", clock(dom)).group(1)) > ROOM_START  # playing
+    assert 'data-speed="0.25"' in dom  # a quarter of the usual speed (E6)
 
 
-def test_slide_8_loads_the_front_page_paused_on_the_morning_and_only_when_shown():
-    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#8")
-    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == [f"../?set=0&amp;t={BUSY_MORNING}"]
-    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#7")
+def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown():
+    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#6")
+    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == [f"../room/?room&amp;t={ROOM_START}"]
+    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#5")
     assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == []
 
 
@@ -183,7 +186,7 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
     for step in (0, 1, 2, 3):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", f"#3.{step}")
         assert "Uncaught" not in log
-        assert re.search(r'id="count">3 / 14<', dom)
+        assert re.search(r'id="count">3 / 16<', dom)
         slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
         shown[step] = re.findall(r'<p data-step="(\d)" class="[^"]*\bon\b', slide)
         plays[step] = re.search(r'<svg[^>]*class="diagram ([^"]*)"', slide).group(1)

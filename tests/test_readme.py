@@ -317,8 +317,6 @@ def test_the_breaking_point_is_a_short_fact_shown_by_its_graph_and_its_bold_line
     assert all(min(column) == column[0] for column in zip(*worst.values()))  # "Lowest Added Time's long waits stay the shortest"
     assert ("Nearest Car at 500 passengers in every pattern, Round Robin at 600, and Lowest Added Time at 600 in morning and "
             "lunchtime traffic (in evening traffic it has not broken by 600)") in section
-    slides = (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
-    assert "more than doubles by 500 passengers under Nearest Car, and by 600 under the other two" in slides
 
 
 def test_every_rule_the_readme_names_links_to_its_row_with_the_whole_rule_as_hover_text():
