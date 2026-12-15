@@ -1,7 +1,7 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
 the results bars and the fair middle follow README 5.1 and 5.3, the dial sums Cara's example from 5.3, Pia's waits 2.3,
-the sky lobby line 5.4, the rules bar and the dropped threshold the rules file; the pictures are the README's, published beside them; the animation slide shows the
+the sky lobby line 5.4, the rules bar and its examples the rules file; the pictures are the README's, published beside them; the animation slide shows the
 room version of the morning comparison, which the site publishes."""
 
 import re
@@ -25,9 +25,9 @@ STORY = [
     "Good on average can still be unfair to one person",
     # 4. How I went about it
     "Every open question in the brief became a written rule", "Making sure I solved the brief's problem",
-    "One change, start to finish: Pia", "Where the AI was wrong, and what each mistake changed",
+    "The same workflow for every change, and what a review found after",
     # 5. Limits and next steps
-    "What my model can't tell you: the sky lobby", "What I'd try next", "Questions?",
+    "A bonus, tried in one layout: the sky lobby", "What I'd try next", "Questions?",
 ]
 
 
@@ -36,7 +36,7 @@ def html() -> str:
 
 
 def plain(markup: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>|\*\*", " ", markup)).replace(" .", ".").replace(" ,", ",")
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>|\*\*", " ", markup)).replace(" .", ".").replace(" ,", ",").replace(" :", ":")
 
 
 def slide(title: str) -> str:
@@ -139,10 +139,23 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
         r"having waited (\d+) time steps", pia).group(1)
     assert re.findall(r'<div class="stat"><b>([\d,]+)</b><span>(?:time steps Pia waits under Round Robin|under my rule)',
                       html()) == [passed, boarded]
-    dropped = re.search(r"someone who had waited over (\d+) steps", (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")).group(1)
-    assert f"First fix dropped a {dropped}-step threshold: arbitrary" in slide("One change, start to finish: Pia")
-    assert "about a third slower with 3 elevators" in readme_part("### 5.4 Express elevators and a sky lobby")
-    assert "In my model it is about a third slower, with 3 elevators." in slide("What my model can't tell you: the sky lobby")
+    # Fred, 15 Dec: "No single weight wins every rush": the evening's shortest worst wait, from the README's fairness chart.
+    chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
+    evening = {w: float(v) for w, v in re.findall(r"Evening, weight ([\d.]+): mean per-run worst wait ([\d.]+)<", chart)}
+    assert len(evening) == 7 and min(evening, key=evening.get) == "2"
+    assert "No single weight wins every rush: in the evening, the shortest worst wait comes at weight 2." in shown
+    assert "Lowest Added Time at weights 0, 0.25, 0.5, 1, 2, 4 and 8, the standard set-up" in weights
+    assert "7 weights, from 0 to 8, on the same 30 rush periods" in shown
+    # Fred, 15 Dec: "make sure that we actually resurface exactly what we tried and studied": README 5.4's runs and result.
+    sky = readme_part("### 5.4 Express elevators and a sky lobby")
+    assert "about a third slower with 3 elevators" in sky and "12–18% with 6" in sky
+    assert "Lowest Added Time, the standard set-up with 3 and with 6 elevators" in sky and "a third of the elevators each" in sky
+    assert len(re.findall(r"^\| (?:Morning|Evening|Lunchtime) \| [36] \|", sky, re.M)) == 6  # every pattern, 3 and 6 elevators
+    shown = slide("A bonus, tried in one layout: the sky lobby")
+    assert "Tried with 3 and with 6 elevators, in all three rushes, 10 rushes each, under my rule." in shown
+    assert "First result: slower in every case: about a third with 3 elevators, 12–18% with 6." in shown
+    assert "works out the best plan for everyone waiting" in readme_part("### 7.1 Could a true optimizer do better?")
+    assert "not in bursts when a train arrives or a meeting ends" in readme_part("### 7.3 What the model leaves out")
 
 
 def test_the_rules_slide_counts_who_settled_the_rules_in_the_rules_file():
@@ -155,6 +168,16 @@ def test_the_rules_slide_counts_who_settled_the_rules_in_the_rules_file():
     for words in (f"{len(who)} rules, each written down with who settled it and why", f"{mine} settled by me",
                   f"{defaults} defaults the assistant chose, open to change", f"{brief} from the brief"):
         assert words in shown, words
+    assert f"The brief sets 3 goals and fixes {brief} rules outright; the other {len(who) - brief} rules were left open, in whole or in part." in shown
+    # Fred, 15 Dec: "Maybe we should have examples from each of these categories?": one rule from each, as the rules file has it.
+    rules = {code: (text, settled) for code, text, settled in re.findall(r'^\| ([A-Z]\d+) \| <a id="[a-z]\d+"></a>([^|]*)\|([^|]*)\|',
+             (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8"), re.M)}
+    for code, who_settled, phrase, shown_rule in (("B1", "Fred", "never moves them to another elevator", "Once you're given an elevator, you keep it."),
+                                                  ("C3", "Default", "keeps going in its direction while it has stops ahead", "Elevators sweep: they keep going one way while they have stops ahead."),
+                                                  ("A3", "Brief", "Moving one floor takes 1 time unit", "Moving one floor takes one time step.")):
+        assert phrase in rules[code][0] and rules[code][1].strip() == who_settled, code
+        label = {"Fred": "Settled by me", "Default": "A default the assistant chose", "Brief": "From the brief"}[who_settled]
+        assert f"{label} {shown_rule}" in shown, code
     segments = re.findall(r'<span style="flex: (\d+); background: [^"]+">([^<]*)</span>', html())
     assert [int(n) for n, _ in segments] == [mine, defaults, brief]
     assert [label for _, label in segments] == [f"{mine} settled by me", f"{defaults} defaults", ""]
