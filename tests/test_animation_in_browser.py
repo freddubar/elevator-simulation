@@ -251,7 +251,7 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
     subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--schedulers",
                     "lowest-added-time,nearest-car", "--out-dir", str(site / "room")], cwd=ROOT, capture_output=True, text=True, check=True)
     (site / "room" / "compare.html").rename(site / "room" / "index.html")
-    (site / "slides").mkdir()
+    shutil.copytree(ROOT / "docs" / "figures", site / "slides" / "figures")  # as the site publishes them beside the slides
     (site / "slides" / "index.html").write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
         "../room/?", "../room/index.html?").replace(  # a file link names the page: a folder opens no index.html
         "</body>", "<script>const walk = setInterval(() => { if (current === slides.length - 1 && step === stepsOf(current)) "
