@@ -101,6 +101,14 @@ def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():
               for car in ("e1", "e2")}
     assert played == {"e1": route(3, [6, 9, 13]), "e2": route(1, [6, 9])}
     assert re.search(r"#stops \{[^}]*display: grid;[^}]*margin: 0;", html()), "the list of stops lost its layout"
+    # Fred, 15 Dec: "isnt added time the additional time it would take to complete the run with for all the people? I dont
+    # undersant why E2 adds 10?" The slide says what added time sums, as README 2.1 does: Cara's whole trip, plus the delay.
+    shown = slide("My rule: pick the elevator that adds the least time for everyone")
+    assert ("Added time: how much longer everyone's trips add up to with Cara than without her: her whole trip, plus Anna and "
+            "Ben's delay.") in shown
+    cara = readme_part("### 2.1 Lowest Added Time")
+    assert "added time 8 + 4 = 12" in cara and "added time 10 + 0 = 10" in cara
+    assert "Added time: 8 + 4 = 12." in shown and "Added time: 10." in shown
 
 
 def test_the_dial_slide_sums_caras_example_at_weights_0_1_and_2():
