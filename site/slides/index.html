@@ -240,7 +240,7 @@
   <h2>Over whole days, counting everyone equally is the fair middle</h2>
   <p class="big">The brief's trade-off: efficiency, a short average for most people, against fairness, nobody left far behind.</p>
   <div class="cards big">
-    <div class="card"><h3>Weight 0.25: others count a quarter</h3><p>The average is at most about 1 step shorter.</p><p class="muted">But the worst wait gets longer: 92 steps instead of 82 in the morning.</p></div>
+    <div class="card"><h3>Weight 0.25: others count a quarter</h3><p>The average is at most about 1 step shorter.</p><p class="muted">But the worst wait gets longer: 93 steps instead of 82 in the morning.</p></div>
     <div class="card chosen-card"><h3>Weight 1: everyone counts the same</h3><p>The shortest worst wait, in the morning and at lunchtime.</p></div>
     <div class="card"><h3>Weight 8: others count 8 times as much</h3><p>Everyone is about 16% slower.</p><p class="muted">In the morning.</p></div>
   </div>
@@ -379,7 +379,8 @@ function show(n, s = 0) {
   const diagram = slides[current].querySelector("#diagram");
   clearInterval(timer);
   if (diagram) { diagram.setAttribute("class", `diagram ${DIAGRAM[step]}`); play(TRIES[DIAGRAM[step]]); }
-  const frame = slides[current].querySelector("iframe:not([src])");  // the room version (E16), loaded when its slide is first shown
+  const frame = [...slides[current].querySelectorAll("iframe:not([src])")]  // the room version (E16), loaded once it shows:
+    .find(f => !f.closest("[data-step]") || f.closest("[data-step]").classList.contains("on"));  // loaded hidden, it has no height
   if (frame) frame.src = frame.dataset.src;
   document.body.classList.toggle("first", current === 0);
   document.getElementById("count").textContent = `${current + 1} / ${slides.length}`;

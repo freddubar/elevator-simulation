@@ -41,13 +41,13 @@ def evening_page(tmp_path_factory):
     return out / "compare.html"
 
 
-def open_in_chrome(page: Path, query: str = "", seconds: int = 3) -> tuple[str, str]:
+def open_in_chrome(page: Path, query: str = "", seconds: int = 3, window: str = "1440,900") -> tuple[str, str]:
     """The page as Chrome shows it after `seconds` of virtual time, and Chrome's log (page errors land there)."""
     assert CHROME, "Chrome is missing on this test machine"
     done = subprocess.run(
         [
             CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--enable-logging=stderr", "--v=0",
-            "--window-size=1440,900", f"--virtual-time-budget={seconds * 1000}", "--dump-dom", page.as_uri() + query,
+            f"--window-size={window}", f"--virtual-time-budget={seconds * 1000}", "--dump-dom", page.as_uri() + query,
         ],
         capture_output=True, text=True, timeout=60,
     )
@@ -164,6 +164,7 @@ def test_the_room_version_shows_the_buildings_frozen_and_a_click_plays_it_at_a_q
     page = tmp_path / "compare.html"
     dom, log = open_in_chrome(page, f"?room&t={ROOM_START}")
     assert "Uncaught" not in log and '<body class="room">' in dom
+    assert "Uncaught" not in open_in_chrome(page, f"?room&t={ROOM_START}", window="600,120")[1]  # a window too short to draw in
     assert clock(dom).startswith(f"Time {ROOM_START} / ")
     assert re.findall(r"<span>Waiting<b>(\d+)</b></span>", dom) == ["0", "18"]
     looks = tmp_path / "looks.html"  # what the room sees, written where the printed page shows it
@@ -201,9 +202,17 @@ def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_t
         slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
         on = {n for attrs, n in re.findall(r'<\w+ ([^>]*data-step="(\d)"[^>]*)>', slide) if re.search(r'class="[^"]*\bon\b', attrs)}
         assert sorted(on) == shown, step
-        assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == [f"../room/?room&amp;t={ROOM_START}"]
+        assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == ([f"../room/?room&amp;t={ROOM_START}"] if step == 3 else []), step
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#4")
     assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == []
+    # Reached the usual way, from step 0, it loads only once it shows: loaded hidden, it would have no height to draw in.
+    pressed = tmp_path / "pressed.html"
+    pressed.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
+        "</body>", "<script>document.body.dataset.before = document.querySelector('.shown iframe').getAttribute('src'); "
+                   "forward(); forward(); forward();</script></body>"))
+    dom, _ = open_in_chrome(pressed, "#5")
+    assert 'data-before=""' not in dom and "data-before" in dom  # not loaded at step 0 (getAttribute gives null)
+    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == [f"../room/?room&amp;t={ROOM_START}"]
     # A key pressed in the animation, once clicked, comes to the slides as a message: the right arrow still moves on.
     page = tmp_path / "slides.html"
     page.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(

@@ -132,7 +132,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     shown = slide("Over whole days, counting everyone equally is the fair middle")
     assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2", "0.25", "1", "8"]  # the dial slide's, then these
     assert f"The average is at most about {round(saves)} step shorter." in shown
-    assert f"the worst wait gets longer: {round(lower)} steps instead of {round(default)} in the morning" in shown
+    assert f"the worst wait gets longer: {int(lower + 0.5)} steps instead of {int(default + 0.5)} in the morning" in shown  # halves up
     assert f"Everyone is about {round(100 * (heavy / usual - 1))}% slower." in shown
     pia = readme_part("### 2.3 How Lowest Added Time meets the brief")
     passed, boarded = re.search(r"She waits ([\d,]+) time steps, until the groups stop", pia).group(1), re.search(
