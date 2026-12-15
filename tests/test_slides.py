@@ -1,7 +1,7 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
-the results bars and the fair middle follow README 5.1 and 5.3, the dial sums Cara's example from 5.3, the sky lobby line
-5.4, the rules bar the rules file; the pictures are the README's, published beside them; the animation slide shows the
+the results bars and the fair middle follow README 5.1 and 5.3, the dial sums Cara's example from 5.3, Pia's waits 2.3,
+the sky lobby line 5.4, the rules bar and the dropped threshold the rules file; the pictures are the README's, published beside them; the animation slide shows the
 room version of the morning comparison, which the site publishes."""
 
 import re
@@ -19,7 +19,7 @@ STORY = [
     "Who should ride which elevator?", "The task, and why it's hard",
     # 2. My answer
     "My rule: pick the elevator that adds the least time for everyone", "The dial: how much does the others' delay count?",
-    "Two simpler rules to compare against", "Watch it: the same morning, my rule against Nearest Car",
+    "Two simpler rules, then the same morning under mine and Nearest Car",  # slides 5 and 6 in one (round 15)
     # 3. Does it work?
     "In the morning rush, people wait about half as long", "Over whole days, counting everyone equally is the fair middle",
     "Good on average can still be unfair to one person",
@@ -52,10 +52,11 @@ def test_the_slides_tell_the_story_in_its_five_parts_in_order():
 def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     # Fred, 15 Dec (#182): "One rush, clear number": the morning, rounded; evening and lunchtime are said aloud.
     table = section_5_1_table()
-    bars = re.findall(r'<div class="bar" data-pattern="Morning" data-scheduler="([\w ]+)">\s*<span class="wait" style="--v: ([\d.]+)">'
-                      r'about (\d+)</span>\s*<span class="ride" style="--v: ([\d.]+)"></span>', html())
+    # Fred, 15 Dec: riding first, "almost similar in all the cases", so the waiting stands out after it.
+    bars = re.findall(r'<div class="bar" data-pattern="Morning" data-scheduler="([\w ]+)">\s*<span class="ride" style="--v: ([\d.]+)"></span>'
+                      r'\s*<span class="wait" style="--v: ([\d.]+)">about (\d+)</span>', html())
     assert [b[0] for b in bars] == ["Lowest Added Time", "Nearest Car", "Round Robin"]
-    for scheduler, wait, about, ride in bars:
+    for scheduler, ride, wait, about in bars:
         row = table["Morning", scheduler]
         assert (wait, ride) == (row["Avg wait"], row["Avg in elevator"]) and int(about) == round(float(wait)), scheduler
     mine, nearest = (float(table["Morning", s]["Avg wait"]) for s in ("Lowest Added Time", "Nearest Car"))
@@ -64,6 +65,16 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     assert "my rule was best in all 150, like a coin landing heads 150 times in a row" in shown
     assert ("beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would "
             "be like a coin landing heads 150 times in a row") in readme_part("### 5.1 The three schedulers compared")
+    # Fred, 15 Dec: "We should explain what kind of parameters for these rushes": the README's standard set-up, patterns and
+    # other buildings.
+    results = readme_part("## 5. Results")
+    assert "a 60-floor building, 3 elevators of capacity 10, 300 passengers over 1,800 time steps" in results
+    assert "One rush: 300 people calling at random over 1,800 time steps, in a 60-floor building with 3 elevators of 10." in shown
+    assert "morning (about 80% of trips start at floor 1 going up)" in (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
+    assert "Morning: about 80% start at floor 1, going up." in shown
+    assert "the busier the building, the bigger the lead" in results.lower() and "in a 20-floor building with 4 elevators, Nearest Car ties it in morning traffic" in results
+    assert ("In other buildings: the busier the building, the bigger the lead; in a 20-floor building with 4 elevators, Nearest Car "
+            "ties it in the morning.") in shown
 
 
 def test_the_pictures_on_the_slides_are_the_readmes_published_beside_them():
@@ -110,8 +121,8 @@ def test_the_dial_slide_sums_caras_example_at_weights_0_1_and_2():
         assert (cara, anna_and_ben) == arrives[gets], weight
 
 
-def test_the_fair_middle_and_the_sky_lobby_round_the_readmes_figures():
-    # Fred, 15 Dec (#182): the dial over whole days in part 3; the sky lobby as what the model can't tell you, in part 5.
+def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
+    # Fred, 15 Dec (#182): the dial over whole days and Pia in part 3, her fix in part 4, the sky lobby in part 5.
     weights = readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
     default, lower = (float(f) for f in re.search(r"weight 1 a shorter worst wait \(morning: ([\d.]+), against ([\d.]+) at weight 0.25",
                                                    weights).groups())
@@ -119,9 +130,17 @@ def test_the_fair_middle_and_the_sky_lobby_round_the_readmes_figures():
     heavy, usual = (float(f) for f in re.search(r"At weight 8, the morning average total time is ([\d.]+) time steps, against ([\d.]+) "
                                                  r"at weight 1", weights).groups())
     shown = slide("Over whole days, counting everyone equally is the fair middle")
+    assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2", "0.25", "1", "8"]  # the dial slide's, then these
     assert f"The average is at most about {round(saves)} step shorter." in shown
     assert f"the worst wait gets longer: {round(lower)} steps instead of {round(default)} in the morning" in shown
     assert f"Everyone is about {round(100 * (heavy / usual - 1))}% slower." in shown
+    pia = readme_part("### 2.3 How Lowest Added Time meets the brief")
+    passed, boarded = re.search(r"She waits ([\d,]+) time steps, until the groups stop", pia).group(1), re.search(
+        r"having waited (\d+) time steps", pia).group(1)
+    assert re.findall(r'<div class="stat"><b>([\d,]+)</b><span>(?:time steps Pia waits under Round Robin|under my rule)',
+                      html()) == [passed, boarded]
+    dropped = re.search(r"someone who had waited over (\d+) steps", (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")).group(1)
+    assert f"First fix dropped a {dropped}-step threshold: arbitrary" in slide("One change, start to finish: Pia")
     assert "about a third slower with 3 elevators" in readme_part("### 5.4 Express elevators and a sky lobby")
     assert "In my model it is about a third slower, with 3 elevators." in slide("What my model can't tell you: the sky lobby")
 

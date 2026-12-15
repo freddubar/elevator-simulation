@@ -38,6 +38,7 @@
   .controls input[list] { width: 120px; font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 4px 8px; }
   .events .step { opacity: .6; margin-right: 8px; }
   /* ?room: the version for a room, the slides (E16): no legend, controls or events; big buildings and counts */
+  .room { --scale: 1.8; }  /* how much bigger the room version draws its elevators, dots and labels */
   .room header, .room .events, .room .follow-line, .room .chart { display: none; }
   .room #stage { padding: 12px; gap: 24px; flex-wrap: nowrap; }
   .room .building { padding: 18px 22px; gap: 12px; min-width: 0; max-width: none !important; }
@@ -72,7 +73,7 @@
 const DATA = JSON.parse(document.getElementById("run-data").textContent);
 const ROOM = new URLSearchParams(location.search).has("room");  // the version for a room, the slides (E16)
 if (ROOM) document.body.classList.add("room");
-const K = ROOM ? 1.8 : 1;  // how much bigger the room version draws its elevators, dots and labels
+const K = Number(getComputedStyle(document.body).getPropertyValue("--scale")) || 1;  // the room version draws bigger (E16)
 const SECONDS_AT_1X = 60;  // a whole run plays in about a minute at the starting speed (E6)
 const WORDS = DATA.words;
 
@@ -127,7 +128,8 @@ function draw(b, clock) {
   const ended = Math.ceil(clock) > b.run.steps.length - 1;  // its run is over while another building's goes on
   const t = Math.min(clock, b.run.steps.length - 1);
   const dpr = devicePixelRatio || 1, W = b.canvas.clientWidth;
-  const H = ROOM ? innerHeight - 170 : Math.max(320, Math.min(900, innerHeight - 440));  // leaves room for the counters and six events
+  const H = ROOM ? innerHeight - 170  // the room version: room for the name and the two counts
+                 : Math.max(320, Math.min(900, innerHeight - 440));  // room for the counters and six events  // leaves room for the counters and six events
   if (b.canvas.width !== Math.round(W * dpr) || b.canvas.height !== Math.round(H * dpr)) {
     b.canvas.width = Math.round(W * dpr); b.canvas.height = Math.round(H * dpr); b.canvas.style.height = H + "px";
   }
@@ -356,9 +358,11 @@ function frame(now) {
   before = now; render(); requestAnimationFrame(frame);
 }
 function setPlaying(on) { playing = on; $("play").textContent = on ? "⏸ Pause" : "▶ Play"; }
-$("play").onclick = () => { if (t >= lastStep) t = 0; setPlaying(!playing); };
+function togglePlay() { if (t >= lastStep) t = 0; setPlaying(!playing); }
+$("play").onclick = togglePlay;
 $("slider").oninput = () => { t = Number($("slider").value); shown = -1; };
 addEventListener("keydown", e => {
+  if (ROOM && parent !== window) { e.preventDefault(); parent.postMessage({ slideKey: e.key }, "*"); return; }  // the slides keep their keys (E16)
   if (e.key === " " && !e.target.closest("input, select, textarea, button")) { e.preventDefault(); $("play").click(); }
 });
 addEventListener("resize", () => { shown = -1; });
@@ -377,9 +381,10 @@ set = DATA.sets[Math.min(DATA.sets.length - 1, Math.max(0, Math.floor(Number(sta
 showSet(set);
 if (start.has("follow")) follow(start.get("follow"));  // ?follow=ID
 if (start.has("t")) t = Math.min(lastStep, Math.max(0, Number(start.get("t")) || 0)); else setPlaying(true);
-if (ROOM) {  // the room version: a quarter of the speed, and a click anywhere plays or pauses
-  $("speed").value = "0.25";
-  addEventListener("click", () => $("play").click());
+if (ROOM) {  // the room version: an eighth of the speed, and a click anywhere plays or pauses (E16)
+  $("speed").add(new Option("⅛x", "0.125"), 0);  // slower than the page offers elsewhere (E6)
+  $("speed").value = "0.125";
+  addEventListener("click", togglePlay);
 }
 render();  // the first picture at once, before the first animation frame (a slow browser may wait for it)
 requestAnimationFrame(frame);

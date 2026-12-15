@@ -30,8 +30,7 @@
   .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
   button { font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 0.2em 0.8em; cursor: pointer; }
   .frame { flex: 1; position: relative; overflow: hidden; border-radius: 10px; }
-  .frame.room iframe { width: 100%; height: 100%; transform: none; }
-  .frame iframe { position: absolute; top: 0; left: 0; width: 117.65%; height: 117.65%; transform: scale(0.85); transform-origin: 0 0; border: 0; background: #10141c; }
+  .frame iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #10141c; }
   nav { position: fixed; right: 2vw; bottom: 2vh; display: flex; gap: 0.6em; align-items: center; color: #9aa6b8; font-size: 0.8em; }
   .corner { position: fixed; top: 3vh; right: 2.4vw; width: 2.6em; height: 2.6em; }
   .opening { justify-content: center; align-items: flex-start; }
@@ -53,7 +52,7 @@
   .diagram .arrow path { fill: #4fd1c5; }
   #e2 .arrow, .diagram .arrow.still { display: none; }  /* idle, or at the end of its try */
   .try-e2 #e2 .arrow:not(.still) { display: inline; }
-  #e1, #e2 { transition: transform 0.4s linear; }
+  #e1, #e2 { transition: transform 1s linear; }
   .try-e1 #e2, .try-e2 #e1, .chosen #e1 { opacity: 0.45; }  /* the elevator not being tried */
   .chosen #e2 .car { fill: #4fd1c5; }
   .chosen #e2 .count { fill: #10141c; }
@@ -63,27 +62,31 @@
   #cara-off { opacity: 0; }
   #clock { font-variant-numeric: tabular-nums; font-weight: 600; }
   #stops { display: grid; margin: 0; list-style: none; padding: 0; gap: 0.6vh; color: #9aa6b8; font-variant-numeric: tabular-nums; }
-  /* #180: big figures, split bars, cards with icons, the fairness charts drawn here in large type */
+  /* big figures, split bars, cards */
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; margin-top: 1vh; }
   .stat { background: #171d29; border-radius: 10px; padding: 1em 1.2em; display: grid; gap: 0.4vh; }
   .stat b { font-size: 2.6em; line-height: 1.05; color: #4fd1c5; }
   .stat span { color: #dde3ee; }
   .big { font-size: 1.35em; }
   .bars { display: grid; grid-template-columns: auto 1fr; gap: 0.7vh 1.2em; align-items: center; font-variant-numeric: tabular-nums; }
-  .bars h3 { grid-column: 1 / -1; margin-top: 1.2vh; }
-  .bar { display: flex; align-items: center; gap: 0.5em; }
-  .bar span { height: 1.6em; display: flex; align-items: center; padding-left: 0.4em; font-weight: 600; width: calc(var(--v) / 90 * 82%); }  /* 90 time steps: past the longest bar, Round Robin's 87.22 */
-  .bar .wait { background: #e5c07b; color: #10141c; border-radius: 5px 0 0 5px; }
-  .bar .ride { background: #4fd1c540; border-radius: 0 5px 5px 0; }
+  .bar { display: flex; align-items: center; }
+  .bar span { height: 1.6em; display: flex; align-items: center; padding-left: 0.4em; font-weight: 600; width: calc(var(--v) / 90 * 82%); }  /* 90 time steps: past the longest bar, Round Robin's 55.19 + 31.29 */
+  .bar .wait { background: #e5c07b; color: #10141c; border-radius: 0 5px 5px 0; }
+  .bar .ride { background: #4fd1c540; border-radius: 5px 0 0 5px; }
   .bar[data-scheduler="Lowest Added Time"] .wait { background: #4fd1c5; }
   section:has([data-step="1"].on) .time-4 { display: none; }  /* the Pia slide: time 4, then time 22 */
+  section:has([data-step="3"].on) .before-live { display: none; }  /* the simpler rules: their example, then the live morning */
+  section:has([data-step="2"].on) .pick.nearest { display: none; }
+  .diagram .pick rect { fill: none; stroke-width: 3; }
+  .pick.nearest rect { stroke: #4fd1c5; } .pick.robin rect { stroke: #e5c07b; stroke-dasharray: 5 4; }
+  .diagram .pick text { font-weight: 700; font-size: 16px; }
+  .diagram.simple .car-text { font-size: 16px; } .diagram .pick.nearest text { fill: #4fd1c5; } .diagram .pick.robin text { fill: #e5c07b; }
   .key { display: flex; gap: 2em; align-items: center; color: #9aa6b8; margin: 0; }
   .key i { display: inline-block; width: 1em; height: 1em; border-radius: 3px; vertical-align: -0.15em; margin-right: 0.4em; }
   .callout { font-size: 1.25em; color: #fff; }
   .callout b { color: #4fd1c5; }
   .cards.four { grid-template-columns: repeat(4, 1fr); }
   .cards.two { grid-template-columns: repeat(2, 1fr); }
-  .card .icon { width: 2.4em; height: 2.4em; color: #4fd1c5; }
   .card h3 { font-size: 1.15em; }
   .figure { flex: 1; min-height: 0; display: flex; justify-content: center; }
   .figure img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
@@ -92,12 +95,12 @@
   .lines p { font-size: 1.6em; color: #fff; }
   .sums { font-variant-numeric: tabular-nums; color: #9aa6b8; }
   .chosen-card { outline: 3px solid #4fd1c5; }
-  .flow { list-style: none; padding: 0; margin: 1vh 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6vw 2vw; font-size: 1.15em; counter-reset: f; }
+  .flow { list-style: none; padding: 0; margin: 1vh 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6vw 2vw; font-size: 1.15em; counter-reset: f; }
   .flow li { background: #171d29; border-radius: 10px; padding: 0.9em; display: grid; gap: 0.6vh; align-content: start; position: relative; }
   .flow li b { color: #4fd1c5; }
   .flow li span { font-size: 0.85em; }
   .flow li:not(:last-child)::after { content: "→"; position: absolute; right: -1.5vw; top: 40%; color: #9aa6b8; }
-  .flow li:nth-child(4)::after { content: none; }
+  .flow li:nth-child(3)::after { content: none; }
 </style>
 </head>
 <body>
@@ -139,13 +142,13 @@
 <section>
   <h2>The task, and why it's hard</h2>
   <div class="halves big">
-    <div class="card"><h3>The task: choose that elevator for everyone, so that</h3><p>waiting plus riding is as short as possible,</p><p>nobody is forgotten,</p><p>no elevator carries more than it holds.</p></div>
-    <div class="card"><h3>Why it's hard</h3><p>You don't know who will call next.</p><p>You can't take a choice back.</p><p>Each person you add makes the others a little later.</p></div>
+    <div class="card"><h3>The task: choose that elevator for everyone, so that:</h3><p>Waiting plus riding is as short as possible.</p><p>Nobody is forgotten.</p><p>No elevator carries more than it holds.</p></div>
+    <div class="card"><h3>Why it's hard</h3><p>You don't know who will call next.</p><p>You can't take a choice back.</p><p>The fastest elevator for you can make the people already in it late.</p></div>
   </div>
   <div class="stats">
     <div class="stat"><b>60</b><span>floors</span></div>
     <div class="stat"><b>3</b><span>elevators of 10 people</span></div>
-    <div class="stat"><b>300</b><span>people in one rush</span></div>
+    <div class="stat"><b>300</b><span>people in one rush: morning, evening or lunchtime</span></div>
   </div>
 </section>
 
@@ -186,39 +189,60 @@
 </section>
 
 <section>
-  <h2>Two simpler rules to compare against</h2>
-  <div class="cards two big">
-    <div class="card"><h3>Nearest Car</h3><p>The closest elevator that is idle or already heading your way.</p></div>
-    <div class="card"><h3>Round Robin</h3><p>E1, E2, E3, E1, … in turn.</p></div>
+  <h2>Two simpler rules, then the same morning under mine and Nearest Car</h2>
+  <div class="row before-live">
+    <svg class="diagram simple" viewBox="0 0 400 420" role="img" aria-label="Cara calls at floor 6 for floor 9; E1 is at floor 3 going up with Anna and Ben; E2 is idle at floor 1">
+      <g stroke="#ffffff14">
+        <line x1="40" y1="392" x2="300" y2="392"/><line x1="40" y1="336" x2="300" y2="336"/><line x1="40" y1="252" x2="300" y2="252"/>
+        <line x1="40" y1="168" x2="300" y2="168"/><line x1="40" y1="56" x2="300" y2="56"/>
+      </g>
+      <text x="8" y="396">1</text><text x="8" y="340">3</text><text x="8" y="256">6</text><text x="8" y="172">9</text><text x="2" y="60">13</text>
+      <line x1="120" y1="40" x2="120" y2="404" stroke="#ffffff33"/><line x1="230" y1="40" x2="230" y2="404" stroke="#ffffff33"/>
+      <text x="111" y="420">E1</text><text x="221" y="420">E2</text>
+      <rect class="car" x="105" y="321" width="30" height="30" rx="4"/><text class="count" x="120" y="341">2</text>
+      <g class="arrow"><line x1="120" y1="317" x2="120" y2="308"/><path d="M120,303 L114,311 L126,311 Z"/></g>
+      <rect class="car" x="215" y="377" width="30" height="30" rx="4"/><text class="count" x="230" y="397">0</text>
+      <circle class="lobby" cx="318" cy="252" r="9"/><text class="car-text" x="333" y="257">Cara → 9</text>
+      <g class="pick nearest" data-step="1"><rect x="99" y="315" width="42" height="42" rx="7"/><text x="62" y="300">Nearest Car</text></g>
+      <g class="pick robin" data-step="2"><rect x="99" y="315" width="42" height="42" rx="7"/><rect x="209" y="371" width="42" height="42" rx="7"/><text x="150" y="300">Round Robin: E1 or E2?</text></g>
+    </svg>
+    <div class="side big">
+      <p>Cara calls at floor 6, going to floor 9. E1 is at floor 3 going up, with Anna and Ben inside; E2 is idle at floor 1.</p>
+      <p data-step="1"><b class="accent">Nearest Car</b> sends E1: the closest elevator that is idle or already heading her way.</p>
+      <p data-step="2"><b class="lobby">Round Robin</b> sends the next elevator in turn (E1, E2, E1, …), wherever it is.</p>
+    </div>
   </div>
+  <p class="key" data-step="3">Dot: people waiting for that elevator &nbsp;·&nbsp; Square: an elevator, with the number of people inside &nbsp;·&nbsp; Waits in time steps (one floor = one step)</p>
+  <div class="frame" data-step="3"><iframe data-src="../room/?room&amp;t=255" title="Lowest Added Time and Nearest Car replaying the same morning"></iframe></div>
 </section>
 
 <section>
-  <h2>Watch it: the same morning, my rule against Nearest Car</h2>
-  <p class="key">Dot: people waiting for that elevator &nbsp;·&nbsp; Square: an elevator, with the number of people inside &nbsp;·&nbsp; Waits in time steps (one floor = one step)</p>
-  <div class="frame room"><iframe data-src="../room/?room&amp;t=255" title="Lowest Added Time and Nearest Car replaying the same morning"></iframe></div>
-</section>
-<section>
   <h2>In the morning rush, people wait about half as long</h2>
-  <div class="key"><span><i style="background: #4fd1c5"></i><i style="background: #e5c07b"></i>waiting</span><span><i style="background: #4fd1c540"></i>riding</span><span>average per person, time steps</span></div>
+  <div class="key"><span><i style="background: #4fd1c540"></i>riding</span><span><i style="background: #4fd1c5"></i><i style="background: #e5c07b"></i>waiting</span><span>average per person, time steps</span></div>
   <div class="bars big">
     <span>My rule</span>
-    <div class="bar" data-pattern="Morning" data-scheduler="Lowest Added Time"><span class="wait" style="--v: 26.74">about 27</span><span class="ride" style="--v: 31.96"></span></div>
+    <div class="bar" data-pattern="Morning" data-scheduler="Lowest Added Time"><span class="ride" style="--v: 31.96"></span><span class="wait" style="--v: 26.74">about 27</span></div>
     <span>Nearest Car</span>
-    <div class="bar" data-pattern="Morning" data-scheduler="Nearest Car"><span class="wait" style="--v: 50.27">about 50</span><span class="ride" style="--v: 31.75"></span></div>
+    <div class="bar" data-pattern="Morning" data-scheduler="Nearest Car"><span class="ride" style="--v: 31.75"></span><span class="wait" style="--v: 50.27">about 50</span></div>
     <span>Round Robin</span>
-    <div class="bar" data-pattern="Morning" data-scheduler="Round Robin"><span class="wait" style="--v: 55.19">about 55</span><span class="ride" style="--v: 31.29"></span></div>
+    <div class="bar" data-pattern="Morning" data-scheduler="Round Robin"><span class="ride" style="--v: 31.29"></span><span class="wait" style="--v: 55.19">about 55</span></div>
   </div>
-  <p class="callout">The ride is the same: <b>the whole gain is in the wait.</b></p>
-  <p class="callout">Same people under all three rules, 150 random rush periods: <b>my rule was best in all 150</b>, like a coin landing heads 150 times in a row.</p>
+  <p class="callout">The time in the elevator is the same: <b>the whole gain is in the wait.</b></p>
+  <p class="callout">Same people under all three rules, 150 random rush periods (50 mornings, 50 evenings, 50 lunchtimes): <b>my rule was best in all 150</b>, like a coin landing heads 150 times in a row.</p>
+  <div class="card rush small">
+    <p>One rush: 300 people calling at random over 1,800 time steps, in a 60-floor building with 3 elevators of 10.</p>
+    <p>Morning: about 80% start at floor 1, going up. Evening: most go down to floor 1. Lunchtime: out to lunch, then back.</p>
+    <p>Each of the 150 draws new people at random: who calls, when, from where and to where.</p>
+    <p>In other buildings: the busier the building, the bigger the lead; in a 20-floor building with 4 elevators, Nearest Car ties it in the morning.</p>
+  </div>
 </section>
 
 <section>
   <h2>Over whole days, counting everyone equally is the fair middle</h2>
   <div class="cards big">
-    <div class="card"><h3>Counting others less</h3><p>The average is at most about 1 step shorter.</p><p class="muted">But the worst wait gets longer: 92 steps instead of 82 in the morning.</p></div>
-    <div class="card chosen-card"><h3>Equally</h3><p>The shortest worst wait, in the morning and at lunchtime.</p></div>
-    <div class="card"><h3>Counting others 8 times more</h3><p>Everyone is about 16% slower.</p><p class="muted">In the morning.</p></div>
+    <div class="card"><h3>Weight 0.25: others count a quarter</h3><p>The average is at most about 1 step shorter.</p><p class="muted">But the worst wait gets longer: 92 steps instead of 82 in the morning.</p></div>
+    <div class="card chosen-card"><h3>Weight 1: everyone counts the same</h3><p>The shortest worst wait, in the morning and at lunchtime.</p></div>
+    <div class="card"><h3>Weight 8: others count 8 times as much</h3><p>Everyone is about 16% slower.</p><p class="muted">In the morning.</p></div>
   </div>
 </section>
 
@@ -227,13 +251,13 @@
   <div class="row">
     <div class="figure pia"><img class="time-4" src="figures/passed-over-4.png" alt="Time 4. In both, the two elevators leave floor 2 full with 4 people each and pass Pia, waiting at floor 3."><img data-step="1" src="figures/passed-over-22.png" alt="Time 22. Left, Round Robin: Pia has just been left behind again and is still waiting at floor 3. Right, Lowest Added Time: she has got on E1 at floor 3, riding to floor 10."></div>
     <div class="side">
-      <p>A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3. 2 elevators of capacity 4.</p>
+      <p>A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3. 2 elevators of 4 people.</p>
       <div class="stat"><b>1,008</b><span>time steps Pia waits under Round Robin (left), until the crowd stops: full elevators pass her again and again</span></div>
-      <div class="stat"><b>21</b><span>under Lowest Added Time (right): no newcomer is sent to her elevator to take her seat</span></div>
+      <div class="stat"><b>21</b><span>under my rule (right): no newcomer is sent to her elevator to take her seat</span></div>
       <p class="small time-4">Time 4: in both, the two elevators leave floor 2 full and pass Pia. Next: time 22.</p>
-      <p class="small" data-step="1">Time 22: under Round Robin she has just been left behind again; under Lowest Added Time she has got on E1.</p>
-      <p class="big"><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier.</p>
-      <p class="muted small">With a single elevator no scheduler can help her. Watch it: <a href="https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia">freddubar.github.io/elevator-simulation/passed-over</a></p>
+      <p class="small" data-step="1">Time 22: under Round Robin she has just been left behind again; under my rule she has got on E1.</p>
+      <p class="big"><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would.</p>
+      <p class="muted small">With a single elevator no rule can help her. Watch it: <a href="https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia">freddubar.github.io/elevator-simulation/passed-over</a></p>
     </div>
   </div>
 </section>
@@ -269,12 +293,11 @@
     <li><b>First fix dropped</b><span>a 118-step threshold: arbitrary</span></li>
     <li><b>Research</b><span>how elevator makers prevent it</span></li>
     <li><b>No overbooking</b><span>test written first, code broken on purpose to see it fail</span></li>
-    <li><b>Two reviews</b><span>coding rules, and the ticket; merged 12 December</span></li>
-    <li><b>Look-back</b><span>what to do better next time</span></li>
+    <li><b>Three reviews</b><span>coding rules, the ticket, and an independent one; merged 12 December</span></li>
   </ol>
   <p class="big">Each decision was put to me as a question to click; the assistant did the rest.</p>
   <div class="stats">
-    <div class="stat"><b>82</b><span>tickets</span></div>
+    <div class="stat"><b>81</b><span>tickets</span></div>
     <div class="stat"><b>99</b><span>merged changes, 7 to 14 December</span></div>
     <div class="stat"><b>Day 1</b><span>everything the brief asked for, merged</span></div>
   </div>
@@ -285,7 +308,7 @@
   <div class="cards big">
     <div class="card"><h3>Tests that could not fail</h3><p>Green with the rule's code broken, in 5 of 7 tickets.</p><p class="muted">Now every new test must fail when its rule's code is broken on purpose.</p></div>
     <div class="card"><h3>Descriptions the code did not match</h3><p>Rule descriptions that said something the code did not do, on 4 tickets.</p><p class="muted">Now each one is checked by running an example.</p></div>
-    <div class="card"><h3>A passenger passed again and again</h3><p>By full elevators, which the small random tests never measured.</p><p class="muted">Found by an independent review, fixed by rule C12: no overbooking.</p></div>
+    <div class="card"><h3>A passenger passed again and again</h3><p>By full elevators, which the small random tests never measured.</p><p class="muted">Found by an independent review, fixed by no overbooking.</p></div>
   </div>
 </section>
 
@@ -344,7 +367,7 @@ const TRIES = {
 };
 let current = 0, step = 0, timer;
 
-function stepsOf(n) { return slides[n].querySelectorAll("[data-step]").length; }
+function stepsOf(n) { return Math.max(0, ...[...slides[n].querySelectorAll("[data-step]")].map(part => Number(part.dataset.step))); }  // its last step
 
 function show(n, s = 0) {
   current = Math.min(slides.length - 1, Math.max(0, n));
@@ -354,7 +377,7 @@ function show(n, s = 0) {
   const diagram = slides[current].querySelector("#diagram");
   clearInterval(timer);
   if (diagram) { diagram.setAttribute("class", `diagram ${DIAGRAM[step]}`); play(TRIES[DIAGRAM[step]]); }
-  const frame = slides[current].querySelector("iframe:not([src])");  // the front page, loaded when its slide is first shown
+  const frame = slides[current].querySelector("iframe:not([src])");  // the room version (E16), loaded when its slide is first shown
   if (frame) frame.src = frame.dataset.src;
   document.body.classList.toggle("first", current === 0);
   document.getElementById("count").textContent = `${current + 1} / ${slides.length}`;
@@ -369,7 +392,9 @@ function load(elevator, n) {  // the number inside, and the outline filled for n
   g.querySelector(".load").style.strokeDasharray = `${outline * n / 10} ${outline}`;
 }
 
-function play(run) {  // slide 3: puts both elevators and Cara back where they start, then plays a try, one time step every 0.4 s
+const STEP_MS = 1000;  // slide 3 plays one time step a second, slow enough to talk through (Fred, #182)
+
+function play(run) {  // slide 3: puts both elevators and Cara back where they start, then plays a try, one time step a second
   const $ = id => document.getElementById(id);
   place("e1", 3); place("e2", 1); load("e1", 2); load("e2", 0);
   for (const arrow of document.querySelectorAll(".diagram .arrow")) arrow.classList.remove("still");
@@ -393,7 +418,7 @@ function play(run) {  // slide 3: puts both elevators and Cara back where they s
     if (++t === run.floors.length) clearInterval(timer);
   };
   tick();
-  timer = setInterval(tick, 400);
+  timer = setInterval(tick, STEP_MS);
 }
 
 function forward() { if (step < stepsOf(current)) show(current, step + 1); else show(current + 1); }
@@ -401,10 +426,12 @@ function backward() { if (step > 0) show(current, step - 1); else if (current > 
 
 document.getElementById("back").onclick = backward;
 document.getElementById("next").onclick = forward;
-addEventListener("keydown", e => {
-  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); forward(); }
-  if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); backward(); }
-});
+function press(key) {
+  if (["ArrowRight", "PageDown", " "].includes(key)) forward();
+  if (["ArrowLeft", "PageUp"].includes(key)) backward();
+}
+addEventListener("keydown", e => { if (["ArrowRight", "PageDown", " ", "ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); press(e.key); } });
+addEventListener("message", e => { if (e.data && typeof e.data.slideKey === "string") press(e.data.slideKey); });  // keys pressed in the animation
 
 const [slide, part] = location.hash.slice(1).split(".");  // #N opens slide N, #N.S at its step S
 show((parseInt(slide, 10) || 1) - 1, parseInt(part, 10) || 0);
