@@ -11,6 +11,7 @@ from elevator.model import Summary
 from elevator.schedulers import SCHEDULERS, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import generate
+from elevator_tools.comparison import AcrossRuns, across_runs
 
 WEIGHTS = (0, 0.25, 0.5, 1, 2, 4, 8)  # the fairness weights tried (F2)
 ELEVATOR_COUNTS = (1, 2, 3, 4, 5, 6)  # the buildings tried by the elevators experiment (F5)
@@ -57,6 +58,13 @@ class _Run:
 
 # One scheduler's figures at each value of the setting tried: [(value, figures), ...] in the order tried.
 Line = list[tuple[float, Figures]]
+
+
+def schedulers(traffics: Sequence[Traffic], config: Config) -> list[list[AcrossRuns]]:
+    """For each traffic, every scheduler on the same runs, summed up as `compare --seeds` does (the main-result chart)."""
+    return [across_runs([[(name, simulate(generate(t.pattern, t.passengers, config.floors, t.duration, seed), config,
+                                          scheduler_named(name))) for name in SCHEDULERS] for seed in t.seed_range])
+            for t in traffics]
 
 
 def weights(traffics: Sequence[Traffic], config: Config) -> list[Line]:

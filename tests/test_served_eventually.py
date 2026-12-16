@@ -1,6 +1,6 @@
 """The crowd test: the brief's first objective, every passenger served eventually, where it is hardest.
 
-In buildings made up like Pia's (README 2.3), a crowd calls from one floor again and again, each group enough to
+In buildings made up like Pia's (README 1.3), a crowd calls from one floor again and again, each group enough to
 fill every elevator, while one passenger waits on a floor above it. Run once with the crowd calling until time 50,
 then until time 150: if that passenger is served whatever the crowd does, their wait does not grow. Each building is
 drawn from a fixed seed, so a failure names a case that can be run again.
