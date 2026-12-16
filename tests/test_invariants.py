@@ -17,7 +17,7 @@ from elevator.simulation import Config, simulate
 from elevator.traffic import generate
 
 BUILDINGS = 150
-MOST_ELEVATORS, MOST_FLOORS, MOST_PASSENGERS = 4, 15, 20  # README 3.1 states these sizes
+MOST_ELEVATORS, MOST_FLOORS, MOST_PASSENGERS = 4, 15, 20  # docs/checks.md 5.1 states these sizes
 
 
 def random_building(seed, sky_lobby=False):

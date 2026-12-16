@@ -62,5 +62,28 @@ Agreed with Fred on 2026-12-07: tests plug in at these places only, so the insid
 3. `traffic.generate`: same seed gives the same requests; each pattern has its shape.
 4. The animation page in headless Chrome (`tests/test_animation_in_browser.py`), written through the command line: only what the browser does (playing, the follow line, no page errors), and the README's screenshots of it (`page_shots.write_page_shots`, F13). Skipped where Chrome is missing; GitHub's test machines have it. These tests are marked `browser` and get 120 seconds instead of 10. What is drawn on the canvas (shafts, labels, rings) is not tested: before review, a change to it is looked at in screenshots at the tests' window size (1440×900), at `?t=0` and at a busy step (on #68 one screenshot at a busy step missed a label hidden by an elevator standing at its floor at step 0, and a name covered by a halo at floor 1).
 5. `elevator_tools.experiments.breaking_point` (added with #29; a session default, which the owner can overrule): the breaking-point rule (F7) on hand-made series. Through the command line it could only be checked on whatever series a run happens to give, never on the edge cases (exactly twice, a dip after the first break, no break).
-6. `python -m elevator charts --out-dir DIR`: generated SVGs expose their titles and axes, and every point is checked against `experiment weights` / `experiment load` / `experiment elevators` (README 5.5's elevators graph) for the same one-seed runs: its value, its legend colour and its place on the axes (F9).
+6. `python -m elevator charts --out-dir DIR`: generated SVGs expose their titles and axes, and every point is checked against `experiment weights` / `experiment load` / `experiment elevators` (README 4.5's elevators graph) for the same one-seed runs: its value, its legend colour and its place on the axes (F9).
 
+## Every file, in plain words
+
+```text
+elevator/               the rules engine: everything that decides what happens in the building
+  model.py              the records the other files pass around: a request, a call, an event, one passenger's trip, the summary
+  inputs.py             checks each input row and skips a bad one with its reason (a floor outside the building, the same floor twice)
+  simulation.py         the clock: at each time step it hands that step's calls to the scheduler, moves every elevator, records what happened
+  schedulers.py         decides which elevator gets each call: Lowest Added Time, Nearest Car or Round Robin
+  sweep.py              how one elevator moves in one time step: where it goes next, when it stops, who gets on, who is left behind
+  traffic.py            makes random morning, evening or lunchtime people from a seed: the same seed, the same people
+  __main__.py           two lines that hand `python3 -m elevator` over to the command line
+  __init__.py           one line
+elevator_tools/         everything that uses the engine without changing its rules
+  cli.py                the command line: reads the command and its options and calls the files above
+  reports.py            turns results into text: the summary, the compare and experiment tables, positions.csv and events.csv
+  comparison.py         each scheduler's figures over several runs (compare --seeds): average and worst wait and total, how often best, paired t-tests
+  experiments.py        runs one setting at several values on the same runs, averages each value's figures, finds the breaking point
+  charts.py             draws the experiment figures as the README's charts
+  page_shots.py         takes the README's screenshots of the animation page (2.3) in headless Chrome
+  animation.py          works out what every time step of a run looks like: elevators, waiting people, counters, events
+  animation_page.html   the page that draws those time steps in the browser
+  __init__.py           one line
+```

@@ -1,7 +1,7 @@
 """The charts, written through the command line (test point 6, display rule F9 in docs/display-rules.md).
 
 Every point is checked against the `experiment` command's own table for the same runs: its value,
-its colour (the legend's colour for the line it names), and its place on the axes. README 5.5's two graphs (#165): the
+its colour (the legend's colour for the line it names), and its place on the axes. README 4.5's two graphs (#165): the
 breaking point graph is the morning P95 row, with no ring on its breaking points; the elevators graph starts from 0 and
 marks the standard 3 elevators as the default.
 """
@@ -17,7 +17,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SVG = "{http://www.w3.org/2000/svg}"
 PATTERNS = ("morning", "evening", "lunchtime")
-CHART_NAMES = ["weight-tradeoff.svg", "breaking-point.svg", "elevators-needed.svg"] + [f"wait-by-load-{p}.svg" for p in PATTERNS]
+CHART_NAMES = (["main-result.svg", "weight-tradeoff.svg", "breaking-point.svg", "elevators-needed.svg"]
+               + [f"wait-by-load-{p}.svg" for p in PATTERNS])
 SCHEDULERS = {"Lowest Added Time": "lowest-added-time", "Nearest Car": "nearest-car", "Round Robin": "round-robin"}
 WEIGHT_POINT = re.compile(r"(\w+), weight ([\d.]+): (average total|mean per-run P95 wait|mean per-run worst wait) ([\d.]+)")
 WEIGHT_PANELS = (("Average total time", "average total", 0), ("95th percentile wait", "mean per-run P95 wait", 1),
@@ -35,6 +36,19 @@ def charts(tmp_path_factory):
     out = tmp_path_factory.mktemp("figures")
     printed = command("charts", "--seeds", "1", "--out-dir", str(out))
     return printed, {path.name: ET.parse(path).getroot() for path in out.glob("*.svg")}
+
+
+@pytest.fixture(scope="module")
+def compare_table():
+    # {(pattern, scheduler): (avg wait, avg in elevator, avg total)} from `compare --seeds 1`
+    table, pattern = {}, None
+    for line in command("compare", "--seeds", "1").splitlines():
+        if line.startswith("Traffic: "):
+            pattern = line.split()[1].rstrip(",")
+        elif pattern and line.split() and line.split()[0] in SCHEDULERS.values():
+            name, wait, ride, total, *_ = line.split()
+            table[pattern, name] = (wait, ride, total)
+    return table
 
 
 @pytest.fixture(scope="module")
@@ -113,7 +127,7 @@ def assert_linear(values, positions, rising):
     return lambda position: v0 + (position - p0) / scale
 
 
-def test_charts_command_writes_six_titled_svgs(charts):
+def test_charts_command_writes_seven_titled_svgs(charts):
     printed, svgs = charts
     assert sorted(svgs) == sorted(CHART_NAMES)
     assert all(name in printed for name in CHART_NAMES)
@@ -306,3 +320,30 @@ def test_every_chart_has_the_animation_pages_look_written_and_published(charts):
     for name in CHART_NAMES:
         for svg in (charts[1][name], published[name]):
             assert list(legend(svg).values()) == ANIMATION_LOOK["lines"]
+
+
+MAIN_BAR = re.compile(r"(Morning|Evening|Lunchtime), ([\w ]+): average (wait|travel) ([\d.]+) \(average total ([\d.]+)\)")
+
+
+def test_main_result_chart_stacks_each_schedulers_wait_and_travel_from_zero_as_compare_prints_them(charts, compare_table):
+    # #196 (Fred, 16 Dec): a chart of the main result at the top of Results, a bar per scheduler in each traffic
+    # pattern, waiting and riding stacked: the whole gain is in the wait.
+    svg = charts[1]["main-result.svg"]
+    assert svg.find(f"{SVG}title").text == "Average wait and travel time per passenger, by scheduler and traffic pattern"
+    axis = next(float(line.get("y1")) for line in svg.iter(f"{SVG}line") if line.get("class") == "axis" and line.get("y1") == line.get("y2"))
+    bars = {}
+    for rect in svg.iter(f"{SVG}rect"):
+        if rect.get("aria-label"):
+            pattern, name, part, value, total = MAIN_BAR.fullmatch(rect.get("aria-label")).groups()
+            bars[pattern.lower(), SCHEDULERS[name], part] = (value, total, rect)
+    assert len(bars) == 18 and len(compare_table) == 9
+    bottom = lambda rect: float(rect.get("y")) + float(rect.get("height"))
+    for (pattern, name), (wait, ride, total) in compare_table.items():
+        (w, w_total, wait_bar), (r, r_total, ride_bar) = bars[pattern, name, "wait"], bars[pattern, name, "travel"]
+        assert (w, r, w_total, r_total) == (wait, ride, total, total), (pattern, name)
+        # each coordinate is written to 2 decimals
+        assert bottom(wait_bar) == pytest.approx(axis, abs=0.02) and bottom(ride_bar) == pytest.approx(float(wait_bar.get("y")), abs=0.02)
+        assert wait_bar.get("fill") == ride_bar.get("fill") == legend(svg)[next(k for k, v in SCHEDULERS.items() if v == name)]
+        assert float(ride_bar.get("fill-opacity")) < 1 and wait_bar.get("fill-opacity") is None  # riding pale, waiting solid
+    scale = [float(rect.get("height")) / float(value) for value, _, rect in bars.values()]
+    assert max(scale) == pytest.approx(min(scale), rel=0.01), "every bar on one scale, from zero"

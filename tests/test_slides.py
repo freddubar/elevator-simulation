@@ -1,7 +1,7 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
-the results bars follow README 5.1, the dial sums Cara's example from 5.3, slide 7's three charts draw the figures of
-README 5.3's chart with notes resting on its sentences, slide 8's lines README 2.3, the sky lobby line 5.4, the rules bar and
+the results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's three charts draw the figures of
+README 4.3's chart with notes resting on its sentences, slide 8's lines README 1.3, the sky lobby line 4.4, the rules bar and
 its examples the rules file. No picture files: slides 5 and 8 show the room version (E16) of pages the site publishes
 (the morning comparison at /room/, Pia's case at /passed-over/)."""
 
@@ -9,11 +9,11 @@ import json
 import re
 from pathlib import Path
 
-from test_readme import readme_part, section_5_1_table
+from test_readme import readme_as_read, readme_part, section_5_1_table
 
 ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
-WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 5.3)
+WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 4.3)
 
 # Fred, 15 Dec (#182): five parts, in this order (round 3), each settled in its own round; the shape approved in Chrome
 # (round 12). The backup slides moved to their own deck (#183).
@@ -70,10 +70,10 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     shown = slide("In the morning rush, people wait about half as long")
     assert "Lowest Added Time was best in all 150, like a coin landing heads 150 times in a row" in shown
     assert ("beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would "
-            "be like a coin landing heads 150 times in a row") in readme_part("### 5.1 The three schedulers compared")
+            "be like a coin landing heads 150 times in a row") in readme_part("### 4.1 The three schedulers compared")
     # Fred, 15 Dec: "We should explain what kind of parameters for these rushes": the README's standard set-up, patterns and
     # other buildings.
-    results = readme_part("## 5. Results")
+    results = readme_part("## 4. Results")
     assert "a 60-floor building, 3 elevators of capacity 10, 300 passengers over 1,800 time steps" in results
     assert "One rush: 300 people calling at random over 1,800 time steps, in a 60-floor building with 3 elevators of 10." in shown
     assert "morning (about 80% of trips start at floor 1 going up)" in (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
@@ -84,14 +84,14 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
 
 
 def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
-    # Fred, 15 Dec (#191): "Live, like slide 5": README 2.3's case, Round Robin and Lowest Added Time, Pia followed.
+    # Fred, 15 Dec (#191): "Live, like slide 5": README 1.3's case, Round Robin and Lowest Added Time, Pia followed.
     assert not re.findall(r"<img ", html())  # no pictures: the slides' animations are pages the site publishes
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
     assert frames[1] == "../passed-over/?room&amp;follow=Pia&amp;t=0"
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
     assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers round-robin,lowest-added-time "
             "--out-dir build-site/passed-over") in pages and "docs/figures" not in pages
-    pia = readme_part("### 2.3 How Lowest Added Time meets the brief")
+    pia = readme_part("### 1.3 How Lowest Added Time meets the brief")
     shown = slide("A rule from the brief: nobody waits forever")
     assert ("- **The crowd**: 8 people call from floor 2 at time 0 and every 18 time steps" in pia and "- **Pia** calls from floor 3" in pia
             and "- **The building**: 2 elevators of capacity 4" in pia)
@@ -100,7 +100,7 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
     assert "She waits 1,008 time steps, until the groups stop" in pia and "Round Robin passes her while the crowd lasts." in shown
     assert "having waited 21 time steps" in pia and "Lowest Added Time, with no overbooking: she boards after 21 steps." in shown
     # Fred, 16 Dec (#191): the crowd test ("another case where the brief conditions are not satisfied") and what no overbooking is.
-    crowd = readme_part("### 3.1 The brief's rules: they must hold in every run")
+    crowd = readme_part("## 5.1 The brief's rules: they must hold in every run", page="docs/checks.md")
     assert "the crowd is made to last 3 times longer" in crowd
     assert "Lowest Added Time passes the crowd test in all 30 buildings; Round Robin fails it in 18, Nearest Car in 2" in crowd
     assert ("In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, someone waits longer and longer under "
@@ -127,19 +127,19 @@ def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():
     assert played == {"e1": route(3, [6, 9, 13]), "e2": route(1, [6, 9])}
     assert re.search(r"#stops \{[^}]*display: grid;[^}]*margin: 0;", html()), "the list of stops lost its layout"
     # Fred, 15 Dec: "isnt added time the additional time it would take to complete the run with for all the people? I dont
-    # undersant why E2 adds 10?" The slide says what added time sums, as README 2.1 does: Cara's whole trip, plus the delay.
+    # undersant why E2 adds 10?" The slide says what added time sums, as README 1.1 does: Cara's whole trip, plus the delay.
     shown = slide("Lowest Added Time: pick the elevator that adds the least time for everyone")
     assert ("Added time: how much longer everyone's trips add up to with Cara than without her: her whole trip, plus Anna and "
             "Ben's delay.") in shown
-    cara = readme_part("### 2.1 Lowest Added Time")
+    cara = readme_part("### 1.1 Lowest Added Time")
     assert "added time 8 + 4 = 12" in cara and "added time 10 + 0 = 10" in cara
     assert "Added time: 8 + 4 = 12." in shown and "Added time: 10." in shown
 
 
 def test_the_dial_slide_sums_caras_example_at_weights_0_1_and_2():
     # Fred, 15 Dec (#182): "Cara's time only matter (the parameter is 0), it matters equally (the parameter is 1) or it
-    # matters much less (the parameter is 2)". Her 8 and 10 and Anna and Ben's 4 are README 5.3's, as are the arrivals.
-    readme = readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
+    # matters much less (the parameter is 2)". Her 8 and 10 and Anna and Ben's 4 are README 4.3's, as are the arrivals.
+    readme = readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
     assert "| 0 | 8 + 0 × 4 = 8 | 10 | E1 |" in readme and "| 1 (default) | 8 + 1 × 4 = 12 | 10 | E2 |" in readme
     arrives = {elevator: re.search(rf"At weight {w}, Cara arrives at step (\d+) and Anna and Ben at step (\d+)\.", readme).groups()
                for elevator, w in (("E1", 0), ("E2", 1))}
@@ -156,8 +156,8 @@ def test_the_dial_slide_sums_caras_example_at_weights_0_1_and_2():
 
 def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     # Fred, 15 Dec (#182): the dial over whole days and Pia in part 3, her fix in part 4, the sky lobby in part 5.
-    weights = readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
-    default, lower = (float(f) for f in re.search(r"weight 1 a shorter worst wait \(morning: ([\d.]+), against ([\d.]+) at weight 0.25",
+    weights = readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
+    default, lower = (float(f) for f in re.search(r"weight 1 a shorter worst wait \(morning: \*\*([\d.]+)\*\*, against \*\*([\d.]+)\*\* at weight 0.25",
                                                    weights).groups())
     heavy, usual = (float(f) for f in re.search(r"At weight 8, the morning average total time is ([\d.]+) time steps, against ([\d.]+) "
                                                  r"at weight 1", weights).groups())
@@ -176,31 +176,31 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
             "to 2, and in that range the average total time moves by less than 2 time steps") in weights
     assert notes["average total"] == ["moves less than 2 steps", f"morning: {round(100 * (heavy / usual - 1))}% slower"]
     assert [(n["kind"], n.get("pattern"), n.get("weight"), n.get("from"), n.get("to")) for m in ("average total", "p95") for n in drawn[m][1]] == [
-        ("band", None, None, "0.25", "2"), ("point", "Morning", "8", None, None), ("band", None, None, "0.25", "2")]  # README 5.3: morning
+        ("band", None, None, "0.25", "2"), ("point", "Morning", "8", None, None), ("band", None, None, "0.25", "2")]  # README 4.3: morning
     assert notes["p95"] == ["lowest from 0.25 to 2"]
     evening = drawn["worst wait"][0]["Evening"]
     assert WEIGHTS[evening.index(min(evening))] == "2"
     assert notes["worst wait"] == [f"{int(lower + 0.5)} instead of {int(default + 0.5)}", "evening: lowest at 2"]  # halves up
     assert [(n["kind"], n.get("pattern"), n.get("weight")) for n in drawn["worst wait"][1]] == [("point", "Morning", "0.25"), ("point", "Evening", "2")]
     assert re.findall(r'<figcaption><span class="muted">(\w+)</span> ([^<]+)</figcaption>', html()) == [
-        ("Efficiency", "Average total time"), ("Fairness", "Slowest 1 in 20"), ("Fairness", "Worst wait")]  # README 5.3's two sides
-    assert "the same 10 random traffics for each pattern" in readme_part("## 5. Results")
+        ("Efficiency", "Average total time"), ("Fairness", "Slowest 1 in 20"), ("Fairness", "Worst wait")]  # README 4.3's two sides
+    assert "the same 10 random runs for each pattern" in readme_part("## 4. Results")
     assert "10 rushes each · weights evenly spaced, not to scale · time steps" in plain(html())
-    assert "Weight 1 stays the default: it gives $`\\color{orange}\\text{the shortest worst wait in morning and lunchtime traffic}`$" in (
+    assert "Weight 1 stays the default: it gives the shortest worst wait in morning and lunchtime traffic" in (
         ROOT / "README.md").read_text(encoding="utf-8")
     shown = slide("The trade-off: the new caller against everyone already on their way")
     assert "Weight 1 stays my choice: in the morning and at lunchtime it gives the lowest worst wait of all weights (morning: 82 steps, against 93 at weight 0.25), and the average total time is at most 1.2 steps above its lowest." in shown
     assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2"]  # the dial slide's: slide 7 shows the experiment as charts
-    # Fred, 15 Dec: "make sure that we actually resurface exactly what we tried and studied": README 5.4's runs and result.
-    sky = readme_part("### 5.4 Express elevators and a sky lobby")
+    # Fred, 15 Dec: "make sure that we actually resurface exactly what we tried and studied": README 4.4's runs and result.
+    sky = readme_part("### 4.4 Express elevators and a sky lobby")
     assert "about a third slower with 3 elevators" in sky and "12–18% with 6" in sky
     assert "Lowest Added Time, the standard set-up with 3 and with 6 elevators" in sky and "a third of the elevators each" in sky
     assert len(re.findall(r"^\| (?:Morning|Evening|Lunchtime) \| [36] \|", sky, re.M)) == 6  # every pattern, 3 and 6 elevators
     shown = slide("A bonus, tried in one layout: the sky lobby")
     assert "Tried with 3 and with 6 elevators, in all three rushes, 10 rushes each, under Lowest Added Time." in shown
     assert "First result: slower in every case: about a third with 3 elevators, 12–18% with 6." in shown
-    assert "works out the best plan for everyone waiting" in readme_part("### 7.1 Could a true optimizer do better?")
-    assert "not in bursts when a train arrives or a meeting ends" in readme_part("### 7.3 What the model leaves out")
+    assert "works out the best plan for everyone waiting" in readme_as_read("docs/optimizer.md")
+    assert "not in bursts when a train arrives or a meeting ends" in readme_part("### 2.1 Simplifications: what the model leaves out")
 
 
 def test_the_rules_slide_counts_who_settled_the_rules_in_the_rules_file():

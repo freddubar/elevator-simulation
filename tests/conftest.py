@@ -1,7 +1,7 @@
 """A run that never ends fails its test after 10 seconds instead of hanging the whole test run.
 
 Tests marked `browser` (they start Chrome several times) get 120 seconds; tests marked `slow` (the crowd test,
-the re-run of README 5.1) get 60. A mark set on a helper instead of a test stops the run (#147).
+the re-run of README 4.1) get 60. A mark set on a helper instead of a test stops the run (#147).
 """
 
 import inspect

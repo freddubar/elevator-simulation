@@ -135,7 +135,7 @@ The main scheduler: it assigns each call to the elevator with the smallest added
 _Avoid_: smart dispatch, optimal
 
 **Nearest Car**:
-A comparison scheduler: it assigns each call to the closest elevator that is idle or heading toward the passenger's origin in their direction.
+A comparison scheduler: it assigns each call to the closest elevator that is idle or heading toward the passenger's origin in their direction; if none is, to the closest elevator.
 _Avoid_: closest elevator
 
 **Round Robin**:
@@ -160,12 +160,20 @@ _Avoid_: passenger log, audit log
 A passenger's total time if their own elevator were waiting at their floor: the floors travelled plus 2 (one step to board, one to get off). Its average over all passengers is the yardstick for a run.
 _Avoid_: ideal time, optimum
 
+**Run**:
+One simulation of the passengers generated from one seed, in one traffic pattern; the same seed always gives the same passengers, so every scheduler is compared on the same runs ("10 runs per pattern": seeds 1 to 10).
+_Avoid_: traffic (as in "10 traffics"), day, trial
+
+**Median**:
+The wait (or total time) of the passenger in the middle: half the passengers wait less, half more.
+_Avoid_: the passenger in the middle (except to explain the word once), typical passenger
+
 **Vs best**:
 A run's average total time divided by the best possible average total (2.0x: trips took twice as long as with private elevators).
 _Avoid_: efficiency, score
 
 **Experiment**:
-Running one setting (such as the fairness weight) at several values on the same generated traffics and averaging each value's figures over the runs; printed as a table.
+Running one setting (such as the fairness weight) at several values on the same runs and averaging each value's figures over them; printed as a table.
 _Avoid_: benchmark, sweep (reserved for how an elevator serves its stops), study
 
 **Breaking point**:

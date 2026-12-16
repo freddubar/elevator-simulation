@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 5.3), on slide 7
+WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 4.3), on slide 7
 CHROME = next(
     (
         path
@@ -234,7 +234,7 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     other = json.loads(html_lib.unescape(re.search(r'data-sky="([^"]*)"', open_in_chrome(sky, "?room")[0]).group(1)))
     assert other == {"colours": ["#4fd1c5", "#e5c07b"], "fit": True}, other
     # Following someone (#191, Pia on slide 8): each building's count and the chart are how long they have waited; at the
-    # end, README 2.3's waits; and the floor numbers of a short building thin out so none crowds another.
+    # end, README 1.3's waits; and the floor numbers of a short building thin out so none crowds another.
     subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10",
                     "--capacity", "4", "--schedulers", "round-robin,lowest-added-time", "--out-dir", str(tmp_path / "pia")],
                    cwd=ROOT, capture_output=True, text=True, check=True)
