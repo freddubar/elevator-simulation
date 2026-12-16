@@ -127,9 +127,6 @@ function showSet(s) {
 }
 
 // ---------- drawing ----------
-const mix = (a, b, f) => `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`;
-const crowdColour = n => mix([255, 224, 130], [214, 48, 49], Math.min(1, Math.log2(n) / Math.log2(20)));
-const dotRadius = (n, unit) => unit * (0.5 + 0.65 * Math.sqrt(n));
 
 function stepOf(run, t) { return run.steps[Math.min(t, run.steps.length - 1)]; }
 
@@ -148,11 +145,10 @@ function draw(b, clock) {
   const floors = DATA.floors, top = 18, left = 28 * K;
   const bottom = b.run.kinds ? 58 : 44;  // room under floor 1 for the names (E7), and each one's kind (E13)
   const fh = (H - top - bottom) / floors, yOf = f => top + (floors - f + 0.5) * fh;
-  const dotUnit = K * 0.55 * (H - top - bottom) / Math.max(floors, 60);  // a short building's dots as big as a 60-floor one's (E2)
   const marks = 26 * K;  // a column of its own for the call marks (E9), so no label of a waiting crowd sits on them
   const lane = (W - left - marks) / b.run.names.length, shaftX = i => left + marks + lane * (i + 0.6);
   const [half, ] = carSize(fh, lane), R = half / 0.95;
-  const doorX = (i, r) => shaftX(i) - R - 8 - r;  // centre of a dot of radius r beside elevator i's door
+  const door = i => shaftX(i) - R - 8;  // where the labels of the people waiting for elevator i end, by its door
   // Between steps s and s+1 the elevator moves from its floor at s to its floor at s+1, and what happens during
   // that time (doors open for a stop, people getting on) is logged at s+1, so it is drawn from step s+1.
   const base = Math.floor(t), frac = t - base, from = stepOf(b.run, base), to = stepOf(b.run, base + 1);
@@ -199,63 +195,57 @@ function draw(b, clock) {
     } else ctx.fillText(name, x, H - 8);
   });
   const place = followedPlace(b.run, frac > 0 ? base + 1 : base);
-  // Waiting people, by the door of their elevator (E2): a dot, bigger and redder with more people, with a red circle
-  // while anyone in it has been left behind (E12). How many is written beside it.
-  const radius = n => Math.min(dotRadius(n, dotUnit), lane * 0.24);
-  const labels = [];  // each crowd's label: its elevator, height, how many, where it ends on the right
-  for (const [i, floor, n, ofThemLeft] of now.waiting) {
-    const r = radius(n), cx = doorX(i, r), cy = yOf(floor);
-    ctx.fillStyle = crowdColour(n); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.lineWidth = 2;
-    if (ofThemLeft) { ctx.strokeStyle = "#ff5c5c"; ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, 2 * Math.PI); ctx.stroke(); }
-    const followedHere = place && place.waiting === i && place.floor === floor;
-    if (followedHere) {  // the person being followed waits here (E10): their ring outside any red one
-      ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r + (ofThemLeft ? 7 : 4), 0, 2 * Math.PI); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "600 11px sans-serif";
-      ctx.fillText(followed, cx, cy - r - 8);  // above the dot, clear of the call marks on the left
-    }
-    ctx.lineWidth = 1;
-    labels.push({ i, y: cy, n, x: cx - r - (ofThemLeft || followedHere ? 12 : 4) });
-  }
+  // Waiting people, by the door of their elevator (E2): how many go each way, ▲ up and ▼ down, in white, or in red
+  // while anyone among them has been left behind (E12); the person followed (E10): a white frame and their id above.
   // In a tall building floors are a few pixels apart: crowds of one elevator closer together than a line of text share
-  // one label, their total, and a label never sits on the one above it.
-  // A label stays in its own lane, right of the call marks or of the elevator before it, in smaller type (down to 8
-  // pixels) where the room is short.
-  const labelSize = 11 * K;
-  ctx.fillStyle = "#e8edf5"; ctx.textAlign = "right";
-  for (const i of new Set(labels.map(l => l.i))) {
+  // one label, their totals, and a label never sits on the one above it. A label stays in its own lane, right of the
+  // call marks or of the elevator before it, in smaller type (down to 8 pixels) where the room is short.
+  const labelSize = 11 * K, edges = new Map();  // "elevator:floor" -> its label's left and right ends, for the arrow
+  for (const i of new Set(now.waiting.map(([j]) => j))) {
+    const right = door(i), leftmost = i ? shaftX(i - 1) + half + 4 : left + 4 + 20 * K;
     let above = -Infinity, shared = null;
-    const leftmost = i ? shaftX(i - 1) + half + 4 : left + 4 + 20 * K;
     const write = () => {
       const y = Math.max(shared.ys.reduce((a, v) => a + v, 0) / shared.ys.length, above + labelSize);
-      const text = String(shared.n);
+      const text = [shared.up && "▲" + shared.up, shared.down && "▼" + shared.down].filter(Boolean).join(" ");
       ctx.font = `700 ${labelSize}px sans-serif`;
-      const size = Math.max(8, labelSize * Math.min(1, (shared.x - leftmost) / ctx.measureText(text).width));
-      ctx.font = `700 ${size}px sans-serif`; ctx.fillText(text, shared.x, y + 4 * K);
+      const size = Math.max(8, labelSize * Math.min(1, (right - leftmost) / ctx.measureText(text).width));
+      ctx.font = `700 ${size}px sans-serif`; ctx.textAlign = "right";
+      const width = ctx.measureText(text).width;
+      ctx.fillStyle = shared.left ? "#ff5c5c" : "#e8edf5"; ctx.fillText(text, right, y + size * 0.36);
+      if (shared.followed) {
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.roundRect(right - width - 3, y - size / 2 - 3, width + 6, size + 6, 4); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "600 11px sans-serif";
+        ctx.fillText(followed, right - width / 2, y - size / 2 - 11);  // above the label
+      }
+      ctx.lineWidth = 1;
+      for (const floor of shared.floors) edges.set(`${i}:${floor}`, [right - width - 4, right + 4]);
       above = y;
     };
-    for (const { y, n, x } of labels.filter(l => l.i === i).sort((a, c) => a.y - c.y)) {
+    for (const [, floor, up, down, ofThemLeft] of now.waiting.filter(([j]) => j === i).sort((a, c) => yOf(a[1]) - yOf(c[1]))) {
+      const y = yOf(floor), followedHere = Boolean(place && place.waiting === i && place.floor === floor);
       if (shared && y - shared.ys[0] < labelSize) {
-        shared.ys.push(y); shared.n += n; shared.x = Math.min(shared.x, x);
+        shared.ys.push(y); shared.floors.push(floor); shared.up += up; shared.down += down;
+        shared.left ||= ofThemLeft > 0; shared.followed ||= followedHere;
       } else {
         if (shared) write();
-        shared = { ys: [y], n, x };
+        shared = { ys: [y], floors: [floor], up, down, left: ofThemLeft > 0, followed: followedHere };
       }
     }
     write();
   }
   // Left behind by a full elevator: a red ring by its door, and an arrow from there to the door of the elevator their
-  // new call is given, when it is another one (E12).
+  // new call is given, when it is another one, just above the labels (E12).
   fading("left", ([i, floor, to], age) => {
-    const r = radius(1), door = doorX(i, r);
+    const x = door(i) - 6 * K, y = yOf(floor);
     ctx.strokeStyle = ctx.fillStyle = `rgba(255,92,92,${(1 - age).toFixed(2)})`; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(door, yOf(floor), r + 3 + 12 * age, 0, 2 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, 6 * K + 12 * age, 0, 2 * Math.PI); ctx.stroke();
     if (to === i) return;  // called again and given the same elevator: no arrow
-    const way = Math.sign(doorX(to, r) - door), y = yOf(floor) - 9 * K, tip = doorX(to, r) - way * (r + 10);  // beside the dot
+    const way = Math.sign(door(to) - door(i)), ay = y - 9 * K;
+    const [x0, x1] = edges.get(`${to}:${floor}`) || [door(to), door(to)], tip = way > 0 ? x0 : x1;  // at the label's near end
     ctx.lineWidth = 2 * K; ctx.setLineDash([4 * K, 3 * K]);
-    ctx.beginPath(); ctx.moveTo(door, y); ctx.lineTo(tip - way * 6 * K, y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.moveTo(tip, y); ctx.lineTo(tip - way * 8 * K, y - 5 * K); ctx.lineTo(tip - way * 8 * K, y + 5 * K); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x, ay); ctx.lineTo(tip - way * 6 * K, ay); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(tip, ay); ctx.lineTo(tip - way * 8 * K, ay - 5 * K); ctx.lineTo(tip - way * 8 * K, ay + 5 * K); ctx.closePath(); ctx.fill();
   });
   ctx.lineWidth = 1;
   const perimeter = 8 * half - (8 - 2 * Math.PI) * 4;  // its outline's length

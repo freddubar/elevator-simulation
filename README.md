@@ -188,7 +188,7 @@ and writes three files to `output/`:
   ```
 
 - `events.csv`: one row per thing that happened to a passenger (`assigned`, `boarded`, `left_behind`, `arrived`), so any passenger's trip can be checked by hand.
-- `animation.html`: the run replayed step by step; double-click it to open it in a browser (it works offline). Each elevator is a square with the number of people on board, people waiting are dots by the door of the elevator they were given, and the counters and latest events are under the building; `?t=500` at the end of the page's address opens it paused at step 500.
+- `animation.html`: the run replayed step by step; double-click it to open it in a browser (it works offline). Each elevator is a square with the number of people on board, people waiting are counted by the door of the elevator they were given (▲ going up, ▼ going down), and the counters and latest events are under the building; `?t=500` at the end of the page's address opens it paused at step 500.
 
 | Option | Default | |
 |---|---|---|
@@ -449,7 +449,7 @@ The results are checked in four steps.
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (5.1, 5.2, 5.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (5.1, 5.2, 5.3, 5.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (4.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (5.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (5.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 267 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 270 tests, run by GitHub on every push and pull request.
 
 Each criterion, how it is checked, the test that checks it and its result, and what is not checked: [docs/checks.md](docs/checks.md).
 
