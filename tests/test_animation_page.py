@@ -56,7 +56,7 @@ def test_the_brief_sample_writes_the_page_beside_the_logs_with_each_step_picture
 
     # Step 0: both called at floor 1 and were given E1 and E2 (see test_command_line); nobody has boarded.
     step0 = run["steps"][0]
-    assert step0["waiting"] == [[0, 1, 1], [1, 1, 1]]  # [elevator index, floor, people]
+    assert step0["waiting"] == [[0, 1, 1, 0, 0], [1, 1, 1, 0, 0]]  # [elevator index, floor, going up, going down, left behind]
     assert step0["elevators"] == [[1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]]  # [floor, on board, doors open, direction]
     assert step0["counters"] == [2, 0, 0, None]  # waiting, in the elevators, arrived, average wait so far
 
@@ -85,7 +85,7 @@ def test_left_behind_then_called_again_and_getting_off_show_at_their_steps(tmp_p
         ["ben", "ben left behind at floor 1: E1 was full"],
         ["ben", "ben called again at floor 1, given E1"],
     ]
-    assert steps[1]["waiting"] == [[0, 1, 1]]
+    assert steps[1]["waiting"] == [[0, 1, 1, 0, 1]]  # Ben, going up, left behind
     assert steps[1]["counters"] == [1, 1, 0, 1.0]
 
     # E1 goes up 2, 3, 4, 5 (steps 2-5) and stops at 5 at step 6 for Anna; then it heads down for Ben.
@@ -98,6 +98,46 @@ def test_left_behind_then_called_again_and_getting_off_show_at_their_steps(tmp_p
     assert steps[11]["elevators"] == [[1, 1, 1, 1]]
     assert steps[11]["counters"] == [0, 1, 1, 6.0]
     assert steps[-1]["counters"] == [0, 0, 2, 6.0]
+
+
+def test_a_dot_counts_the_people_going_up_and_the_people_going_down_apart(tmp_path):
+    # One elevator; at time 0 one person at floor 5 goes up to 9, another down to 2. Both are given E1.
+    _, page = run_page(tmp_path, "time,id,source,dest\n0,up,5,9\n0,down,5,2\n", "--elevators", "1")
+    steps = only_run(page_data(page))["steps"]
+
+    # [elevator index, floor, going up, going down, of them left behind]
+    assert steps[0]["waiting"] == [[0, 5, 1, 1, 0]]
+    assert ["up", "up got on E1 at floor 5"] in steps[5]["events"]  # E1 reaches floor 5 going up: only "up" gets on
+    assert steps[5]["waiting"] == [[0, 5, 0, 1, 0]]
+
+
+def test_the_way_someone_waiting_is_counted_is_the_way_their_next_ride_goes(tmp_path):
+    # Sky lobby at 30 (layout B): Anna goes from floor 10 up to 45, so a low elevator first takes her DOWN to floor 1.
+    requests = tmp_path / "requests.csv"
+    requests.write_text("time,id,source,dest\n0,anna,10,45\n")
+    _, page = sky_lobby_page(tmp_path, str(requests))
+    steps = page_data(page)["sets"][0]["runs"][1]["steps"]
+
+    assert steps[0]["waiting"] == [[1, 10, 0, 1, 0]]  # given E2 (low) at floor 10: going down
+    assert steps[20]["events"] == [["anna", "anna got off E2 at floor 1 to change, given E1"]]
+    assert steps[20]["waiting"] == [[0, 1, 1, 0, 0]]  # at floor 1 for E1 (express): going up
+
+
+def test_a_dot_counts_the_people_in_it_who_were_left_behind_until_they_get_on(tmp_path):
+    # One elevator of one place at floor 1: Anna boards and Ben is left behind at step 1; Cara calls there at
+    # step 5; Ben boards at step 11 and Cara is left behind; Cara boards at step 17. All three are going up.
+    _, page = run_page(tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,1,3\n5,cara,1,2\n",
+                       "--elevators", "1", "--capacity", "1")
+    steps = only_run(page_data(page))["steps"]
+
+    assert steps[0]["waiting"] == [[0, 1, 2, 0, 0]]
+    assert steps[1]["waiting"] == [[0, 1, 1, 0, 1]]  # Ben, left behind
+    assert ["cara", "cara called at floor 1, given E1"] in steps[5]["events"]
+    assert steps[5]["waiting"] == [[0, 1, 2, 0, 1]]  # Ben and Cara: one of them left behind
+    assert ["cara", "cara left behind at floor 1: E1 was full"] in steps[11]["events"]
+    assert steps[11]["waiting"] == [[0, 1, 1, 0, 1]]  # Ben got on; Cara, left behind
+    assert ["cara", "cara got on E1 at floor 1"] in steps[17]["events"]
+    assert steps[17]["waiting"] == []
 
 
 def test_an_id_that_looks_like_page_code_stays_plain_text(tmp_path):
@@ -117,8 +157,10 @@ def test_the_page_title_and_legend_use_the_approved_wording(tmp_path):
     assert data["legend"] == (
         "Square: an elevator, with the number of people inside; its outline fills as it fills up and turns red when "
         "full; a white frame means its doors are open; the arrow shows which way it is going. Dot: people waiting, "
-        "by the door of the elevator they were given; bigger and redder means more people. White flash: someone has just called. Red flash: someone "
-        "was left behind by a full elevator."
+        "by the door of the elevator they were given; bigger and redder means more people; beside it, how many are going "
+        "up (▲) and down (▼), one count for dots on floors next to each other. White line at the left: someone on that "
+        "floor has just called. Red flash: someone was left behind by a full elevator; if their new call is given "
+        "another elevator, a red arrow points to it; a red circle stays on their dot until they get on."
     )
 
 
@@ -157,9 +199,10 @@ def test_someone_left_behind_moves_to_the_door_of_the_elevator_their_new_call_is
     )
     steps = only_run(page_data(page))["steps"]
 
-    assert steps[0]["waiting"] == [[0, 1, 2], [1, 1, 1]]
+    assert steps[0]["waiting"] == [[0, 1, 2, 0, 0], [1, 1, 1, 0, 0]]
     assert ["cara", "cara called again at floor 1, given E2"] in steps[1]["events"]
-    assert steps[1]["waiting"] == [[1, 1, 1]]
+    assert steps[1]["left"] == [[0, 1, 1]]  # the arrow runs from E1's door to E2's
+    assert steps[1]["waiting"] == [[1, 1, 1, 0, 1]]  # Cara, left behind
 
 
 def test_a_full_elevator_passing_a_floor_leaves_people_behind_without_opening_its_doors(tmp_path):
@@ -213,8 +256,10 @@ def test_compare_writes_one_page_with_a_building_per_scheduler_for_each_traffic_
     assert data["legend"] == "The three buildings get exactly the same people, calling at the same moments. " + (
         "Square: an elevator, with the number of people inside; its outline fills as it fills up and turns red when "
         "full; a white frame means its doors are open; the arrow shows which way it is going. Dot: people waiting, "
-        "by the door of the elevator they were given; bigger and redder means more people. White flash: someone has just called. Red flash: someone "
-        "was left behind by a full elevator."
+        "by the door of the elevator they were given; bigger and redder means more people; beside it, how many are going "
+        "up (▲) and down (▼), one count for dots on floors next to each other. White line at the left: someone on that "
+        "floor has just called. Red flash: someone was left behind by a full elevator; if their new call is given "
+        "another elevator, a red arrow points to it; a red circle stays on their dot until they get on."
     )
 
 
@@ -251,11 +296,11 @@ def test_both_pages_go_to_the_output_folder_by_default(tmp_path):
 def test_each_step_lists_the_floors_where_someone_made_their_first_call(tmp_path):
     _, page = run_page(tmp_path, BRIEF_SAMPLE)
     steps = only_run(page_data(page))["steps"]
-    assert steps[0]["calls"] == [1]  # passenger1 and passenger2 both call at floor 1: one flash
+    assert steps[0]["calls"] == [1]  # passenger1 and passenger2 both call at floor 1: one mark
     assert steps[10]["calls"] == [20]  # passenger3
     assert [s for s, picture in enumerate(steps) if picture["calls"]] == [0, 10]
 
-    # Ben, passed at floor 3 by the full elevator at step 4, calls again there: no flash (owner's choice).
+    # Ben, passed at floor 3 by the full elevator at step 4, calls again there: no mark (owner's choice).
     _, page = run_page(tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,3,6\n", "--elevators", "1", "--capacity", "1")
     steps = only_run(page_data(page))["steps"]
     assert steps[0]["calls"] == [1, 3]
@@ -263,7 +308,7 @@ def test_each_step_lists_the_floors_where_someone_made_their_first_call(tmp_path
     assert steps[4]["calls"] == []
 
 
-def test_every_building_of_a_set_flashes_the_same_floors_at_the_same_steps(tmp_path):
+def test_every_building_of_a_set_lights_the_same_floors_at_the_same_steps(tmp_path):
     _, page = compare_page(tmp_path, "--pattern", "evening")  # Nearest Car leaves people behind here
     [evening] = page_data(page)["sets"]
     runs = evening["runs"]
@@ -324,14 +369,15 @@ def test_each_step_lists_where_someone_was_left_behind_by_a_full_elevator(tmp_pa
     # Anna and Ben at floor 1, one elevator of one place: Ben is left behind at its stop at step 1.
     _, page = run_page(tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,1,3\n", "--elevators", "1", "--capacity", "1")
     steps = only_run(page_data(page))["steps"]
-    assert steps[1]["left"] == [[0, 1]]  # [elevator index, floor]
+    assert steps[1]["left"] == [[0, 1, 0]]  # [elevator index, floor, index of the elevator the new call is given]
     assert [s for s, picture in enumerate(steps) if picture["left"]] == [1]
 
-    # The owner's case: evening, Nearest Car. E2 passes floor 20 full at step 836 and leaves p130 behind.
+    # The owner's case: evening, Nearest Car. E2 passes floor 20 full at step 836 and leaves p130 behind; his
+    # new call is given E1, so the arrow runs from E2's door to E1's.
     _, page = compare_page(tmp_path, "--pattern", "evening")
     nearest = page_data(page)["sets"][0]["runs"][1]
     assert nearest["scheduler"] == "Nearest Car"
-    assert nearest["steps"][836]["left"] == [[1, 20]]
+    assert nearest["steps"][836]["left"] == [[1, 20, 0]]
     assert nearest["steps"][836]["elevators"][1][1] == 10  # still full: p130 did not get on
 
 
@@ -413,7 +459,7 @@ def test_someone_changing_gets_off_waits_at_the_next_door_and_shows_as_one_event
 
     at_change = steps[31]
     assert at_change["elevators"][0][:3] == [30, 0, 1]  # E1 at 30, nobody inside, doors open
-    assert at_change["waiting"] == [[2, 30, 1]]  # her dot at E3's door at floor 30
+    assert at_change["waiting"] == [[2, 30, 1, 0, 0]]  # her dot at E3's door at floor 30, going up
     assert at_change["counters"] == [1, 0, 0, 1.0]  # waiting 1, in elevators 0, arrived 0
     assert at_change["events"] == [["anna", "anna got off E1 at floor 30 to change, given E3"]]
     assert steps[32]["events"] == [["anna", "anna got on E3 at floor 30"]]
@@ -535,8 +581,9 @@ def test_someone_left_behind_after_changing_at_floor_1_shows_as_left_behind_and_
         ["ben", "ben left behind at floor 1: E1 was full"],
         ["ben", "ben called again at floor 1, given E1"],
     ]
-    assert steps[21]["left"] == [[0, 1]] and steps[21]["waiting"] == [[0, 1, 1]]
+    assert steps[21]["left"] == [[0, 1, 0]] and steps[21]["waiting"] == [[0, 1, 1, 0, 1]]
     assert steps[111]["events"] == [["ben", "ben got off E1 at floor 30 to change, given E4"]]
+    assert steps[111]["waiting"] == [[3, 30, 1, 0, 0]]  # waiting for E4: his mark went when he got on E1 (E12)
     # Average wait so far: both waited 10 at floor 10; then Anna 1 at floor 1 (21) and 1 at 30 (52); Ben 61 at
     # floor 1 (81) and 16 at 30 (127), every wait added (G4): (10 + 10 + 1 + 1 + 61 + 16) / 2 = 49.5.
     assert [steps[s]["counters"] for s in (21, 52, 81, 127)] == [
