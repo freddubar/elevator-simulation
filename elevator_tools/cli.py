@@ -11,7 +11,7 @@ from elevator_tools.reports import (
     format_weights,
     traffic_text, write_events_log, write_positions_log,
 )
-from elevator.schedulers import SCHEDULERS, LowestAddedTime, scheduler_named
+from elevator.schedulers import OVERBOOKING, SCHEDULERS, LowestAddedTime, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import PATTERNS, generate
 from elevator_tools import experiments
@@ -53,7 +53,7 @@ def main(argv: list[str] | None = None) -> None:
         help="instead of every scheduler: Lowest Added Time without and with a sky lobby at this floor (sky-lobby.html)",
     )
     compare.add_argument(
-        "--schedulers", help="two or three of " + ", ".join(SCHEDULERS) + ", comma-separated, in the order shown (default: all)"
+        "--schedulers", help="two or three of " + ", ".join((*SCHEDULERS, OVERBOOKING)) + ", comma-separated, in the order shown (default: all)"
     )
     compare.add_argument("--passengers", type=int, help=f"default {TRAFFIC_DEFAULTS['passengers']}")
     compare.add_argument(
@@ -327,8 +327,8 @@ def _schedulers(args: argparse.Namespace, parser: argparse.ArgumentParser) -> li
     if args.schedulers is None:
         return list(SCHEDULERS)
     names = args.schedulers.split(",")
-    if any(name not in SCHEDULERS for name in names) or len(set(names)) != len(names) or len(names) < 2:
-        parser.error(f"--schedulers takes two or three of {', '.join(SCHEDULERS)}, each once")
+    if any(name not in (*SCHEDULERS, OVERBOOKING) for name in names) or len(set(names)) != len(names) or len(names) < 2:
+        parser.error(f"--schedulers takes two or three of {', '.join((*SCHEDULERS, OVERBOOKING))}, each once")
     return names
 
 

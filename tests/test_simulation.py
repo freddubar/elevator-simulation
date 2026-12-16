@@ -619,6 +619,15 @@ def test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_ass
     assert ["E1", "E2"][LowestAddedTime(weight=weight).assign(Call("neo", 0, 2, 10), views, 0)] == "E2"
 
 
+
+@pytest.mark.parametrize("weight, e2_floor", [(0, 5), (1, 20)])
+def test_with_overbooking_allowed_the_call_takes_the_seat_of_someone_assigned_earlier(weight, e2_floor):
+    # The same case with the check switched off (Fred, 16 Dec, #211: Pia's slide shows the rule with and without it):
+    # E1's added time is the lowest at either weight (11 against 13; 27 against 28), so Neo gets E1 and Pia is passed.
+    pia = Call("pia", 0, 3, 10)
+    views = [ElevatorView("E1", 1, None, None, 1, (), (pia,)), ElevatorView("E2", e2_floor, None, None, 1, (), ())]
+    assert ["E1", "E2"][LowestAddedTime(weight=weight, overbooking=True).assign(Call("neo", 0, 2, 10), views, 0)] == "E1"
+
 def test_when_every_elevator_would_leave_someone_behind_the_lowest_added_time_wins():
     # Rule C12's fallback. Both elevators hold 1 and are at floor 1; Neo calls at floor 2 for floor 10 at step 0.
     # E1 has Pia assigned from floor 3, E2 has Ola assigned from floor 4, both to floor 10. Neo arrives at 11 on either,

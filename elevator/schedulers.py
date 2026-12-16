@@ -49,13 +49,14 @@ class LowestAddedTime:
     everyone already assigned to that elevator, both from replaying the elevator's route with and
     without the new call. Weight 1 (the default) weighs both equally; 0 counts only the new passenger.
     An elevator where the replay leaves behind someone assigned before the call is chosen only if every
-    elevator would (C12). Ties go to the lower number (E1 first).
+    elevator would (C12), unless `overbooking` switches that check off. Ties go to the lower number (E1 first).
     """
 
-    def __init__(self, weight: float = 1) -> None:
+    def __init__(self, weight: float = 1, overbooking: bool = False) -> None:
         if not (math.isfinite(weight) and weight >= 0):
             raise ValueError(f"the weight must be a number 0 or more, not {weight}")
         self.weight = weight
+        self.overbooking = overbooking
         self._without: dict[ElevatorView, Replay] = {}  # this step, each elevator's replay without the call
         self._now: int | None = None
 
@@ -71,7 +72,7 @@ class LowestAddedTime:
         for view in elevators:
             arrivals, behind = _replay(view, now, call)
             before, behind_before = self._without[view]
-            overbooked = any(behind[p] > times for p, times in behind_before.items())  # C12
+            overbooked = not self.overbooking and any(behind[p] > times for p, times in behind_before.items())  # C12
             delay_to_others = sum(arrivals[p] - arrived for p, arrived in before.items())
             added.append((overbooked, arrivals[call.passenger] + self.weight * delay_to_others))
         return min(range(len(elevators)), key=added.__getitem__)
@@ -109,6 +110,7 @@ def _replay(view: ElevatorView, now: int, extra: Call | None = None) -> Replay:
 
 
 SCHEDULERS = ("lowest-added-time", "nearest-car", "round-robin")
+OVERBOOKING = "lowest-added-time-overbooking"  # Lowest Added Time with C12 off: Pia's page shows it beside the rule (E15)
 
 
 def scheduler_named(name: str, weight: float | None = None) -> Scheduler:
@@ -116,8 +118,8 @@ def scheduler_named(name: str, weight: float | None = None) -> Scheduler:
 
     `weight` is Lowest Added Time's fairness weight (C5); None keeps its default of 1. The other two ignore it.
     """
-    if name not in SCHEDULERS:
-        raise ValueError(f"unknown scheduler {name!r}; choose one of: {', '.join(SCHEDULERS)}")
-    if name == "lowest-added-time":
-        return LowestAddedTime(1 if weight is None else weight)
+    if name not in (*SCHEDULERS, OVERBOOKING):
+        raise ValueError(f"unknown scheduler {name!r}; choose one of: {', '.join((*SCHEDULERS, OVERBOOKING))}")
+    if name in ("lowest-added-time", OVERBOOKING):
+        return LowestAddedTime(1 if weight is None else weight, overbooking=name == OVERBOOKING)
     return NearestCar() if name == "nearest-car" else RoundRobin()
