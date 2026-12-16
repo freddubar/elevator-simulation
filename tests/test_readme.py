@@ -294,6 +294,34 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
         assert line in readme, line
 
 
+@pytest.mark.slow  # the crowd's backlog to time 3,000 takes a while to clear
+def test_the_nearest_car_bullet_in_section_1_3_is_what_its_run_does():
+    # Fred, 16 Dec (#196): "Could we also show Pia's example for both the Round Robin and th Nearest Car": under Nearest Car
+    # she is taken at time 7, and the crowd is passed instead, its last group waiting longer the longer the groups go on.
+    from collections import Counter
+    from elevator.simulation import Config, simulate
+
+    def run(until):
+        groups = [(t, f"g{k}-{i}", 2, 10) for k, t in enumerate(range(0, until, 18), start=1) for i in range(1, 9)]
+        return simulate(sorted(groups + [(1, "Pia", 3, 10)], key=lambda row: row[0]), Config(elevators=2, floors=10, capacity=4), "nearest-car")
+
+    def last_group_waits(result, until):
+        last = len(range(0, until, 18))
+        return max(r.wait for who, r in result.passengers.items() if who.startswith(f"g{last}-"))
+
+    short, long = run(1000), run(3000)
+    pia = [(e.time, e.kind, e.elevator) for e in short.events if e.passenger == "Pia"]
+    assert pia[:4] == [(1, "assigned", "E1"), (4, "left_behind", "E1"), (4, "assigned", "E2"), (7, "boarded", "E2")]
+    assert short.positions[4][1] == 1 and short.positions[3][1] == 1  # E2 still idle at floor 1 when her new call comes
+    first = Counter(e.elevator for e in short.events if e.kind == "assigned" and e.passenger != "Pia"
+                    and e.time == 18 * (int(e.passenger[1:].split("-")[0]) - 1))
+    waits = (last_group_waits(short, 1000), last_group_waits(long, 3000))
+    assert all(r.wait <= waits[0] for r in short.passengers.values())  # the last group waits longest
+    assert (f"But Nearest Car sends nearly every call from floor 2 to E1 ({first['E1']} of the {sum(first.values())} first calls), "
+            f"so the crowd piles up behind it: someone in the last group waits {waits[0]:,} time steps, and {waits[1]:,} if the "
+            "groups go on to time 3,000.") in readme_as_read()
+
+
 def test_the_no_overbooking_example_in_section_1_3_is_what_the_run_does():
     # Fred, 12 Dec (#126): no overbooking (C12) replaces the multiplier; 1.1 shows one formula line, 1.3 the second group.
     # Pia calls at 1 after the first group filled both elevators: E1 passes her at 4. At 18 the second group calls at
