@@ -233,6 +233,25 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     </script></body>"""))
     other = json.loads(html_lib.unescape(re.search(r'data-sky="([^"]*)"', open_in_chrome(sky, "?room")[0]).group(1)))
     assert other == {"colours": ["#4fd1c5", "#e5c07b"], "fit": True}, other
+    # Following someone (#191, Pia on slide 8): each building's count and the chart are how long they have waited; at the
+    # end, README 2.3's waits; and the floor numbers of a short building thin out so none crowds another.
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10",
+                    "--capacity", "4", "--schedulers", "round-robin,lowest-added-time", "--out-dir", str(tmp_path / "pia")],
+                   cwd=ROOT, capture_output=True, text=True, check=True)
+    pia = tmp_path / "pia" / "compare.html"
+    dom, log = open_in_chrome(pia, "?room&follow=Pia&t=0")
+    end = int(re.search(r"/ (\d+)", clock(dom)).group(1))
+    dom, log = open_in_chrome(pia, f"?room&follow=Pia&t={end}")
+    assert "Uncaught" not in log
+    assert re.findall(r"<span>Pia has waited<b>([\d,]+)</b></span>", dom) == ["1,008", "21"]
+    assert 'aria-label="Pia has waited: Round Robin 1,008, Lowest Added Time 21"' in dom
+    labels = pia.with_name("labels.html")
+    labels.write_text(pia.read_text(encoding="utf-8").replace("</body>", """<script>
+      document.body.dataset.labels = JSON.stringify([10, 14, 30, 60].map(fh => floorLabels(10, fh)));
+    </script></body>"""))
+    spaced = json.loads(html_lib.unescape(re.search(r'data-labels="([^"]*)"', open_in_chrome(labels, "?room")[0]).group(1)))
+    assert spaced[3] == list(range(1, 11)) and spaced[0][0] == 1  # every floor when there is room; floor 1 always
+    assert all((b - a) * fh >= 14 * 1.8 for fh, floors in zip((10, 14, 30, 60), spaced) for a, b in zip(floors, floors[1:])), spaced
     assert all(n > 50 for n in got["lines_painted"]), got["lines_painted"]  # each line is on the canvas, in its colour
     assert all(n > 20 for n in got["labels_painted"]), got["labels_painted"]  # and its label, at the line's end
     looks = tmp_path / "looks.html"  # what the room sees, written where the printed page shows it
@@ -321,9 +340,13 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
     subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--schedulers",
                     "lowest-added-time,nearest-car", "--out-dir", str(site / "room")], cwd=ROOT, capture_output=True, text=True, check=True)
     (site / "room" / "compare.html").rename(site / "room" / "index.html")
-    shutil.copytree(ROOT / "docs" / "figures", site / "slides" / "figures")  # as the site publishes them beside the slides
+    (site / "slides").mkdir()
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10",
+                    "--capacity", "4", "--schedulers", "round-robin,lowest-added-time", "--out-dir", str(site / "passed-over")],
+                   cwd=ROOT, capture_output=True, text=True, check=True)
+    (site / "passed-over" / "compare.html").rename(site / "passed-over" / "index.html")
     (site / "slides" / "index.html").write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
-        "../room/?", "../room/index.html?").replace(  # a file link names the page: a folder opens no index.html
+        "../room/?", "../room/index.html?").replace("../passed-over/?", "../passed-over/index.html?").replace(  # a file link names the page
         "</body>", "<script>const walk = setInterval(() => { if (current === slides.length - 1 && step === stepsOf(current)) "
                    "{ clearInterval(walk); document.body.dataset.walked = 'yes'; } else forward(); }, 400);</script></body>"))
     dom, log = open_in_chrome(site / "slides" / "index.html", "#1", seconds=30)

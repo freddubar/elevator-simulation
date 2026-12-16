@@ -263,18 +263,9 @@
 
 <section>
   <h2>A rule from the brief: nobody waits forever</h2>
-  <div class="row">
-    <div class="figure pia"><img class="time-4" src="figures/passed-over-4.png" alt="Time 4. In both, the two elevators leave floor 2 full with 4 people each and pass Pia, waiting at floor 3."><img data-step="1" src="figures/passed-over-22.png" alt="Time 22. Left, Round Robin: Pia has just been left behind again and is still waiting at floor 3. Right, Lowest Added Time: she has got on E1 at floor 3, riding to floor 10."></div>
-    <div class="side">
-      <p>A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3. 2 elevators of 4 people.</p>
-      <div class="stat"><b>1,008</b><span>time steps Pia waits under Round Robin (left), until the crowd stops: full elevators pass her again and again</span></div>
-      <div class="stat"><b>21</b><span>under Lowest Added Time (right): no newcomer is sent to her elevator to take her seat</span></div>
-      <p class="small time-4">Time 4: in both, the two elevators leave floor 2 full and pass Pia. Next: time 22.</p>
-      <p class="small" data-step="1">Time 22: under Round Robin she has just been left behind again; under Lowest Added Time she has got on E1.</p>
-      <p class="big"><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would.</p>
-      <p class="muted small">With a single elevator no rule can help her. Watch it: <a href="https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia">freddubar.github.io/elevator-simulation/passed-over</a></p>
-    </div>
-  </div>
+  <p class="key">A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3, going up. 2 elevators of 4 people. (With a single elevator no rule can help her.)</p>
+  <div class="frame"><iframe data-src="../passed-over/?room&amp;follow=Pia&amp;t=0" title="Round Robin and Lowest Added Time with Pia's crowd"></iframe></div>
+  <p class="big">Round Robin passes her while the crowd lasts. <b class="accent">Lowest Added Time, with no overbooking: she boards after 21 steps.</b></p>
 </section>
 <section>
   <h2>Every open question in the brief became a written rule</h2>
