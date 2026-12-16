@@ -100,7 +100,10 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
             and "- **The building**: 2 elevators of capacity 4" in pia)
     assert "A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3, going up. 2 elevators of 4 people." in shown
     assert "with a single elevator no scheduler can help her" in pia and "(With a single elevator no rule can help her.)" in shown
-    assert "She waits 1,008 time steps, until the groups stop" in pia and "Round Robin passes her while the crowd lasts." in shown
+    assert "She waits 1,008 time steps, until the groups stop" in pia and "Round Robin passes her while the crowd lasts: on every trip up, 4 of the crowd get on at floor 2 and fill the elevator before it reaches her." in shown
+    # Fred, 16 Dec: "why is she getting passed by everyone else everytime?": the why on the slide (README 1.3: "Both fill up
+    # at floor 2 and pass Pia full").
+    assert "Both fill up at floor 2 and pass Pia full." in pia
     assert "having waited 21 time steps" in pia and "Lowest Added Time, with no overbooking: she boards after 21 steps." in shown
     # Fred, 16 Dec (#191): the crowd test ("another case where the brief conditions are not satisfied") and what no overbooking is.
     crowd = readme_part("## 5.1 The brief's rules: they must hold in every run", page="docs/checks.md")
