@@ -5,7 +5,8 @@ its colour (the legend's colour for the line it names), and its place on the axe
 bar's wait and travel against `compare --seeds`, stacked from zero on one scale, the wait solid and the travel pale in the
 scheduler's colour, with its total written above the bar and its wait inside it. README 4.5's two graphs (#165): the
 breaking point graph is the morning P95 row, with no ring on its breaking points; the elevators graph starts from 0 and
-marks the standard 3 elevators as the default.
+marks the standard 3 elevators as the default. No chart draws a line across its plot but its axis, and Cara's picture
+none across its floors (#201).
 """
 
 import re
@@ -306,6 +307,19 @@ def test_every_weight_is_written_along_the_bottom_evenly_spaced_under_its_points
 
 
 ANIMATION_LOOK = {"background": "#10141c", "lines": ["#4fd1c5", "#f6c35b", "#9aa6b8"]}  # Fred, #122: the page's teal, gold, grey
+
+
+def test_no_chart_draws_a_horizontal_line_across_its_plot_but_its_axis(charts):
+    # Fred, #201: "remove the horizontal line everywhere": the values stay on the left, with no grid line across (F9);
+    # in Cara's picture, the floors keep their numbers with no line across (F14).
+    # The only long horizontal lines are the x axes; the legend's short swatches are 28 wide.
+    cara = ET.parse(ROOT / "docs" / "figures" / "cara-tries.svg").getroot()  # its floors keep their numbers (F14)
+    # and Cara waits as "▲1", as the pages show people waiting (E2), in each of its three parts, with no dot (#201)
+    assert [t.text for t in cara.iter(f"{SVG}text")].count("▲1") == 3 and not cara.findall(f".//{SVG}circle[@fill='#ffe082']")
+    for name, svg in [*charts[1].items(), ("cara-tries.svg", cara)]:
+        for line in svg.iter(f"{SVG}line"):
+            flat = line.get("y1") == line.get("y2") and float(line.get("x2")) - float(line.get("x1")) > 100
+            assert not flat or line.get("class") == "axis", name
 
 
 def test_every_chart_has_the_animation_pages_look_written_and_published(charts):

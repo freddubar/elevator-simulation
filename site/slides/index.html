@@ -39,7 +39,6 @@
   .opening .logo { width: 4em; height: 4em; }
   body.first .corner { display: none; }
   .lobby { color: #e5c07b; fill: #e5c07b; }
-  .diagram .lobby { fill: #e5c07b; }
   .diagram .accent { fill: #4fd1c5; }
   /* Slide 3: the steps appear one at a time (right arrow), and the diagram plays the try in E1, then in E2. */
   [data-step]:not(.on) { display: none; }
@@ -101,7 +100,7 @@
   .weight-chart .note { fill: #fff; font-weight: 700; stroke: #171d29; stroke-width: 7px; paint-order: stroke; }  /* readable over the lines */
   .weight-chart .band { fill: #ffffff12; }
   .weight-chart .leader { stroke-width: 2; stroke-dasharray: 4 4; }
-  .weight-chart .grid { stroke: #ffffff14; } .weight-chart .default { stroke: #ffffff55; stroke-dasharray: 6 6; }
+  .weight-chart .default { stroke: #ffffff55; stroke-dasharray: 6 6; }
   .panel-key { display: flex; gap: 2em; justify-content: center; color: #dde3ee; }
   .panel-key i { display: inline-block; width: 1.6em; height: 4px; vertical-align: middle; margin-right: 0.4em; }
   .lines p { font-size: 1.6em; color: #fff; }
@@ -168,17 +167,13 @@
   <p>It plays each elevator's route forward with the new person on board, and counts how much later everyone arrives, the new person included.</p>
   <div class="row">
     <svg class="diagram try-none" id="diagram" viewBox="0 0 400 420" role="img" aria-label="Two elevators: E1 at floor 3 going up with Anna and Ben, E2 idle at floor 1, and Cara calling at floor 6 for floor 9">
-      <g stroke="#ffffff14">
-        <line x1="40" y1="392" x2="300" y2="392"/><line x1="40" y1="336" x2="300" y2="336"/><line x1="40" y1="252" x2="300" y2="252"/>
-        <line x1="40" y1="168" x2="300" y2="168"/><line x1="40" y1="56" x2="300" y2="56"/>
-      </g>
       <text x="8" y="396">1</text><text x="8" y="340">3</text><text x="8" y="256">6</text><text x="8" y="172">9</text><text x="2" y="60">13</text>
       <line x1="120" y1="40" x2="120" y2="404" stroke="#ffffff33"/><line x1="230" y1="40" x2="230" y2="404" stroke="#ffffff33"/>
       <text x="111" y="420">E1</text><text x="221" y="420">E2</text>
       <g id="e1"><path class="car" d="M120,377 H131 A4,4 0 0 1 135,381 V403 A4,4 0 0 1 131,407 H109 A4,4 0 0 1 105,403 V381 A4,4 0 0 1 109,377 Z"/><path class="load" d="M120,377 H131 A4,4 0 0 1 135,381 V403 A4,4 0 0 1 131,407 H109 A4,4 0 0 1 105,403 V381 A4,4 0 0 1 109,377 Z"/><text class="count" x="120" y="397">2</text><circle class="aboard" cx="128" cy="400" r="3.5"/><g class="arrow"><line x1="120" y1="373" x2="120" y2="364"/><path d="M120,359 L114,367 L126,367 Z"/></g></g>
       <g id="e2"><path class="car" d="M230,377 H241 A4,4 0 0 1 245,381 V403 A4,4 0 0 1 241,407 H219 A4,4 0 0 1 215,403 V381 A4,4 0 0 1 219,377 Z"/><path class="load" d="M230,377 H241 A4,4 0 0 1 245,381 V403 A4,4 0 0 1 241,407 H219 A4,4 0 0 1 215,403 V381 A4,4 0 0 1 219,377 Z"/><text class="count" x="230" y="397">0</text><circle class="aboard" cx="238" cy="400" r="3.5"/><g class="arrow"><line x1="230" y1="373" x2="230" y2="364"/><path d="M230,359 L224,367 L236,367 Z"/></g></g>
-      <g id="cara"><circle class="lobby" cx="318" cy="252" r="9"/><text class="car-text" x="333" y="257">Cara → 9</text></g>
-      <g id="cara-off"><circle class="lobby" cx="318" cy="168" r="9"/><text class="car-text" x="333" y="173">Cara, at 9</text></g>
+      <g id="cara"><text class="car-text" x="327" y="257" text-anchor="end">▲1</text><text class="car-text" x="333" y="257">Cara → 9</text></g>
+      <g id="cara-off"><text class="car-text" x="333" y="173">Cara, at 9</text></g>
     </svg>
     <div class="side">
       <p>Cara calls at floor 6, going to floor 9. E1 is at floor 3 going up, with Anna and Ben inside, both going to floor 13; E2 is idle at floor 1.</p>
@@ -203,17 +198,13 @@
   <h2>Two simpler rules, then all three on the same morning</h2>
   <div class="row before-live">
     <svg class="diagram simple" viewBox="0 0 400 420" role="img" aria-label="Cara calls at floor 6 for floor 9; E1 is at floor 3 going up with Anna and Ben; E2 is idle at floor 1">
-      <g stroke="#ffffff14">
-        <line x1="40" y1="392" x2="300" y2="392"/><line x1="40" y1="336" x2="300" y2="336"/><line x1="40" y1="252" x2="300" y2="252"/>
-        <line x1="40" y1="168" x2="300" y2="168"/><line x1="40" y1="56" x2="300" y2="56"/>
-      </g>
       <text x="8" y="396">1</text><text x="8" y="340">3</text><text x="8" y="256">6</text><text x="8" y="172">9</text><text x="2" y="60">13</text>
       <line x1="120" y1="40" x2="120" y2="404" stroke="#ffffff33"/><line x1="230" y1="40" x2="230" y2="404" stroke="#ffffff33"/>
       <text x="111" y="420">E1</text><text x="221" y="420">E2</text>
       <rect class="car" x="105" y="321" width="30" height="30" rx="4"/><text class="count" x="120" y="341">2</text>
       <g class="arrow"><line x1="120" y1="317" x2="120" y2="308"/><path d="M120,303 L114,311 L126,311 Z"/></g>
       <rect class="car" x="215" y="377" width="30" height="30" rx="4"/><text class="count" x="230" y="397">0</text>
-      <circle class="lobby" cx="318" cy="252" r="9"/><text class="car-text" x="333" y="257">Cara → 9</text>
+      <text class="car-text" x="327" y="257" text-anchor="end">▲1</text><text class="car-text" x="333" y="257">Cara → 9</text>
       <g class="pick nearest" data-step="1"><rect x="99" y="315" width="42" height="42" rx="7"/><text x="62" y="300">Nearest Car</text></g>
       <g class="pick robin" data-step="2"><rect x="99" y="315" width="42" height="42" rx="7"/><rect x="209" y="371" width="42" height="42" rx="7"/><text x="150" y="300">Round Robin: E1 or E2?</text></g>
     </svg>
@@ -223,7 +214,7 @@
       <p data-step="2"><b class="lobby">Round Robin</b> sends the next elevator in turn (E1, E2, E1, …), wherever it is.</p>
     </div>
   </div>
-  <p class="key" data-step="3">Dot: people waiting for that elevator (▲ going up, ▼ going down) &nbsp;·&nbsp; Square: an elevator, with the number of people inside &nbsp;·&nbsp; Waits in time steps (one floor = one step)</p>
+  <p class="key" data-step="3">▲ ▼: people waiting for that elevator, going up and going down &nbsp;·&nbsp; Square: an elevator, with the number of people inside &nbsp;·&nbsp; Waits in time steps (one floor = one step)</p>
   <div class="frame" data-step="3"><iframe data-src="../room/?room&amp;t=0" title="Lowest Added Time, Nearest Car and Round Robin replaying the same morning"></iframe></div>
 </section>
 
@@ -451,7 +442,7 @@ function drawWeightChart(svg) {  // the weight slide: one line per rush, a point
   const x = i => PLOT.left + i * (PLOT.right - PLOT.left) / (weights.length - 1);
   const y = v => top + (hi - v) * (PLOT.bottom - top) / (hi - lo);
   const parts = [];
-  for (let v = lo; v <= hi; v += 10) parts.push(`<line class="grid" x1="${PLOT.left}" x2="${PLOT.right}" y1="${y(v)}" y2="${y(v)}"/><text x="${PLOT.left - 12}" y="${y(v) + 8}" text-anchor="end">${v}</text>`);
+  for (let v = lo; v <= hi; v += 10) parts.push(`<text x="${PLOT.left - 12}" y="${y(v) + 8}" text-anchor="end">${v}</text>`);
   weights.forEach((w, i) => parts.push(`<text x="${x(i)}" y="${PLOT.labels}" text-anchor="middle">${w}</text>`));
   parts.push(`<line class="default" x1="${x(weights.indexOf("1"))}" x2="${x(weights.indexOf("1"))}" y1="${top - 10}" y2="${PLOT.bottom}"/>`);
   const dot = (pattern, i, titled = true) => `<circle cx="${x(i)}" cy="${y(series[pattern][i])}" r="6" fill="${PATTERN_COLOURS[pattern]}">` +

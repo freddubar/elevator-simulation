@@ -3,7 +3,8 @@ part by part (#182), and every figure on it follows the README or the rules file
 the results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's three charts draw the figures of
 README 4.3's chart with notes resting on its sentences, slide 8's lines README 1.3, the sky lobby line 4.4, the rules bar and
 its examples the rules file. No picture files: slides 5 and 8 show the room version (E16) of pages the site publishes
-(the morning comparison at /room/, Pia's case at /passed-over/)."""
+(the morning comparison at /room/, Pia's case at /passed-over/). No line runs across a diagram or chart but the sky
+lobby's (#201)."""
 
 import json
 import re
@@ -110,6 +111,21 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
     rules = (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
     assert "it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind" in rules and "If every elevator would" in rules
     assert "No overbooking: nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would." in shown
+
+
+def test_no_line_runs_across_a_diagram_or_chart_on_the_slides():
+    # Fred, #201: "remove the horizontal line everywhere": the diagrams' floors and slide 7's values keep their numbers,
+    # with no line across. A line whose two ends are at one height, written out or drawn by the slide's code, is one;
+    # the sky lobby's dashed line marks its floor and stays (E13).
+    flat = [m.group(0) for m in re.finditer(r'<line[^>]*\by1="([^"]+)"[^>]*\by2="\1"[^>]*>', html())]
+    assert [line for line in flat if 'class="lobby"' not in line] == []
+
+
+def test_cara_waits_as_a_count_on_slides_3_and_5_with_no_dot():
+    # Fred, #201: "No need for dots", and "Replace with "▲1"": Cara, going up from floor 6, waits as "▲1" beside her name,
+    # as the animation pages show people waiting (E2).
+    assert html().count('▲1</text><text class="car-text" x="333" y="257">Cara → 9</text>') == 2
+    assert 'class="lobby" cx=' not in html()  # her gold dot, waiting at floor 6 or arrived at 9
 
 
 def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():

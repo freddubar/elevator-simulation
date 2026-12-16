@@ -1,5 +1,6 @@
 """The animation page in Chrome, for what only the browser does: playing, the speed a link sets, following one person,
-the room version for the slides (E16); and the interview slides.
+the room version for the slides (E16); what the page draws at one step (each crowd's count and its colour, the call
+marks, the frame of the person followed, where the red arrow ends, no line across a building); and the interview slides.
 
 The page is written through the command line, then opened in headless Chrome, which prints the page as it
 stands after a few seconds of play. Skipped where no Chrome is installed (GitHub's test machines have one).
@@ -161,23 +162,45 @@ ROOM_START = 0  # the room version opens at the start of the morning (E16)
 
 
 DRAWN = """<script>
-  // What the page draws at the step it opened on: each crowd's label (E2) and each call mark (E9), by building.
-  const drawn = buildings.map(() => ({ labels: [], marks: [] })), at = canvas => buildings.findIndex(b => b.canvas === canvas);
-  const proto = CanvasRenderingContext2D.prototype, text = proto.fillText, rect = proto.fillRect;
-  proto.fillText = function (words) { if (/[\u25b2\u25bc]/.test(words)) drawn[at(this.canvas)].labels.push(words); return text.apply(this, arguments); };
+  // What the page draws at the step it opened on, by building: each crowd's label (E2) and its colour (E12) and its left
+  // and right ends, each call mark (E9), each frame (E10), where each dashed red line starts and ends (E12), and how many
+  // lines run across more than half the building (E7: none).
+  const drawn = buildings.map(() => ({ labels: [], ends: [], marks: [], frames: [], dashes: [], across: 0 })), at = canvas => buildings.findIndex(b => b.canvas === canvas);
+  const proto = CanvasRenderingContext2D.prototype, text = proto.fillText, rect = proto.fillRect, move = proto.moveTo, line = proto.lineTo;
+  const round = proto.roundRect;
+  let from = [0, 0];
+  proto.fillText = function (words, x) {
+    if (/^[\u25b2\u25bc]/.test(words)) {
+      drawn[at(this.canvas)].labels.push([words, this.fillStyle]);
+      drawn[at(this.canvas)].ends.push([x - this.measureText(words).width, x]);  // drawn aligned right
+    }
+    return text.apply(this, arguments);
+  };
+  proto.roundRect = function (x, y, w, h) { drawn[at(this.canvas)].frames.push([x, x + w]); return round.apply(this, arguments); };
   proto.fillRect = function () { if (this.fillStyle.startsWith("rgba(255, 255, 255")) drawn[at(this.canvas)].marks.push(this.fillStyle); return rect.apply(this, arguments); };
+  proto.moveTo = function (x, y) { from = [x, y]; return move.apply(this, arguments); };
+  proto.lineTo = function (x, y) {
+    if (Math.abs(y - from[1]) < 0.5 && Math.abs(x - from[0]) > this.canvas.clientWidth / 2) drawn[at(this.canvas)].across++;
+    if (this.getLineDash().length && String(this.strokeStyle).startsWith("rgba(255, 92, 92")) drawn[at(this.canvas)].dashes.push([from[0], x]);
+    from = [x, y]; return line.apply(this, arguments);
+  };
   for (const b of buildings) draw(b, t);
-  proto.fillText = text; proto.fillRect = rect;
+  proto.fillText = text; proto.fillRect = rect; proto.moveTo = move; proto.lineTo = line; proto.roundRect = round;
   document.body.dataset.drawn = JSON.stringify(drawn);
 </script></body>"""
 
 
-def drawn_at(tmp_path, pattern: str, step: int) -> list[dict]:
-    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", pattern, "--out-dir", str(tmp_path)],
+# Pia's example as the site publishes it at /passed-over/ (E15)
+PIA = [str(ROOT / "examples" / "pia-passed-over.csv"), "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
+       "round-robin,lowest-added-time"]
+
+
+def drawn_at(tmp_path, step: int, *compare: str, query: str = "") -> list[dict]:
+    subprocess.run([sys.executable, "-m", "elevator", "compare", *compare, "--out-dir", str(tmp_path)],
                    cwd=ROOT, capture_output=True, text=True, check=True)
     page = tmp_path / "drawn.html"
     page.write_text((tmp_path / "compare.html").read_text(encoding="utf-8").replace("</body>", DRAWN))
-    dom, log = open_in_chrome(page, f"?t={step}", seconds=1)
+    dom, log = open_in_chrome(page, f"?t={step}{query}", seconds=1)
     assert "Uncaught" not in log
     return json.loads(html_lib.unescape(re.search(r'data-drawn="([^"]*)"', dom).group(1)))
 
@@ -186,17 +209,66 @@ def test_a_floor_shows_one_call_mark_as_bright_as_its_newest_call(tmp_path):
     # Morning, step 140: in the last second of play (32 steps) people called from floor 1 at steps 110, 115, 116, 122,
     # 124, 131, 136 and 140, and from floor 35 at 116. One mark each, faded by the newest call: floor 1's from step 140
     # (1 step of 32: 0.97), floor 35's from 116 (25 of 32: 0.22) (E9; it was a growing ring per call, #193).
-    for building in drawn_at(tmp_path, "morning", 140):
+    for building in drawn_at(tmp_path, 140, "--pattern", "morning"):
         assert sorted(building["marks"], reverse=True) == ["rgba(255, 255, 255, 0.97)", "rgba(255, 255, 255, 0.22)"]
 
 
 def test_crowds_of_one_elevator_on_floors_next_to_each_other_share_one_label_with_their_total(tmp_path):
     # Evening, step 900, floors 5 to 7 pixels apart: Lowest Added Time's E1 has one person going down at floor 53, one at
-    # 51 and one at 50. Two of them are closer than a line of text: "▼2", the sum of two dots of 1, and the third "▼1".
-    # Nearest Car's E1 has one person going up and one down at floor 14, in one dot: "▲1 ▼1" (E2).
-    lowest, nearest, _ = drawn_at(tmp_path, "evening", 900)
-    assert sorted(lowest["labels"][:2]) == ["▼1", "▼2"]
-    assert "▲1 ▼1" in nearest["labels"]
+    # 51 and one at 50. Two of them are closer than a line of text: "▼2", the sum of two crowds of 1, and the third "▼1".
+    # Nearest Car's E1 has one person going up and one down at floor 14: "▲1 ▼1" (E2).
+    lowest, nearest, _ = drawn_at(tmp_path, 900, "--pattern", "evening")
+    assert sorted(words for words, _ in lowest["labels"][:2]) == ["▼1", "▼2"]
+    assert "▲1 ▼1" in [words for words, _ in nearest["labels"]]
+
+
+def test_a_count_is_red_while_someone_in_it_has_been_left_behind(tmp_path):
+    # Pia's page, step 22: under Round Robin, E2 has just passed Pia full at floor 3 and her new call is given E1; the
+    # crowd of 4 at floor 2 waits for E1 too, none of them left behind. Fred, #201: "B: the count in red" (E12).
+    round_robin, _ = drawn_at(tmp_path, 22, *PIA)
+    assert round_robin["labels"] == [["▲1", "#ff5c5c"], ["▲4", "#e8edf5"]]
+
+
+def test_a_shared_count_is_red_when_anyone_in_it_has_been_left_behind(tmp_path):
+    # One elevator of one place, 60 floors: Ann (floor 51) gets on at step 51, so E1 passes Ben at floor 50 full and leaves
+    # him behind at step 53; Cal calls at floor 51 at step 60. At step 62 they wait on floors next to each other, both
+    # going down: one label, "▼2", red because Ben is in it, though Cal, written first, was never left behind (E2, E12).
+    requests = tmp_path / "requests.csv"
+    requests.write_text("time,id,source,dest\n0,ann,51,1\n0,ben,50,1\n60,cal,51,1\n")
+    first, _ = drawn_at(tmp_path, 62, str(requests), "--elevators", "1", "--capacity", "1", "--schedulers",
+                        "round-robin,lowest-added-time")
+    assert first["labels"] == [["▼2", "#ff5c5c"]]
+
+
+def test_the_person_followed_has_a_white_frame_around_the_count_they_are_in_even_when_shared(tmp_path):
+    # The same three as above, following Ben at step 62: his count is shared with Cal's, written first; the one frame goes
+    # around it (E10).
+    requests = tmp_path / "requests.csv"
+    requests.write_text("time,id,source,dest\n0,ann,51,1\n0,ben,50,1\n60,cal,51,1\n")
+    first, _ = drawn_at(tmp_path, 62, str(requests), "--elevators", "1", "--capacity", "1", "--schedulers",
+                        "round-robin,lowest-added-time", query="&follow=ben")
+    [(start, end)], [(frame_start, frame_end)] = first["ends"], first["frames"]
+    assert frame_start < start and end < frame_end
+
+
+def test_the_red_arrow_ends_at_the_near_end_of_the_count_it_points_to(tmp_path):
+    # Pia's page under Round Robin: at step 4 E1 passes her full and her new call is given E2, to the right; at step 22 E2
+    # passes her and she is given E1, to the left. The dashed line stops short of her count's near end (E12).
+    def pia(building):  # her count is the red one: she has just been left behind
+        [(start, end)] = [ends for (_, colour), ends in zip(building["labels"], building["ends"]) if colour == "#ff5c5c"]
+        [(_, dash_end)] = building["dashes"]
+        return start, end, dash_end
+
+    start, _, dash_end = pia(drawn_at(tmp_path, 4, *PIA)[0])
+    assert start - 20 < dash_end < start
+    _, end, dash_end = pia(drawn_at(tmp_path, 22, *PIA)[0])
+    assert end < dash_end < end + 20
+
+
+def test_no_line_runs_across_a_building(tmp_path):
+    # Fred, #201: "remove the horizontal line everywhere": the floor numbers stay, with no line across the building (E7).
+    for building in drawn_at(tmp_path, 140, "--pattern", "morning"):
+        assert building["across"] == 0
 
 
 def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_click_plays_the_whole_morning(tmp_path):

@@ -43,11 +43,11 @@ WORDS = {
 
 RUN_LEGEND = (
     "Square: an elevator, with the number of people inside; its outline fills as it fills up and turns red when "
-    "full; a white frame means its doors are open; the arrow shows which way it is going. Dot: people waiting, by "
-    "the door of the elevator they were given; bigger and redder means more people; beside it, how many are going up "
-    "(▲) and down (▼), one count for dots on floors next to each other. White line at the left: someone on that floor "
-    "has just called. Red flash: someone was left behind by a full elevator; if their new call is given another "
-    "elevator, a red arrow points to it; a red circle stays on their dot until they get on."
+    "full; a white frame means its doors are open; the arrow shows which way it is going. ▲ and ▼ by a door: how "
+    "many people are waiting for that elevator, going up and going down; floors next to each other share one count. "
+    "White line at the left: someone on that floor has just called. Red flash: someone was left behind by a full "
+    "elevator; if their new call is given another elevator, a red arrow points to it; their count turns red until "
+    "they get on."
 )
 
 def compare_legend(buildings: int) -> str:

@@ -5,17 +5,11 @@
 <g font-family="-apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif" fill="#dde3ee">
 <text x="480.00" y="35.00" font-size="21" font-weight="bold" text-anchor="middle" fill="#dde3ee">Average wait and travel time per passenger, by scheduler and traffic pattern</text>
 <text x="480.00" y="61.00" font-size="13" font-weight="normal" text-anchor="middle" fill="#9aa6b8">300 passengers · 3 elevators · 60 floors · capacity 10 · mean figures across 10 seeded runs</text>
-<line x1="104.00" y1="440.00" x2="894.00" y2="440.00" stroke="#ffffff14" stroke-width="1"/>
 <text x="94.00" y="444.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">0</text>
-<line x1="104.00" y1="374.00" x2="894.00" y2="374.00" stroke="#ffffff14" stroke-width="1"/>
 <text x="94.00" y="378.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">20</text>
-<line x1="104.00" y1="308.00" x2="894.00" y2="308.00" stroke="#ffffff14" stroke-width="1"/>
 <text x="94.00" y="312.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">40</text>
-<line x1="104.00" y1="242.00" x2="894.00" y2="242.00" stroke="#ffffff14" stroke-width="1"/>
 <text x="94.00" y="246.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">60</text>
-<line x1="104.00" y1="176.00" x2="894.00" y2="176.00" stroke="#ffffff14" stroke-width="1"/>
 <text x="94.00" y="180.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">80</text>
-<line x1="104.00" y1="110.00" x2="894.00" y2="110.00" stroke="#ffffff14" stroke-width="1"/>
 <text x="94.00" y="114.00" font-size="10" font-weight="normal" text-anchor="end" fill="#9aa6b8">100</text>
 <text x="235.67" y="462.00" font-size="13" font-weight="bold" text-anchor="middle" fill="#dde3ee">Morning</text>
 <rect x="132.00" y="351.77" width="56" height="88.23" fill="#4fd1c5" aria-label="Morning, Lowest Added Time: average wait 26.74 (average total 58.69)"><title>Morning, Lowest Added Time: average wait 26.74 (average total 58.69)</title></rect>
