@@ -176,16 +176,15 @@ def _start(height: int, title: str, description: str, heading: str, subtitle: st
 def _panel(top: float, height: float, series: Series, x_domain: tuple[float, float], y_domain: tuple[float, float],
            x_ticks: int, y_ticks: int, x_label: str, heading: str = "", x_names: list[str] | None = None,
            left: float = LEFT, width: float = PLOT_WIDTH) -> list[str]:
-    """One plot: grid, axes, a line per series in its colour, with a dot per point and its hover label; x_names replace
-    the x tick values."""
+    """One plot: the values on the left (no line across the plot, #201), the x ticks with a faint vertical line each,
+    axes, a line per series in its colour, with a dot per point and its hover label; x_names replace the x tick values."""
     (x0, x1), (y0, y1), bottom = x_domain, y_domain, top + height
     x = lambda value: left + (value - x0) / (x1 - x0) * width
     y = lambda value: bottom - (value - y0) / (y1 - y0) * height
     parts = ['<g class="panel">', _text(left, top - 12, heading, 14, "bold")] if heading else ['<g class="panel">']
     for i in range(y_ticks + 1):
         value = y0 + (y1 - y0) * i / y_ticks
-        parts += [_line(left, y(value), left + width, y(value), "#ffffff14", 1),
-                  _text(left - 10, y(value) + 4, f"{value:.0f}", 10, anchor="end", color=MUTED)]
+        parts.append(_text(left - 10, y(value) + 4, f"{value:.0f}", 10, anchor="end", color=MUTED))
     for i in range(x_ticks + 1):
         value = x0 + (x1 - x0) * i / x_ticks
         parts += [_line(x(value), top, x(value), bottom, "#ffffff0c", 1),

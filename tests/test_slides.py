@@ -112,6 +112,14 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
     assert "No overbooking: nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would." in shown
 
 
+def test_no_line_runs_across_a_diagram_or_chart_on_the_slides():
+    # Fred, #201: "remove the horizontal line everywhere": the diagrams' floors and slide 7's values keep their numbers,
+    # with no line across. A line whose two ends are at one height, written out or drawn by the slide's code, is one;
+    # the sky lobby's dashed line marks its floor and stays (E13).
+    flat = [m.group(0) for m in re.finditer(r'<line[^>]*\by1="([^"]+)"[^>]*\by2="\1"[^>]*>', html())]
+    assert [line for line in flat if 'class="lobby"' not in line] == []
+
+
 def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():
     # Rule A4: a floor of travel takes one time step, and so does a stop. E1, from floor 3, stops at 6 and 9 for Cara
     # and at 13 for Anna and Ben; E2, from floor 1, stops at 6 and 9.

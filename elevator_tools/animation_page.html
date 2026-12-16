@@ -177,8 +177,7 @@ function draw(b, clock) {
 
   ctx.font = `${10 * K}px sans-serif`; ctx.textAlign = "right";
   for (const f of floorLabels(floors, fh)) {
-    ctx.fillStyle = "#5b6577"; ctx.fillText(f, left - 8, yOf(f) + 3);
-    ctx.strokeStyle = "#ffffff0c"; ctx.beginPath(); ctx.moveTo(left, yOf(f)); ctx.lineTo(W, yOf(f)); ctx.stroke();
+    ctx.fillStyle = "#5b6577"; ctx.fillText(f, left - 8, yOf(f) + 3);  // the number only: no line across the building (E7)
   }
   const lobby = b.run.sky_lobby;  // a building with a sky lobby: a dashed line across it, named (E13)
   if (lobby) {
@@ -201,11 +200,11 @@ function draw(b, clock) {
   });
   const place = followedPlace(b.run, frac > 0 ? base + 1 : base);
   // Waiting people, by the door of their elevator (E2): a dot, bigger and redder with more people, with a red circle
-  // while anyone in it has been left behind (E12). How many go each way is written beside it, ▲ up and ▼ down.
+  // while anyone in it has been left behind (E12). How many is written beside it.
   const radius = n => Math.min(dotRadius(n, dotUnit), lane * 0.24);
-  const labels = [];  // each crowd's label: its elevator, height, how many go up and down, where it ends on the right
-  for (const [i, floor, up, down, ofThemLeft] of now.waiting) {
-    const n = up + down, r = radius(n), cx = doorX(i, r), cy = yOf(floor);
+  const labels = [];  // each crowd's label: its elevator, height, how many, where it ends on the right
+  for (const [i, floor, n, ofThemLeft] of now.waiting) {
+    const r = radius(n), cx = doorX(i, r), cy = yOf(floor);
     ctx.fillStyle = crowdColour(n); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill(); ctx.shadowBlur = 0;
     ctx.lineWidth = 2;
@@ -217,7 +216,7 @@ function draw(b, clock) {
       ctx.fillText(followed, cx, cy - r - 8);  // above the dot, clear of the call marks on the left
     }
     ctx.lineWidth = 1;
-    labels.push({ i, y: cy, up, down, x: cx - r - (ofThemLeft || followedHere ? 12 : 4) });
+    labels.push({ i, y: cy, n, x: cx - r - (ofThemLeft || followedHere ? 12 : 4) });
   }
   // In a tall building floors are a few pixels apart: crowds of one elevator closer together than a line of text share
   // one label, their total, and a label never sits on the one above it.
@@ -230,18 +229,18 @@ function draw(b, clock) {
     const leftmost = i ? shaftX(i - 1) + half + 4 : left + 4 + 20 * K;
     const write = () => {
       const y = Math.max(shared.ys.reduce((a, v) => a + v, 0) / shared.ys.length, above + labelSize);
-      const text = [shared.up && "▲" + shared.up, shared.down && "▼" + shared.down].filter(Boolean).join(" ");
+      const text = String(shared.n);
       ctx.font = `700 ${labelSize}px sans-serif`;
       const size = Math.max(8, labelSize * Math.min(1, (shared.x - leftmost) / ctx.measureText(text).width));
       ctx.font = `700 ${size}px sans-serif`; ctx.fillText(text, shared.x, y + 4 * K);
       above = y;
     };
-    for (const { y, up, down, x } of labels.filter(l => l.i === i).sort((a, c) => a.y - c.y)) {
+    for (const { y, n, x } of labels.filter(l => l.i === i).sort((a, c) => a.y - c.y)) {
       if (shared && y - shared.ys[0] < labelSize) {
-        shared.ys.push(y); shared.up += up; shared.down += down; shared.x = Math.min(shared.x, x);
+        shared.ys.push(y); shared.n += n; shared.x = Math.min(shared.x, x);
       } else {
         if (shared) write();
-        shared = { ys: [y], up, down, x };
+        shared = { ys: [y], n, x };
       }
     }
     write();

@@ -101,7 +101,7 @@
   .weight-chart .note { fill: #fff; font-weight: 700; stroke: #171d29; stroke-width: 7px; paint-order: stroke; }  /* readable over the lines */
   .weight-chart .band { fill: #ffffff12; }
   .weight-chart .leader { stroke-width: 2; stroke-dasharray: 4 4; }
-  .weight-chart .grid { stroke: #ffffff14; } .weight-chart .default { stroke: #ffffff55; stroke-dasharray: 6 6; }
+  .weight-chart .default { stroke: #ffffff55; stroke-dasharray: 6 6; }
   .panel-key { display: flex; gap: 2em; justify-content: center; color: #dde3ee; }
   .panel-key i { display: inline-block; width: 1.6em; height: 4px; vertical-align: middle; margin-right: 0.4em; }
   .lines p { font-size: 1.6em; color: #fff; }
@@ -168,10 +168,6 @@
   <p>It plays each elevator's route forward with the new person on board, and counts how much later everyone arrives, the new person included.</p>
   <div class="row">
     <svg class="diagram try-none" id="diagram" viewBox="0 0 400 420" role="img" aria-label="Two elevators: E1 at floor 3 going up with Anna and Ben, E2 idle at floor 1, and Cara calling at floor 6 for floor 9">
-      <g stroke="#ffffff14">
-        <line x1="40" y1="392" x2="300" y2="392"/><line x1="40" y1="336" x2="300" y2="336"/><line x1="40" y1="252" x2="300" y2="252"/>
-        <line x1="40" y1="168" x2="300" y2="168"/><line x1="40" y1="56" x2="300" y2="56"/>
-      </g>
       <text x="8" y="396">1</text><text x="8" y="340">3</text><text x="8" y="256">6</text><text x="8" y="172">9</text><text x="2" y="60">13</text>
       <line x1="120" y1="40" x2="120" y2="404" stroke="#ffffff33"/><line x1="230" y1="40" x2="230" y2="404" stroke="#ffffff33"/>
       <text x="111" y="420">E1</text><text x="221" y="420">E2</text>
@@ -203,10 +199,6 @@
   <h2>Two simpler rules, then all three on the same morning</h2>
   <div class="row before-live">
     <svg class="diagram simple" viewBox="0 0 400 420" role="img" aria-label="Cara calls at floor 6 for floor 9; E1 is at floor 3 going up with Anna and Ben; E2 is idle at floor 1">
-      <g stroke="#ffffff14">
-        <line x1="40" y1="392" x2="300" y2="392"/><line x1="40" y1="336" x2="300" y2="336"/><line x1="40" y1="252" x2="300" y2="252"/>
-        <line x1="40" y1="168" x2="300" y2="168"/><line x1="40" y1="56" x2="300" y2="56"/>
-      </g>
       <text x="8" y="396">1</text><text x="8" y="340">3</text><text x="8" y="256">6</text><text x="8" y="172">9</text><text x="2" y="60">13</text>
       <line x1="120" y1="40" x2="120" y2="404" stroke="#ffffff33"/><line x1="230" y1="40" x2="230" y2="404" stroke="#ffffff33"/>
       <text x="111" y="420">E1</text><text x="221" y="420">E2</text>
@@ -223,7 +215,7 @@
       <p data-step="2"><b class="lobby">Round Robin</b> sends the next elevator in turn (E1, E2, E1, …), wherever it is.</p>
     </div>
   </div>
-  <p class="key" data-step="3">Dot: people waiting for that elevator (▲ going up, ▼ going down) &nbsp;·&nbsp; Square: an elevator, with the number of people inside &nbsp;·&nbsp; Waits in time steps (one floor = one step)</p>
+  <p class="key" data-step="3">Dot: people waiting for that elevator &nbsp;·&nbsp; Square: an elevator, with the number of people inside &nbsp;·&nbsp; Waits in time steps (one floor = one step)</p>
   <div class="frame" data-step="3"><iframe data-src="../room/?room&amp;t=0" title="Lowest Added Time, Nearest Car and Round Robin replaying the same morning"></iframe></div>
 </section>
 
@@ -451,7 +443,7 @@ function drawWeightChart(svg) {  // the weight slide: one line per rush, a point
   const x = i => PLOT.left + i * (PLOT.right - PLOT.left) / (weights.length - 1);
   const y = v => top + (hi - v) * (PLOT.bottom - top) / (hi - lo);
   const parts = [];
-  for (let v = lo; v <= hi; v += 10) parts.push(`<line class="grid" x1="${PLOT.left}" x2="${PLOT.right}" y1="${y(v)}" y2="${y(v)}"/><text x="${PLOT.left - 12}" y="${y(v) + 8}" text-anchor="end">${v}</text>`);
+  for (let v = lo; v <= hi; v += 10) parts.push(`<text x="${PLOT.left - 12}" y="${y(v) + 8}" text-anchor="end">${v}</text>`);
   weights.forEach((w, i) => parts.push(`<text x="${x(i)}" y="${PLOT.labels}" text-anchor="middle">${w}</text>`));
   parts.push(`<line class="default" x1="${x(weights.indexOf("1"))}" x2="${x(weights.indexOf("1"))}" y1="${top - 10}" y2="${PLOT.bottom}"/>`);
   const dot = (pattern, i, titled = true) => `<circle cx="${x(i)}" cy="${y(series[pattern][i])}" r="6" fill="${PATTERN_COLOURS[pattern]}">` +

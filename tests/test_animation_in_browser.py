@@ -161,13 +161,20 @@ ROOM_START = 0  # the room version opens at the start of the morning (E16)
 
 
 DRAWN = """<script>
-  // What the page draws at the step it opened on: each crowd's label (E2) and each call mark (E9), by building.
-  const drawn = buildings.map(() => ({ labels: [], marks: [] })), at = canvas => buildings.findIndex(b => b.canvas === canvas);
-  const proto = CanvasRenderingContext2D.prototype, text = proto.fillText, rect = proto.fillRect;
-  proto.fillText = function (words) { if (/[\u25b2\u25bc]/.test(words)) drawn[at(this.canvas)].labels.push(words); return text.apply(this, arguments); };
+  // What the page draws at the step it opened on, by building: each crowd's label (E2, in its white), each call mark
+  // (E9), and how many lines run across more than half the building (E7: none).
+  const drawn = buildings.map(() => ({ labels: [], marks: [], across: 0 })), at = canvas => buildings.findIndex(b => b.canvas === canvas);
+  const proto = CanvasRenderingContext2D.prototype, text = proto.fillText, rect = proto.fillRect, move = proto.moveTo, line = proto.lineTo;
+  let from = [0, 0];
+  proto.fillText = function (words) { if (this.fillStyle === "#e8edf5") drawn[at(this.canvas)].labels.push(words); return text.apply(this, arguments); };
   proto.fillRect = function () { if (this.fillStyle.startsWith("rgba(255, 255, 255")) drawn[at(this.canvas)].marks.push(this.fillStyle); return rect.apply(this, arguments); };
+  proto.moveTo = function (x, y) { from = [x, y]; return move.apply(this, arguments); };
+  proto.lineTo = function (x, y) {
+    if (Math.abs(y - from[1]) < 0.5 && Math.abs(x - from[0]) > this.canvas.clientWidth / 2) drawn[at(this.canvas)].across++;
+    from = [x, y]; return line.apply(this, arguments);
+  };
   for (const b of buildings) draw(b, t);
-  proto.fillText = text; proto.fillRect = rect;
+  proto.fillText = text; proto.fillRect = rect; proto.moveTo = move; proto.lineTo = line;
   document.body.dataset.drawn = JSON.stringify(drawn);
 </script></body>"""
 
@@ -191,12 +198,16 @@ def test_a_floor_shows_one_call_mark_as_bright_as_its_newest_call(tmp_path):
 
 
 def test_crowds_of_one_elevator_on_floors_next_to_each_other_share_one_label_with_their_total(tmp_path):
-    # Evening, step 900, floors 5 to 7 pixels apart: Lowest Added Time's E1 has one person going down at floor 53, one at
-    # 51 and one at 50. Two of them are closer than a line of text: "▼2", the sum of two dots of 1, and the third "▼1".
-    # Nearest Car's E1 has one person going up and one down at floor 14, in one dot: "▲1 ▼1" (E2).
-    lowest, nearest, _ = drawn_at(tmp_path, "evening", 900)
-    assert sorted(lowest["labels"][:2]) == ["▼1", "▼2"]
-    assert "▲1 ▼1" in nearest["labels"]
+    # Evening, step 900, floors 5 to 7 pixels apart: Lowest Added Time's E1 has one person waiting at floor 53, one at 51
+    # and one at 50. Two of them are closer than a line of text: "2", the sum of two dots of 1, and the third "1" (E2).
+    lowest, _, _ = drawn_at(tmp_path, "evening", 900)
+    assert sorted(lowest["labels"][:2]) == ["1", "2"]
+
+
+def test_no_line_runs_across_a_building(tmp_path):
+    # Fred, #201: "remove the horizontal line everywhere": the floor numbers stay, with no line across the building (E7).
+    for building in drawn_at(tmp_path, "morning", 140):
+        assert building["across"] == 0
 
 
 def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_click_plays_the_whole_morning(tmp_path):

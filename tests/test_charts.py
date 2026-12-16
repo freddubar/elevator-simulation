@@ -292,6 +292,17 @@ def test_every_weight_is_written_along_the_bottom_evenly_spaced_under_its_points
 ANIMATION_LOOK = {"background": "#10141c", "lines": ["#4fd1c5", "#f6c35b", "#9aa6b8"]}  # Fred, #122: the page's teal, gold, grey
 
 
+def test_no_chart_draws_a_horizontal_line_across_its_plot_but_its_axis(charts):
+    # Fred, #201: "remove the horizontal line everywhere": the values stay on the left, with no grid line across (F9);
+    # in Cara's picture, the floors keep their numbers with no line across (F14).
+    # The only long horizontal lines are the x axes; the legend's short swatches are 28 wide.
+    cara = ET.parse(ROOT / "docs" / "figures" / "cara-tries.svg").getroot()  # its floors keep their numbers (F14)
+    for name, svg in [*charts[1].items(), ("cara-tries.svg", cara)]:
+        for line in svg.iter(f"{SVG}line"):
+            flat = line.get("y1") == line.get("y2") and float(line.get("x2")) - float(line.get("x1")) > 100
+            assert not flat or line.get("class") == "axis", name
+
+
 def test_every_chart_has_the_animation_pages_look_written_and_published(charts):
     page = (ROOT / "elevator_tools" / "animation_page.html").read_text(encoding="utf-8")
     font = re.search(r"body \{[^}]*font: [^ ]+ ([^;]+);", page).group(1)
