@@ -314,7 +314,7 @@ def test_the_readme_replay_example_gives_cara_e2_and_saves_two_steps_over_neares
         "Anna": ("E1", 17, 16), "Ben": ("E1", 17, 16), "Cara": ("E1", 12, 8)}
 
 
-def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin_weight_0_and_one_elevator_only():
+def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin_overbooking_weight_0_and_one_elevator():
     # Independent review, 10 Dec (#99): nothing bounded her wait. #110: Lowest Added Time bounded it with 2 or more
     # elevators; #126: no overbooking (C12) bounds it at every weight; #117: the README's small example, published.
     import csv
@@ -337,11 +337,11 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
     assert (pia_waits("lowest-added-time"), pia_waits("lowest-added-time", until=3000)) == (26, 26)
     assert (pia_waits(LowestAddedTime(weight=0)), pia_waits(LowestAddedTime(weight=0), until=3000)) == (26, 26)
     # The check switched off (#211): Lowest Added Time passes her as long as Round Robin, her elevator full at each visit.
-    overbooking = simulate(requests(1000), Config(elevators=2, floors=10, capacity=4), LowestAddedTime(overbooking=True))
+    overbooking = simulate(requests(1000), Config(elevators=2, floors=10, capacity=4), LowestAddedTime(allow_overbooking=True))
     passed = [(e.time, e.elevator) for e in overbooking.events if e.passenger == "Pia" and e.kind == "left_behind"]
     assert passed[:3] == [(7, "E1"), (27, "E1"), (47, "E1")] and {elevator for _, elevator in passed} == {"E1"}
     assert (overbooking.passengers["Pia"].wait,
-            pia_waits(LowestAddedTime(overbooking=True), until=3000)) == (1015, 3015)
+            pia_waits(LowestAddedTime(allow_overbooking=True), until=3000)) == (1015, 3015)
     # One elevator, with groups of 4 so it keeps up (8 a trip would be too many for anyone): every scheduler gives it
     # every call, nobody else waits more than 9, and Pia's wait grows with the run: no other elevator to send them to.
     for name in ("round-robin", "nearest-car", "lowest-added-time"):
@@ -584,13 +584,16 @@ def test_section_3_shows_what_each_command_really_prints_and_lists_its_real_comm
 
 
 def test_section_1_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_added_time_takes_her():
-    # Fred, #124: "Time 4 and time 238", screenshots of the page, not a redrawing. The runs decide the two moments: round
-    # robin first leaves Pia behind at 4 (both buildings do, the same step), and Lowest Added Time boards her (22 since #126).
+    # Fred, #124: "Time 4 and time 238", screenshots of the page, not a redrawing. The runs decide the two moments: both
+    # buildings first leave Pia behind at the same step (7), and Lowest Added Time boards her (27, the lobby building, #211).
     from elevator.simulation import Config, simulate
 
     # #211: the page shows Lowest Added Time with overbooking allowed beside it; the overbooking one passes her at 27 too.
-    runs = {name: simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), name)
-            for name in ("lowest-added-time-overbooking", "lowest-added-time")}
+    from elevator.schedulers import LowestAddedTime
+
+    runs = {name: simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), scheduler)
+            for name, scheduler in (("lowest-added-time-overbooking", LowestAddedTime(allow_overbooking=True)),
+                                    ("lowest-added-time", LowestAddedTime()))}
     left_behind = {name: [e.time for e in run.events if e.passenger == "Pia" and e.kind == "left_behind"] for name, run in runs.items()}
     moments = (left_behind["lowest-added-time-overbooking"][0], runs["lowest-added-time"].passengers["Pia"].boarded)
     assert moments == (7, 27)

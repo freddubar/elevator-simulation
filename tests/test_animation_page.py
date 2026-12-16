@@ -397,6 +397,11 @@ def test_compare_can_show_chosen_schedulers_only_and_its_legend_counts_the_build
     assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
             "lowest-added-time-overbooking,lowest-added-time --out-dir build-site/passed-over") in site
     assert "cp build-site/passed-over/compare.html _site/passed-over/index.html" in site
+    # A weight goes to both Lowest Added Time rows, and both names say so (C5; #211 review).
+    stdout, _ = compare_page(tmp_path / "weighted", str(ROOT / "examples" / "pia-passed-over.csv"), "--elevators", "2", "--floors",
+                             "10", "--capacity", "4", "--weight", "2", "--schedulers", "lowest-added-time-overbooking,lowest-added-time")
+    assert stdout.split("\n")[2].startswith("lowest-added-time-overbooking (weight 2)")
+    assert stdout.split("\n")[3].startswith("lowest-added-time (weight 2)")
 
 
 def test_compare_refuses_an_unknown_or_repeated_scheduler_fewer_than_two_or_with_a_sky_lobby_or_many_seeds(tmp_path):

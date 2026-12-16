@@ -254,7 +254,7 @@ def test_the_person_followed_has_a_white_frame_around_the_count_they_are_in_even
 def test_the_red_arrow_ends_at_the_near_end_of_the_count_it_points_to(tmp_path):
     # Pia's case under Round Robin: at step 7 E1 passes her full and her new call is given E2, to the right; at step 27 E2
     # passes her and she is given E1, to the left. The dashed line stops short of her count's near end (E12). (The published
-    # page shows Lowest Added Time with and without no overbooking, #211, where her new call stays with E1.)
+    # page shows Lowest Added Time with overbooking allowed and with no overbooking, #211, where her new call stays with E1.)
     round_robin = [*PIA[:-1], "round-robin,lowest-added-time"]
     def pia(building):  # her count is the red one: she has just been left behind
         [(start, end)] = [ends for (_, colour), ends in zip(building["labels"], building["ends"]) if colour == "#ff5c5c"]
@@ -362,6 +362,11 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     titled = pia.with_name("titled.html")  # the chart's title while following (E16)
     titled.write_text(pia.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.title = roomChartLayout(lastStep, 1000, 100).title;</script></body>"))
     assert 'data-title="Pia has waited, in time steps"' in open_in_chrome(titled, "?room&follow=Pia")[0]
+    # #211: the rule with overbooking allowed is drawn in Round Robin's grey, beside Lowest Added Time's teal (E15, E16).
+    coloured = pia.with_name("coloured.html")
+    coloured.write_text(pia.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.colours = "
+                        "roomChartLayout(lastStep, 1000, 100).lines.map(l => l.colour).join(' ');</script></body>"))
+    assert 'data-colours="#9aa6b8 #4fd1c5"' in open_in_chrome(coloured, "?room&follow=Pia")[0]
     normal, _ = open_in_chrome(pia, f"?follow=Pia&t={end}")  # following on the normal page keeps its four counters
     assert re.findall(r"<span>(Waiting|In elevators|Arrived|Average wait so far)<b>", normal) == ["Waiting", "In elevators", "Arrived", "Average wait so far"] * 2
     # The room version's elevators fit their floors: a short building's squares no taller than a few floors (#191).
