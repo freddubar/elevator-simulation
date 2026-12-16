@@ -87,7 +87,9 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
     # Fred, 15 Dec (#191): "Live, like slide 5": README 2.3's case, Round Robin and Lowest Added Time, Pia followed.
     assert not re.findall(r"<img ", html())  # no pictures: the slides' animations are pages the site publishes
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
-    assert frames[1] == "../passed-over/?room&amp;follow=Pia&amp;t=0"
+    assert frames[1] == "../passed-over/?room&amp;follow=Pia&amp;pace=2&amp;t=0"
+    # Fred, 16 Dec (#195): "the simulation is going too fast"; he chose 2 time steps a second for Pia, slide 5 as it is.
+    assert "pace=" not in frames[0]
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
     assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers round-robin,lowest-added-time "
             "--out-dir build-site/passed-over") in pages and "docs/figures" not in pages
