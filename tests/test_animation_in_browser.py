@@ -175,15 +175,15 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     last = int(re.search(r"/ (\d+)", clock(dom)).group(1))
     dom, _ = open_in_chrome(page, f"?room&t={last}")  # the end of the morning: the chart's labels are the buildings' averages
     averages = re.findall(r"<span>Average wait so far<b>([\d.]+)</b></span>", dom)
-    assert len(averages) == 3 and re.search(r'<canvas id="averages"[^>]*aria-label="Average wait so far: ' + ", ".join(
+    assert len(averages) == 3 and re.search(r'<canvas id="room-chart"[^>]*aria-label="Average wait so far: ' + ", ".join(
         f"{name} {value}" for name, value in zip(["Lowest Added Time", "Nearest Car", "Round Robin"], averages)) + '"', dom)
     # The chart as drawn: its title; a line per building in the colour of its name; the labels in the same colours, a line
     # apart; and each colour on the canvas (E16).
     drawn = tmp_path / "drawn.html"
     drawn.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
-      const layout = averagesLayout(lastStep, 1200, 120), names = [...document.querySelectorAll("h2")];
+      const layout = roomChartLayout(lastStep, 1200, 120), names = [...document.querySelectorAll("h2")];
       const hex = c => "#" + c.match(/\\d+/g).map(n => Number(n).toString(16).padStart(2, "0")).join("");
-      const pixels = document.getElementById("averages").getContext("2d").getImageData(0, 0, 1200, 120).data;
+      const pixels = document.getElementById("room-chart").getContext("2d").getImageData(0, 0, 1200, 120).data;
       const painted = (colour, from, to) => { const [r, g, b] = colour.match(/[0-9a-f]{2}/g).map(h => parseInt(h, 16)); let n = 0;
         for (let i = 0; i < pixels.length; i += 4) { const x = (i / 4) % 1200;
           if (x >= from && x < to && pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b) n++; } return n; };
@@ -200,7 +200,7 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     # The labels a line apart and inside the chart at every moment, the start included, where all three averages are near 0.
     places = tmp_path / "places.html"
     places.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
-      document.body.dataset.places = JSON.stringify([20, 40, 100, 400, lastStep].map(s => averagesLayout(s, 1200, 120).labels.map(l => l.y)));
+      document.body.dataset.places = JSON.stringify([20, 40, 100, 400, lastStep].map(s => roomChartLayout(s, 1200, 120).labels.map(l => l.y)));
     </script></body>"""))
     for ys in json.loads(html_lib.unescape(re.search(r'data-places="([^"]*)"', open_in_chrome(places, "?room")[0]).group(1))):
         ys = sorted(ys)
@@ -216,7 +216,7 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     # Hidden while it plays on, then shown again: the chart is drawn for the moment shown, not left on an old one.
     again = tmp_path / "again.html"
     again.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
-      const chart = document.getElementById("averages");
+      const chart = document.getElementById("room-chart");
       chart.style.display = "none"; chart.style.width = "600px"; t = 300; render(); t = lastStep; render();
       chart.style.display = ""; render();
       document.body.dataset.again = String(chart.width === Math.round(chart.clientWidth * devicePixelRatio));
@@ -227,7 +227,7 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
                     "--out-dir", str(tmp_path / "sky")], cwd=ROOT, capture_output=True, text=True, check=True)
     sky = tmp_path / "sky" / "fits.html"
     sky.write_text((tmp_path / "sky" / "sky-lobby.html").read_text(encoding="utf-8").replace("</body>", """<script>
-      const layout = averagesLayout(lastStep, 1200, 120);
+      const layout = roomChartLayout(lastStep, 1200, 120);
       document.body.dataset.sky = JSON.stringify({ colours: layout.lines.map(l => l.colour),
         fit: layout.labels.every(l => l.x + measure.measureText(l.text).width <= 1200) });
     </script></body>"""))
@@ -245,6 +245,13 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     assert "Uncaught" not in log
     assert re.findall(r"<span>Pia has waited<b>([\d,]+)</b></span>", dom) == ["1,008", "21"]
     assert 'aria-label="Pia has waited: Round Robin 1,008, Lowest Added Time 21"' in dom
+    # Someone who changes at the sky lobby: every wait added (G4), as the follow line on the normal page says.
+    sky_page = tmp_path / "sky" / "sky-lobby.html"
+    last = int(re.search(r"/ (\d+)", clock(open_in_chrome(sky_page, "?t=0")[0])).group(1))
+    changer = next(p for p in ("p211", "p150", "p042", "p099") if "changed to" in "".join(texts(open_in_chrome(sky_page, f"?t={last}&follow={p}")[0], "follow-line")))
+    waited = re.findall(r"Waited (\d+)", "".join(texts(open_in_chrome(sky_page, f"?t={last}&follow={changer}")[0], "follow-line")))
+    dom, _ = open_in_chrome(sky_page, f"?room&follow={changer}&t={last}")
+    assert re.findall(rf"<span>{changer} has waited<b>([\d,]+)</b></span>", dom) == waited, (changer, waited)
     labels = pia.with_name("labels.html")
     labels.write_text(pia.read_text(encoding="utf-8").replace("</body>", """<script>
       document.body.dataset.labels = JSON.stringify([10, 14, 30, 60].map(fh => floorLabels(10, fh)));
@@ -261,7 +268,7 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
       document.body.dataset.counts = [...document.querySelector(".counters").children].filter(seen).map(c => c.firstChild.textContent).join("|");
       document.body.dataset.scale = getComputedStyle(document.body).getPropertyValue("--scale").trim();
       document.body.dataset.tall = String(document.querySelector(".building canvas").clientHeight > innerHeight / 2);
-      document.body.dataset.chart = String(seen(document.getElementById("averages")));
+      document.body.dataset.chart = String(seen(document.getElementById("room-chart")));
     </script></body>"""))
     dom, _ = open_in_chrome(looks, f"?room&t={ROOM_START}")
     assert 'data-shown=""' in dom  # no header (switch, title, legend, controls), events, follow line or waiting chart

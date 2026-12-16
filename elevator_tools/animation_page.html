@@ -46,8 +46,8 @@
   .room .counters { font-size: clamp(13px, 1.4vw, 20px); gap: 4px 1.5vw; flex-wrap: nowrap; }
   .room .counters b { font-size: clamp(20px, 2.4vw, 34px); }
   .room .counters span:nth-child(n+2):not(:last-child) { display: none; }
-  #averages { display: none; }
-  .room #averages { display: block; height: 120px; width: calc(100% - 24px); margin: 0 12px; }  /* each scheduler's average wait so far (E16) */
+  #room-chart { display: none; }
+  .room #room-chart { display: block; height: 120px; width: calc(100% - 24px); margin: 0 12px; }  /* each scheduler's average wait so far, or the followed person's wait (E16) */
 </style>
 </head>
 <body>
@@ -69,7 +69,7 @@
   </div>
 </header>
 <div id="stage"></div>
-<canvas id="averages" role="img"></canvas>
+<canvas id="room-chart" role="img"></canvas>
 <script id="run-data" type="application/json">/*RUN-DATA*/</script>
 <script>
 "use strict";
@@ -81,7 +81,7 @@ const K = Number(getComputedStyle(document.body).getPropertyValue("--scale")) ||
 const RULE_COLOURS = { "Lowest Added Time": "#4fd1c5", "Nearest Car": "#e5c07b", "Round Robin": "#9aa6b8" };
 const colourOf = (run, i) => RULE_COLOURS[run.scheduler] || Object.values(RULE_COLOURS)[i % 3];  // other pages: in turn
 // The room version's height around a building's canvas: its name and counts, the page's padding and the chart below.
-const roomAround = b => b.canvas.parentElement.offsetHeight - b.canvas.offsetHeight + 24 + $("averages").offsetHeight + 4;
+const roomAround = b => b.canvas.parentElement.offsetHeight - b.canvas.offsetHeight + 24 + $("room-chart").offsetHeight + 4;
 const SECONDS_AT_1X = 60;  // a whole run plays in about a minute at the starting speed (E6)
 const WORDS = DATA.words;
 
@@ -253,7 +253,7 @@ function draw(b, clock) {
   });
 }
 
-function floorLabels(floors, fh) {  // the floors numbered beside a building: floor 1, then every 1, 5 or 10 (E7), spaced to fit (E16)
+function floorLabels(floors, fh) {  // the floors numbered beside a building: floor 1, then every 1, 5 or 10, fewer where they would crowd (E7)
   let every = floors <= 10 ? 1 : floors <= 30 ? 5 : 10;
   while (every * fh < 14 * K && every < floors) every = every === 1 ? 2 : every === 2 ? 5 : every * 2;  // numbers that fit
   const shown = [];
@@ -282,7 +282,7 @@ function counterText(b, step) {
   if (ROOM && followed) {  // the room version following someone: only how long they have waited, in large type (E16)
     const value = chartSeries(b)[Math.min(step, b.run.steps.length - 1)];
     const span = document.createElement("span"), strong = document.createElement("b");
-    span.textContent = WORDS.waited.split(",")[0].replace("{p}", followed); strong.textContent = value === null ? "–" : chartValue(value);
+    span.textContent = WORDS.waited_count.replace("{p}", followed); strong.textContent = value === null ? "–" : chartValue(value);
     span.append(strong); b.counters.replaceChildren(span); return;
   }
   const [waiting, riding, arrived, average] = stepOf(b.run, step).counters;
@@ -363,21 +363,23 @@ function eventLines(b, step) {
 let t = 0, playing = false, shown = -1, before = performance.now();
 function chartSeries(b) {  // the room version's chart, per step: the average wait so far, or with someone followed, how long they have waited
   if (!followed) return b.run.steps.map(st => st.counters[3]);  // counters[3]: average wait so far, null before anyone boards
-  const [, , calls, boarded] = b.run.trips[followed], called = calls[0][0];
-  return b.run.steps.map((_, s) => (s < called ? null : Math.min(s, boarded ?? Infinity) - called));
+  const [, , calls, boarded, , rides] = b.run.trips[followed], called = calls[0][0];
+  // their waits as [from, to]: from the call to boarding, and for someone who changes, each wait for the next ride too (G4)
+  const waits = rides ? rides.map(([, on], j) => [j ? rides[j - 1][2] : called, on]) : [[called, boarded]];
+  return b.run.steps.map((_, s) => (s < called ? null : waits.reduce((sum, [from, to]) => sum + Math.max(0, Math.min(s, to) - from), 0)));
 }
 const chartValue = v => (followed ? Math.round(v).toLocaleString("en") : v.toFixed(1));
 
-function averagesLayout(step, W, H) {  // the room version's chart (E16), as plain data: its title, a line and a label per building
-  const averages = buildings.map(chartSeries);
-  const top = Math.max(10, ...averages.flat().filter(v => v !== null));
-  const ends = buildings.map((b, i) => averages[i].slice(0, Math.min(step, averages[i].length - 1) + 1).filter(v => v !== null).pop());
+function roomChartLayout(step, W, H) {  // the room version's chart (E16), as plain data: its title, a line and a label per building
+  const series = buildings.map(chartSeries);  // each building's average wait so far, or the followed person's wait
+  const top = Math.max(10, ...series.flat().filter(v => v !== null));
+  const ends = buildings.map((b, i) => series[i].slice(0, Math.min(step, series[i].length - 1) + 1).filter(v => v !== null).pop());
   const right = 20 + Math.max(0, ...buildings.map((b, i) => ends[i] === undefined ? 0 : measure.measureText(`${b.run.scheduler} ${chartValue(ends[i])}`).width));
   const span = Math.max(600, step), left = 8;  // the first 600 steps, then the whole morning so far
   const x = s => left + (s / span) * (W - left - right), y = v => H - 12 - (v / top) * (H - 40);
   const lines = buildings.map((b, i) => {
-    const last = Math.min(step, averages[i].length - 1), points = [];
-    for (let s = 0; s <= last; s++) if (averages[i][s] !== null) points.push([x(s), y(averages[i][s]), averages[i][s]]);
+    const last = Math.min(step, series[i].length - 1), points = [];
+    for (let s = 0; s <= last; s++) if (series[i][s] !== null) points.push([x(s), y(series[i][s]), series[i][s]]);
     return { name: b.run.scheduler, colour: colourOf(b.run, i), points };
   });
   const labels = lines.filter(l => l.points.length).map(l => {
@@ -390,7 +392,7 @@ function averagesLayout(step, W, H) {  // the room version's chart (E16), as pla
     labels[k].y = Math.min(labels[k].y, k === labels.length - 1 ? H - 4 : labels[k + 1].y - 22);
   }
   const title = followed ? WORDS.waited.replace("{p}", followed) : WORDS.averages;
-  const reading = (followed ? WORDS.waited.split(",")[0].replace("{p}", followed) : WORDS.counters[3]) + ": " + lines.filter(l => l.points.length)
+  const reading = (followed ? WORDS.waited_count.replace("{p}", followed) : WORDS.counters[3]) + ": " + lines.filter(l => l.points.length)
     .map(l => `${l.name} ${chartValue(l.points[l.points.length - 1][2])}`).join(", ");
   return { title, lines, labels, reading };
 }
@@ -398,9 +400,9 @@ function averagesLayout(step, W, H) {  // the room version's chart (E16), as pla
 const measure = document.createElement("canvas").getContext("2d");  // the labels' widths, in the font they are drawn in
 measure.font = "700 18px sans-serif";
 
-function drawAverages(step) {  // paints averagesLayout on its canvas; false while hidden, so it is painted once shown
-  const canvas = $("averages"), dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
-  const layout = averagesLayout(step, W, H);
+function drawRoomChart(step) {  // paints roomChartLayout on its canvas; false while hidden, so it is painted once shown
+  const canvas = $("room-chart"), dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  const layout = roomChartLayout(step, W, H);
   canvas.setAttribute("aria-label", layout.reading);
   if (W < 100) return false;  // hidden: painted once it shows
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -428,7 +430,7 @@ function render() {
     $("clock").textContent = `Time ${step} / ${lastStep}`;
     $("slider").value = step;
     $("end").textContent = step >= lastStep ? WORDS.end.replace("{step}", lastStep) : "";
-    shown = ROOM && !drawAverages(step) ? -1 : step;  // a hidden chart is painted on the next frame it shows
+    shown = ROOM && !drawRoomChart(step) ? -1 : step;  // a hidden chart is painted on the next frame it shows
   }
   for (const b of buildings) draw(b, t);
 }
