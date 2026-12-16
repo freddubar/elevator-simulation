@@ -197,14 +197,12 @@ function draw(b, clock) {
     } else ctx.fillText(name, x, H - 8);
   });
   const place = followedPlace(b.run, frac > 0 ? base + 1 : base);
-  // Waiting people, by the door of their elevator (E2): a dot for each way they are going, bigger and redder with more
-  // people, with a red circle while anyone in it has been left behind (E12). The count goes beside it, with ▲ or ▼.
+  // Waiting people, by the door of their elevator (E2): a dot, bigger and redder with more people, with a red circle
+  // while anyone in it has been left behind (E12). How many go each way is written beside it, ▲ up and ▼ down.
   const radius = n => Math.min(dotRadius(n, dotUnit), lane * 0.24);
   const labels = [];  // [elevator index, y, going up, going down, where the label ends on the right]
-  for (const [i, floor, n, way, ofThemLeft] of now.waiting) {
-    const r = radius(n), cy = yOf(floor);
-    const up = way < 0 && now.waiting.find(([j, f, , w]) => j === i && f === floor && w > 0);
-    const cx = doorX(i, r) - (up ? 2 * radius(up[2]) + 4 * K : 0);  // going down: beside those going up, further out
+  for (const [i, floor, up, down, ofThemLeft] of now.waiting) {
+    const n = up + down, r = radius(n), cx = doorX(i, r), cy = yOf(floor);
     ctx.fillStyle = crowdColour(n); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill(); ctx.shadowBlur = 0;
     ctx.lineWidth = 2;
@@ -216,17 +214,23 @@ function draw(b, clock) {
       ctx.fillText(followed, cx, cy - r - 8);  // above the dot, clear of the call marks on the left
     }
     ctx.lineWidth = 1;
-    labels.push([i, cy, way > 0 ? n : 0, way < 0 ? n : 0, cx - r - (ofThemLeft || followedHere ? 12 : 4)]);
+    labels.push([i, cy, up, down, cx - r - (ofThemLeft || followedHere ? 12 : 4)]);
   }
   // In a tall building floors are a few pixels apart: crowds of one elevator closer together than a line of text share
   // one label, their total, and a label never sits on the one above it.
+  // A label stays in its own lane, right of the call marks or of the elevator before it, in smaller type (down to 8
+  // pixels) where the room is short.
   const labelSize = 11 * K;
-  ctx.fillStyle = "#e8edf5"; ctx.textAlign = "right"; ctx.font = `700 ${labelSize}px sans-serif`;
+  ctx.fillStyle = "#e8edf5"; ctx.textAlign = "right";
   for (const i of new Set(labels.map(([j]) => j))) {
     let above = -Infinity, shared = null;
+    const leftmost = i ? shaftX(i - 1) + half + 4 : left + 4 + 20 * K;
     const write = () => {
       const y = Math.max(shared.ys.reduce((a, v) => a + v, 0) / shared.ys.length, above + labelSize);
-      ctx.fillText([shared.up && "▲" + shared.up, shared.down && "▼" + shared.down].filter(Boolean).join(" "), shared.x, y + 4 * K);
+      const text = [shared.up && "▲" + shared.up, shared.down && "▼" + shared.down].filter(Boolean).join(" ");
+      ctx.font = `700 ${labelSize}px sans-serif`;
+      const size = Math.max(8, labelSize * Math.min(1, (shared.x - leftmost) / ctx.measureText(text).width));
+      ctx.font = `700 ${size}px sans-serif`; ctx.fillText(text, shared.x, y + 4 * K);
       above = y;
     };
     for (const [, y, up, down, x] of labels.filter(([j]) => j === i).sort((a, c) => a[1] - c[1])) {
@@ -250,9 +254,9 @@ function draw(b, clock) {
       ctx.beginPath(); ctx.arc(door, yOf(floor), r + 3 + 12 * age, 0, 2 * Math.PI); ctx.stroke();
       if (to === i) continue;  // called again and given the same elevator: no arrow
       const way = Math.sign(doorX(to, r) - door), y = yOf(floor) - 9 * K, tip = doorX(to, r) - way * (r + 10);  // beside the dot
-      ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
-      ctx.beginPath(); ctx.moveTo(door, y); ctx.lineTo(tip - way * 6, y); ctx.stroke(); ctx.setLineDash([]);
-      ctx.beginPath(); ctx.moveTo(tip, y); ctx.lineTo(tip - way * 8, y - 5); ctx.lineTo(tip - way * 8, y + 5); ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 2 * K; ctx.setLineDash([4 * K, 3 * K]);
+      ctx.beginPath(); ctx.moveTo(door, y); ctx.lineTo(tip - way * 6 * K, y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(tip, y); ctx.lineTo(tip - way * 8 * K, y - 5 * K); ctx.lineTo(tip - way * 8 * K, y + 5 * K); ctx.closePath(); ctx.fill();
     }
   }
   ctx.lineWidth = 1;

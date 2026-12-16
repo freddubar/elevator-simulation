@@ -44,10 +44,10 @@ WORDS = {
 RUN_LEGEND = (
     "Square: an elevator, with the number of people inside; its outline fills as it fills up and turns red when "
     "full; a white frame means its doors are open; the arrow shows which way it is going. Dot: people waiting, by "
-    "the door of the elevator they were given; bigger and redder means more people; beside it, how many, ▲ going up or "
-    "▼ going down. White line at the left: someone on that floor has just called. Red flash: someone was left behind "
-    "by a full elevator; a red arrow points to the elevator their new call is given, and a red circle stays on their "
-    "dot until they get on."
+    "the door of the elevator they were given; bigger and redder means more people; beside it, how many are going up "
+    "(▲) and down (▼), one count for dots on floors next to each other. White line at the left: someone on that floor "
+    "has just called. Red flash: someone was left behind by a full elevator; if their new call is given another "
+    "elevator, a red arrow points to it; a red circle stays on their dot until they get on."
 )
 
 def compare_legend(buildings: int) -> str:
@@ -90,8 +90,8 @@ class PageSet:
 
 def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: Config, note: dict | None = None) -> None:
     """Each step's picture, kept short because a compare page holds thousands of steps per run:
-    elevators [floor, people on board, doors open 0/1, direction -1/0/1], waiting [elevator index, floor, people,
-    the way they are going -1/1, how many of them were left behind], counters [waiting, in the elevators, arrived,
+    elevators [floor, people on board, doors open 0/1, direction -1/0/1], waiting [elevator index, floor, people going
+    up, people going down, how many of them were left behind], counters [waiting, in the elevators, arrived,
     average wait so far or None], events [passenger, line], calls [floors where someone made their first call: each
     lights up], left [[elevator index, floor, index of the elevator their new call is given] where someone was left
     behind by a full elevator: each flashes red, with an arrow to the new door]. Each run also holds every passenger's
@@ -206,18 +206,17 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
                 changing[p] = [p, f"{p} got off {event.elevator} at floor {floor} to change"]
                 lines.append(changing[p])
         following = result.positions[t + 1] if t + 1 < len(result.positions) else floors
-        groups: dict[tuple[int, int, int], list[int]] = {}  # (elevator, floor, way) -> [people, of them left behind]
+        groups: dict[tuple[int, int], list[int]] = {}  # (elevator, floor) -> [going up, going down, of them left behind]
         for p, (i, floor) in waiting.items():
-            way = _sign(ride_ends[p][rides_taken.get(p, 0)] - floor)
-            group = groups.setdefault((i, floor, way), [0, 0])
-            group[0] += 1
-            group[1] += p in was_left
+            group = groups.setdefault((i, floor), [0, 0, 0])
+            group[0 if ride_ends[p][rides_taken.get(p, 0)] > floor else 1] += 1
+            group[2] += p in was_left
         steps.append({
             "elevators": [
                 [floor, on_board[i], doors_open[i], _sign(following[i] - floor)]  # direction of the next step (E4)
                 for i, floor in enumerate(floors)
             ],
-            "waiting": [[i, floor, people, way, of_them_left] for (i, floor, way), (people, of_them_left) in sorted(groups.items())],
+            "waiting": [[i, floor, *group] for (i, floor), group in sorted(groups.items())],
             "counters": [len(waiting), sum(on_board), arrived, round(wait_sum / boarded, 1) if boarded else None],
             "events": lines,
             "calls": sorted(calls),
