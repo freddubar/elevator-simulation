@@ -9,7 +9,7 @@ import json
 import re
 from pathlib import Path
 
-from test_readme import readme_as_read, readme_part, section_5_1_table
+from test_readme import readme_as_read, readme_part, section_4_1_table
 
 ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
@@ -57,7 +57,7 @@ def test_the_slides_tell_the_story_in_its_five_parts_in_order():
 
 def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     # Fred, 15 Dec (#182): "One rush, clear number": the morning, rounded; evening and lunchtime are said aloud.
-    table = section_5_1_table()
+    table = section_4_1_table()
     # Fred, 15 Dec: riding first, "almost similar in all the cases", so the waiting stands out after it.
     bars = re.findall(r'<div class="bar" data-pattern="Morning" data-scheduler="([\w ]+)">\s*<span class="ride" style="--v: ([\d.]+)"></span>'
                       r'\s*<span class="wait" style="--v: ([\d.]+)">about (\d+)</span>', html())

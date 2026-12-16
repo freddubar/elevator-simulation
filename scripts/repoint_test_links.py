@@ -1,7 +1,7 @@
 """Point every README link to a test at the line where that test starts.
 
 A link reads [text](../tests/<file>.py#L<n> "<test name>") on docs/checks.md, where the README's checks moved (#196);
-adding lines above a test moves it, and the README test `test_every_check_in_section_3_links_to_the_first_line_of_its_test` fails. Run from the repo root:
+adding lines above a test moves it, and the README test `test_every_check_on_the_checks_page_links_to_the_first_line_of_its_test` fails. Run from the repo root:
 python scripts/repoint_test_links.py
 """
 

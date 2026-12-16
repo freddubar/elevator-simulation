@@ -44,7 +44,7 @@ weight  avg total  p95 wait  p99 wait  worst wait
 | `load` | 100 to 600 people, every scheduler | [4.5](../README.md#45-elevators-needed-and-the-breaking-point) |
 | `sky-lobby` | 3 and 6 elevators, without and with a sky lobby at floor 30, Lowest Added Time | [4.4](../README.md#44-express-elevators-and-a-sky-lobby) |
 
-`--pattern`, `--seeds`, `--passengers` and `--duration` change the runs, the building options (`--elevators`, `--floors`, `--capacity`) the building, `--loads 50,100,150` the loads `load` tries, and `--sky-lobby 20` the sky lobby's floor in `sky-lobby`. The runs are shared out over the computer's cores.
+`--pattern`, `--seeds` and `--duration` change the runs, and `--passengers` too, except in `load`, which tries its own (`--loads 50,100,150`). `--floors` and `--capacity` change the building, and `--elevators` too, except in `elevators` and `sky-lobby`, which try their own. `--sky-lobby 20` puts the sky lobby at floor 20 in `sky-lobby`. The runs are shared out over the computer's cores.
 
 ## Redraw the README's charts: `charts`
 

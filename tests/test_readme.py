@@ -1,6 +1,6 @@
 """The README's figures that drift as the project grows: how many tests (in all, and of each kind in the table of
 docs/checks.md 5.4), how many rules, the engine's size; 4.3's
-fairness weight part, in order (the formula, Cara's example recalled with 2.1's picture and re-run at three weights, the
+fairness weight part, in order (the formula, Cara's example recalled with 1.1's picture and re-run at three weights, the
 chart, the conclusion), its figures matching the chart; and
 the README's order (numbered sections, the brief's checklist last; #196: blocks moved to docs/checks.md,
 docs/statistics.md, docs/commands.md and docs/optimizer.md), with every link inside them leading to a heading; the
@@ -25,8 +25,6 @@ from test_served_eventually import BUILDINGS, CROWD_UNTIL, failures
 ROOT = Path(__file__).resolve().parent.parent
 RULE_ROW = r"^\| ([A-Z]\d+) \|"  # a rule's row in docs/assumptions.md or docs/display-rules.md
 RULE_LINK = re.compile(r'\[([A-G]\d+)\]\(docs/assumptions\.md#([a-z]\d+) "((?:[^"\\]|\\.)*)"\)')  # [A4](…#a4 "A4: rule")
-COLOURS = ("orange", "dodgerblue", "mediumseagreen")  # a part's first fact, its second, its third (#157)
-COLOUR = re.compile(r"\$`\\color\{(\w+)\}\\text\{([^`]*)\}`\$")  # $`\color{orange}\text{43\%}`$: GitHub's only colour (#155)
 
 
 PAGES = ("README.md", "docs/checks.md", "docs/statistics.md", "docs/commands.md", "docs/optimizer.md")  # #196: the README and its pages
@@ -34,7 +32,7 @@ PAGE_RULE_LINK = re.compile(r'\[([A-G]\d+)\]\(assumptions\.md#([a-z]\d+) "((?:[^
 
 
 def readme_as_read(page: str = "README.md") -> str:
-    """The README, or one of its pages, with each rule link shown as its code and coloured text as its words, as a reader sees it."""
+    """The README, or one of its pages, with each rule link shown as its code and each bold figure in a table as the figure, as a reader sees it."""
     text = (ROOT / page).read_text(encoding="utf-8")
     text = (PAGE_RULE_LINK if page.startswith("docs/") else RULE_LINK).sub(r"\1", text)
     # A figure in a table is bold where it shows its part's fact (#196, bold in place of colour): its cell reads as the figure.
@@ -42,7 +40,7 @@ def readme_as_read(page: str = "README.md") -> str:
         cells = re.sub(r"(?<=\| )\*\*(\d[^*|]*)\*\*(?= \|)", r"\1", row[0])
         return re.sub(r"\*\*(−?\d[\d.,]*%?x?)\*\*", r"\1", cells)
     text = re.sub(r"^\|.*$", figures, text, flags=re.M)
-    return COLOUR.sub(lambda match: match[2].replace("\\%", "%").replace("\u00a0", " "), text)
+    return text
 
 
 def links_as_their_text(text: str) -> str:
@@ -64,16 +62,16 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
     readme = (ROOT / "README.md").read_text()
     engine = sum(len(path.read_text(encoding="utf-8").splitlines()) for path in (ROOT / "elevator").rglob("*.py"))
 
-    # When this fails, update the README's numbers. The total test count is written once, in section 3 (beside the count
+    # When this fails, update the README's numbers. The total test count is written once, in section 5 (beside the count
     # of each kind), so two branches that each add a test collide on two lines rather than four (retro of #89).
     assert f"{tests} tests, run by GitHub on every push and pull request." in readme
     slides = (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
-    assert re.findall(r"\b\d+ tests\b", readme + slides) == [f"{tests} tests"], "an \"N tests\" phrase outside section 3's total: the README and the slides state the test count only there"
+    assert re.findall(r"\b\d+ tests\b", readme + slides) == [f"{tests} tests"], "an \"N tests\" phrase outside section 5's total: the README and the slides state the test count only there"
     assert f"({rules} rules, each with who settled it and why)" in readme
     assert f"`elevator/` is the rules engine: {engine} lines of Python in all" in readme
 
 
-SECTION_5_4_ROWS = {  # docs/checks.md 5.4's rows (docs/checks.md 5.4 until #196) (Fred, 2026-12-13, #146: sorted by what they check): what, how it starts, test files
+SECTION_5_4_ROWS = {  # docs/checks.md 5.4's rows (the README's 3.4 until #196) (Fred, 2026-12-13, #146: sorted by what they check): what, how it starts, test files
     ("**The rules engine**, by hand", "A few passengers;"): ("test_simulation.py", "test_sky_lobby.py"),
     ("**The rules engine**, at random", "The computer makes up"): ("test_invariants.py", "test_served_eventually.py"),
     ("**The traffic generator**", "The same seed"): ("test_traffic.py",),
@@ -125,8 +123,8 @@ def test_the_fairness_weight_section_quotes_its_chart():
 
 
 def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_and_concludes_after_the_chart():
-    # Fred, 14 Dec (#164): the weight introduced through the formula, shown whole (2.1's line, which fits GitHub's
-    # page); the example is Cara's from 2.1; "Weight 1 stays the default" is "a conclusion we draw after the graphs".
+    # Fred, 14 Dec (#164): the weight introduced through the formula, shown whole (1.1's line, which fits GitHub's
+    # page); the example is Cara's from 1.1; "Weight 1 stays the default" is "a conclusion we draw after the graphs".
     from elevator.schedulers import LowestAddedTime
     from elevator.simulation import Config, simulate
 
@@ -138,7 +136,7 @@ def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_a
     for line in ("| 0 | 8 + 0 × 4 = 8 | 10 | E1 |", "| 0.25 | 8 + 0.25 × 4 = 9 | 10 | E1 |", "| 1 (default) | 8 + 1 × 4 = 12 | 10 | E2 |"):
         assert line in section, line
     assert "At weight 0, Cara arrives at step 12 and Anna and Ben at step 17. At weight 1, Cara arrives at step 14 and Anna and Ben at step 15." in section
-    # Fred, 2026-12-14 (#169): "What does the 8 refer to?"; and Cara's example "back in this section as well", 2.1's picture.
+    # Fred, 2026-12-14 (#169): "What does the 8 refer to?"; and Cara's example "back in this section as well", 1.1's picture.
     assert ("The weight says how much one time step of delay to someone else counts, against one time step of the new "
             "passenger's own time: at weight 0 it counts for nothing, at 1 (the default) the same, and at 8 (the highest "
             "weight in the chart further down) eight times as much.") in section
@@ -153,7 +151,7 @@ def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_a
         return simulate(requests, Config(elevators=2), LowestAddedTime(weight=weight)).passengers
     assert {p.arrived for p in run(1, cara[:2]).values()} == {15}  # Anna and Ben with nobody else
     runs = {w: run(w) for w in (0, 0.25, 1)}
-    # Own time counted from her call (step 4), as in 2.1; in E1 she delays Anna and Ben 2 steps each: 4 in all.
+    # Own time counted from her call (step 4), as in 1.1; in E1 she delays Anna and Ben 2 steps each: 4 in all.
     assert {w: (r["Cara"].elevator, r["Cara"].total, r["Cara"].arrived, r["Anna"].arrived, r["Ben"].arrived)
             for w, r in runs.items()} == {0: ("E1", 8, 12, 17, 17), 0.25: ("E1", 8, 12, 17, 17), 1: ("E2", 10, 14, 15, 15)}
 
@@ -202,6 +200,7 @@ def test_every_link_between_the_readme_and_its_pages_leads_to_a_heading():
             linked = (Path(page).parent / target).as_posix().removeprefix("docs/../")
             wrong += [f"{page} -> {target}#{anchor}"] if anchor not in headings(linked) and not re.fullmatch(r"[a-g]\d+", anchor) else []
         wrong += [f"{page} -> #{anchor}" for anchor in re.findall(r"\]\(#([^)]+)\)", text) if anchor not in headings(page)]
+        wrong += [f"{page}: a placeholder left in" for _ in re.findall(r"@@[A-Z -]+@@", text)]
     assert wrong == []
 
 
@@ -239,7 +238,7 @@ def test_the_readme_replay_example_gives_cara_e2_and_saves_two_steps_over_neares
     requests = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)]
     lowest = simulate(requests, Config(elevators=2)).passengers
     nearest = simulate(requests, Config(elevators=2), "nearest-car").passengers
-    # #169 review: they call at step 1 and board at step 2, so 2.1 says they "call … and get E1", not "get into E1" at step 1.
+    # #169 review: they call at step 1 and board at step 2, so 1.1 says they "call … and get E1", not "get into E1" at step 1.
     assert "At step 1, Anna and Ben call from floor 1, both going to floor 13, and get E1." in readme_part("### 1.1 Lowest Added Time")
     assert (lowest["Anna"].boarded, lowest["Ben"].boarded) == (2, 2)
     assert {p: (r.elevator, r.arrived, r.total) for p, r in lowest.items()} == {
@@ -295,8 +294,8 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
         assert line in readme, line
 
 
-def test_the_no_overbooking_example_in_section_2_3_is_what_the_run_does():
-    # Fred, 12 Dec (#126): no overbooking (C12) replaces the multiplier; 2.1 shows one formula line, 2.3 the second group.
+def test_the_no_overbooking_example_in_section_1_3_is_what_the_run_does():
+    # Fred, 12 Dec (#126): no overbooking (C12) replaces the multiplier; 1.1 shows one formula line, 1.3 the second group.
     # Pia calls at 1 after the first group filled both elevators: E1 passes her at 4. At 18 the second group calls at
     # floor 2: E1 has 3 seats left for it (Pia is assigned from floor 3), E2 has 4, so 3 go to E1 and 5 to E2; E2's 5th is
     # left behind at floor 2 at 27, and Pia boards E1 at 22.
@@ -310,7 +309,7 @@ def test_the_no_overbooking_example_in_section_2_3_is_what_the_run_does():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "```text\nadded time = the new passenger's time + weight × (each other passenger's delay, added up)\n```" in readme
     # #196: the example shorter, in words: 3 of the second group to E1 beside Pia, 5 to E2, the fifth left behind.
-    assert ("When the next group of 8 calls at time 18, no overbooking sends only 3 of them to E1, keeping her seat, and 5 "
+    assert ("When the next group of 8 calls at time 18, no overbooking sends only 3 of them to E1, so none takes her seat, and 5 "
             "to E2, where the fifth is left behind for a later trip.") in readme
 
 
@@ -364,7 +363,7 @@ def test_every_rule_the_readme_names_links_to_its_row_with_the_whole_rule_as_hov
 
 
 def pia_example() -> list[tuple[int, str, int, int]]:
-    """examples/pia-passed-over.csv, the README's example in 2.3, as request rows."""
+    """examples/pia-passed-over.csv, the README's example in 1.3, as request rows."""
     import csv
 
     with open(ROOT / "examples" / "pia-passed-over.csv", newline="") as file:
@@ -391,7 +390,7 @@ def test_the_known_limits_are_findings_at_the_end_of_results_not_assumptions():
     results = readme_part("## 4. Results")
     assert "Known limits" not in assumptions and not any(limit in assumptions for limit in KNOWN_LIMITS)
     assert all(limit in limits for limit in KNOWN_LIMITS)
-    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "5.6 is the last part of Results"
+    assert results.rstrip().endswith(limits.split("\n### ")[-1].rstrip()), "4.6 is the last part of Results"
 
 
 HOW_IT_WORKS_OPENING = """## 1. How it works
@@ -476,7 +475,7 @@ def test_section_3_shows_what_each_command_really_prints_and_lists_its_real_comm
     assert "the README's seven charts again" in readme_part("## Redraw the README's charts: `charts`", page="docs/commands.md")
 
 
-def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_added_time_takes_her():
+def test_section_1_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_added_time_takes_her():
     # Fred, #124: "Time 4 and time 238", screenshots of the page, not a redrawing. The runs decide the two moments: round
     # robin first leaves Pia behind at 4 (both buildings do, the same step), and Lowest Added Time boards her (22 since #126).
     from elevator.simulation import Config, simulate
@@ -494,7 +493,7 @@ def test_section_2_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_ad
     assert not (ROOT / "docs" / "figures" / "passed-over.svg").exists(), "the redrawing is gone"
 
 
-def test_section_2_1_shows_caras_example_as_a_picture_in_the_pages_look():
+def test_section_1_1_shows_caras_example_as_a_picture_in_the_pages_look():
     # #128: the Mermaid boxes became a picture with the page's square elevators; its description was approved word for word,
     # on the README's clock. Each try's stops are re-run: Nearest Car sends Cara to E1, Lowest Added Time to E2.
     from elevator.simulation import Config, simulate
@@ -537,7 +536,7 @@ def pattern_tables(part: str, strip: bool = True) -> dict[str, list[list[str]]]:
     return tables
 
 
-def section_5_1_table() -> dict[tuple[str, str], dict[str, str]]:
+def section_4_1_table() -> dict[tuple[str, str], dict[str, str]]:
     """README 4.1's three tables: (pattern, scheduler) → each figure under its column's heading."""
     return {(pattern, name): dict(zip(headings[1:], figures))
             for pattern, (headings, *rows) in pattern_tables(readme_part("### 4.1 The three schedulers compared")).items()
@@ -545,7 +544,7 @@ def section_5_1_table() -> dict[tuple[str, str], dict[str, str]]:
 
 
 @pytest.mark.slow
-def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
+def test_the_comparison_in_4_1_matches_a_fresh_run_of_its_command():
     readme = readme_part("### 4.1 The three schedulers compared")
     assert "`python3 -m elevator compare --seeds 10`" in readme
     fresh, tests = {}, {}  # (pattern, scheduler): every figure the command prints for it, in the table's order
@@ -558,7 +557,7 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
                 r"interval ([\d.]+) to ([\d.]+), t = ([\d.]+) with 9 degrees of freedom, p (< 0\.001|= [\d.]+)$", block, re.M):
             tests[f"{other.replace('-', ' ').title()}, {pattern.lower()}"] = [f"{gap} shorter", f"{low} to {high}", t,
                                                                       "below 0.001" if p == "< 0.001" else p[2:]]
-    stated = {key: list(figures.values()) for key, figures in section_5_1_table().items()}
+    stated = {key: list(figures.values()) for key, figures in section_4_1_table().items()}
     assert len(stated) == 9 and stated == fresh, "README 4.1 no longer matches `compare --seeds 10`: copy the new table"
     # #155: the paired t-test table under the trust table, and what its bullets say about it
     statistics = readme_as_read("docs/statistics.md")  # #196: the t-test moved there, one line left in 4.1
@@ -573,7 +572,7 @@ def test_the_comparison_in_5_1_matches_a_fresh_run_of_its_command():
 
 
 @pytest.mark.slow
-def test_the_t_test_worked_through_in_5_1_is_its_rows_own_calculation():
+def test_the_t_test_worked_through_on_the_statistics_page_is_its_rows_own_calculation():
     # Fred, 2026-12-13 (#159): "explain a bit better and with some calculations what the t stat and p values mean". The
     # row whose range starts lowest, Nearest Car in the evening, re-run on its 10 traffics and worked through step by step.
     import math
@@ -617,7 +616,7 @@ def test_the_t_test_worked_through_in_5_1_is_its_rows_own_calculation():
     assert min(lows, key=lows.get) == "Nearest Car, evening" and lows["Nearest Car, evening"] == round(mean - cut * error, 2)
 
 
-def test_the_two_bell_curves_in_5_1_draw_the_worked_rows_own_figures():
+def test_the_two_bell_curves_on_the_statistics_page_draw_the_worked_rows_own_figures():
     # Fred, 2026-12-14 (#163): "Could you simplify and add a bell curve graph maybe that helps understanding? What is the
     # 1.96 you refer to?" Each picture's description is its title, and, read off its own axis, every curve, cut-off and
     # shaded part is where the calculation puts it; t and the standard error are steps 3 and 4's, which the run checks.
@@ -682,7 +681,7 @@ def experiment_tables(output: str) -> dict[str, list[list[tuple[str, ...]]]]:
 
 
 @pytest.mark.slow
-def test_the_elevators_figures_in_5_5_match_a_fresh_run_of_their_command():
+def test_the_elevators_figures_in_4_5_match_a_fresh_run_of_their_command():
     # Fred, #165: a graph in place of the three tables; the figures the text keeps are re-run. 5.5 also backs the result
     # at the top: 3 elevators under Lowest Added Time against 6 under Nearest Car, in the morning.
     part = readme_part("### 4.5 Elevators needed and the breaking point")
@@ -707,7 +706,7 @@ def test_the_elevators_figures_in_5_5_match_a_fresh_run_of_their_command():
 
 
 @pytest.mark.slow
-def test_the_table_in_5_4_matches_a_fresh_run_of_its_command():
+def test_the_table_in_4_4_matches_a_fresh_run_of_its_command():
     part = readme_part("### 4.4 Express elevators and a sky lobby")
     assert "`python3 -m elevator experiment sky-lobby`" in part
     fresh = experiment_tables(command_output("experiment", "sky-lobby"))
@@ -719,7 +718,7 @@ def test_the_table_in_5_4_matches_a_fresh_run_of_its_command():
 
 
 @pytest.mark.slow
-def test_the_table_in_5_2_matches_fresh_runs_of_its_commands():
+def test_the_table_in_4_2_matches_fresh_runs_of_its_commands():
     # Fred, 2026-12-13 (#147): the standard building's lead, beside three other buildings, each from `compare --seeds 10`.
     part = readme_part("### 4.2 In other buildings")
     buildings = {"The standard one: 60 floors, 3 elevators, 300 passengers": (),
@@ -741,11 +740,11 @@ def test_the_table_in_5_2_matches_fresh_runs_of_its_commands():
         assert stated[building] == cells, building
 
 
-def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
+def test_every_check_on_the_checks_page_links_to_the_first_line_of_its_test():
     part = (ROOT / "docs" / "checks.md").read_text(encoding="utf-8")  # #196: section 3's tables moved there
     assert not re.search(r"\]\(\.\./tests/test_\w+\.py#L\d+\)", part), "a link to a test's line without the test's name as hover text"
     links = re.findall(r'\[([^\]]*)\]\(\.\./(tests/test_\w+\.py)#L(\d+) "(test_\w+)"\)', part)  # [x](../tests/x.py#L12 "test_name")
-    assert len(set(links)) >= 12, "section 3 links each check to the test that makes it"
+    assert len(set(links)) >= 12, "docs/checks.md links each check to the test that makes it"
     for text, path, line, name in links:
         # Fred, 2026-12-12 (#135): the Test column reads `file.py` › the test's name with its underscores as spaces
         readable = re.sub(r"(\d)_(\d)", r"\1.\2", name.removeprefix("test_")).replace("_", " ")
@@ -759,7 +758,7 @@ def test_every_check_in_section_3_links_to_the_first_line_of_its_test():
 
 
 @pytest.mark.slow
-def test_round_robin_and_nearest_car_fail_the_crowd_test_as_many_times_as_section_3_1_says():
+def test_round_robin_and_nearest_car_fail_the_crowd_test_as_many_times_as_checks_5_1_says():
     round_robin, nearest_car = len(failures("round-robin")), len(failures("nearest-car"))
     row = next(line for line in (ROOT / "docs" / "checks.md").read_text(encoding="utf-8").splitlines() if line.startswith("| **Every passenger is served eventually**"))
     row = links_as_their_text(row)
@@ -844,7 +843,7 @@ def test_section_4_1_ends_with_how_far_to_trust_it_each_row_a_question_answered_
     section, lead = readme_part("### 4.1 The three schedulers compared"), "**How far to trust this comparison.** Each row is a question to ask before trusting it.\n"
     assert lead in section
     part = links_as_their_text(section.split(lead)[1])
-    table = section_5_1_table()
+    table = section_4_1_table()
     patterns, (lowest_added_time, *others) = ("Morning", "Evening", "Lunchtime"), ("Lowest Added Time", "Nearest Car", "Round Robin")
 
     def figure(pattern: str, scheduler: str, column: str) -> float:
@@ -898,7 +897,7 @@ def test_the_readme_and_its_pages_use_bold_not_colour():
 
 def test_the_result_at_the_top_is_4_1s_tables_own_figures():
     # Independent review, 16 Dec (#196): the top said it was re-run by the tests and was not; and the result in real times.
-    table = section_5_1_table()
+    table = section_4_1_table()
     patterns = ("Morning", "Evening", "Lunchtime")
     def spread(name: str, column: str) -> list[float]:
         return sorted(float(table[pattern, name][column]) for pattern in patterns)

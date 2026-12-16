@@ -71,7 +71,7 @@ Where the numbers come from: for each elevator, the scheduler runs a quick what-
 
 Two simpler schedulers, run on exactly the same requests and compared with Lowest Added Time in [Results](#4-results):
 
-- **Nearest Car**: the closest elevator that is idle or already heading toward the passenger in their direction.
+- **Nearest Car**: the closest elevator that is idle or already heading toward the passenger in their direction; if none is, the closest of all.
 - **Round Robin**: E1, E2, E3, E1, ...
 
 ### 1.3 How Lowest Added Time meets the brief
@@ -79,9 +79,9 @@ Two simpler schedulers, run on exactly the same requests and compared with Lowes
 The brief sets the scheduler three goals and one rule:
 
 - **Minimise each passenger's total time**: each call goes to the elevator where it adds the least to everyone's total time. On the same people, the average trip was 16–28% shorter than with Nearest Car, and Lowest Added Time had the lowest average in all 30 runs ([Results](#4-results)).
-- **Honour capacity and direction**: the elevators follow those rules whatever the scheduler decides, and every random run checks them ([How the results are checked](#5-how-the-results-are-checked)). The estimate replays the same rules, so it knows when an elevator will arrive full.
+- **Honour capacity and direction**: the elevators follow those rules whatever the scheduler decides, and every random run checks them ([How the results are checked](docs/checks.md#51-the-briefs-rules-they-must-hold-in-every-run)). The estimate replays the same rules, so it knows when an elevator will arrive full.
 - **Never look ahead**: each call is assigned at the time step it is made, seeing only the calls made so far; every random run checks this too.
-- **Serve every passenger eventually**: once new calls stop, everyone is served, under every scheduler and in every run. While new calls keep coming, elevators that arrive full can pass someone again and again. Lowest Added Time prevents it with no overbooking ([1.1](#11-lowest-added-time)): a call never goes to an elevator where it would take the seat of someone assigned to it earlier, unless every elevator would. With 2 or more elevators, it got that passenger on board in every case tested; Round Robin, Nearest Car or a single elevator can pass them for as long as the crowd lasts. Nothing caps a wait outright: a hard limit is one of the [next steps](#7-next-steps). The case below shows it.
+- **Serve every passenger eventually**: once new calls stop, everyone is served, under every scheduler and in every run. While new calls keep coming, elevators that arrive full can pass someone again and again. Lowest Added Time's answer is no overbooking ([1.1](#11-lowest-added-time)): a call never goes to an elevator where it would take the seat of someone assigned to it earlier, unless every elevator would. With 2 or more elevators, it got that passenger on board in every case tested, though nothing proves it for every building; Round Robin, Nearest Car or a single elevator can pass them for as long as the crowd lasts. Nothing caps a wait outright: a hard limit is one of the [next steps](#7-next-steps). The case below shows it.
 
 **Someone whose elevator keeps arriving full** ([watch it](https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia)):
 
@@ -94,7 +94,7 @@ The brief sets the scheduler three goals and one rule:
 ![The animation page at time 22: under Round Robin Pia has just been left behind again and is still waiting at floor 3; under Lowest Added Time she has got on E1 at floor 3, riding to floor 10.](docs/figures/passed-over-22.png)
 
 - **Round Robin passes her again and again.** It hands out calls in turn (E1, E2, E1, E2), so 4 of each group go to each elevator. Both fill up at floor 2 and pass Pia full. On the way down they cannot take her: she is going up, and a passenger boards only an elevator going their way ([B2](docs/assumptions.md#b2 "B2: A passenger boards only an elevator that is heading their way (or idle). If their elevator stops on their floor going the other way, they stay and wait for it to come back.")). She waits 1,008 time steps, until the groups stop; if they went on to time 3,000, she would wait 3,006.
-- **Lowest Added Time gets her on board.** E1 passes her full at time 4, and from then on she is assigned to E1. When the next group of 8 calls at time 18, no overbooking sends only 3 of them to E1, keeping her seat, and 5 to E2, where the fifth is left behind for a later trip. She boards E1 at time 22, having waited 21 time steps, and still 21 if the groups go on to time 3,000.
+- **Lowest Added Time gets her on board.** Pia calls after the first group has filled both elevators, so she is the one who waits: E1 passes her full at time 4, and from then on she is assigned to E1. When the next group of 8 calls at time 18, no overbooking sends only 3 of them to E1, so none takes her seat, and 5 to E2, where the fifth is left behind for a later trip. She boards E1 at time 22, having waited 21 time steps, and still 21 if the groups go on to time 3,000.
 - **Where it cannot help**: with a single elevator no scheduler can help her: there is no other elevator to send newcomers to.
 
 [↑ Contents](#elevator-simulation)
@@ -108,7 +108,7 @@ Every rule the brief leaves open is written down in [docs/assumptions.md](docs/a
 - **Fixed assignment**: a waiting passenger is never moved to another elevator. If their elevator arrives full they are left behind and call again, and the new call can go to any elevator (assumptions [B1](docs/assumptions.md#b1 "B1: A passenger is assigned to one elevator the moment they make a request, and the system never moves them to another elevator while they wait.") and [B3](docs/assumptions.md#b3 "B3: If a passenger's elevator arrives full, they are left behind and must call again; the new call is assigned like any new request.")).
 - **Boarding order**: when not everyone fits, those who first called earliest board first; people get off before people get on.
 - **Idle elevators stay where they are**, and head first toward whoever has waited longest (among callers at the same moment, the nearest).
-- **Bad input rows** (unknown floor, same origin and destination, repeated id, not a whole number, missing value, a time before 0, a row without exactly 4 values) are skipped and listed with their reason; rows out of time order are run in time order.
+- **Bad input rows** (unknown floor, same origin and destination, repeated id, not a whole number or too large, missing value, a time before 0, a row without exactly 4 values) are skipped and listed with their reason; rows out of time order are run in time order.
 - **Lowest Added Time's estimate** replays each elevator's route with the simulation's own rules and counts capacity, but it cannot know which elevator a left-behind passenger's next call will get; it assumes the same one (assumption [C9](docs/assumptions.md#c9 "C9: Lowest Added Time estimates by replaying each elevator's route with the same movement rules as the simulation (sweep.py), from the direction it is really heading, once with the new call and once without, and comparing everyone's arrival times (the new passenger's own arrival, plus everyone else's delay times the weight, C5); the same replay shows who would be left behind (C12). The replay counts capacity; someone it would leave behind is assumed to wait for the same elevator's next visit, since the replay can't know which elevator their call made again would get. A call made again is replayed with the time of the passenger's first call, as boarding uses it (B9). Ties go to the lower number (E1 first).")).
 
 ### 2.1 Simplifications: what the model leaves out
@@ -121,10 +121,10 @@ Every rule the brief leaves open is written down in [docs/assumptions.md](docs/a
 ### 2.2 Trade-offs
 
 - **Fixed assignment** ([B1](docs/assumptions.md#b1 "B1: A passenger is assigned to one elevator the moment they make a request, and the system never moves them to another elevator while they wait.")): a waiting passenger keeps the elevator they were given until it comes, even when another could now reach them sooner. People at the doors are never sent elsewhere; the cost is the time that moving them could save, a change to try in [Next steps](#7-next-steps).
-- **Sweeping** ([C3](docs/assumptions.md#c3 "C3: Elevators sweep: an elevator keeps going in its direction while it has stops ahead, then turns around.")): an elevator keeps going one way while it has stops ahead. Nobody on board is carried far past their floor; the cost is the time that stops taken in another order could save, also in [Next steps](#7-next-steps).
+- **Sweeping** ([C3](docs/assumptions.md#c3 "C3: Elevators sweep: an elevator keeps going in its direction while it has stops ahead, then turns around.")): an elevator keeps going one way while it has stops ahead. Nobody on board is ever carried away from their floor; the cost is the time that stops taken in another order could save, also in [Next steps](#7-next-steps).
 - **Replaying every route**: Lowest Added Time works out each elevator's remaining route with the simulation's own rules for every call, so its estimates follow the run. The cost is speed: under heavy overload it slows sharply ([4.6](#46-known-limits)).
 - **Fairness weight 1**: the delay to people already assigned counts as much as the new passenger's own time, so each call goes where it adds the least to everyone's total time, the brief's measure. A lower weight would save at most 1.2 time steps on the average total, and give a longer worst wait in morning and lunchtime traffic ([4.3](#43-fairness-vs-efficiency-the-fairness-weight)).
-- **No cap on waiting**: no rule makes an elevator stop taking others once someone has waited too long. With Lowest Added Time and 2 or more elevators, no overbooking was enough in every case tested ([1.3](#13-how-lowest-added-time-meets-the-brief)); Round Robin, Nearest Car or a single elevator can pass someone again and again.
+- **No cap on waiting**: no rule makes an elevator stop taking others once someone has waited too long; how far no overbooking goes instead is in [1.3](#13-how-lowest-added-time-meets-the-brief).
 
 [↑ Contents](#elevator-simulation)
 
@@ -370,7 +370,7 @@ The picture counts the delay at weight 1, the default. At each weight, E1's adde
 
 At weight 0, Cara arrives at step 12 and Anna and Ben at step 17. At weight 1, Cara arrives at step 14 and Anna and Ben at step 15.
 
-The same choice over whole days of traffic: [the standard set-up](#4-results) at weights 0 to 8, one line per traffic pattern.
+The same choice over every call of [the standard set-up](#4-results)'s runs, at weights 0 to 8, one line per traffic pattern.
 
 ![Average total time, 95th percentile wait and worst wait at each fairness weight, one line per traffic pattern](docs/figures/weight-tradeoff.svg)
 
@@ -425,14 +425,14 @@ A scheduler breaks at the first load where its 95th percentile wait is more than
 - In every pattern, 3 elevators under Lowest Added Time beat 4 under Nearest Car and 6 under Round Robin on the average total. In evening traffic Nearest Car with 5 elevators overtakes it; at lunchtime it takes 6 (58.63).
 - With 6 elevators, Nearest Car's median wait is shorter: 15.7 time steps, against 24.6 under Lowest Added Time with 3.
 
-*How it was run:* `python3 -m elevator experiment elevators`: every scheduler with 1 to 6 elevators, the standard set-up; it also prints the 95th percentile and worst wait. The middle passenger's waits: `python3 -m elevator compare --seeds 10 --pattern morning`, with `--elevators 6` for Nearest Car's.
+*How it was run:* `python3 -m elevator experiment elevators`: every scheduler with 1 to 6 elevators, the standard set-up; it also prints the 95th percentile and worst wait. The median waits: `python3 -m elevator compare --seeds 10 --pattern morning`, with `--elevators 6` for Nearest Car's.
 
 ### 4.6 Known limits
 
 Where the simulation as built falls short: the first two showed up when the schedulers were run, the third follows from a rule chosen at the start. [docs/assumptions.md](docs/assumptions.md) notes each one too.
 
 - **Speed under heavy overload.** Lowest Added Time replays each elevator's whole remaining route for every call, so it slows sharply when far more people call than the elevators can carry: 600 people over 600 steps of morning rush take about 30 seconds (Round Robin: under 1 second). Normal loads run in well under a second.
-- **Under Round Robin or Nearest Car, or with a single elevator, someone further along can be passed again and again** while new callers keep coming: the elevators fill up on the floors they reach before hers. Everyone is served once new callers stop; in every case tested, Lowest Added Time with 2 or more elevators gets them on board ([1.3](#13-how-lowest-added-time-meets-the-brief), and the crowd test in [5.1](docs/checks.md#51-the-briefs-rules-they-must-hold-in-every-run)).
+- **Under Round Robin or Nearest Car, or with a single elevator, someone further along can be passed again and again** while new callers keep coming: the elevators fill up on the floors they reach before hers. How far no overbooking protects them under Lowest Added Time is in [1.3](#13-how-lowest-added-time-meets-the-brief), with the crowd test in [5.1](docs/checks.md#51-the-briefs-rules-they-must-hold-in-every-run).
 - **No upper limit on a request's time** ([D10](docs/assumptions.md#d10 "D10: There is no upper limit on a request's time. A request at time 1,000,000 is valid, and the run ticks every step up to it, so the positions log has a million rows.")). The brief asks for one positions-log row per time step, so a request at time 1,000,000 makes a run of a million steps and a log of a million rows.
 
 [↑ Contents](#elevator-simulation)
@@ -486,7 +486,7 @@ Every point of the brief, ✅ where it is delivered, ⚠️ where only partly an
 |---|---|---|
 | ✅ | Destination dispatch: each passenger gives their origin and destination when they call, is assigned an elevator straight away, and cannot change their destination | [How it works](#1-how-it-works) |
 | ✅ | Time in steps: one time step per floor travelled, and the simulation moves one time step at a time even when the requests skip ahead | [How it works](#1-how-it-works); `output/positions.csv` has a row for every time step |
-| ⚠️ | Every passenger is served eventually: everyone arrives in every run; with Lowest Added Time and 2 or more elevators, a call never goes to an elevator where it would leave behind someone assigned to it earlier, unless every elevator would, so in the cases tested their wait stops growing; under Round Robin or Nearest Car, or with a single elevator, a passenger further along can still be passed again and again while new callers keep coming | [How the results are checked](#5-how-the-results-are-checked); the example in [How Lowest Added Time meets the brief](#13-how-lowest-added-time-meets-the-brief) |
+| ⚠️ | Every passenger is served eventually: everyone, once new calls stop; while they keep coming, Lowest Added Time with 2 or more elevators got everyone on board in every case tested, but nothing proves it for every building | [How Lowest Added Time meets the brief](#13-how-lowest-added-time-meets-the-brief) |
 | ✅ | Total time per passenger (wait plus travel) kept low | [Results](#4-results): Lowest Added Time has the lowest average total time in all 30 runs |
 | ✅ | Each elevator's capacity and direction respected | [How it works](#1-how-it-works) and [How the results are checked](#5-how-the-results-are-checked) |
 | ✅ | The number of elevators, the number of floors and the capacity can be set | [How to run it](#3-how-to-run-it): `--elevators`, `--floors`, `--capacity`; `Config` [from Python](#33-from-python) |

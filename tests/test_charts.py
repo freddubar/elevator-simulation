@@ -1,7 +1,9 @@
 """The charts, written through the command line (test point 6, display rule F9 in docs/display-rules.md).
 
 Every point is checked against the `experiment` command's own table for the same runs: its value,
-its colour (the legend's colour for the line it names), and its place on the axes. README 4.5's two graphs (#165): the
+its colour (the legend's colour for the line it names), and its place on the axes. The main-result chart (#196): each
+bar's wait and travel against `compare --seeds`, stacked from zero on one scale, the wait solid and the travel pale in the
+scheduler's colour, with its total written above the bar and its wait inside it. README 4.5's two graphs (#165): the
 breaking point graph is the morning P95 row, with no ring on its breaking points; the elevators graph starts from 0 and
 marks the standard 3 elevators as the default.
 """
@@ -311,7 +313,7 @@ def test_every_chart_has_the_animation_pages_look_written_and_published(charts):
     font = re.search(r"body \{[^}]*font: [^ ]+ ([^;]+);", page).group(1)
     assert all(colour in page for colour in [ANIMATION_LOOK["background"], *ANIMATION_LOOK["lines"]])
     published = {path.name: ET.parse(path).getroot() for path in (ROOT / "docs" / "figures").glob("*.svg")}
-    # the charts; Cara (F14), section 3's four steps (F15), the code (F16), 5.1's bell curves (F17)
+    # the charts; Cara (F14), section 5's four steps (F15), the code (F16), the t-test page's bell curves (F17)
     fixed = ["cara-tries.svg", "how-results-are-checked.svg", "code-layout.svg", "bell-curve.svg", "bell-curve-p.svg"]
     assert sorted(published) == sorted([*charts[1], *fixed])
     for svg in [*charts[1].values(), *published.values()]:
@@ -345,5 +347,11 @@ def test_main_result_chart_stacks_each_schedulers_wait_and_travel_from_zero_as_c
         assert bottom(wait_bar) == pytest.approx(axis, abs=0.02) and bottom(ride_bar) == pytest.approx(float(wait_bar.get("y")), abs=0.02)
         assert wait_bar.get("fill") == ride_bar.get("fill") == legend(svg)[next(k for k, v in SCHEDULERS.items() if v == name)]
         assert float(ride_bar.get("fill-opacity")) < 1 and wait_bar.get("fill-opacity") is None  # riding pale, waiting solid
+        # its total above the bar and its wait inside the solid part, centred on the bar (F9)
+        centre = float(wait_bar.get("x")) + float(wait_bar.get("width")) / 2
+        written = [(float(t.get("y")), float(t.text)) for t in svg.iter(f"{SVG}text")
+                   if re.fullmatch(r"[\d.]+", t.text or "") and abs(float(t.get("x")) - centre) < 0.5]
+        assert any(y < float(ride_bar.get("y")) and abs(v - float(total)) < 0.06 for y, v in written), (pattern, name, "total")
+        assert any(float(wait_bar.get("y")) < y < bottom(wait_bar) and abs(v - float(wait)) < 0.06 for y, v in written), (pattern, name, "wait")
     scale = [float(rect.get("height")) / float(value) for value, _, rect in bars.values()]
     assert max(scale) == pytest.approx(min(scale), rel=0.01), "every bar on one scale, from zero"

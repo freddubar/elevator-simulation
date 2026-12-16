@@ -82,7 +82,7 @@ elevator_tools/         everything that uses the engine without changing its rul
   comparison.py         each scheduler's figures over several runs (compare --seeds): average and worst wait and total, how often best, paired t-tests
   experiments.py        runs one setting at several values on the same runs, averages each value's figures, finds the breaking point
   charts.py             draws the experiment figures as the README's charts
-  page_shots.py         takes the README's screenshots of the animation page (2.3) in headless Chrome
+  page_shots.py         takes the README's screenshots of the animation page (1.3) in headless Chrome
   animation.py          works out what every time step of a run looks like: elevators, waiting people, counters, events
   animation_page.html   the page that draws those time steps in the browser
   __init__.py           one line

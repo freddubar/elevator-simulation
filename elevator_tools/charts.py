@@ -5,11 +5,8 @@ from dataclasses import replace
 from html import escape
 from pathlib import Path
 
-from elevator.schedulers import scheduler_named
-from elevator.simulation import Config, simulate
-from elevator.traffic import generate
+from elevator.simulation import Config
 from elevator_tools import experiments
-from elevator_tools.comparison import AcrossRuns, across_runs
 from elevator_tools.experiments import Line, Traffic
 from elevator_tools.reports import SCHEDULER_NAMES
 
@@ -53,10 +50,7 @@ def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list
 
 def _main_result_chart(traffics: list[Traffic], config: Config) -> str:
     """Each scheduler's average wait and travel in each pattern, as `compare --seeds` gives them, stacked from zero."""
-    figures: dict[str, list[AcrossRuns]] = {
-        t.pattern: across_runs([[(name, simulate(generate(t.pattern, t.passengers, config.floors, t.duration, seed), config,
-                                                 scheduler_named(name))) for name in SCHEDULER_NAMES] for seed in t.seed_range])
-        for t in traffics}
+    figures = {t.pattern: runs for t, runs in zip(traffics, experiments.schedulers(traffics, config))}
     t, top, height, group = traffics[0], 110, 330, PLOT_WIDTH / len(traffics)
     title = "Average wait and travel time per passenger, by scheduler and traffic pattern"
     parts = _start(540, title, f"Three traffic patterns, {t.passengers} passengers, {config.elevators} elevators; each "

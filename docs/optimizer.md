@@ -1,6 +1,6 @@
 # Could a true optimizer do better?
 
-@@OPTIMIZER INTRO@@
+The reasoning behind the first line of the README's [Next steps](../README.md#7-next-steps): could a scheduler that plans for everyone beat Lowest Added Time, and what do professional systems and research show?
 
 
 Not for each call, as long as each passenger keeps the elevator shown to them, as the brief requires. When a call comes in, everyone who called before already has their elevator, and elevators sweep (keep going one way while they have stops ahead), so the only choice left is which of the 3 elevators takes the new passenger. Lowest Added Time tries all three, replaying each route, and picks the one that adds the least time for the calls made so far, among those that leave no one already assigned behind ([1.1](../README.md#11-lowest-added-time)). A better choice would need to know calls not yet made, which the brief rules out.
