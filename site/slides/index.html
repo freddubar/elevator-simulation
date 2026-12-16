@@ -257,7 +257,7 @@
     <figure class="weight-chart"><figcaption><span class="muted">Fairness</span> Worst wait</figcaption><svg data-measure="worst wait" data-series='{"Morning": [104.8, 92.5, 83.5, 82.2, 96.1, 106.3, 107.1], "Evening": [120.3, 113.3, 113.6, 113.7, 107.1, 113.1, 116.1], "Lunchtime": [119.2, 112.2, 108.3, 98.4, 108.0, 111.6, 106.6]}' data-notes='[{"kind": "point", "pattern": "Morning", "weight": "0.25", "text": "93 instead of 82"}, {"kind": "point", "pattern": "Evening", "weight": "2", "text": "evening: lowest at 2"}]' viewBox="0 0 600 440" role="img" aria-label="Worst wait at each weight, one line per rush"></svg></figure>
   </div>
   <div class="panel-key" id="weight-key"><span class="muted">10 rushes each · weights evenly spaced, not to scale · time steps</span></div>
-  <p class="callout">Weight 1 is kept: <b>the shortest worst wait in the morning and at lunchtime</b>, at almost no cost to the average.</p>
+  <p class="callout">Weight 1 stays my choice: in the morning and at lunchtime it gives <b>the lowest worst wait of all weights</b> (morning: 82 steps, against 93 at weight 0.25), and the average total time is at most 1.2 steps above its lowest.</p>
 </section>
 
 <section>
