@@ -26,7 +26,7 @@ STORY = [
     "Two simpler rules, then all three on the same morning",  # slides 5 and 6 in one (round 15); #187: all three
     # 3. Does it work?
     "In the morning rush, people wait about half as long",
-    "The trade-off: the new caller against everyone already on their way",  # #189: the weight experiment as three charts
+    "A middle weight is best for both: the average and the slowest 1 in 20",  # #189: the weight experiment as charts
     "A rule from the brief: nobody waits forever",
     # 4. How I went about it
     "Every open question in the brief became a written rule", "Making sure I solved the brief's problem",
@@ -199,10 +199,13 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
         ("Efficiency", "Average total time"), ("Fairness", "Slowest 1 in 20")]  # README 4.3's two sides
     assert "the same 10 random runs for each pattern" in readme_part("## 4. Results")
     assert "10 rushes each · weights evenly spaced, not to scale · time steps" in plain(html())
-    shown = slide("The trade-off: the new caller against everyone already on their way")
+    shown = slide("A middle weight is best for both: the average and the slowest 1 in 20")
+    # Fred, 16 Dec: "Don't these graphs show that efficiency and fairness are basically ensured by the same weight of 1. There is
+    # not really a trade off is there?" He chose to retitle the slide; the intro is checked against the charts' figures below.
+    assert "Weight 0 makes both worse in the evening and at lunchtime, and weight 4 or more in every rush; from 0.25 to 2, both stay near their lowest." in shown
     # Fred, 16 Dec: "put again the formula so that it is fresh in people's mind. It should be on top of the slide".
     # Then: "should not used names from the previous example, but general variable names. And use capital letters."
-    assert shown.index("Added Time = New Passenger's Time + Weight × Others' Delay") < shown.index("A low weight favours")
+    assert shown.index("Added Time = New Passenger's Time + Weight × Others' Delay") < shown.index("Weight 0 makes both worse")
     # Then: "Change the conclusion of the slide so that we speak about the slowest in 20 instead of worst wait": he chose
     # "Equal weight, close to best". Checked on the charts' figures: at weight 1, each rush within 2 steps of its lowest on both.
     assert ("Weight 1 stays my choice: everyone's time counts the same, and in every rush the slowest 1 in 20 and the average total "
@@ -210,6 +213,13 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     for measure in ("average total", "p95"):
         for pattern, figures in drawn[measure][0].items():
             assert figures[WEIGHTS.index("1")] - min(figures) <= 2.05, (measure, pattern)
+    # The intro: weight 0 worse in the evening and at lunchtime, 4 or more worse in every rush, than anywhere from 0.25 to 2.
+    for measure in ("average total", "p95"):
+        for pattern, figures in drawn[measure][0].items():
+            middle = figures[WEIGHTS.index("0.25"):WEIGHTS.index("2") + 1]
+            assert min(figures[WEIGHTS.index("4"):]) > max(middle), (measure, pattern)
+            if pattern != "Morning":
+                assert figures[WEIGHTS.index("0")] > max(middle), (measure, pattern)
     assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2"]  # the dial slide's: slide 7 shows the experiment as charts
     # Fred, 15 Dec: "make sure that we actually resurface exactly what we tried and studied": README 4.4's runs and result.
     sky = readme_part("### 4.4 Express elevators and a sky lobby")
