@@ -6,6 +6,8 @@ Read at review (the Standards axis of `code-review`). Judgement calls only; anyt
 
 For each rule in `docs/assumptions.md` or `docs/display-rules.md` that the change adds or touches, name the test that fails when that rule's line of code is broken (removed, reversed, or a constant changed). A rule with no such test is a finding, even when the code is right: in five of seven tickets an independent review broke a rule's code and every test stayed green (boarding by first call, calls made again going first, Nearest Car's fallback, the five-slowest cap, the seed for each traffic pattern).
 
+Logic the animation page works out itself (a sum, a merge, which of several items it shows) is a rule, not how the page is drawn: it gets a Chrome test that records what `draw()` writes, as `drawn_at` in `tests/test_animation_in_browser.py` does. On #193 the label shared by neighbouring crowds was summed in the page, and breaking the sum turned no test red.
+
 ## The rules files and the README say what the code does
 
 Each rule line the change adds or touches, and each README line saying what the code or the tests do, states what they do, checked by running one example or reading the test: the order ties come out in, the exact output format, the defaults, which runs a test covers. On four tickets a rule line reached review saying otherwise ("ties in input order" for code that sorts by first call; ids "p001" for code that pads to the passenger count), and on #92 a README line simplified for the owner said every random building is run again with a sky lobby, where only those with 3 elevators and 4 floors or more are.
