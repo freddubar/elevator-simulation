@@ -19,8 +19,7 @@
 <g><path d="M580,255.0 H591 A4,4 0 0 1 595,259.0 V281.0 A4,4 0 0 1 591,285.0 H569 A4,4 0 0 1 565,281.0 V259.0 A4,4 0 0 1 569,255.0 Z" fill="#171d29" stroke="#ffffff18" stroke-width="4"/>
 <text x="580" y="274.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">0</text>
 </g>
-<circle cx="390" cy="186.66666666666669" r="6.3" fill="#ffe082"/>
-<text x="390" y="190.16666666666669" font-size="8" fill="#10141c" font-weight="700" text-anchor="middle">1</text>
+<text x="390" y="190.67" font-size="11" fill="#e8edf5" font-weight="700" text-anchor="middle">▲1</text>
 <text x="390" y="174.66666666666669" font-size="11" fill="#fff" font-weight="600" text-anchor="middle">Cara → 9</text>
 <text x="447" y="240.66666666666666" font-size="11" fill="#9aa6b8" font-weight="400" text-anchor="end">Anna and Ben → 13</text>
 <path d="M480,320 V340.0 H245 V353" fill="none" stroke="#5b6577" stroke-width="1.5"/>
@@ -55,8 +54,7 @@
 <g opacity="0.45"><path d="M420,615.0 H431 A4,4 0 0 1 435,619.0 V641.0 A4,4 0 0 1 431,645.0 H409 A4,4 0 0 1 405,641.0 V619.0 A4,4 0 0 1 409,615.0 Z" fill="#171d29" stroke="#ffffff18" stroke-width="4"/>
 <text x="420" y="634.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">0</text>
 </g>
-<circle cx="130.7" cy="546.6666666666666" r="6.3" fill="#ffe082"/>
-<text x="130.7" y="550.1666666666666" font-size="8" fill="#10141c" font-weight="700" text-anchor="middle">1</text>
+<text x="130.7" y="550.67" font-size="11" fill="#e8edf5" font-weight="700" text-anchor="middle">▲1</text>
 <text x="130.7" y="534.6666666666666" font-size="11" fill="#fff" font-weight="600" text-anchor="middle">Cara</text>
 <text x="40" y="695" font-size="13" fill="#dde3ee" font-weight="400" text-anchor="start">Cara arrives 8 steps after her call</text>
 <text x="40" y="713" font-size="13" fill="#dde3ee" font-weight="400" text-anchor="start">Anna and Ben each arrive 2 steps later</text>
@@ -89,8 +87,7 @@
 <line x1="770" y1="611.0" x2="770" y2="602.0" stroke="#4fd1c5" stroke-width="2.5"/>
 <path d="M770,597.0 L764,605.0 L776,605.0 Z" fill="#4fd1c5"/>
 </g>
-<circle cx="740.7" cy="546.6666666666666" r="6.3" fill="#ffe082"/>
-<text x="740.7" y="550.1666666666666" font-size="8" fill="#10141c" font-weight="700" text-anchor="middle">1</text>
+<text x="740.7" y="550.67" font-size="11" fill="#e8edf5" font-weight="700" text-anchor="middle">▲1</text>
 <text x="740.7" y="534.6666666666666" font-size="11" fill="#fff" font-weight="600" text-anchor="middle">Cara</text>
 <text x="510" y="695" font-size="13" fill="#dde3ee" font-weight="400" text-anchor="start">Cara arrives 10 steps after her call</text>
 <text x="510" y="713" font-size="13" fill="#dde3ee" font-weight="400" text-anchor="start">Nobody else is on board: 0 steps</text>

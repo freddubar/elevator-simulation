@@ -314,6 +314,8 @@ def test_no_chart_draws_a_horizontal_line_across_its_plot_but_its_axis(charts):
     # in Cara's picture, the floors keep their numbers with no line across (F14).
     # The only long horizontal lines are the x axes; the legend's short swatches are 28 wide.
     cara = ET.parse(ROOT / "docs" / "figures" / "cara-tries.svg").getroot()  # its floors keep their numbers (F14)
+    # and Cara waits as "▲1", as the pages show people waiting (E2), in each of its three parts, with no dot (#201)
+    assert [t.text for t in cara.iter(f"{SVG}text")].count("▲1") == 3 and not cara.findall(f".//{SVG}circle[@fill='#ffe082']")
     for name, svg in [*charts[1].items(), ("cara-tries.svg", cara)]:
         for line in svg.iter(f"{SVG}line"):
             flat = line.get("y1") == line.get("y2") and float(line.get("x2")) - float(line.get("x1")) > 100

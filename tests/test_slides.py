@@ -121,6 +121,13 @@ def test_no_line_runs_across_a_diagram_or_chart_on_the_slides():
     assert [line for line in flat if 'class="lobby"' not in line] == []
 
 
+def test_cara_waits_as_a_count_on_slides_3_and_5_with_no_dot():
+    # Fred, #201: "No need for dots", and "Replace with "▲1"": Cara, going up from floor 6, waits as "▲1" beside her name,
+    # as the animation pages show people waiting (E2).
+    assert html().count('▲1</text><text class="car-text" x="333" y="257">Cara → 9</text>') == 2
+    assert 'class="lobby" cx=' not in html()  # her gold dot, waiting at floor 6 or arrived at 9
+
+
 def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():
     # Rule A4: a floor of travel takes one time step, and so does a stop. E1, from floor 3, stops at 6 and 9 for Cara
     # and at 13 for Anna and Ben; E2, from floor 1, stops at 6 and 9.
