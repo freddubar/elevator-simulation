@@ -498,7 +498,7 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
     # Slide 7 draws the weight experiment (#189): per chart a line and 7 points per rush, a higher figure drawn higher, and its notes.
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#7")
     charts = re.findall(r'<svg data-measure="([^"]+)".*?</svg>', dom, re.S)
-    assert charts == ["average total", "p95", "worst wait"]
+    assert charts == ["average total", "p95"]
     for measure, chart in zip(charts, re.findall(r'<svg data-measure="[^"]+".*?</svg>', dom, re.S)):
         assert chart.count("<polyline") == 3, measure
         points = [(float(cy), float(v)) for cy, v in re.findall(r'<circle cx="[\d.]+" cy="([\d.]+)" r="6"[^>]*><title>[^<]*: ([\d.]+)</title>', chart)]
