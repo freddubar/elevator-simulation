@@ -189,7 +189,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     assert "Weight 1 stays the default: it gives $`\\color{orange}\\text{the shortest worst wait in morning and lunchtime traffic}`$" in (
         ROOT / "README.md").read_text(encoding="utf-8")
     shown = slide("The trade-off: the new caller against everyone already on their way")
-    assert "Weight 1 is kept: the shortest worst wait in the morning and at lunchtime, at almost no cost to the average." in shown
+    assert "Weight 1 stays my choice: in the morning and at lunchtime it gives the lowest worst wait of all weights (morning: 82 steps, against 93 at weight 0.25), and the average total time is at most 1.2 steps above its lowest." in shown
     assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2"]  # the dial slide's: slide 7 shows the experiment as charts
     # Fred, 15 Dec: "make sure that we actually resurface exactly what we tried and studied": README 5.4's runs and result.
     sky = readme_part("### 5.4 Express elevators and a sky lobby")
