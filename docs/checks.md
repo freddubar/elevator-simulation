@@ -52,7 +52,7 @@ All the tests, sorted by what they check; each test is counted once, so the rows
 | **The rules engine**, at random | 9 | [`test_invariants.py`](../tests/test_invariants.py), [`test_served_eventually.py`](../tests/test_served_eventually.py) |
 | **The traffic generator** | 19 | [`test_traffic.py`](../tests/test_traffic.py) |
 | **What is shown**: the command line, tables, charts and animation pages | 95 | [`test_animation_in_browser.py`](../tests/test_animation_in_browser.py), [`test_animation_page.py`](../tests/test_animation_page.py), [`test_charts.py`](../tests/test_charts.py), [`test_command_line.py`](../tests/test_command_line.py), [`test_experiments.py`](../tests/test_experiments.py) |
-| **The README, the slides and the engine's size** | 49 | [`test_readme.py`](../tests/test_readme.py), [`test_slides.py`](../tests/test_slides.py), [`test_size.py`](../tests/test_size.py) |
+| **The README, the slides and the engine's size** | 53 | [`test_readme.py`](../tests/test_readme.py), [`test_slides.py`](../tests/test_slides.py), [`test_size.py`](../tests/test_size.py) |
 
 **The rules engine**, by hand
 

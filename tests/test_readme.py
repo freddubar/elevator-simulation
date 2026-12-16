@@ -122,6 +122,65 @@ def test_the_fairness_weight_section_quotes_its_chart():
         assert label in chart, label
 
 
+def test_the_fairness_section_shows_the_trade_off_between_nearest_car_and_round_robin_first():
+    # Fred, 16 Dec (#209): "I dont think that we have really that trade off with out solution", then asked about Nearest
+    # Car and Round Robin. The brief's trade-off is between the two simpler schedulers; Lowest Added Time beats both on
+    # both; its weight trades the new caller against those already on their way; then what would make a real trade-off.
+    section = readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
+    order = [section.index("**The trade-off shows between the two simpler schedulers.**"),
+             section.index("**What its weight trades is the new caller against the people already on their way**"),
+             section.index("```text\nadded time ="), section.index("(docs/figures/weight-tradeoff.svg)"),
+             section.index("**What would make a real trade-off:**")]
+    assert order == sorted(order)
+    table = section_4_1_table()
+    figure = lambda pattern, name, column: float(table[pattern, name][column])
+    patterns = ("Morning", "Evening", "Lunchtime")
+    for pattern in patterns:  # "In every pattern": Nearest Car the shorter average, Round Robin the shorter worst wait
+        assert figure(pattern, "Nearest Car", "Avg total") < figure(pattern, "Round Robin", "Avg total"), pattern
+        assert figure(pattern, "Round Robin", "Worst wait") < figure(pattern, "Nearest Car", "Worst wait"), pattern
+        for column in ("Avg total", "Worst wait"):  # "Lowest Added Time beats both on both"
+            assert figure(pattern, "Lowest Added Time", column) < min(figure(pattern, other, column) for other in ("Nearest Car", "Round Robin"))
+    morning = {name: table["Morning", name] for name in ("Lowest Added Time", "Nearest Car", "Round Robin")}
+    assert (f"(morning: {morning['Nearest Car']['Avg total']} against {morning['Round Robin']['Avg total']}, and "
+            f"{morning['Round Robin']['Worst wait']} against {morning['Nearest Car']['Worst wait']})") in section
+    assert f"(morning: {morning['Lowest Added Time']['Avg total']} and {morning['Lowest Added Time']['Worst wait']})" in section
+    assert "Lowest Added Time makes that trade-off at every call" not in section and "The trade-off is in the worst wait" not in section
+
+
+def fairest_weight_cost(weights: dict[str, dict[str, tuple[float, float]]]) -> float:
+    """{pattern: {weight: (average total, worst wait)}} → how far above the lowest average total the weight with the
+    shortest worst wait is, in the pattern where that is most."""
+    costs = []
+    for rows in weights.values():
+        fairest = min(rows, key=lambda w: rows[w][1])
+        costs.append(rows[fairest][0] - min(average for average, _ in rows.values()))
+    return max(costs)
+
+
+def test_the_fairest_weight_costs_at_most_2_time_steps_in_the_standard_set_up():
+    # #209: the weight with the shortest worst wait is at most 2 time steps above the lowest average total, read off the chart.
+    chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
+    weights: dict[str, dict[str, list[float]]] = {}
+    for pattern, weight, measure, value in re.findall(r"(Morning|Evening|Lunchtime), weight ([\d.]+): (average total|mean per-run worst wait) ([\d.]+)<", chart):
+        weights.setdefault(pattern, {}).setdefault(weight, [0.0, 0.0])[measure != "average total"] = float(value)
+    assert len(weights) == 3 and all(len(rows) == 7 for rows in weights.values())
+    assert fairest_weight_cost(weights) <= 2
+    assert ("In every pattern the weight with the shortest worst wait is at most 2 time steps above the lowest average total, "
+            "and so it is with 450 passengers or with 2 elevators.") in readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("option", [("--passengers", "450"), ("--elevators", "2")])
+def test_the_fairest_weight_costs_at_most_2_time_steps_in_a_busier_building(option):
+    # #209 (Fred, 16 Dec: "Yes, one sentence"): the same in busier buildings, re-run from 4.3's command.
+    weights = {}
+    for block in command_output("experiment", "weights", *option).split("Traffic: ")[1:]:
+        rows = re.findall(r"^([\d.]+)\s+([\d.]+)\s+[\d.]+\s+[\d.]+\s+([\d.]+)$", block, re.M)
+        weights[block.split(",")[0]] = {w: (float(average), float(worst)) for w, average, worst in rows}
+    assert len(weights) == 3 and fairest_weight_cost(weights) <= 2
+    assert f"`python3 -m elevator experiment weights {' '.join(option)}`" in readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
+
+
 def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_and_concludes_after_the_chart():
     # Fred, 14 Dec (#164): the weight introduced through the formula, shown whole (1.1's line, which fits GitHub's
     # page); the example is Cara's from 1.1; "Weight 1 stays the default" is "a conclusion we draw after the graphs".
