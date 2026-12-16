@@ -101,6 +101,7 @@
   .weight-chart text { font: 28px -apple-system, Helvetica, Arial, sans-serif; fill: #9aa6b8; }
   .weight-chart .note { fill: #fff; font-weight: 700; stroke: #171d29; stroke-width: 7px; paint-order: stroke; }  /* readable over the lines */
   .weight-chart .band { fill: #ffffff12; }
+  .weight-chart .leader { stroke-width: 2; stroke-dasharray: 4 4; }
   .weight-chart .grid { stroke: #ffffff14; } .weight-chart .default { stroke: #ffffff55; stroke-dasharray: 6 6; }
   .panel-key { display: flex; gap: 2em; justify-content: center; color: #dde3ee; }
   .panel-key i { display: inline-block; width: 1.6em; height: 4px; vertical-align: middle; margin-right: 0.4em; }
@@ -447,31 +448,35 @@ const PLOT = { left: 70, right: 570, top: 40, bottom: 390, labels: 428 };
 
 function drawWeightChart(svg) {  // the weight slide: one line per rush, a point per weight, from the README chart's figures; its notes
   const weights = svg.closest("[data-weights]").dataset.weights.split(","), series = JSON.parse(svg.dataset.series);
+  const notes = JSON.parse(svg.dataset.notes), points = notes.filter(n => n.kind === "point");
+  const row = 34, top = PLOT.top + row * points.length;  // a row above the data for each point note, so no note covers a point
   const all = Object.values(series).flat(), lo = Math.floor(Math.min(...all) / 10) * 10, hi = Math.ceil(Math.max(...all) / 10) * 10;
   const x = i => PLOT.left + i * (PLOT.right - PLOT.left) / (weights.length - 1);
-  const y = v => PLOT.top + (hi - v) * (PLOT.bottom - PLOT.top) / (hi - lo);
+  const y = v => top + (hi - v) * (PLOT.bottom - top) / (hi - lo);
   const parts = [];
   for (let v = lo; v <= hi; v += 10) parts.push(`<line class="grid" x1="${PLOT.left}" x2="${PLOT.right}" y1="${y(v)}" y2="${y(v)}"/><text x="${PLOT.left - 12}" y="${y(v) + 8}" text-anchor="end">${v}</text>`);
   weights.forEach((w, i) => parts.push(`<text x="${x(i)}" y="${PLOT.labels}" text-anchor="middle">${w}</text>`));
-  parts.push(`<line class="default" x1="${x(weights.indexOf("1"))}" x2="${x(weights.indexOf("1"))}" y1="${PLOT.top - 10}" y2="${PLOT.bottom}"/>`);
+  parts.push(`<line class="default" x1="${x(weights.indexOf("1"))}" x2="${x(weights.indexOf("1"))}" y1="${top - 10}" y2="${PLOT.bottom}"/>`);
+  const dot = (pattern, i, titled = true) => `<circle cx="${x(i)}" cy="${y(series[pattern][i])}" r="6" fill="${PATTERN_COLOURS[pattern]}">` +
+    (titled ? `<title>${pattern}, weight ${weights[i]}: ${series[pattern][i]}</title>` : "") + "</circle>";
   for (const [pattern, values] of Object.entries(series)) {
-    const colour = PATTERN_COLOURS[pattern];
-    parts.push(`<polyline fill="none" stroke="${colour}" stroke-width="5" data-pattern="${pattern}" points="${values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`);
-    values.forEach((v, i) => parts.push(`<circle cx="${x(i)}" cy="${y(v)}" r="6" fill="${colour}"><title>${pattern}, weight ${weights[i]}: ${v}</title></circle>`));
+    parts.push(`<polyline fill="none" stroke="${PATTERN_COLOURS[pattern]}" stroke-width="5" data-pattern="${pattern}" points="${values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`);
+    values.forEach((v, i) => parts.push(dot(pattern, i)));
   }
   const band = 12;  // how far a band reaches past its first and last weight's points
-  for (const note of JSON.parse(svg.dataset.notes)) {
-    if (note.kind === "band") {  // a light band over a range of weights, its words at its foot, clear of the point notes above
-      const x0 = x(weights.indexOf(note.from)) - band, x1 = x(weights.indexOf(note.to)) + band;
-      parts.unshift(`<rect class="band" x="${x0}" y="${PLOT.top - 10}" width="${x1 - x0}" height="${PLOT.bottom - PLOT.top + 10}" rx="8" data-text="${note.text}"/>`);
-      parts.push(`<text class="note" x="${(x0 + x1) / 2}" y="${PLOT.bottom - 14}" text-anchor="middle">${note.text}</text>`);
-    } else {  // a ring on one rush's point, in that rush's colour, its words above it
-      const i = weights.indexOf(note.weight), cx = x(i), cy = y(series[note.pattern][i]);
-      const anchor = i <= 1 ? "start" : i === weights.length - 1 ? "end" : "middle";  // clear of the axis's numbers
-      parts.push(`<circle class="ring" cx="${cx}" cy="${cy}" r="13" fill="none" stroke="${PATTERN_COLOURS[note.pattern]}" stroke-width="3" data-text="${note.text}"/>`);
-      parts.push(`<text class="note" x="${cx}" y="${Math.max(PLOT.top - 14, cy - 22)}" text-anchor="${anchor}">${note.text}</text>`);
-    }
+  for (const note of notes.filter(n => n.kind === "band")) {  // a light band over a range of weights, its words at its foot
+    const x0 = x(weights.indexOf(note.from)) - band, x1 = x(weights.indexOf(note.to)) + band;
+    parts.unshift(`<rect class="band" x="${x0}" y="${top - 10}" width="${x1 - x0}" height="${PLOT.bottom - top + 10}" rx="8" data-text="${note.text}"/>`);
+    parts.push(`<text class="note" x="${(x0 + x1) / 2}" y="${PLOT.bottom - 14}" text-anchor="middle">${note.text}</text>`);
   }
+  points.forEach((note, k) => {  // its words in a row above the data, a thin line down to a ring on the point, the point on top
+    const i = weights.indexOf(note.weight), cx = x(i), cy = y(series[note.pattern][i]), colour = PATTERN_COLOURS[note.pattern];
+    const words = PLOT.top + row * k + 4, anchor = i <= 1 ? "start" : i === weights.length - 1 ? "end" : "middle";
+    parts.push(`<line class="leader" x1="${cx}" x2="${cx}" y1="${words + 8}" y2="${cy - 13}" stroke="${colour}"/>`);
+    parts.push(`<circle class="ring" cx="${cx}" cy="${cy}" r="13" fill="none" stroke="${colour}" stroke-width="3" data-text="${note.text}"/>`);
+    parts.push(dot(note.pattern, i, false));  // drawn again over any other rush's point at the same spot
+    parts.push(`<text class="note" x="${cx}" y="${words}" text-anchor="${anchor}">${note.text}</text>`);
+  });
   svg.innerHTML = parts.join("");
 }
 

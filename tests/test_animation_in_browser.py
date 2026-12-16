@@ -356,6 +356,11 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
                 ring = re.search(rf'<circle class="ring" cx="([\d.]+)" cy="([\d.]+)"[^>]*stroke="(#[0-9a-f]{{6}})"[^>]*data-text="{note["text"]}"', chart)
                 assert (float(ring.group(1)), float(ring.group(2))) == at[note["pattern"], note["weight"]], note
                 assert ring.group(3) == lines[note["pattern"]], note
+                # its rush's dot is the one on top at that spot, and its words sit above every point, clear of the data
+                on_top = re.findall(rf'<circle cx="{re.escape(ring.group(1))}" cy="([\d.]+)" r="6" fill="(#[0-9a-f]{{6}})"', chart)
+                assert on_top[-1] == (ring.group(2), lines[note["pattern"]]), note
+                words = float(re.search(rf'<text class="note" x="[\d.]+" y="([\d.]+)"[^>]*>{re.escape(note["text"])}</text>', chart).group(1))
+                assert words < min(cy for _, cy in at.values()) - 12, note
     key = re.findall(r'<span><i style="background: rgb\((\d+), (\d+), (\d+)\);"></i>(\w+)</span>', dom)
     assert {p: "#%02x%02x%02x" % (int(r), int(g), int(b)) for r, g, b, p in key} == lines  # the key's colours are the lines' colours
     assert lines == {"Morning": "#7fb3ff", "Evening": "#ff9f68", "Lunchtime": "#c49bff"}  # apart from the schedulers' (E16)
