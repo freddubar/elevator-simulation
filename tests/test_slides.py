@@ -194,10 +194,15 @@ def test_the_rules_slide_counts_who_settled_the_rules_in_the_rules_file():
 
 
 def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publishes():
-    # Fred, 15 Dec (#182): "super super clear", "very tight": two buildings, the room version (E16), frozen at step 255
-    # until a click.
+    # Fred, 15 Dec (#182): "super super clear", "very tight"; #187: "B: whole morning + chart", all three: the room version
+    # (E16), frozen at the start of the morning until a click.
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
     assert frames == ["../room/?room&amp;t=0"]  # #187: the whole morning, from its start, all three rules
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
     assert "python -m elevator compare --pattern morning --out-dir build-site/room" in pages
     assert "mkdir -p _site/room && cp build-site/room/compare.html _site/room/index.html" in pages
+    # Each scheduler keeps one colour: its waiting bar on the results slide is its name and line in the room version.
+    colours = dict(re.findall(r'"([A-Z][a-z]+(?: [A-Z][a-z]+)+)": "(#[0-9a-f]{6})"', re.search(
+        r"const RULE_COLOURS = \{[^}]*\}", (ROOT / "elevator_tools" / "animation_page.html").read_text(encoding="utf-8")).group(0)))
+    bars = dict(re.findall(r'\.bar\[data-scheduler="([\w ]+)"\] \.wait \{ background: (#[0-9a-f]{6}); \}', html()))
+    assert bars == colours == {"Lowest Added Time": "#4fd1c5", "Nearest Car": "#e5c07b", "Round Robin": "#9aa6b8"}

@@ -5,6 +5,8 @@ The page is written through the command line, then opened in headless Chrome, wh
 stands after a few seconds of play. Skipped where no Chrome is installed (GitHub's test machines have one).
 """
 
+import html as html_lib
+import json
 import os
 import re
 import shutil
@@ -157,7 +159,7 @@ def test_following_someone_who_changes_twice_tells_every_ride_in_the_approved_wo
 ROOM_START = 0  # the room version opens at the start of the morning (E16)
 
 
-def test_the_room_version_shows_three_buildings_and_their_race_frozen_and_a_click_plays_the_whole_morning(tmp_path):
+def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_click_plays_the_whole_morning(tmp_path):
     # Fred, 15 Dec (#182): "super super clear", "very tight"; "You press play": it opens frozen, and a click plays it.
     # #187: "B: whole morning + chart": all three rules, the whole morning in about a minute, each one's average wait as a line.
     subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--out-dir", str(tmp_path)],
@@ -170,23 +172,47 @@ def test_the_room_version_shows_three_buildings_and_their_race_frozen_and_a_clic
     assert re.findall(r"<h2[^>]*>([^<]*)</h2>", dom) == ["Lowest Added Time", "Nearest Car", "Round Robin"]
     assert len(set(re.findall(r'<h2 style="color: (rgb\([^)]*\));">', dom))) == 3  # each name in its line's colour in the race
     last = int(re.search(r"/ (\d+)", clock(dom)).group(1))
-    dom, _ = open_in_chrome(page, f"?room&t={last}")  # the end of the morning: the race's labels are the buildings' averages
+    dom, _ = open_in_chrome(page, f"?room&t={last}")  # the end of the morning: the chart's labels are the buildings' averages
     averages = re.findall(r"<span>Average wait so far<b>([\d.]+)</b></span>", dom)
-    assert len(averages) == 3 and re.search(r'<canvas id="race"[^>]*aria-label="Average wait so far: ' + ", ".join(
+    assert len(averages) == 3 and re.search(r'<canvas id="averages"[^>]*aria-label="Average wait so far: ' + ", ".join(
         f"{name} {value}" for name, value in zip(["Lowest Added Time", "Nearest Car", "Round Robin"], averages)) + '"', dom)
+    # The chart as drawn: its title; a line per building in the colour of its name; the labels in the same colours, a line
+    # apart; and each colour on the canvas (E16).
+    drawn = tmp_path / "drawn.html"
+    drawn.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
+      const layout = averagesLayout(lastStep, 1200, 120), names = [...document.querySelectorAll("h2")];
+      const hex = c => "#" + c.match(/\\d+/g).map(n => Number(n).toString(16).padStart(2, "0")).join("");
+      const pixels = document.getElementById("averages").getContext("2d").getImageData(0, 0, 1200, 120).data;
+      const painted = (colour, from, to) => { const [r, g, b] = colour.match(/[0-9a-f]{2}/g).map(h => parseInt(h, 16)); let n = 0;
+        for (let i = 0; i < pixels.length; i += 4) { const x = (i / 4) % 1200;
+          if (x >= from && x < to && pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b) n++; } return n; };
+      document.body.dataset.drawn = JSON.stringify({ title: layout.title,
+        lines: layout.lines.map(l => [l.name, l.colour, l.points.length]), labels: layout.labels.map(l => [l.colour, l.y]),
+        names: names.map(h => [h.textContent, hex(getComputedStyle(h).color)]),
+        lines_painted: layout.lines.map(l => painted(l.colour, 0, 900)), labels_painted: layout.lines.map(l => painted(l.colour, 950, 1200)) });
+    </script></body>"""))
+    dom, _ = open_in_chrome(drawn, f"?room&t={last}", window="1248,900")
+    got = json.loads(html_lib.unescape(re.search(r'data-drawn="([^"]*)"', dom).group(1)))
+    assert got["title"] == "Average wait so far, in time steps"
+    assert [[name, colour] for name, colour, _ in got["lines"]] == got["names"] and all(n > 100 for _, _, n in got["lines"])
+    assert sorted(colour for colour, _ in got["labels"]) == sorted(colour for _, colour in got["names"])
+    ys = sorted(y for _, y in got["labels"])
+    assert all(b - a >= 22 for a, b in zip(ys, ys[1:])), ys  # labels kept apart
+    assert all(n > 50 for n in got["lines_painted"]), got["lines_painted"]  # each line is on the canvas, in its colour
+    assert all(n > 20 for n in got["labels_painted"]), got["labels_painted"]  # and its label, at the line's end
     looks = tmp_path / "looks.html"  # what the room sees, written where the printed page shows it
     looks.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
       const seen = el => getComputedStyle(el).display !== "none";
       document.body.dataset.shown = ["header", ".events", ".follow-line", ".chart"].filter(s => seen(document.querySelector(s))).join(" ");
       document.body.dataset.counts = [...document.querySelector(".counters").children].filter(seen).map(c => c.firstChild.textContent).join("|");
       document.body.dataset.scale = getComputedStyle(document.body).getPropertyValue("--scale").trim();
-      document.body.dataset.tall = String(document.querySelector(".building canvas").clientHeight === innerHeight - 340);
-      document.body.dataset.race = String(seen(document.getElementById("race")));
+      document.body.dataset.tall = String(document.querySelector(".building canvas").clientHeight === innerHeight - 310);
+      document.body.dataset.chart = String(seen(document.getElementById("averages")));
     </script></body>"""))
     dom, _ = open_in_chrome(looks, f"?room&t={ROOM_START}")
     assert 'data-shown=""' in dom  # no header (switch, title, legend, controls), events, follow line or waiting chart
     assert 'data-counts="Waiting|Average wait so far"' in dom and 'data-scale="1.8"' in dom and 'data-tall="true"' in dom
-    assert 'data-race="true"' in dom and 'data-race="false"' in open_in_chrome(looks)[0]  # the race only in the room version
+    assert 'data-chart="true"' in dom and 'data-chart="false"' in open_in_chrome(looks)[0]  # the chart only in the room version
     # Inside the slides, a key pressed in it goes to the slides (it keeps no keys of its own), as a message to the page around it.
     framed = tmp_path / "framed.html"
     framed.write_text(page.read_text(encoding="utf-8").replace("</body>", "<script>dispatchEvent(new KeyboardEvent('keydown', "
