@@ -133,7 +133,7 @@ def test_the_counters_end_line_and_number_of_latest_events_use_the_approved_word
         "arrived": "{arrived} of {total}",
         "end": "Everyone has arrived (step {step}).",
         "event_lines": 6,
-        "averages": "Average wait so far, in time steps",  # the room version's chart (E16, #187)
+        "averages": "Average wait so far this morning, in time steps",  # the room version's chart (E16, #187)
     }
 
 

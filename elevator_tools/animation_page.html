@@ -40,11 +40,11 @@
   /* ?room: the version for a room, the slides (E16): no legend, controls or events; big buildings and counts */
   .room { --scale: 1.8; }  /* how much bigger the room version draws its elevators, dots and labels */
   .room header, .room .events, .room .follow-line, .room .chart { display: none; }
-  .room #stage { padding: 12px; gap: 24px; flex-wrap: nowrap; }
+  .room #stage { padding: 12px; gap: 24px; flex-wrap: nowrap; align-items: flex-start; }  /* each building its own height: stretched, it would measure the stretch */
   .room .building { padding: 18px 22px; gap: 12px; min-width: 0; max-width: none !important; }
-  .room .building h2 { font-size: 30px; }
-  .room .counters { font-size: 20px; gap: 4px 22px; flex-wrap: nowrap; }
-  .room .counters b { font-size: 34px; }
+  .room .building h2 { font-size: clamp(18px, 2vw, 30px); white-space: nowrap; }  /* one line at any slide size */
+  .room .counters { font-size: clamp(13px, 1.4vw, 20px); gap: 4px 1.5vw; flex-wrap: nowrap; }
+  .room .counters b { font-size: clamp(20px, 2.4vw, 34px); }
   .room .counters span:nth-child(n+2):not(:last-child) { display: none; }
   #averages { display: none; }
   .room #averages { display: block; height: 120px; width: calc(100% - 24px); margin: 0 12px; }  /* each scheduler's average wait so far (E16) */
@@ -79,6 +79,9 @@ if (ROOM) document.body.classList.add("room");
 const K = Number(getComputedStyle(document.body).getPropertyValue("--scale")) || 1;  // the room version draws bigger (E16)
 // Each scheduler's colour in the room version: its name and its line in the chart (E16), and its bar on the slides.
 const RULE_COLOURS = { "Lowest Added Time": "#4fd1c5", "Nearest Car": "#e5c07b", "Round Robin": "#9aa6b8" };
+const colourOf = (run, i) => RULE_COLOURS[run.scheduler] || Object.values(RULE_COLOURS)[i % 3];  // other pages: in turn
+// The room version's height around a building's canvas: its name and counts, the page's padding and the chart below.
+const roomAround = b => b.canvas.parentElement.offsetHeight - b.canvas.offsetHeight + 24 + $("averages").offsetHeight + 4;
 const SECONDS_AT_1X = 60;  // a whole run plays in about a minute at the starting speed (E6)
 const WORDS = DATA.words;
 
@@ -103,7 +106,7 @@ function showSet(s) {
     el.className = "building";
     el.style.maxWidth = Math.max(440, 140 + 110 * run.names.length) + "px";
     const h2 = document.createElement("h2"); h2.textContent = run.scheduler;
-    if (ROOM) h2.style.color = RULE_COLOURS[run.scheduler] || "";  // as its line in the chart
+    if (ROOM) h2.style.color = colourOf(run, s.runs.indexOf(run));  // as its line in the chart
     const canvas = document.createElement("canvas");
     const counters = document.createElement("div"); counters.className = "counters";
     const chart = document.createElement("div"); chart.className = "chart";
@@ -135,7 +138,7 @@ function draw(b, clock) {
   const t = Math.min(clock, b.run.steps.length - 1);
   const dpr = devicePixelRatio || 1, W = b.canvas.clientWidth;
   if (W < 100) return;  // hidden, or too narrow for its shafts (the slides moved on): drawn again once it shows
-  const H = ROOM ? Math.max(160, innerHeight - 310)  // the room version: room for the name, the two counts and the chart, never none
+  const H = ROOM ? Math.max(120, innerHeight - roomAround(b))  // the room version: what is left once the rest is laid out, never none
                  : Math.max(320, Math.min(900, innerHeight - 440));  // room for the counters and six events
   if (b.canvas.width !== Math.round(W * dpr) || b.canvas.height !== Math.round(H * dpr)) {
     b.canvas.width = Math.round(W * dpr); b.canvas.height = Math.round(H * dpr); b.canvas.style.height = H + "px";
@@ -348,12 +351,14 @@ let t = 0, playing = false, shown = -1, before = performance.now();
 function averagesLayout(step, W, H) {  // the room version's chart (E16), as plain data: its title, a line and a label per building
   const averages = buildings.map(b => b.run.steps.map(st => st.counters[3]));  // counters[3]: average wait so far, null before anyone boards
   const top = Math.max(10, ...averages.flat().filter(v => v !== null));
-  const span = Math.max(600, step), left = 8, right = 250;  // the first 600 steps, then the whole morning so far
+  const ends = buildings.map((b, i) => averages[i].slice(0, Math.min(step, averages[i].length - 1) + 1).filter(v => v !== null).pop());
+  const right = 20 + Math.max(0, ...buildings.map((b, i) => ends[i] === undefined ? 0 : measure.measureText(`${b.run.scheduler} ${ends[i].toFixed(1)}`).width));
+  const span = Math.max(600, step), left = 8;  // the first 600 steps, then the whole morning so far
   const x = s => left + (s / span) * (W - left - right), y = v => H - 12 - (v / top) * (H - 40);
   const lines = buildings.map((b, i) => {
     const last = Math.min(step, averages[i].length - 1), points = [];
     for (let s = 0; s <= last; s++) if (averages[i][s] !== null) points.push([x(s), y(averages[i][s]), averages[i][s]]);
-    return { name: b.run.scheduler, colour: RULE_COLOURS[b.run.scheduler] || "#fff", points };
+    return { name: b.run.scheduler, colour: colourOf(b.run, i), points };
   });
   const labels = lines.filter(l => l.points.length).map(l => {
     const [px, py, value] = l.points[l.points.length - 1];
@@ -361,16 +366,22 @@ function averagesLayout(step, W, H) {  // the room version's chart (E16), as pla
   });
   labels.sort((a, b) => a.y - b.y);  // the highest line's label first; each next one at least a line below it
   labels.forEach((l, k) => { if (k) l.y = Math.max(l.y, labels[k - 1].y + 22); });
+  for (let k = labels.length - 1; k >= 0; k--) {  // then up from the bottom, so every label stays inside the chart
+    labels[k].y = Math.min(labels[k].y, k === labels.length - 1 ? H - 4 : labels[k + 1].y - 22);
+  }
   const reading = "Average wait so far: " + lines.filter(l => l.points.length)
     .map(l => `${l.name} ${l.points[l.points.length - 1][2].toFixed(1)}`).join(", ");
   return { title: WORDS.averages, lines, labels, reading };
 }
 
-function drawAverages(step) {  // paints averagesLayout on its canvas
+const measure = document.createElement("canvas").getContext("2d");  // the labels' widths, in the font they are drawn in
+measure.font = "700 18px sans-serif";
+
+function drawAverages(step) {  // paints averagesLayout on its canvas; false while hidden, so it is painted once shown
   const canvas = $("averages"), dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
   const layout = averagesLayout(step, W, H);
   canvas.setAttribute("aria-label", layout.reading);
-  if (W < 100) return;  // hidden: drawn again once it shows
+  if (W < 100) return false;  // hidden: painted once it shows
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   }
@@ -386,19 +397,19 @@ function drawAverages(step) {  // paints averagesLayout on its canvas
   }
   ctx.font = "700 18px sans-serif";
   for (const l of layout.labels) { ctx.fillStyle = l.colour; ctx.fillText(l.text, l.x, l.y); }
+  return true;
 }
 
 function render() {
   const step = Math.ceil(t);  // the step being played: during s-1 -> s, step s
-  for (const b of buildings) draw(b, t);
-  if (step !== shown) {
-    if (ROOM) drawAverages(step);
+  if (step !== shown) {  // the counts first: the room version measures them to size its buildings
     for (const b of buildings) { counterText(b, step); followText(b, step); drawChart(b, step); eventLines(b, step); }
     $("clock").textContent = `Time ${step} / ${lastStep}`;
     $("slider").value = step;
     $("end").textContent = step >= lastStep ? WORDS.end.replace("{step}", lastStep) : "";
-    shown = step;
+    shown = ROOM && !drawAverages(step) ? -1 : step;  // a hidden chart is painted on the next frame it shows
   }
+  for (const b of buildings) draw(b, t);
 }
 function stepsPerSecond() { return Math.max(1, lastStep / SECONDS_AT_1X) * Number($("speed").value); }
 function frame(now) {

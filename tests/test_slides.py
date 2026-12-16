@@ -48,7 +48,7 @@ def test_the_slides_tell_the_story_in_its_five_parts_in_order():
     sections = re.findall(r"<section[^>]*>(.*?)</section>", html(), re.S)
     assert [re.search(r"<h[12]>([^<]*)</h[12]>", s).group(1) for s in sections] == STORY
     # Fred, 15 Dec (#187): "dont call my algo mine. Call it Lowest Added Time".
-    assert not re.search(r"\b(?:my rule|mine)\b", plain(html()), re.I)
+    assert not re.search(r"\b(?:my rule|mine)\b", html(), re.I)  # text, titles and labels alike
 
 
 def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
