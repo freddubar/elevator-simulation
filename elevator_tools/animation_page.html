@@ -439,7 +439,10 @@ function render() {
   }
   for (const b of buildings) draw(b, t);
 }
-function stepsPerSecond() { return Math.max(1, lastStep / SECONDS_AT_1X) * Number($("speed").value); }
+const PACE = Number(new URLSearchParams(location.search).get("pace"));  // ?pace=N: N time steps a second at 1x (E6)
+function stepsPerSecond() {
+  return (PACE > 0 ? PACE : Math.max(1, lastStep / SECONDS_AT_1X)) * Number($("speed").value);
+}
 function frame(now) {
   if (playing) {
     t = Math.min(lastStep, t + Math.max(0, now - before) / 1000 * stepsPerSecond());  // a first frame can be stamped early
