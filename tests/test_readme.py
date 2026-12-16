@@ -180,7 +180,13 @@ def test_the_fairest_weight_costs_at_most_2_time_steps_in_a_busier_building(opti
         rows = re.findall(r"^([\d.]+)\s+([\d.]+)\s+[\d.]+\s+[\d.]+\s+([\d.]+)$", block, re.M)
         weights[block.split(",")[0]] = {w: [float(average), float(worst)] for w, average, worst in rows}
     assert len(weights) == 3 and fairest_weight_cost(weights) <= 2
-    assert f"`python3 -m elevator experiment weights {' '.join(option)}`" in readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
+    section = readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
+    assert f"`python3 -m elevator experiment weights {' '.join(option)}`" in section
+    if option == ("--passengers", "450"):  # Fred chose "Add that sentence (Recommended)", 16 Dec: a busy morning favours a lower weight
+        morning = weights["morning"]
+        assert min(morning, key=lambda w: morning[w][0]) == "0"
+        assert (f"With 450 passengers in the morning, weight 0 even has the lowest average total ({morning['0'][0]:.2f} against "
+                f"{morning['1'][0]:.2f} at weight 1), at about the same worst wait ({morning['0'][1]:.1f} against {morning['1'][1]:.1f}).") in section
 
 
 def test_the_fairness_weight_section_opens_with_the_formula_runs_caras_example_and_concludes_after_the_chart():
