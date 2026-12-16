@@ -38,7 +38,10 @@ def readme_as_read(page: str = "README.md") -> str:
     text = (ROOT / page).read_text(encoding="utf-8")
     text = (PAGE_RULE_LINK if page.startswith("docs/") else RULE_LINK).sub(r"\1", text)
     # A figure in a table is bold where it shows its part's fact (#196, bold in place of colour): its cell reads as the figure.
-    text = re.sub(r"^\|.*$", lambda row: re.sub(r"\*\*(\d[^*|]*)\*\*", r"\1", row[0]), text, flags=re.M)
+    def figures(row: re.Match) -> str:  # a whole bold cell ("10 of 10"), or a bold number inside one ("(**28%**)")
+        cells = re.sub(r"(?<=\| )\*\*(\d[^*|]*)\*\*(?= \|)", r"\1", row[0])
+        return re.sub(r"\*\*(−?\d[\d.,]*%?x?)\*\*", r"\1", cells)
+    text = re.sub(r"^\|.*$", figures, text, flags=re.M)
     return COLOUR.sub(lambda match: match[2].replace("\\%", "%").replace("\u00a0", " "), text)
 
 
