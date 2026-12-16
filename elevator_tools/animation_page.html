@@ -47,7 +47,7 @@
   .room .counters b { font-size: clamp(20px, 2.4vw, 34px); }
   .room .counters span:nth-child(n+2):not(:last-child) { display: none; }
   #room-chart { display: none; }
-  .room #room-chart { display: block; height: 120px; width: calc(100% - 24px); margin: 0 12px; }  /* each scheduler's average wait so far, or the followed person's wait (E16) */
+  .room #room-chart { display: block; height: clamp(70px, 18vh, 120px); width: calc(100% - 24px); margin: 0 12px; }  /* each scheduler's average wait so far, or the followed person's wait (E16) */
 </style>
 </head>
 <body>
