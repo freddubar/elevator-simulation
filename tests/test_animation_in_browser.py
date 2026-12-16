@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 5.3), on slide 7
 CHROME = next(
     (
         path
@@ -327,7 +328,7 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
                    "{ clearInterval(walk); document.body.dataset.walked = 'yes'; } else forward(); }, 400);</script></body>"))
     dom, log = open_in_chrome(site / "slides" / "index.html", "#1", seconds=30)
     assert 'data-walked="yes"' in dom and "Uncaught" not in log, re.findall(r"Uncaught[^\n]*", log)
-    # Slide 7 draws the weight study (#189): per chart a line and 7 points per rush, a higher figure drawn higher, and its notes.
+    # Slide 7 draws the weight experiment (#189): per chart a line and 7 points per rush, a higher figure drawn higher, and its notes.
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#7")
     charts = re.findall(r'<svg data-measure="([^"]+)".*?</svg>', dom, re.S)
     assert charts == ["average total", "p95", "worst wait"]
@@ -336,6 +337,28 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
         points = [(float(cy), float(v)) for cy, v in re.findall(r'<circle cx="[\d.]+" cy="([\d.]+)" r="6"[^>]*><title>[^<]*: ([\d.]+)</title>', chart)]
         assert len(points) == 21 and all(a > b for a, va in points for b, vb in points if va < vb), measure
         assert re.findall(r'<text class="note"[^>]*>([^<]*)</text>', chart), measure
+        # Each point in its place: a weight's points share one x, left to right in the weights' order; the dashed line at 1.
+        at = {}  # (pattern, weight): (cx, cy)
+        for cx, cy, pattern, weight in re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="6"[^>]*><title>(\w+), weight ([\d.]+): ', chart):
+            at[pattern, weight] = (float(cx), float(cy))
+        xs = [at["Morning", w][0] for w in WEIGHTS]
+        assert xs == sorted(xs) and all(at[p, w][0] == at["Morning", w][0] for p in ("Evening", "Lunchtime") for w in WEIGHTS)
+        assert float(re.search(r'<line class="default" x1="([\d.]+)"', chart).group(1)) == at["Morning", "1"][0], measure
+        lines = dict(re.findall(r'<polyline[^>]*stroke="(#[0-9a-f]{6})"[^>]*data-pattern="(\w+)"', chart)[i][::-1] for i in range(3))
+        notes = json.loads(html_lib.unescape(re.search(rf'<svg data-measure="{measure}"[^>]*data-notes="([^"]*)"', dom).group(1)))
+        for note in notes:  # a band spans its weights; a ring sits on its point, in its rush's colour
+            if note["kind"] == "band":
+                x0, width = (float(v) for v in re.search(rf'<rect class="band" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*data-text="{note["text"]}"', chart).groups())
+                assert x0 < at["Morning", note["from"]][0] and x0 + width > at["Morning", note["to"]][0], note
+                assert all(x0 < at["Morning", w][0] < x0 + width for w in WEIGHTS[WEIGHTS.index(note["from"]):WEIGHTS.index(note["to"]) + 1])
+                assert not any(x0 < at["Morning", w][0] < x0 + width for w in WEIGHTS if w not in WEIGHTS[WEIGHTS.index(note["from"]):WEIGHTS.index(note["to"]) + 1])
+            else:
+                ring = re.search(rf'<circle class="ring" cx="([\d.]+)" cy="([\d.]+)"[^>]*stroke="(#[0-9a-f]{{6}})"[^>]*data-text="{note["text"]}"', chart)
+                assert (float(ring.group(1)), float(ring.group(2))) == at[note["pattern"], note["weight"]], note
+                assert ring.group(3) == lines[note["pattern"]], note
+    key = re.findall(r'<span><i style="background: rgb\((\d+), (\d+), (\d+)\);"></i>(\w+)</span>', dom)
+    assert {p: "#%02x%02x%02x" % (int(r), int(g), int(b)) for r, g, b, p in key} == lines  # the key's colours are the lines' colours
+    assert lines == {"Morning": "#7fb3ff", "Evening": "#ff9f68", "Lunchtime": "#c49bff"}  # apart from the schedulers' (E16)
 
 
 def test_each_try_on_slide_3_counts_the_time_steps_and_names_every_stop():

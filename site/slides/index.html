@@ -98,7 +98,7 @@
   .weight-chart { margin: 0; background: #171d29; border-radius: 10px; padding: 0.8em; display: flex; flex-direction: column; min-height: 0; }
   .weight-chart figcaption { font-weight: 700; color: #fff; } .weight-chart figcaption .muted { font-weight: 400; margin-right: 0.3em; }
   .weight-chart svg { width: 100%; flex: 1; min-height: 0; }
-  .weight-chart text { font: 26px -apple-system, Helvetica, Arial, sans-serif; fill: #9aa6b8; }
+  .weight-chart text { font: 28px -apple-system, Helvetica, Arial, sans-serif; fill: #9aa6b8; }
   .weight-chart .note { fill: #fff; font-weight: 700; stroke: #171d29; stroke-width: 7px; paint-order: stroke; }  /* readable over the lines */
   .weight-chart .band { fill: #ffffff12; }
   .weight-chart .grid { stroke: #ffffff14; } .weight-chart .default { stroke: #ffffff55; stroke-dasharray: 6 6; }
@@ -251,12 +251,12 @@
 <section>
   <h2>The trade-off: the new caller against everyone already on their way</h2>
   <p class="big">A low weight favours the new caller; a high weight, everyone already on their way. The brief's trade-off: efficiency, a short average, against fairness, nobody left far behind.</p>
-  <div class="weight-charts">
-    <figure class="weight-chart"><figcaption><span class="muted">Efficiency</span> Average total time</figcaption><svg data-measure="average total" data-weights="0,0.25,0.5,1,2,4,8" data-series='{"Morning": [58.33, 58.18, 58.44, 58.69, 59.14, 62.91, 68.14], "Evening": [64.68, 60.7, 59.8, 61.0, 61.71, 64.5, 69.25], "Lunchtime": [61.99, 59.22, 60.48, 59.84, 60.53, 63.88, 67.58]}' data-notes='[{"from": "0.25", "to": "2", "text": "moves less than 2 steps"}, {"pattern": "Morning", "weight": "8", "text": "16% slower"}]' viewBox="0 0 600 380" role="img" aria-label="Average total time at each weight, one line per rush"></svg></figure>
-    <figure class="weight-chart"><figcaption><span class="muted">Fairness</span> Slowest 1 in 20</figcaption><svg data-measure="p95" data-weights="0,0.25,0.5,1,2,4,8" data-series='{"Morning": [58.0, 57.3, 57.5, 58.2, 60.1, 71.0, 82.3], "Evening": [89.8, 76.1, 71.2, 73.2, 74.3, 80.2, 85.3], "Lunchtime": [73.9, 64.0, 66.7, 63.3, 65.8, 75.6, 80.5]}' data-notes='[{"from": "0.25", "to": "2", "text": "lowest from 0.25 to 2"}]' viewBox="0 0 600 380" role="img" aria-label="Wait of the slowest 1 in 20 at each weight, one line per rush"></svg></figure>
-    <figure class="weight-chart"><figcaption><span class="muted">Fairness</span> Worst wait</figcaption><svg data-measure="worst wait" data-weights="0,0.25,0.5,1,2,4,8" data-series='{"Morning": [104.8, 92.5, 83.5, 82.2, 96.1, 106.3, 107.1], "Evening": [120.3, 113.3, 113.6, 113.7, 107.1, 113.1, 116.1], "Lunchtime": [119.2, 112.2, 108.3, 98.4, 108.0, 111.6, 106.6]}' data-notes='[{"pattern": "Morning", "weight": "0.25", "text": "93 instead of 82"}, {"pattern": "Evening", "weight": "2", "text": "evening: lowest at 2"}]' viewBox="0 0 600 380" role="img" aria-label="Worst wait at each weight, one line per rush"></svg></figure>
+  <div class="weight-charts" data-weights="0,0.25,0.5,1,2,4,8">
+    <figure class="weight-chart"><figcaption><span class="muted">Efficiency</span> Average total time</figcaption><svg data-measure="average total" data-series='{"Morning": [58.33, 58.18, 58.44, 58.69, 59.14, 62.91, 68.14], "Evening": [64.68, 60.7, 59.8, 61.0, 61.71, 64.5, 69.25], "Lunchtime": [61.99, 59.22, 60.48, 59.84, 60.53, 63.88, 67.58]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "moves less than 2 steps"}, {"kind": "point", "pattern": "Morning", "weight": "8", "text": "morning: 16% slower"}]' viewBox="0 0 600 440" role="img" aria-label="Average total time at each weight, one line per rush"></svg></figure>
+    <figure class="weight-chart"><figcaption><span class="muted">Fairness</span> Slowest 1 in 20</figcaption><svg data-measure="p95" data-series='{"Morning": [58.0, 57.3, 57.5, 58.2, 60.1, 71.0, 82.3], "Evening": [89.8, 76.1, 71.2, 73.2, 74.3, 80.2, 85.3], "Lunchtime": [73.9, 64.0, 66.7, 63.3, 65.8, 75.6, 80.5]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "lowest from 0.25 to 2"}]' viewBox="0 0 600 440" role="img" aria-label="Wait of the slowest 1 in 20 at each weight, one line per rush"></svg></figure>
+    <figure class="weight-chart"><figcaption><span class="muted">Fairness</span> Worst wait</figcaption><svg data-measure="worst wait" data-series='{"Morning": [104.8, 92.5, 83.5, 82.2, 96.1, 106.3, 107.1], "Evening": [120.3, 113.3, 113.6, 113.7, 107.1, 113.1, 116.1], "Lunchtime": [119.2, 112.2, 108.3, 98.4, 108.0, 111.6, 106.6]}' data-notes='[{"kind": "point", "pattern": "Morning", "weight": "0.25", "text": "93 instead of 82"}, {"kind": "point", "pattern": "Evening", "weight": "2", "text": "evening: lowest at 2"}]' viewBox="0 0 600 440" role="img" aria-label="Worst wait at each weight, one line per rush"></svg></figure>
   </div>
-  <div class="panel-key"><span><i style="background: #7fb3ff"></i>Morning</span><span><i style="background: #ff9f68"></i>Evening</span><span><i style="background: #c49bff"></i>Lunchtime</span><span class="muted">10 rushes each · weights evenly spaced, not to scale · time steps</span></div>
+  <div class="panel-key" id="weight-key"><span class="muted">10 rushes each · weights evenly spaced, not to scale · time steps</span></div>
   <p class="callout">Weight 1 is kept: <b>the shortest worst wait in the morning and at lunchtime</b>, at almost no cost to the average.</p>
 </section>
 
@@ -442,32 +442,44 @@ function backward() { if (step > 0) show(current, step - 1); else if (current > 
 
 const PATTERN_COLOURS = { Morning: "#7fb3ff", Evening: "#ff9f68", Lunchtime: "#c49bff" };  // apart from the schedulers' colours (E16)
 
-function drawWeightChart(svg) {  // the weight slide: one line per rush, a point per weight, from the README chart's figures; notes on points
-  const weights = svg.dataset.weights.split(","), series = JSON.parse(svg.dataset.series), all = Object.values(series).flat();
-  const lo = Math.floor(Math.min(...all) / 10) * 10, hi = Math.ceil(Math.max(...all) / 10) * 10;
-  const x = i => 70 + i * 500 / (weights.length - 1), y = v => 50 + (hi - v) * 260 / (hi - lo);
+// The weight slide's charts, in the svg's own units: the plot's edges, and the weights' labels below it.
+const PLOT = { left: 70, right: 570, top: 40, bottom: 390, labels: 428 };
+
+function drawWeightChart(svg) {  // the weight slide: one line per rush, a point per weight, from the README chart's figures; its notes
+  const weights = svg.closest("[data-weights]").dataset.weights.split(","), series = JSON.parse(svg.dataset.series);
+  const all = Object.values(series).flat(), lo = Math.floor(Math.min(...all) / 10) * 10, hi = Math.ceil(Math.max(...all) / 10) * 10;
+  const x = i => PLOT.left + i * (PLOT.right - PLOT.left) / (weights.length - 1);
+  const y = v => PLOT.top + (hi - v) * (PLOT.bottom - PLOT.top) / (hi - lo);
   const parts = [];
-  for (let v = lo; v <= hi; v += 10) parts.push(`<line class="grid" x1="70" x2="570" y1="${y(v)}" y2="${y(v)}"/><text x="58" y="${y(v) + 7}" text-anchor="end">${v}</text>`);
-  weights.forEach((w, i) => parts.push(`<text x="${x(i)}" y="360" text-anchor="middle">${w}</text>`));
-  parts.push(`<line class="default" x1="${x(weights.indexOf("1"))}" x2="${x(weights.indexOf("1"))}" y1="30" y2="320"/>`);
+  for (let v = lo; v <= hi; v += 10) parts.push(`<line class="grid" x1="${PLOT.left}" x2="${PLOT.right}" y1="${y(v)}" y2="${y(v)}"/><text x="${PLOT.left - 12}" y="${y(v) + 8}" text-anchor="end">${v}</text>`);
+  weights.forEach((w, i) => parts.push(`<text x="${x(i)}" y="${PLOT.labels}" text-anchor="middle">${w}</text>`));
+  parts.push(`<line class="default" x1="${x(weights.indexOf("1"))}" x2="${x(weights.indexOf("1"))}" y1="${PLOT.top - 10}" y2="${PLOT.bottom}"/>`);
   for (const [pattern, values] of Object.entries(series)) {
     const colour = PATTERN_COLOURS[pattern];
-    parts.push(`<polyline fill="none" stroke="${colour}" stroke-width="5" points="${values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`);
+    parts.push(`<polyline fill="none" stroke="${colour}" stroke-width="5" data-pattern="${pattern}" points="${values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`);
     values.forEach((v, i) => parts.push(`<circle cx="${x(i)}" cy="${y(v)}" r="6" fill="${colour}"><title>${pattern}, weight ${weights[i]}: ${v}</title></circle>`));
   }
-  for (const note of JSON.parse(svg.dataset.notes)) {  // a band over a range of weights, or a ring on one point, with its words
-    if (note.from) {
-      const x0 = x(weights.indexOf(note.from)) - 12, x1 = x(weights.indexOf(note.to)) + 12;
-      parts.unshift(`<rect class="band" x="${x0}" y="30" width="${x1 - x0}" height="290" rx="8"/>`);
-      parts.push(`<text class="note" x="${(x0 + x1) / 2}" y="26" text-anchor="middle">${note.text}</text>`);
-      continue;
+  const band = 12;  // how far a band reaches past its first and last weight's points
+  for (const note of JSON.parse(svg.dataset.notes)) {
+    if (note.kind === "band") {  // a light band over a range of weights, its words at its foot, clear of the point notes above
+      const x0 = x(weights.indexOf(note.from)) - band, x1 = x(weights.indexOf(note.to)) + band;
+      parts.unshift(`<rect class="band" x="${x0}" y="${PLOT.top - 10}" width="${x1 - x0}" height="${PLOT.bottom - PLOT.top + 10}" rx="8" data-text="${note.text}"/>`);
+      parts.push(`<text class="note" x="${(x0 + x1) / 2}" y="${PLOT.bottom - 14}" text-anchor="middle">${note.text}</text>`);
+    } else {  // a ring on one rush's point, in that rush's colour, its words above it
+      const i = weights.indexOf(note.weight), cx = x(i), cy = y(series[note.pattern][i]);
+      const anchor = i <= 1 ? "start" : i === weights.length - 1 ? "end" : "middle";  // clear of the axis's numbers
+      parts.push(`<circle class="ring" cx="${cx}" cy="${cy}" r="13" fill="none" stroke="${PATTERN_COLOURS[note.pattern]}" stroke-width="3" data-text="${note.text}"/>`);
+      parts.push(`<text class="note" x="${cx}" y="${Math.max(PLOT.top - 14, cy - 22)}" text-anchor="${anchor}">${note.text}</text>`);
     }
-    const i = weights.indexOf(note.weight), v = series[note.pattern][i], cx = x(i), cy = y(v);
-    const anchor = i <= 1 ? "start" : i === weights.length - 1 ? "end" : "middle";  // clear of the axis's numbers
-    parts.push(`<circle cx="${cx}" cy="${cy}" r="13" fill="none" stroke="#fff" stroke-width="2.5"/>`);
-    parts.push(`<text class="note" x="${cx}" y="${Math.max(26, cy - 22)}" text-anchor="${anchor}">${note.text}</text>`);
   }
   svg.innerHTML = parts.join("");
+}
+
+function drawWeightKey(key) {  // the key under the weight charts, in the lines' colours
+  key.prepend(...Object.entries(PATTERN_COLOURS).map(([pattern, colour]) => {
+    const span = document.createElement("span"), swatch = document.createElement("i");
+    swatch.style.background = colour; span.append(swatch, pattern); return span;
+  }));
 }
 
 document.getElementById("back").onclick = backward;
@@ -480,6 +492,7 @@ addEventListener("keydown", e => { if (["ArrowRight", "PageDown", " ", "ArrowLef
 addEventListener("message", e => { if (e.data && typeof e.data.slideKey === "string") press(e.data.slideKey); });  // keys pressed in the animation
 
 document.querySelectorAll(".weight-chart svg").forEach(drawWeightChart);
+drawWeightKey(document.getElementById("weight-key"));
 const [slide, part] = location.hash.slice(1).split(".");  // #N opens slide N, #N.S at its step S
 show((parseInt(slide, 10) || 1) - 1, parseInt(part, 10) || 0);
 </script>

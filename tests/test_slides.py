@@ -1,6 +1,7 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
-the results bars and the fair middle follow README 5.1 and 5.3, the dial sums Cara's example from 5.3, Pia's waits 2.3,
+the results bars follow README 5.1, the dial sums Cara's example from 5.3, slide 7's three charts draw the figures of
+README 5.3's chart with notes resting on its sentences, Pia's waits 2.3,
 the sky lobby line 5.4, the rules bar and its examples the rules file; the pictures are the README's, published beside them; the animation slide shows the
 room version of the morning comparison, which the site publishes."""
 
@@ -12,7 +13,7 @@ from test_readme import readme_part, section_5_1_table
 
 ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
-WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight study (README 5.3)
+WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 5.3)
 
 # Fred, 15 Dec (#182): five parts, in this order (round 3), each settled in its own round; the shape approved in Chrome
 # (round 12). The backup slides moved to their own deck (#183).
@@ -24,7 +25,7 @@ STORY = [
     "Two simpler rules, then all three on the same morning",  # slides 5 and 6 in one (round 15); #187: all three
     # 3. Does it work?
     "In the morning rush, people wait about half as long",
-    "The trade-off: the new caller against everyone already on their way",  # #189: the weight study as three charts
+    "The trade-off: the new caller against everyone already on their way",  # #189: the weight experiment as three charts
     "A rule from the brief: nobody waits forever",
     # 4. How I went about it
     "Every open question in the brief became a written rule", "Making sure I solved the brief's problem",
@@ -143,8 +144,9 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
                                                  r"at weight 1", weights).groups())
     # Fred, 15 Dec (#189): "bring some graphs that show the study on the weight"; three measures; one slide, notes on the charts.
     chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
+    assert re.findall(r'data-weights="([^"]*)"', html()) == [",".join(WEIGHTS)]  # once, for the three charts
     drawn = {measure: (json.loads(data), json.loads(notes)) for measure, data, notes in re.findall(
-        r'<svg data-measure="([^"]+)" data-weights="0,0.25,0.5,1,2,4,8" data-series=\'([^\']+)\' data-notes=\'([^\']+)\'', html())}
+        r'<svg data-measure="([^"]+)" data-series=\'([^\']+)\' data-notes=\'([^\']+)\'', html())}
     assert sorted(drawn) == ["average total", "p95", "worst wait"]
     for measure, label in (("average total", "average total"), ("p95", "mean per-run P95 wait"), ("worst wait", "mean per-run worst wait")):
         for pattern in ("Morning", "Evening", "Lunchtime"):
@@ -153,17 +155,23 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     notes = {measure: [n["text"] for n in drawn[measure][1]] for measure in drawn}
     assert ("On all three patterns, the lowest average total time and the lowest 95th percentile wait are both at a weight from 0.25 "
             "to 2, and in that range the average total time moves by less than 2 time steps") in weights
-    assert notes["average total"] == ["moves less than 2 steps", f"{round(100 * (heavy / usual - 1))}% slower"]
+    assert notes["average total"] == ["moves less than 2 steps", f"morning: {round(100 * (heavy / usual - 1))}% slower"]
+    assert [(n["kind"], n.get("pattern"), n.get("weight"), n.get("from"), n.get("to")) for m in ("average total", "p95") for n in drawn[m][1]] == [
+        ("band", None, None, "0.25", "2"), ("point", "Morning", "8", None, None), ("band", None, None, "0.25", "2")]  # README 5.3: morning
     assert notes["p95"] == ["lowest from 0.25 to 2"]
     evening = drawn["worst wait"][0]["Evening"]
     assert WEIGHTS[evening.index(min(evening))] == "2"
     assert notes["worst wait"] == [f"{int(lower + 0.5)} instead of {int(default + 0.5)}", "evening: lowest at 2"]  # halves up
-    assert [(n.get("pattern"), n.get("weight")) for n in drawn["worst wait"][1]] == [("Morning", "0.25"), ("Evening", "2")]
+    assert [(n["kind"], n.get("pattern"), n.get("weight")) for n in drawn["worst wait"][1]] == [("point", "Morning", "0.25"), ("point", "Evening", "2")]
+    assert re.findall(r'<figcaption><span class="muted">(\w+)</span> ([^<]+)</figcaption>', html()) == [
+        ("Efficiency", "Average total time"), ("Fairness", "Slowest 1 in 20"), ("Fairness", "Worst wait")]  # README 5.3's two sides
+    assert "the same 10 random traffics for each pattern" in readme_part("## 5. Results")
+    assert "10 rushes each · weights evenly spaced, not to scale · time steps" in plain(html())
     assert "Weight 1 stays the default: it gives $`\\color{orange}\\text{the shortest worst wait in morning and lunchtime traffic}`$" in (
         ROOT / "README.md").read_text(encoding="utf-8")
     shown = slide("The trade-off: the new caller against everyone already on their way")
     assert "Weight 1 is kept: the shortest worst wait in the morning and at lunchtime, at almost no cost to the average." in shown
-    assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2"]  # the dial slide's: slide 7 shows the study as charts
+    assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2"]  # the dial slide's: slide 7 shows the experiment as charts
     pia = readme_part("### 2.3 How Lowest Added Time meets the brief")
     passed, boarded = re.search(r"She waits ([\d,]+) time steps, until the groups stop", pia).group(1), re.search(
         r"having waited (\d+) time steps", pia).group(1)
