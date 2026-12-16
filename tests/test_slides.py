@@ -103,8 +103,8 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
     crowd = readme_part("### 3.1 The brief's rules: they must hold in every run")
     assert "the crowd is made to last 3 times longer" in crowd
     assert "Lowest Added Time passes the crowd test in all 30 buildings; Round Robin fails it in 18, Nearest Car in 2" in crowd
-    assert ("In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, Round Robin breaks this rule in 18, "
-            "Nearest Car in 2, Lowest Added Time in none.") in shown
+    assert ("In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, someone waits longer and longer under "
+            "Round Robin in 18, under Nearest Car in 2, under Lowest Added Time in none.") in shown
     rules = (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
     assert "it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind" in rules and "If every elevator would" in rules
     assert "No overbooking: nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would." in shown
