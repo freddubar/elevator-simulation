@@ -22,17 +22,17 @@ When a change alters traffic, a scheduler or a default, every figure in the READ
 
 Figures set side by side to be compared (on a slide, in a table, in one sentence) come from the same traffics and settings; a footnote saying they differ is not enough. On #86 the call history slide's bars came from seeds 21 to 30 beside slide 5's table from seeds 1 to 10; the review added a grey footnote saying so, and the owner still read it as a mismatch.
 
-## A colour per fact, on the few figures that show it
+## Bold for a part's facts, on the few figures that show them
 
-In each part of the README's Results, each main fact has a colour of its own, in order orange, blue (`dodgerblue`), green (`mediumseagreen`), and the same colour marks the few figures in its table that show that fact (where a chart shows them instead, as in 5.3, in the bullet that quotes the chart; where neither holds them, as in 5.5 since its graphs replaced its tables (#165), beside their words in the bold line): a handful per fact, never a whole column of context. A coloured figure no words of its colour use, coloured words whose figures are nowhere in that colour, or a table coloured throughout is a finding; nothing else is coloured but the key line under the set-up. A made-up example is not a result. GitHub colours text only through its maths, `$`\color{orange}\text{…}`$` (`%` written `\%`), and draws no underline there, so the words are coloured too (Fred, #157: "You color the fact test words in blue and the 2/3 numbers in blue. [...] Overall we dont want too many numbers colored").
+In each part of the README's Results, the main facts and the few figures in its table that show them are in bold: a handful per fact, never a whole column of context. Bold, not colour: GitHub colours text only through its maths, which on its white page gives orange text about 2:1 contrast against the usual 4.5:1, and shows as formula code everywhere else (Fred, #196: "Bold instead of colour", which replaced the colour per fact of #157).
 
 ## Scheduler names are capitalised
 
 Lowest Added Time, Nearest Car and Round Robin are written with capitals wherever a name appears in words, in prose, code comments and test names' readings alike; the command-line values (`lowest-added-time`) stay as they are (Fred, #157). `tests/test_readme.py` checks every file.
 
-## Section 3 checks; Results analyses
+## The checks pass or fail; Results analyses
 
-Section 3 holds checks that pass or fail, each with its test. How far to trust a result (such as more than one run, chance, or traffics kept back from tuning) is analysis of the results, and sits in Results beside the figures it qualifies. On #144 3.2's questions table moved to the end of 5.1 for this (Fred: "they look like analysis iof the statistical significance of the resutls").
+The README's section 5, and its tables on `docs/checks.md`, hold checks that pass or fail, each with its test. How far to trust a result (such as more than one run, chance, or traffics kept back from tuning) is analysis of the results, and sits in Results beside the figures it qualifies. On #144 3.2's questions table moved to the end of 5.1 for this (Fred: "they look like analysis iof the statistical significance of the resutls").
 
 ## An example says everything its figures need
 

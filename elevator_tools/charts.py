@@ -1,5 +1,5 @@
-"""SVG charts of the experiments for the README (display rule F9, docs/display-rules.md): the fairness weight, waits as load
-grows, and README 5.5's two graphs: the breaking point and the elevators needed."""
+"""SVG charts of the experiments for the README (display rule F9, docs/display-rules.md): the main result, the fairness
+weight, waits as load grows, and README 4.5's two graphs: the breaking point and the elevators needed."""
 
 from dataclasses import replace
 from html import escape
@@ -22,7 +22,7 @@ WEIGHT_PANELS = (("Average total time", "average total", "average_total", ".2f")
                  ("Worst wait", "mean per-run worst wait", "worst_wait", ".1f"))
 PERCENTILES = (("P50", "wait_median"), ("P95", "wait_p95"), ("P99", "wait_p99"))
 P95 = PERCENTILES[1]  # the breaking point's percentile (F7)
-README_PATTERN = "morning"  # README 5.5's two graphs show this traffic only (Fred, #165: "No need for too many graphs")
+README_PATTERN = "morning"  # README 4.5's two graphs show this traffic only (Fred, #165: "No need for too many graphs")
 WIDTH, LEFT, PLOT_WIDTH = 960, 104, 790
 HALF_WIDTH, COLUMN_GAP = 370, 70  # the load charts' two columns of panels
 
@@ -32,7 +32,8 @@ Series = dict[str, list[tuple[float, float, str]]]
 
 def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list[Path]:
     """Run the weight and load experiments on the traffics (one per pattern) and write their charts."""
-    charts = {"weight-tradeoff.svg": _weight_chart(experiments.weights(traffics, config), traffics, config)}
+    charts = {"main-result.svg": _main_result_chart(traffics, config),
+              "weight-tradeoff.svg": _weight_chart(experiments.weights(traffics, config), traffics, config)}
     more = replace(config, elevators=config.elevators + MORE_ELEVATORS)
     for traffic, lines, more_lines in zip(traffics, experiments.load(traffics, experiments.LOADS, config),
                                           experiments.load(traffics, experiments.LOADS, more)):
@@ -45,6 +46,40 @@ def write_charts(out_dir: Path, traffics: list[Traffic], config: Config) -> list
     for name, svg in charts.items():
         (out_dir / name).write_text(svg, encoding="utf-8")
     return [out_dir / name for name in charts]
+
+
+def _main_result_chart(traffics: list[Traffic], config: Config) -> str:
+    """Each scheduler's average wait and travel in each pattern, as `compare --seeds` gives them, stacked from zero."""
+    figures = {t.pattern: runs for t, runs in zip(traffics, experiments.schedulers(traffics, config))}
+    t, top, height, group = traffics[0], 110, 330, PLOT_WIDTH / len(traffics)
+    title = "Average wait and travel time per passenger, by scheduler and traffic pattern"
+    parts = _start(540, title, f"Three traffic patterns, {t.passengers} passengers, {config.elevators} elevators; each "
+                   f"bar averages {t.seeds} seeded runs, wait (solid) under travel (pale).", title,
+                   f"{t.passengers} passengers · {config.elevators} elevators · {config.floors} floors · capacity "
+                   f"{config.capacity} · mean figures across {t.seeds} seeded runs")
+    peak = max(f.average_total for runs in figures.values() for f in runs)
+    y_top = -(-peak // 20) * 20  # the next multiple of 20
+    y = lambda value: top + height - value / y_top * height
+    for i in range(int(y_top // 20) + 1):
+        parts += [_line(LEFT, y(i * 20), LEFT + PLOT_WIDTH, y(i * 20), "#ffffff14", 1),
+                  _text(LEFT - 10, y(i * 20) + 4, f"{i * 20}", 10, anchor="end", color=MUTED)]
+    for g, (pattern, runs) in enumerate(figures.items()):
+        parts.append(_text(LEFT + (g + 0.5) * group, top + height + 22, pattern.capitalize(), 13, "bold", "middle"))
+        for b, (f, colour) in enumerate(zip(runs, PALETTE)):
+            x = LEFT + g * group + 28 + b * 70
+            for part, value, base, pale in (("wait", f.average_wait, 0, ""), ("travel", f.average_in_elevator, f.average_wait,
+                                                                                  ' fill-opacity="0.35"')):
+                label = (f"{pattern.capitalize()}, {SCHEDULER_NAMES[f.scheduler]}: average {part} {value:.2f} "
+                         f"(average total {f.average_total:.2f})")
+                parts.append(f'<rect x="{x:.2f}" y="{y(base + value):.2f}" width="56" height="{y(base) - y(base + value):.2f}" '
+                             f'fill="{colour}"{pale} aria-label="{escape(label)}"><title>{escape(label)}</title></rect>')
+            parts += [_text(x + 28, y(f.average_total) - 6, f"{f.average_total:.1f}", 11, anchor="middle"),
+                      _text(x + 28, y(f.average_wait / 2) + 4, f"{f.average_wait:.1f}", 11, "bold", "middle", BACKGROUND)]
+    parts += [_line(LEFT, top + height, LEFT + PLOT_WIDTH, top + height, FLOOR_NUMBER, 1.2, "axis"),
+              _text(25, top + height / 2, "Time steps (lower is better)", 13, anchor="middle", rotate=-90),
+              *_legend(list(SCHEDULER_NAMES.values()), 500, 200),
+              _text(LEFT + 3 * 200 + 20, 505, "Solid: waiting · pale: travelling", 13, color=MUTED)]
+    return "\n".join([*parts, "</g>", "</svg>"])
 
 
 def _weight_chart(lines: list[Line], traffics: list[Traffic], config: Config) -> str:
@@ -89,7 +124,7 @@ def _load_chart(traffic: Traffic, lines_by_elevators: dict[int, dict[str, Line]]
 
 
 def _breaking_point_chart(traffic: Traffic, lines_by_elevators: dict[int, dict[str, Line]]) -> str:
-    """README 5.5's breaking point (Fred, #165): one traffic's P95 row of its load chart, without the other percentiles."""
+    """README 4.5's breaking point (Fred, #165): one traffic's P95 row of its load chart, without the other percentiles."""
     fewer, more = lines_by_elevators
     parts = _start(430, f"95th percentile wait as passengers grow, with {fewer} and {more} elevators — {traffic.pattern} traffic",
                    f"Three schedulers with {fewer} elevators (left) and {more} elevators (right), {traffic.seeds} seeds per load; "
@@ -102,7 +137,7 @@ def _breaking_point_chart(traffic: Traffic, lines_by_elevators: dict[int, dict[s
 
 
 def _elevators_chart(traffic: Traffic, lines: dict[str, Line], config: Config) -> str:
-    """README 5.5's other side of the breaking point (Fred, #165): one traffic's average total with 1 to 6 elevators."""
+    """README 4.5's other side of the breaking point (Fred, #165): one traffic's average total with 1 to 6 elevators."""
     counts = [count for count, _ in next(iter(lines.values()))]
     parts = _start(410, f"Average total time with {min(counts)} to {max(counts)} elevators — {traffic.pattern} traffic",
                    f"Three schedulers with {min(counts)} to {max(counts)} elevators and {traffic.passengers} passengers, "

@@ -121,7 +121,7 @@ def test_summary_has_min_max_and_average_wait_and_total_time():
 
 
 def test_simulation_can_be_called_with_plain_request_tuples_and_default_settings():
-    # The brief's sample as a Python list, with 3 elevators, 60 floors and Round Robin by default.
+    # The brief's sample as a Python list, with 3 elevators, 60 floors and Lowest Added Time by default.
     result = simulate([(0, "passenger1", 1, 51), (0, "passenger2", 1, 37), (10, "passenger3", 20, 1)])
 
     assert result.positions[0] == (1, 1, 1)
