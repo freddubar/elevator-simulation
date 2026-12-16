@@ -92,7 +92,7 @@
   .card h3 { font-size: 1.15em; }
   .rules-bar { display: flex; height: 2.4em; border-radius: 8px; overflow: hidden; font-weight: 600; }
   .rules-bar span { display: flex; align-items: center; padding-left: 0.6em; color: #10141c; white-space: nowrap; }
-  .weight-charts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5vw; flex: 1; min-height: 0; }
+  .weight-charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5vw; flex: 1; min-height: 0; }
   .weight-chart { margin: 0; background: #171d29; border-radius: 10px; padding: 0.8em; display: flex; flex-direction: column; min-height: 0; }
   .weight-chart figcaption { font-weight: 700; color: #fff; } .weight-chart figcaption .muted { font-weight: 400; margin-right: 0.3em; }
   .weight-chart svg { width: 100%; flex: 1; min-height: 0; }
@@ -246,10 +246,9 @@
   <div class="weight-charts" data-weights="0,0.25,0.5,1,2,4,8">
     <figure class="weight-chart"><figcaption><span class="muted">Efficiency</span> Average total time</figcaption><svg data-measure="average total" data-series='{"Morning": [58.33, 58.18, 58.44, 58.69, 59.14, 62.91, 68.14], "Evening": [64.68, 60.7, 59.8, 61.0, 61.71, 64.5, 69.25], "Lunchtime": [61.99, 59.22, 60.48, 59.84, 60.53, 63.88, 67.58]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "moves less than 2 steps"}, {"kind": "point", "pattern": "Morning", "weight": "8", "text": "morning: 16% slower"}]' viewBox="0 0 600 440" role="img" aria-label="Average total time at each weight, one line per rush"></svg></figure>
     <figure class="weight-chart"><figcaption><span class="muted">Fairness</span> Slowest 1 in 20</figcaption><svg data-measure="p95" data-series='{"Morning": [58.0, 57.3, 57.5, 58.2, 60.1, 71.0, 82.3], "Evening": [89.8, 76.1, 71.2, 73.2, 74.3, 80.2, 85.3], "Lunchtime": [73.9, 64.0, 66.7, 63.3, 65.8, 75.6, 80.5]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "lowest from 0.25 to 2"}]' viewBox="0 0 600 440" role="img" aria-label="Wait of the slowest 1 in 20 at each weight, one line per rush"></svg></figure>
-    <figure class="weight-chart"><figcaption><span class="muted">Fairness</span> Worst wait</figcaption><svg data-measure="worst wait" data-series='{"Morning": [104.8, 92.5, 83.5, 82.2, 96.1, 106.3, 107.1], "Evening": [120.3, 113.3, 113.6, 113.7, 107.1, 113.1, 116.1], "Lunchtime": [119.2, 112.2, 108.3, 98.4, 108.0, 111.6, 106.6]}' data-notes='[{"kind": "point", "pattern": "Morning", "weight": "0.25", "text": "93 instead of 82"}, {"kind": "point", "pattern": "Evening", "weight": "2", "text": "evening: lowest at 2"}]' viewBox="0 0 600 440" role="img" aria-label="Worst wait at each weight, one line per rush"></svg></figure>
   </div>
   <div class="panel-key" id="weight-key"><span class="muted">10 rushes each · weights evenly spaced, not to scale · time steps</span></div>
-  <p class="callout">Weight 1 stays my choice: in the morning and at lunchtime it gives <b>the lowest worst wait of all weights</b> (morning: 82 steps, against 93 at weight 0.25), and the average total time is at most 1.2 steps above its lowest.</p>
+  <p class="callout">Weight 1 stays my choice: everyone's time counts the same, and in every rush <b>the slowest 1 in 20 and the average total time both stay within about 2 steps of their lowest</b>.</p>
 </section>
 
 <section>
