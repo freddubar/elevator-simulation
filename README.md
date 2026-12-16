@@ -351,9 +351,9 @@ Average total time under Lowest Added Time against Nearest Car, and how much sho
 
 The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait and worst wait (nobody left far behind).
 
-**The trade-off shows between the two simpler schedulers.** In every pattern, Nearest Car has the shorter average total and Round Robin the shorter worst wait (morning: 82.02 against 86.48, and 125.7 against 151.8): Nearest Car serves most people quickly and a few very late, Round Robin everyone about the same, but later ([4.1](#41-the-three-schedulers-compared)). **Lowest Added Time beats both on both** (morning: 58.69 and 82.2), so it does not sit on that trade-off.
+**The trade-off shows between the two simpler schedulers.** In every pattern, Nearest Car has the shorter average total and Round Robin the shorter worst wait (morning: 82.02 against 86.48, and 125.7 against 151.8): Nearest Car serves most people quickly and a few very late, Round Robin nearly everyone about the same, but later ([4.1](#41-the-three-schedulers-compared)). **Lowest Added Time beats both on both** (morning: 58.69 and 82.2), so it does not sit on that trade-off.
 
-**What its weight trades is the new caller against the people already on their way**, at every call, through the weight in its formula ([1.1](#11-lowest-added-time)):
+**What its weight trades is the new passenger against the people already assigned**, at every call, through the weight in its formula ([1.1](#11-lowest-added-time)):
 
 ```text
 added time = the new passenger's time + weight × (each other passenger's delay, added up)
@@ -506,7 +506,7 @@ Every point of the brief, ✅ where it is delivered, ⚠️ where only partly an
 | ✅ | Bonus: a Nearest Car scheduler | [Other schedulers](#12-the-other-two-schedulers), compared in [Results](#4-results) |
 | ❌ | Bonus: a zone-based scheduler | Not built; in [Next steps](#7-next-steps) |
 | ✅ | Bonus: express elevators that skip floors | [Express elevators and a sky lobby](#44-express-elevators-and-a-sky-lobby): with the same number of elevators, slower in every traffic pattern |
-| ✅ | Bonus: fairness versus efficiency | [Fairness vs efficiency: the fairness weight](#43-fairness-vs-efficiency-the-fairness-weight): the trade-off shows between Nearest Car and Round Robin; Lowest Added Time beats both on both, and its weight trades the new caller against the people already on their way |
+| ✅ | Bonus: fairness versus efficiency | [Fairness vs efficiency: the fairness weight](#43-fairness-vs-efficiency-the-fairness-weight): the trade-off shows between Nearest Car and Round Robin; Lowest Added Time beats both on both, and its weight trades the new passenger against the people already assigned |
 | ✅ | A public GitHub repository with the Python code | This repository |
 | ✅ | A README with how to run it, the time spent, the assumptions and trade-offs, and what I'd improve | [How to run it](#3-how-to-run-it), [Time spent](#6-time-spent), [Assumptions](#2-assumptions-simplifications-and-trade-offs), [Next steps](#7-next-steps) |
 | ✅ | Optional: visualizations or statistics for the presentation | The animation pages written by [`run`](#31-run-one-simulation-run) and [`compare`](#32-compare-the-schedulers-compare) (live link at the top) and the charts in [Results](#4-results) |

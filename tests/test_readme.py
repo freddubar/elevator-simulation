@@ -1,7 +1,9 @@
 """The README's figures that drift as the project grows: how many tests (in all, and of each kind in the table of
 docs/checks.md 5.4), how many rules, the engine's size; 4.3's
-fairness weight part, in order (the formula, Cara's example recalled with 1.1's picture and re-run at three weights, the
-chart, the conclusion), its figures matching the chart; and
+fairness weight part, in order (the trade-off between Nearest Car and Round Robin, its figures 4.1's own (#209), the formula,
+Cara's example recalled with 1.1's picture and re-run at three weights, the
+chart, the conclusion, what would make a real trade-off), its figures matching the chart, and the fairest weight's cost
+in the average total, read off the chart and re-run for the busier buildings it names; and
 the README's order (numbered sections, the brief's checklist last; #196: blocks moved to docs/checks.md,
 docs/statistics.md, docs/commands.md and docs/optimizer.md), with every link inside them leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again), re-run;
@@ -128,7 +130,7 @@ def test_the_fairness_section_shows_the_trade_off_between_nearest_car_and_round_
     # both; its weight trades the new caller against those already on their way; then what would make a real trade-off.
     section = readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
     order = [section.index("**The trade-off shows between the two simpler schedulers.**"),
-             section.index("**What its weight trades is the new caller against the people already on their way**"),
+             section.index("**What its weight trades is the new passenger against the people already assigned**"),
              section.index("```text\nadded time ="), section.index("(docs/figures/weight-tradeoff.svg)"),
              section.index("**What would make a real trade-off:**")]
     assert order == sorted(order)
@@ -147,7 +149,7 @@ def test_the_fairness_section_shows_the_trade_off_between_nearest_car_and_round_
     assert "Lowest Added Time makes that trade-off at every call" not in section and "The trade-off is in the worst wait" not in section
 
 
-def fairest_weight_cost(weights: dict[str, dict[str, tuple[float, float]]]) -> float:
+def fairest_weight_cost(weights: dict[str, dict[str, list[float]]]) -> float:
     """{pattern: {weight: (average total, worst wait)}} → how far above the lowest average total the weight with the
     shortest worst wait is, in the pattern where that is most."""
     costs = []
@@ -172,11 +174,11 @@ def test_the_fairest_weight_costs_at_most_2_time_steps_in_the_standard_set_up():
 @pytest.mark.slow
 @pytest.mark.parametrize("option", [("--passengers", "450"), ("--elevators", "2")])
 def test_the_fairest_weight_costs_at_most_2_time_steps_in_a_busier_building(option):
-    # #209 (Fred, 16 Dec: "Yes, one sentence"): the same in busier buildings, re-run from 4.3's command.
+    # #209 (Fred chose "Yes, one sentence (Recommended)", 16 Dec): the same in busier buildings, re-run from 4.3's commands.
     weights = {}
     for block in command_output("experiment", "weights", *option).split("Traffic: ")[1:]:
         rows = re.findall(r"^([\d.]+)\s+([\d.]+)\s+[\d.]+\s+[\d.]+\s+([\d.]+)$", block, re.M)
-        weights[block.split(",")[0]] = {w: (float(average), float(worst)) for w, average, worst in rows}
+        weights[block.split(",")[0]] = {w: [float(average), float(worst)] for w, average, worst in rows}
     assert len(weights) == 3 and fairest_weight_cost(weights) <= 2
     assert f"`python3 -m elevator experiment weights {' '.join(option)}`" in readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
 
