@@ -5,6 +5,8 @@ The page is written through the command line, then opened in headless Chrome, wh
 stands after a few seconds of play. Skipped where no Chrome is installed (GitHub's test machines have one).
 """
 
+import html as html_lib
+import json
 import os
 import re
 import shutil
@@ -154,30 +156,97 @@ def test_following_someone_who_changes_twice_tells_every_ride_in_the_approved_wo
     }
 
 
-ROOM_START = 255  # the room version's first frame (E16): nobody waiting under Lowest Added Time, 18 under Nearest Car
+ROOM_START = 0  # the room version opens at the start of the morning (E16)
 
 
-def test_the_room_version_shows_the_buildings_frozen_and_a_click_plays_it_at_a_quarter_speed(tmp_path):
+def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_click_plays_the_whole_morning(tmp_path):
     # Fred, 15 Dec (#182): "super super clear", "very tight"; "You press play": it opens frozen, and a click plays it.
-    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--schedulers",
-                    "lowest-added-time,nearest-car", "--out-dir", str(tmp_path)], cwd=ROOT, capture_output=True, text=True, check=True)
+    # #187: "B: whole morning + chart": all three rules, the whole morning in about a minute, each one's average wait as a line.
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--out-dir", str(tmp_path)],
+                   cwd=ROOT, capture_output=True, text=True, check=True)
     page = tmp_path / "compare.html"
     dom, log = open_in_chrome(page, f"?room&t={ROOM_START}")
     assert "Uncaught" not in log and '<body class="room">' in dom
     assert "Uncaught" not in open_in_chrome(page, f"?room&t={ROOM_START}", window="600,120")[1]  # a window too short to draw in
     assert clock(dom).startswith(f"Time {ROOM_START} / ")
-    assert re.findall(r"<span>Waiting<b>(\d+)</b></span>", dom) == ["0", "18"]
+    assert re.findall(r"<h2[^>]*>([^<]*)</h2>", dom) == ["Lowest Added Time", "Nearest Car", "Round Robin"]
+    assert len(set(re.findall(r'<h2 style="color: (rgb\([^)]*\));">', dom))) == 3  # each name in its line's colour in the race
+    last = int(re.search(r"/ (\d+)", clock(dom)).group(1))
+    dom, _ = open_in_chrome(page, f"?room&t={last}")  # the end of the morning: the chart's labels are the buildings' averages
+    averages = re.findall(r"<span>Average wait so far<b>([\d.]+)</b></span>", dom)
+    assert len(averages) == 3 and re.search(r'<canvas id="averages"[^>]*aria-label="Average wait so far: ' + ", ".join(
+        f"{name} {value}" for name, value in zip(["Lowest Added Time", "Nearest Car", "Round Robin"], averages)) + '"', dom)
+    # The chart as drawn: its title; a line per building in the colour of its name; the labels in the same colours, a line
+    # apart; and each colour on the canvas (E16).
+    drawn = tmp_path / "drawn.html"
+    drawn.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
+      const layout = averagesLayout(lastStep, 1200, 120), names = [...document.querySelectorAll("h2")];
+      const hex = c => "#" + c.match(/\\d+/g).map(n => Number(n).toString(16).padStart(2, "0")).join("");
+      const pixels = document.getElementById("averages").getContext("2d").getImageData(0, 0, 1200, 120).data;
+      const painted = (colour, from, to) => { const [r, g, b] = colour.match(/[0-9a-f]{2}/g).map(h => parseInt(h, 16)); let n = 0;
+        for (let i = 0; i < pixels.length; i += 4) { const x = (i / 4) % 1200;
+          if (x >= from && x < to && pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b) n++; } return n; };
+      document.body.dataset.drawn = JSON.stringify({ title: layout.title,
+        lines: layout.lines.map(l => [l.name, l.colour, l.points.length]), labels: layout.labels.map(l => [l.colour, l.y]),
+        names: names.map(h => [h.textContent, hex(getComputedStyle(h).color)]),
+        lines_painted: layout.lines.map(l => painted(l.colour, 0, 900)), labels_painted: layout.lines.map(l => painted(l.colour, 950, 1200)) });
+    </script></body>"""))
+    dom, _ = open_in_chrome(drawn, f"?room&t={last}", window="1248,900")
+    got = json.loads(html_lib.unescape(re.search(r'data-drawn="([^"]*)"', dom).group(1)))
+    assert got["title"] == "Average wait so far this morning, in time steps"
+    assert [[name, colour] for name, colour, _ in got["lines"]] == got["names"] and all(n > 100 for _, _, n in got["lines"])
+    assert sorted(colour for colour, _ in got["labels"]) == sorted(colour for _, colour in got["names"])
+    # The labels a line apart and inside the chart at every moment, the start included, where all three averages are near 0.
+    places = tmp_path / "places.html"
+    places.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
+      document.body.dataset.places = JSON.stringify([20, 40, 100, 400, lastStep].map(s => averagesLayout(s, 1200, 120).labels.map(l => l.y)));
+    </script></body>"""))
+    for ys in json.loads(html_lib.unescape(re.search(r'data-places="([^"]*)"', open_in_chrome(places, "?room")[0]).group(1))):
+        ys = sorted(ys)
+        assert all(b - a >= 22 for a, b in zip(ys, ys[1:])) and all(18 < y <= 118 for y in ys), ys
+    # On a slide-sized window, once people have boarded, every count stays on one line and the chart stays in the window.
+    fits = tmp_path / "fits.html"
+    fits.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
+      document.body.dataset.fits = String(document.documentElement.scrollHeight <= innerHeight &&
+        [...document.querySelectorAll(".counters span")].every(c => c.getClientRects().length <= 1 && c.offsetHeight < 50));
+    </script></body>"""))
+    for window in ("1126,530", "1024,500", "900,560", "1800,820"):
+        assert 'data-fits="true"' in open_in_chrome(fits, "?room&t=400", window=window)[0], window
+    # Hidden while it plays on, then shown again: the chart is drawn for the moment shown, not left on an old one.
+    again = tmp_path / "again.html"
+    again.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
+      const chart = document.getElementById("averages");
+      chart.style.display = "none"; chart.style.width = "600px"; t = 300; render(); t = lastStep; render();
+      chart.style.display = ""; render();
+      document.body.dataset.again = String(chart.width === Math.round(chart.clientWidth * devicePixelRatio));
+    </script></body>"""))
+    assert 'data-again="true"' in open_in_chrome(again, "?room")[0]
+    # Another page in the room version: its buildings take the colours in turn, and each label fits in the chart.
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--sky-lobby", "30", "--elevators", "6",
+                    "--out-dir", str(tmp_path / "sky")], cwd=ROOT, capture_output=True, text=True, check=True)
+    sky = tmp_path / "sky" / "fits.html"
+    sky.write_text((tmp_path / "sky" / "sky-lobby.html").read_text(encoding="utf-8").replace("</body>", """<script>
+      const layout = averagesLayout(lastStep, 1200, 120);
+      document.body.dataset.sky = JSON.stringify({ colours: layout.lines.map(l => l.colour),
+        fit: layout.labels.every(l => l.x + measure.measureText(l.text).width <= 1200) });
+    </script></body>"""))
+    other = json.loads(html_lib.unescape(re.search(r'data-sky="([^"]*)"', open_in_chrome(sky, "?room")[0]).group(1)))
+    assert other == {"colours": ["#4fd1c5", "#e5c07b"], "fit": True}, other
+    assert all(n > 50 for n in got["lines_painted"]), got["lines_painted"]  # each line is on the canvas, in its colour
+    assert all(n > 20 for n in got["labels_painted"]), got["labels_painted"]  # and its label, at the line's end
     looks = tmp_path / "looks.html"  # what the room sees, written where the printed page shows it
     looks.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
       const seen = el => getComputedStyle(el).display !== "none";
       document.body.dataset.shown = ["header", ".events", ".follow-line", ".chart"].filter(s => seen(document.querySelector(s))).join(" ");
       document.body.dataset.counts = [...document.querySelector(".counters").children].filter(seen).map(c => c.firstChild.textContent).join("|");
       document.body.dataset.scale = getComputedStyle(document.body).getPropertyValue("--scale").trim();
-      document.body.dataset.tall = String(document.querySelector(".building canvas").clientHeight === innerHeight - 170);
+      document.body.dataset.tall = String(document.querySelector(".building canvas").clientHeight > innerHeight / 2);
+      document.body.dataset.chart = String(seen(document.getElementById("averages")));
     </script></body>"""))
     dom, _ = open_in_chrome(looks, f"?room&t={ROOM_START}")
     assert 'data-shown=""' in dom  # no header (switch, title, legend, controls), events, follow line or waiting chart
     assert 'data-counts="Waiting|Average wait so far"' in dom and 'data-scale="1.8"' in dom and 'data-tall="true"' in dom
+    assert 'data-chart="true"' in dom and 'data-chart="false"' in open_in_chrome(looks)[0]  # the chart only in the room version
     # Inside the slides, a key pressed in it goes to the slides (it keeps no keys of its own), as a message to the page around it.
     framed = tmp_path / "framed.html"
     framed.write_text(page.read_text(encoding="utf-8").replace("</body>", "<script>dispatchEvent(new KeyboardEvent('keydown', "
@@ -192,7 +261,7 @@ def test_the_room_version_shows_the_buildings_frozen_and_a_click_plays_it_at_a_q
                        "document.body.dataset.speed = document.getElementById('speed').value;</script></body>"))
     dom, _ = open_in_chrome(clicked, f"?room&t={ROOM_START}", seconds=3)
     assert re.search(r'id="play">⏸ Pause<', dom)  # playing (headless Chrome hardly moves the clock on)
-    assert 'data-speed="0.125"' in dom  # an eighth of the usual speed (E6), slow enough to watch
+    assert 'data-speed="1"' in dom  # the usual speed (E6): the whole morning in about a minute
 
 
 def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_takes_its_keys(tmp_path):

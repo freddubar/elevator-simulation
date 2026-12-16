@@ -73,7 +73,9 @@
   .bar span { height: 1.6em; display: flex; align-items: center; padding-left: 0.4em; font-weight: 600; width: calc(var(--v) / 90 * 82%); }  /* 90 time steps: past the longest bar, Round Robin's 55.19 + 31.29 */
   .bar .wait { background: #e5c07b; color: #10141c; border-radius: 0 5px 5px 0; }
   .bar .ride { background: #4fd1c540; border-radius: 5px 0 0 5px; }
-  .bar[data-scheduler="Lowest Added Time"] .wait { background: #4fd1c5; }
+  .bar[data-scheduler="Lowest Added Time"] .wait { background: #4fd1c5; }  /* each scheduler's colour, as in the room version (E16) */
+  .bar[data-scheduler="Nearest Car"] .wait { background: #e5c07b; }
+  .bar[data-scheduler="Round Robin"] .wait { background: #9aa6b8; }
   section:has([data-step="1"].on) .time-4 { display: none; }  /* the Pia slide: time 4, then time 22 */
   section:has([data-step="3"].on) .before-live { display: none; }  /* the simpler rules: their example, then the live morning */
   section:has([data-step="2"].on) .pick.nearest { display: none; }
@@ -152,7 +154,7 @@
 </section>
 
 <section>
-  <h2>My rule: pick the elevator that adds the least time for everyone</h2>
+  <h2>Lowest Added Time: pick the elevator that adds the least time for everyone</h2>
   <p>It plays each elevator's route forward with the new person on board, and counts how much later everyone arrives, the new person included.</p>
   <div class="row">
     <svg class="diagram try-none" id="diagram" viewBox="0 0 400 420" role="img" aria-label="Two elevators: E1 at floor 3 going up with Anna and Ben, E2 idle at floor 1, and Cara calling at floor 6 for floor 9">
@@ -188,7 +190,7 @@
 </section>
 
 <section>
-  <h2>Two simpler rules, then the same morning under mine and Nearest Car</h2>
+  <h2>Two simpler rules, then all three on the same morning</h2>
   <div class="row before-live">
     <svg class="diagram simple" viewBox="0 0 400 420" role="img" aria-label="Cara calls at floor 6 for floor 9; E1 is at floor 3 going up with Anna and Ben; E2 is idle at floor 1">
       <g stroke="#ffffff14">
@@ -212,14 +214,14 @@
     </div>
   </div>
   <p class="key" data-step="3">Dot: people waiting for that elevator &nbsp;·&nbsp; Square: an elevator, with the number of people inside &nbsp;·&nbsp; Waits in time steps (one floor = one step)</p>
-  <div class="frame" data-step="3"><iframe data-src="../room/?room&amp;t=255" title="Lowest Added Time and Nearest Car replaying the same morning"></iframe></div>
+  <div class="frame" data-step="3"><iframe data-src="../room/?room&amp;t=0" title="Lowest Added Time, Nearest Car and Round Robin replaying the same morning"></iframe></div>
 </section>
 
 <section>
   <h2>In the morning rush, people wait about half as long</h2>
-  <div class="key"><span><i style="background: #4fd1c540"></i>riding</span><span><i style="background: #4fd1c5"></i><i style="background: #e5c07b"></i>waiting</span><span>average per person, time steps</span></div>
+  <div class="key"><span><i style="background: #4fd1c540"></i>riding</span><span><i style="background: #4fd1c5"></i><i style="background: #e5c07b"></i><i style="background: #9aa6b8"></i>waiting</span><span>average per person, time steps</span></div>
   <div class="bars big">
-    <span>My rule</span>
+    <span>Lowest Added Time</span>
     <div class="bar" data-pattern="Morning" data-scheduler="Lowest Added Time"><span class="ride" style="--v: 31.96"></span><span class="wait" style="--v: 26.74">about 27</span></div>
     <span>Nearest Car</span>
     <div class="bar" data-pattern="Morning" data-scheduler="Nearest Car"><span class="ride" style="--v: 31.75"></span><span class="wait" style="--v: 50.27">about 50</span></div>
@@ -227,7 +229,7 @@
     <div class="bar" data-pattern="Morning" data-scheduler="Round Robin"><span class="ride" style="--v: 31.29"></span><span class="wait" style="--v: 55.19">about 55</span></div>
   </div>
   <p class="callout">The time in the elevator is the same: <b>the whole gain is in the wait.</b></p>
-  <p class="callout">Same people under all three rules, 150 random rush periods (50 mornings, 50 evenings, 50 lunchtimes): <b>my rule was best in all 150</b>, like a coin landing heads 150 times in a row.</p>
+  <p class="callout">Same people under all three rules, 150 random rush periods (50 mornings, 50 evenings, 50 lunchtimes): <b>Lowest Added Time was best in all 150</b>, like a coin landing heads 150 times in a row.</p>
   <div class="card rush small">
     <p>One rush: 300 people calling at random over 1,800 time steps, in a 60-floor building with 3 elevators of 10.</p>
     <p>Morning: about 80% start at floor 1, going up. Evening: most go down to floor 1. Lunchtime: out to lunch, then back.</p>
@@ -254,9 +256,9 @@
     <div class="side">
       <p>A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3. 2 elevators of 4 people.</p>
       <div class="stat"><b>1,008</b><span>time steps Pia waits under Round Robin (left), until the crowd stops: full elevators pass her again and again</span></div>
-      <div class="stat"><b>21</b><span>under my rule (right): no newcomer is sent to her elevator to take her seat</span></div>
+      <div class="stat"><b>21</b><span>under Lowest Added Time (right): no newcomer is sent to her elevator to take her seat</span></div>
       <p class="small time-4">Time 4: in both, the two elevators leave floor 2 full and pass Pia. Next: time 22.</p>
-      <p class="small" data-step="1">Time 22: under Round Robin she has just been left behind again; under my rule she has got on E1.</p>
+      <p class="small" data-step="1">Time 22: under Round Robin she has just been left behind again; under Lowest Added Time she has got on E1.</p>
       <p class="big"><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would.</p>
       <p class="muted small">With a single elevator no rule can help her. Watch it: <a href="https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia">freddubar.github.io/elevator-simulation/passed-over</a></p>
     </div>
@@ -327,7 +329,7 @@
     </svg>
     <div class="side big">
       <p>The brief's bonus: express elevators. One layout: a sky lobby at floor 30, with a third of the elevators each <b class="lobby">express</b> (floors 1 and 30), <b>low</b> (1 to 29) and <b class="accent">high</b> (30 to 60).</p>
-      <p>Tried with 3 and with 6 elevators, in all three rushes, 10 rushes each, under my rule.</p>
+      <p>Tried with 3 and with 6 elevators, in all three rushes, 10 rushes each, under Lowest Added Time.</p>
       <p class="callout">First result: <b>slower in every case</b>: about a third with 3 elevators, 12–18% with 6.</p>
       <p>Not explored: other floors for the sky lobby, other splits of the elevators, and real speeds. Every floor takes the same time here, so a long express run gains nothing.</p>
       <p>Real towers build sky lobbies for floor space (<a href="https://en.wikipedia.org/wiki/Sky_lobby">Wikipedia: Sky lobby</a>).</p>

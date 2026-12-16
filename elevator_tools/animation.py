@@ -18,6 +18,7 @@ WORDS = {
     "arrived": "{arrived} of {total}",
     "end": "Everyone has arrived (step {step}).",
     "event_lines": 6,
+    "averages": "Average wait so far this morning, in time steps",  # the room version's chart of each scheduler's average (E16)
     "follow": {  # the line for the person being followed, by part of their trip (E10)
         "before": "{p}: calls at step {called} from floor {origin}, going to floor {destination}",
         "waiting": "{p}: called at {called} from floor {origin}, waiting for {elevator}",
