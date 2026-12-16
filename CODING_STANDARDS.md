@@ -10,6 +10,10 @@ For each rule in `docs/assumptions.md` or `docs/display-rules.md` that the chang
 
 Each rule line the change adds or touches, and each README line saying what the code or the tests do, states what they do, checked by running one example or reading the test: the order ties come out in, the exact output format, the defaults, which runs a test covers. On four tickets a rule line reached review saying otherwise ("ties in input order" for code that sorts by first call; ids "p001" for code that pads to the passenger count), and on #92 a README line simplified for the owner said every random building is run again with a sky lobby, where only those with 3 elevators and 4 floors or more are.
 
+## The owner's reasons are his own words
+
+A reason the rules files, the README or a slide give as Fred's (a Settled-by or Why cell, a "Fred chose …" line) quotes his words from the ticket, its comments or the effort's checkpoint. An option offered and not picked is written as "offered and not chosen", with no reason. On #195 the Why cell said 4 steps a second "was turned down as too brisk to point at each moment" when he had only clicked 2 steps a second; the spec review caught it as a hypothesis.
+
 ## README results match the commands
 
 When a change alters traffic, a scheduler or a default, every figure in the README's Results section, and every line that quotes or compares one (a part's bold answer line, its bullets, the Main findings), is re-derived from the command its "How it was run" line names, for every traffic pattern the line covers. On #40 two Reading lines overstated the numbers: "still well under the other two" for 229 against 279, and "less sharply" for a round-robin jump as large as the morning's.
