@@ -94,8 +94,8 @@ def write_animation_page(path: Path, sets: list[PageSet], legend: str, config: C
     up, people going down, how many of them were left behind], counters [waiting, in the elevators, arrived,
     average wait so far or None], events [passenger, line], calls [floors where someone made their first call: each
     lights up], left [[elevator index, floor, index of the elevator their new call is given] where someone was left
-    behind by a full elevator: each flashes red, with an arrow to the new door]. Each run also holds every passenger's
-    trip for the Follow box: [origin, destination, [[step called, elevator index], ...], step boarded, step arrived].
+    behind by a full elevator: each flashes red, with an arrow to the new door when it is another elevator]. Each run
+    also holds every passenger's trip for the Follow box: [origin, destination, [[step called, elevator index], ...], step boarded, step arrived].
     """
     data = {
         "legend": legend,
@@ -142,12 +142,15 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
     for event in result.events:
         events_by_time.setdefault(event.time, []).append(event)
 
-    # Where each passenger's rides end, in order: someone waiting goes the way their next ride goes (E2), which for
-    # someone who changes can differ from their whole trip's (10 -> 45 with a sky lobby at 30 first rides down to 1).
-    ride_ends: dict[str, list[int]] = {}
+    # Each passenger's rides, [[elevator index, step on, step off, floor off], ...]: someone waiting goes the way their
+    # next ride goes (E2), which for someone who changes can differ from their whole trip's (10 -> 45 with a sky lobby
+    # at 30 first rides down to 1); the Follow box gets them for someone who changes (E13).
+    rides: dict[str, list] = {}
     for event in result.events:
-        if event.kind in ("changed", "arrived"):
-            ride_ends.setdefault(event.passenger, []).append(event.floor)
+        if event.kind == "boarded":
+            rides.setdefault(event.passenger, []).append([index[event.elevator], event.time])
+        elif event.kind in ("changed", "arrived"):
+            rides[event.passenger][-1] += [event.time, event.floor]
     rides_taken: dict[str, int] = {}
     waiting: dict[str, tuple[int, int]] = {}  # passenger -> (elevator index, floor), until they board (E2)
     was_left: set[str] = set()  # left behind at least once, until they board (E12)
@@ -172,7 +175,7 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
                 again = p in first_call
                 first_call.setdefault(p, t)
                 waiting[p] = (i, floor)
-                if not again:  # a first call flashes at that floor in every building alike (E9)
+                if not again:  # a first call lights that floor's mark in every building alike (E9)
                     calls.add(floor)
                 lines.append([p, f"{p} called {'again ' if again else ''}at floor {floor}, given {event.elevator}"])
                 if p in just_left:  # the red flash's arrow points to the door of the elevator this call is given (E12)
@@ -209,7 +212,7 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
         groups: dict[tuple[int, int], list[int]] = {}  # (elevator, floor) -> [going up, going down, of them left behind]
         for p, (i, floor) in waiting.items():
             group = groups.setdefault((i, floor), [0, 0, 0])
-            group[0 if ride_ends[p][rides_taken.get(p, 0)] > floor else 1] += 1
+            group[0 if rides[p][rides_taken.get(p, 0)][3] > floor else 1] += 1
             group[2] += p in was_left
         steps.append({
             "elevators": [
@@ -226,14 +229,9 @@ def _run_data(name: str, result: SimulationResult, building: Config) -> dict:
         p: [record.origin, record.destination, [], record.boarded, record.arrived]
         for p, record in result.passengers.items()
     }
-    rides: dict[str, list] = {}  # someone who changes: [[elevator index, step on, step off, floor off], ...] (E13)
     for event in result.events:
         if event.kind == "assigned":  # the first call, each call made again after being left behind, a change
             trips[event.passenger][2].append([event.time, index[event.elevator]])
-        elif event.kind == "boarded":
-            rides.setdefault(event.passenger, []).append([index[event.elevator], event.time])
-        elif event.kind in ("changed", "arrived"):
-            rides[event.passenger][-1] += [event.time, event.floor]
     for p, trip in rides.items():
         if len(trip) > 1:
             trips[p].append(trip)

@@ -158,15 +158,18 @@ function draw(b, clock) {
   const base = Math.floor(t), frac = t - base, from = stepOf(b.run, base), to = stepOf(b.run, base + 1);
   const now = frac > 0 ? to : from;
 
-  // At a first call, that floor's short line at the left edge lights up white and fades over about a second, or two
-  // steps when a step lasts longer than half a second; a new call there lights it again, so a floor never shows more
-  // than one mark, and a mark never grows over the next floor (E9).
+  // Call marks and red flashes fade over about a second of play, or two steps when a step lasts longer than half a
+  // second; paused, they stay as they are. fading(kind, draw) hands each one still showing, newest first, and how far it
+  // has faded, from 0 to 1 (the page's clock: they keep fading after this building's run is over).
   const life = Math.max(stepsPerSecond(), 2);  // in steps
-  const lit = new Map();  // floor -> how far its latest first call has faded, from 0 to 1
-  for (let s = Math.ceil(clock); s >= 0 && clock - (s - 1) < life; s--) {  // the page's clock: marks keep fading
-    if (s > b.run.steps.length - 1) continue;                               // after this building's run is over
-    for (const floor of b.run.steps[s].calls) if (!lit.has(floor)) lit.set(floor, (clock - (s - 1)) / life);  // the newest
-  }
+  const fading = (kind, drawIt) => {
+    for (let s = Math.min(Math.ceil(clock), b.run.steps.length - 1); s >= 0 && clock - (s - 1) < life; s--)
+      for (const item of b.run.steps[s][kind]) drawIt(item, (clock - (s - 1)) / life);
+  };
+  // At a first call, that floor's short line in the call marks' column lights up white; a new call there lights it again,
+  // so a floor never shows more than one mark, and a mark never grows over the next floor (E9).
+  const lit = new Map();  // floor -> how far its newest first call has faded
+  fading("calls", (floor, age) => { if (!lit.has(floor)) lit.set(floor, age); });
   for (const [floor, age] of lit) {
     ctx.fillStyle = `rgba(255,255,255,${(1 - age).toFixed(2)})`; ctx.shadowColor = "#fff"; ctx.shadowBlur = 6 * (1 - age);
     ctx.fillRect(left + 4, yOf(floor) - 1.5 * K, 16 * K, 3 * K); ctx.shadowBlur = 0;
@@ -200,7 +203,7 @@ function draw(b, clock) {
   // Waiting people, by the door of their elevator (E2): a dot, bigger and redder with more people, with a red circle
   // while anyone in it has been left behind (E12). How many go each way is written beside it, ▲ up and ▼ down.
   const radius = n => Math.min(dotRadius(n, dotUnit), lane * 0.24);
-  const labels = [];  // [elevator index, y, going up, going down, where the label ends on the right]
+  const labels = [];  // each crowd's label: its elevator, height, how many go up and down, where it ends on the right
   for (const [i, floor, up, down, ofThemLeft] of now.waiting) {
     const n = up + down, r = radius(n), cx = doorX(i, r), cy = yOf(floor);
     ctx.fillStyle = crowdColour(n); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
@@ -214,7 +217,7 @@ function draw(b, clock) {
       ctx.fillText(followed, cx, cy - r - 8);  // above the dot, clear of the call marks on the left
     }
     ctx.lineWidth = 1;
-    labels.push([i, cy, up, down, cx - r - (ofThemLeft || followedHere ? 12 : 4)]);
+    labels.push({ i, y: cy, up, down, x: cx - r - (ofThemLeft || followedHere ? 12 : 4) });
   }
   // In a tall building floors are a few pixels apart: crowds of one elevator closer together than a line of text share
   // one label, their total, and a label never sits on the one above it.
@@ -222,7 +225,7 @@ function draw(b, clock) {
   // pixels) where the room is short.
   const labelSize = 11 * K;
   ctx.fillStyle = "#e8edf5"; ctx.textAlign = "right";
-  for (const i of new Set(labels.map(([j]) => j))) {
+  for (const i of new Set(labels.map(l => l.i))) {
     let above = -Infinity, shared = null;
     const leftmost = i ? shaftX(i - 1) + half + 4 : left + 4 + 20 * K;
     const write = () => {
@@ -233,7 +236,7 @@ function draw(b, clock) {
       ctx.font = `700 ${size}px sans-serif`; ctx.fillText(text, shared.x, y + 4 * K);
       above = y;
     };
-    for (const [, y, up, down, x] of labels.filter(([j]) => j === i).sort((a, c) => a[1] - c[1])) {
+    for (const { y, up, down, x } of labels.filter(l => l.i === i).sort((a, c) => a.y - c.y)) {
       if (shared && y - shared.ys[0] < labelSize) {
         shared.ys.push(y); shared.up += up; shared.down += down; shared.x = Math.min(shared.x, x);
       } else {
@@ -244,21 +247,17 @@ function draw(b, clock) {
     write();
   }
   // Left behind by a full elevator: a red ring by its door, and an arrow from there to the door of the elevator their
-  // new call is given, with the call marks' timing (E12).
-  for (let s = Math.ceil(clock); s >= 0 && clock - (s - 1) < life; s--) {
-    if (s > b.run.steps.length - 1) continue;
-    const age = (clock - (s - 1)) / life;
-    for (const [i, floor, to] of b.run.steps[s].left) {
-      const r = radius(1), door = doorX(i, r);
-      ctx.strokeStyle = ctx.fillStyle = `rgba(255,92,92,${(1 - age).toFixed(2)})`; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(door, yOf(floor), r + 3 + 12 * age, 0, 2 * Math.PI); ctx.stroke();
-      if (to === i) continue;  // called again and given the same elevator: no arrow
-      const way = Math.sign(doorX(to, r) - door), y = yOf(floor) - 9 * K, tip = doorX(to, r) - way * (r + 10);  // beside the dot
-      ctx.lineWidth = 2 * K; ctx.setLineDash([4 * K, 3 * K]);
-      ctx.beginPath(); ctx.moveTo(door, y); ctx.lineTo(tip - way * 6 * K, y); ctx.stroke(); ctx.setLineDash([]);
-      ctx.beginPath(); ctx.moveTo(tip, y); ctx.lineTo(tip - way * 8 * K, y - 5 * K); ctx.lineTo(tip - way * 8 * K, y + 5 * K); ctx.closePath(); ctx.fill();
-    }
-  }
+  // new call is given, when it is another one (E12).
+  fading("left", ([i, floor, to], age) => {
+    const r = radius(1), door = doorX(i, r);
+    ctx.strokeStyle = ctx.fillStyle = `rgba(255,92,92,${(1 - age).toFixed(2)})`; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(door, yOf(floor), r + 3 + 12 * age, 0, 2 * Math.PI); ctx.stroke();
+    if (to === i) return;  // called again and given the same elevator: no arrow
+    const way = Math.sign(doorX(to, r) - door), y = yOf(floor) - 9 * K, tip = doorX(to, r) - way * (r + 10);  // beside the dot
+    ctx.lineWidth = 2 * K; ctx.setLineDash([4 * K, 3 * K]);
+    ctx.beginPath(); ctx.moveTo(door, y); ctx.lineTo(tip - way * 6 * K, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(tip, y); ctx.lineTo(tip - way * 8 * K, y - 5 * K); ctx.lineTo(tip - way * 8 * K, y + 5 * K); ctx.closePath(); ctx.fill();
+  });
   ctx.lineWidth = 1;
   const perimeter = 8 * half - (8 - 2 * Math.PI) * 4;  // its outline's length
   const square = (x, y, h, rad) => {  // a rounded square, drawn clockwise from the middle of its top edge
