@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- The interview slides, published at /slides/ (display rules E11, E14): the story settled part by part in #182. Every figure
-     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). The README's pictures are
-     copied beside this page under figures/, and the animation slide shows the room version of the morning comparison (E16),
-     published at /room/ (.github/workflows/pages.yml). -->
+     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5 and 8 show the room
+     version (E16) of pages the site publishes beside them: the morning comparison at /room/, Pia's case at /passed-over/
+     (.github/workflows/pages.yml); slide 7 draws the weight experiment's charts here. No picture files. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -30,6 +30,8 @@
   .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
   button { font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 0.2em 0.8em; cursor: pointer; }
   .frame { flex: 1; position: relative; overflow: hidden; border-radius: 10px; }
+  .frame.tall { min-height: 52vh; }  /* the Pia slide: the animation keeps at least half the slide under its lines */
+  .pia-notes { align-items: start; } .pia-notes .small { display: grid; gap: 0.6vh; }
   .frame iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #10141c; }
   nav { position: fixed; right: 2vw; bottom: 2vh; display: flex; gap: 0.6em; align-items: center; color: #9aa6b8; font-size: 0.8em; }
   .corner { position: fixed; top: 3vh; right: 2.4vw; width: 2.6em; height: 2.6em; }
@@ -76,7 +78,6 @@
   .bar[data-scheduler="Lowest Added Time"] .wait { background: #4fd1c5; }  /* each scheduler's colour, as in the room version (E16) */
   .bar[data-scheduler="Nearest Car"] .wait { background: #e5c07b; }
   .bar[data-scheduler="Round Robin"] .wait { background: #9aa6b8; }
-  section:has([data-step="1"].on) .time-4 { display: none; }  /* the Pia slide: time 4, then time 22 */
   section:has([data-step="3"].on) .before-live { display: none; }  /* the simpler rules: their example, then the live morning */
   section:has([data-step="2"].on) .pick.nearest { display: none; }
   .diagram .pick rect { fill: none; stroke-width: 3; }
@@ -90,8 +91,6 @@
   .cards.four { grid-template-columns: repeat(4, 1fr); }
   .cards.two { grid-template-columns: repeat(2, 1fr); }
   .card h3 { font-size: 1.15em; }
-  .figure { flex: 1; min-height: 0; display: flex; justify-content: center; }
-  .figure img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
   .rules-bar { display: flex; height: 2.4em; border-radius: 8px; overflow: hidden; font-weight: 600; }
   .rules-bar span { display: flex; align-items: center; padding-left: 0.6em; color: #10141c; white-space: nowrap; }
   .weight-charts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5vw; flex: 1; min-height: 0; }
@@ -263,16 +262,14 @@
 
 <section>
   <h2>A rule from the brief: nobody waits forever</h2>
-  <div class="row">
-    <div class="figure pia"><img class="time-4" src="figures/passed-over-4.png" alt="Time 4. In both, the two elevators leave floor 2 full with 4 people each and pass Pia, waiting at floor 3."><img data-step="1" src="figures/passed-over-22.png" alt="Time 22. Left, Round Robin: Pia has just been left behind again and is still waiting at floor 3. Right, Lowest Added Time: she has got on E1 at floor 3, riding to floor 10."></div>
-    <div class="side">
-      <p>A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3. 2 elevators of 4 people.</p>
-      <div class="stat"><b>1,008</b><span>time steps Pia waits under Round Robin (left), until the crowd stops: full elevators pass her again and again</span></div>
-      <div class="stat"><b>21</b><span>under Lowest Added Time (right): no newcomer is sent to her elevator to take her seat</span></div>
-      <p class="small time-4">Time 4: in both, the two elevators leave floor 2 full and pass Pia. Next: time 22.</p>
-      <p class="small" data-step="1">Time 22: under Round Robin she has just been left behind again; under Lowest Added Time she has got on E1.</p>
-      <p class="big"><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would.</p>
-      <p class="muted small">With a single elevator no rule can help her. Watch it: <a href="https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia">freddubar.github.io/elevator-simulation/passed-over</a></p>
+  <p class="key">A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3, going up. 2 elevators of 4 people.</p>
+  <div class="frame tall"><iframe data-src="../passed-over/?room&amp;follow=Pia&amp;t=0" title="Round Robin and Lowest Added Time with Pia's crowd"></iframe></div>
+  <div class="halves pia-notes">
+    <p class="big">Round Robin passes her while the crowd lasts. <b class="accent">Lowest Added Time, with no overbooking: she boards after 21 steps.</b></p>
+    <div class="small">
+      <p><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would.</p>
+      <p class="muted">In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, someone waits longer and longer under Round Robin in 18, under Nearest Car in 2, under Lowest Added Time in none.</p>
+      <p class="muted">(With a single elevator no rule can help her.)</p>
     </div>
   </div>
 </section>

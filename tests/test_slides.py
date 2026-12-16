@@ -1,9 +1,9 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
 the results bars follow README 5.1, the dial sums Cara's example from 5.3, slide 7's three charts draw the figures of
-README 5.3's chart with notes resting on its sentences, Pia's waits 2.3,
-the sky lobby line 5.4, the rules bar and its examples the rules file; the pictures are the README's, published beside them; the animation slide shows the
-room version of the morning comparison, which the site publishes."""
+README 5.3's chart with notes resting on its sentences, slide 8's lines README 2.3, the sky lobby line 5.4, the rules bar and
+its examples the rules file. No picture files: slides 5 and 8 show the room version (E16) of pages the site publishes
+(the morning comparison at /room/, Pia's case at /passed-over/)."""
 
 import json
 import re
@@ -83,12 +83,31 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
             "ties it in the morning.") in shown
 
 
-def test_the_pictures_on_the_slides_are_the_readmes_published_beside_them():
-    shown = set(re.findall(r'<img [^>]*src="figures/([^"]+)"', html()))
-    assert sorted(shown) == ["passed-over-22.png", "passed-over-4.png"]
-    for name in shown:
-        assert (ROOT / "docs" / "figures" / name).exists(), f"no picture docs/figures/{name}"
-    assert "cp -r docs/figures _site/slides/figures" in (ROOT / ".github" / "workflows" / "pages.yml").read_text()
+def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
+    # Fred, 15 Dec (#191): "Live, like slide 5": README 2.3's case, Round Robin and Lowest Added Time, Pia followed.
+    assert not re.findall(r"<img ", html())  # no pictures: the slides' animations are pages the site publishes
+    frames = re.findall(r'<iframe data-src="([^"]+)"', html())
+    assert frames[1] == "../passed-over/?room&amp;follow=Pia&amp;t=0"
+    pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
+    assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers round-robin,lowest-added-time "
+            "--out-dir build-site/passed-over") in pages and "docs/figures" not in pages
+    pia = readme_part("### 2.3 How Lowest Added Time meets the brief")
+    shown = slide("A rule from the brief: nobody waits forever")
+    assert ("- **The crowd**: 8 people call from floor 2 at time 0 and every 18 time steps" in pia and "- **Pia** calls from floor 3" in pia
+            and "- **The building**: 2 elevators of capacity 4" in pia)
+    assert "A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3, going up. 2 elevators of 4 people." in shown
+    assert "with a single elevator no scheduler can help her" in pia and "(With a single elevator no rule can help her.)" in shown
+    assert "She waits 1,008 time steps, until the groups stop" in pia and "Round Robin passes her while the crowd lasts." in shown
+    assert "having waited 21 time steps" in pia and "Lowest Added Time, with no overbooking: she boards after 21 steps." in shown
+    # Fred, 16 Dec (#191): the crowd test ("another case where the brief conditions are not satisfied") and what no overbooking is.
+    crowd = readme_part("### 3.1 The brief's rules: they must hold in every run")
+    assert "the crowd is made to last 3 times longer" in crowd
+    assert "Lowest Added Time passes the crowd test in all 30 buildings; Round Robin fails it in 18, Nearest Car in 2" in crowd
+    assert ("In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, someone waits longer and longer under "
+            "Round Robin in 18, under Nearest Car in 2, under Lowest Added Time in none.") in shown
+    rules = (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
+    assert "it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind" in rules and "If every elevator would" in rules
+    assert "No overbooking: nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would." in shown
 
 
 def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():
@@ -172,11 +191,6 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     shown = slide("The trade-off: the new caller against everyone already on their way")
     assert "Weight 1 is kept: the shortest worst wait in the morning and at lunchtime, at almost no cost to the average." in shown
     assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2"]  # the dial slide's: slide 7 shows the experiment as charts
-    pia = readme_part("### 2.3 How Lowest Added Time meets the brief")
-    passed, boarded = re.search(r"She waits ([\d,]+) time steps, until the groups stop", pia).group(1), re.search(
-        r"having waited (\d+) time steps", pia).group(1)
-    assert re.findall(r'<div class="stat"><b>([\d,]+)</b><span>(?:time steps Pia waits under Round Robin|under Lowest Added Time)',
-                      html()) == [passed, boarded]
     # Fred, 15 Dec: "make sure that we actually resurface exactly what we tried and studied": README 5.4's runs and result.
     sky = readme_part("### 5.4 Express elevators and a sky lobby")
     assert "about a third slower with 3 elevators" in sky and "12–18% with 6" in sky
@@ -218,7 +232,7 @@ def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publi
     # Fred, 15 Dec (#182): "super super clear", "very tight"; #187: "B: whole morning + chart", all three: the room version
     # (E16), frozen at the start of the morning until a click.
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
-    assert frames == ["../room/?room&amp;t=0"]  # #187: the whole morning, from its start, all three rules
+    assert frames[0] == "../room/?room&amp;t=0" and len(frames) == 2  # #187: the whole morning, from its start, all three rules
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
     assert "python -m elevator compare --pattern morning --out-dir build-site/room" in pages
     assert "mkdir -p _site/room && cp build-site/room/compare.html _site/room/index.html" in pages

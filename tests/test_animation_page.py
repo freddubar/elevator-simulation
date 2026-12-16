@@ -134,6 +134,8 @@ def test_the_counters_end_line_and_number_of_latest_events_use_the_approved_word
         "end": "Everyone has arrived (step {step}).",
         "event_lines": 6,
         "averages": "Average wait so far this morning, in time steps",  # the room version's chart (E16, #187)
+        "waited": "{p} has waited, in time steps",  # the room version's chart, following someone (E16, #191)
+        "waited_count": "{p} has waited",  # and the count under each building
     }
 
 
