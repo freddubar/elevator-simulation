@@ -349,7 +349,11 @@ Average total time under Lowest Added Time against Nearest Car, and how much sho
 
 ### 4.3 Fairness vs efficiency: the fairness weight
 
-The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait and worst wait (nobody left far behind). Lowest Added Time makes that trade-off at every call, through the weight in its formula ([1.1](#11-lowest-added-time)):
+The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait and worst wait (nobody left far behind).
+
+**The trade-off shows between the two simpler schedulers.** In every pattern, Nearest Car has the shorter average total and Round Robin the shorter worst wait (morning: 82.02 against 86.48, and 125.7 against 151.8): Nearest Car serves most people quickly and a few very late, Round Robin nearly everyone about the same, but later ([4.1](#41-the-three-schedulers-compared)). **Lowest Added Time beats both on both** (morning: 58.69 and 82.2), so it does not sit on that trade-off.
+
+**What its weight trades is the new passenger against the people already assigned**, at every call, through the weight in its formula ([1.1](#11-lowest-added-time)):
 
 ```text
 added time = the new passenger's time + weight × (each other passenger's delay, added up)
@@ -376,12 +380,14 @@ The same choice over every call of [the standard set-up](#4-results)'s runs, at 
 ![Average total time, 95th percentile wait and worst wait at each fairness weight, one line per traffic pattern](docs/figures/weight-tradeoff.svg)
 
 - **A middle weight is best.** On all three patterns, the lowest average total time and the lowest 95th percentile wait are both at a weight from 0.25 to 2, and in that range the average total time moves by less than 2 time steps.
-- **The trade-off is in the worst wait.** Weight 0.25 or 0.5 gives a slightly lower average total (morning: 58.18 at weight 0.25, against 58.69), weight 1 a shorter worst wait (morning: **82.2**, against **92.5** at weight 0.25; lunchtime: **98.4**, against **112.2**).
+- **The fairest weight costs almost nothing.** Weight 0.25 or 0.5 gives a slightly lower average total (morning: 58.18 at weight 0.25, against 58.69), weight 1 a shorter worst wait (morning: **82.2**, against **92.5** at weight 0.25; lunchtime: **98.4**, against **112.2**). In every pattern the weight with the shortest worst wait is at most 2 time steps above the lowest average total, and so it is with 450 passengers or with 2 elevators. With 450 passengers in the morning, weight 0 even has the lowest average total (66.47 against 70.90 at weight 1), at about the same worst wait (103.9 against 104.3).
 - **Counting it too heavily slows everyone.** At weight 8, the morning average total time is 68.14 time steps, against 58.69 at weight 1.
 
 **Weight 1 stays the default: it gives the shortest worst wait in morning and lunchtime traffic, while a lower weight would save at most 1.2 time steps on the average total.**
 
-*How it was run:* `python3 -m elevator experiment weights`: Lowest Added Time at weights 0, 0.25, 0.5, 1, 2, 4 and 8, the standard set-up. `python3 -m elevator charts` draws the chart from the same runs.
+*How it was run:* `python3 -m elevator experiment weights`: Lowest Added Time at weights 0, 0.25, 0.5, 1, 2, 4 and 8, the standard set-up; `python3 -m elevator experiment weights --passengers 450` and `python3 -m elevator experiment weights --elevators 2` for the busier buildings. `python3 -m elevator charts` draws the chart from the same runs.
+
+**What would make a real trade-off:** a rule that gives up average time on purpose to cut the longest waits, such as a hard limit on waiting ([Next steps](#7-next-steps)). It is not built.
 
 ### 4.4 Express elevators and a sky lobby
 
@@ -449,7 +455,7 @@ The results are checked in four steps.
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (5.1, 5.2, 5.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (5.1, 5.2, 5.3, 5.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (4.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (5.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (5.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 273 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 277 tests, run by GitHub on every push and pull request.
 
 Each criterion, how it is checked, the test that checks it and its result, and what is not checked: [docs/checks.md](docs/checks.md).
 
@@ -500,7 +506,7 @@ Every point of the brief, ✅ where it is delivered, ⚠️ where only partly an
 | ✅ | Bonus: a Nearest Car scheduler | [Other schedulers](#12-the-other-two-schedulers), compared in [Results](#4-results) |
 | ❌ | Bonus: a zone-based scheduler | Not built; in [Next steps](#7-next-steps) |
 | ✅ | Bonus: express elevators that skip floors | [Express elevators and a sky lobby](#44-express-elevators-and-a-sky-lobby): with the same number of elevators, slower in every traffic pattern |
-| ✅ | Bonus: fairness versus efficiency | [Fairness vs efficiency: the fairness weight](#43-fairness-vs-efficiency-the-fairness-weight) |
+| ✅ | Bonus: fairness versus efficiency | [Fairness vs efficiency: the fairness weight](#43-fairness-vs-efficiency-the-fairness-weight): the trade-off shows between Nearest Car and Round Robin; Lowest Added Time beats both on both, and its weight trades the new passenger against the people already assigned |
 | ✅ | A public GitHub repository with the Python code | This repository |
 | ✅ | A README with how to run it, the time spent, the assumptions and trade-offs, and what I'd improve | [How to run it](#3-how-to-run-it), [Time spent](#6-time-spent), [Assumptions](#2-assumptions-simplifications-and-trade-offs), [Next steps](#7-next-steps) |
 | ✅ | Optional: visualizations or statistics for the presentation | The animation pages written by [`run`](#31-run-one-simulation-run) and [`compare`](#32-compare-the-schedulers-compare) (live link at the top) and the charts in [Results](#4-results) |
