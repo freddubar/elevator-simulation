@@ -123,7 +123,7 @@ The results are checked in four steps. These are the steps AI evaluation guides 
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (3.1, 3.2, 3.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (3.1, 3.2, 3.3, 3.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (5.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (3.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (3.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 256 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 261 tests, run by GitHub on every push and pull request.
 
 3.1, 3.2 and 3.3 use one table: the criterion, how it is checked, the test that checks it (the link opens the test in the code), and the result: ✅ holds, ⚠️ partly, ❌ not done.
 
@@ -174,7 +174,7 @@ All the tests, sorted by what they check; each test is counted once, so the rows
 | **The rules engine**, by hand | 101 | [`test_simulation.py`](tests/test_simulation.py), [`test_sky_lobby.py`](tests/test_sky_lobby.py) |
 | **The rules engine**, at random | 9 | [`test_invariants.py`](tests/test_invariants.py), [`test_served_eventually.py`](tests/test_served_eventually.py) |
 | **The traffic generator** | 19 | [`test_traffic.py`](tests/test_traffic.py) |
-| **What is shown**: the command line, tables, charts and animation pages | 83 | [`test_animation_in_browser.py`](tests/test_animation_in_browser.py), [`test_animation_page.py`](tests/test_animation_page.py), [`test_charts.py`](tests/test_charts.py), [`test_command_line.py`](tests/test_command_line.py), [`test_experiments.py`](tests/test_experiments.py) |
+| **What is shown**: the command line, tables, charts and animation pages | 88 | [`test_animation_in_browser.py`](tests/test_animation_in_browser.py), [`test_animation_page.py`](tests/test_animation_page.py), [`test_charts.py`](tests/test_charts.py), [`test_command_line.py`](tests/test_command_line.py), [`test_experiments.py`](tests/test_experiments.py) |
 | **The README, the slides and the engine's size** | 44 | [`test_readme.py`](tests/test_readme.py), [`test_slides.py`](tests/test_slides.py), [`test_size.py`](tests/test_size.py) |
 
 **The rules engine**, by hand
@@ -199,7 +199,7 @@ All the tests, sorted by what they check; each test is counted once, so the rows
 
 - **How:** Each shows the engine's own figures in the approved wording, and refuses settings it cannot run.
 - **For example:** Each row of the comparison table equals that scheduler's own run on the same requests.
-- **What it does not prove:** How a page looks: that is checked by eye on screenshots. The 15 that play a page in Chrome are skipped on a computer without Chrome.
+- **What it does not prove:** How a page looks: that is checked by eye on screenshots. The 17 that play a page in Chrome are skipped on a computer without Chrome.
 
 **The README, the slides and the engine's size**
 
