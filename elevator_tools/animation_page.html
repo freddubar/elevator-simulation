@@ -150,7 +150,7 @@ function draw(b, clock) {
   const fh = (H - top - bottom) / floors, yOf = f => top + (floors - f + 0.5) * fh;
   const dotUnit = K * 0.55 * (H - top - bottom) / Math.max(floors, 60);  // a short building's dots as big as a 60-floor one's (E2)
   const lane = (W - left) / b.run.names.length, shaftX = i => left + lane * (i + 0.6);
-  const R = K * Math.max(10, Math.min(16, lane * 0.16));
+  const [half, ] = carSize(fh, lane), R = half / 0.95;
   const doorX = (i, r) => shaftX(i) - R - 8 - r;  // centre of a dot of radius r beside elevator i's door
   // Between steps s and s+1 the elevator moves from its floor at s to its floor at s+1, and what happens during
   // that time (doors open for a stop, people getting on) is logged at s+1, so it is drawn from step s+1.
@@ -219,7 +219,7 @@ function draw(b, clock) {
     }
   }
   ctx.lineWidth = 1;
-  const half = R * 0.95, perimeter = 8 * half - (8 - 2 * Math.PI) * 4;  // half the side of an elevator's square; its outline's length
+  const perimeter = 8 * half - (8 - 2 * Math.PI) * 4;  // its outline's length
   const square = (x, y, h, rad) => {  // a rounded square, drawn clockwise from the middle of its top edge
     ctx.beginPath(); ctx.moveTo(x, y - h);
     ctx.arcTo(x + h, y - h, x + h, y + h, rad); ctx.arcTo(x + h, y + h, x - h, y + h, rad);
@@ -240,7 +240,7 @@ function draw(b, clock) {
       ctx.textAlign = fitsRight ? "left" : "right"; ctx.fillText(followed, fitsRight ? x + half + 14 : x - half - 14, y + 4);
     }
     if (open && !ended) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; square(x, y, half + 5, 6); ctx.stroke(); }
-    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = `700 ${12 * K}px sans-serif`; ctx.fillText(load, x, y + 4 * K);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = `700 ${Math.min(12 * K, half * 1.2)}px sans-serif`; ctx.fillText(load, x, y + Math.min(4 * K, half * 0.4));
     const dir = frac > 0 && toFloor !== fromFloor ? Math.sign(toFloor - fromFloor) : nextDir;  // while moving, the way it is going
     if (dir) {  // an arrow the way it moves next (E4): a stem and a head
       const out = place && place.riding === i ? 9 : open && !ended ? 5 : 0;  // starts outside the frames around it
@@ -253,11 +253,16 @@ function draw(b, clock) {
   });
 }
 
+function carSize(fh, lane) {  // half the side of an elevator's square; in the room version no more than about a floor and a quarter (E16)
+  const R = K * Math.max(10, Math.min(16, lane * 0.16));
+  return [Math.min(R * 0.95, ROOM ? Math.max(6, fh * 1.25) : Infinity), fh];
+}
+
 function floorLabels(floors, fh) {  // the floors numbered beside a building: floor 1, then every 1, 5 or 10, fewer where they would crowd (E7)
   let every = floors <= 10 ? 1 : floors <= 30 ? 5 : 10;
-  while (every * fh < 14 * K && every < floors) every = every === 1 ? 2 : every === 2 ? 5 : every * 2;  // numbers that fit
+  while (every * fh < 11 * K && every < floors) every = every === 1 ? 2 : every === 2 ? 5 : every * 2;  // numbers that fit
   const shown = [];
-  for (let f = 1; f <= floors; f++) if (f === 1 || (f % every === 0 && (f - 1) * fh >= 14 * K)) shown.push(f);  // none crowding floor 1's
+  for (let f = 1; f <= floors; f++) if (f === 1 || (f % every === 0 && (f - 1) * fh >= 11 * K)) shown.push(f);  // none crowding floor 1's
   return shown;
 }
 

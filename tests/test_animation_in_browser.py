@@ -245,6 +245,17 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     assert "Uncaught" not in log
     assert re.findall(r"<span>Pia has waited<b>([\d,]+)</b></span>", dom) == ["1,008", "21"]
     assert 'aria-label="Pia has waited: Round Robin 1,008, Lowest Added Time 21"' in dom
+    assert re.search(r'<canvas id="room-chart"[^>]*aria-label="Pia has waited:', dom)
+    titled = pia.with_name("titled.html")  # the chart's title while following (E16)
+    titled.write_text(pia.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.title = roomChartLayout(lastStep, 1000, 100).title;</script></body>"))
+    assert 'data-title="Pia has waited, in time steps"' in open_in_chrome(titled, "?room&follow=Pia")[0]
+    normal, _ = open_in_chrome(pia, f"?follow=Pia&t={end}")  # following on the normal page keeps its four counters
+    assert re.findall(r"<span>(Waiting|In elevators|Arrived|Average wait so far)<b>", normal) == ["Waiting", "In elevators", "Arrived", "Average wait so far"] * 2
+    # The room version's elevators fit their floors: a short building's squares no taller than a few floors (#191).
+    fit = pia.with_name("fit.html")
+    fit.write_text(pia.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.fit = JSON.stringify(carSize(8, 120));</script></body>"))
+    half, floor = json.loads(html_lib.unescape(re.search(r'data-fit="([^"]*)"', open_in_chrome(fit, "?room")[0]).group(1)))
+    assert 2 * half <= 2.5 * floor, (half, floor)
     # Someone who changes at the sky lobby: every wait added (G4), as the follow line on the normal page says.
     sky_page = tmp_path / "sky" / "sky-lobby.html"
     last = int(re.search(r"/ (\d+)", clock(open_in_chrome(sky_page, "?t=0")[0])).group(1))
@@ -254,11 +265,12 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     assert re.findall(rf"<span>{changer} has waited<b>([\d,]+)</b></span>", dom) == waited, (changer, waited)
     labels = pia.with_name("labels.html")
     labels.write_text(pia.read_text(encoding="utf-8").replace("</body>", """<script>
-      document.body.dataset.labels = JSON.stringify([10, 14, 30, 60].map(fh => floorLabels(10, fh)));
+      document.body.dataset.labels = JSON.stringify([8, 14, 22, 60].map(fh => floorLabels(10, fh)));
     </script></body>"""))
     spaced = json.loads(html_lib.unescape(re.search(r'data-labels="([^"]*)"', open_in_chrome(labels, "?room")[0]).group(1)))
     assert spaced[3] == list(range(1, 11)) and spaced[0][0] == 1  # every floor when there is room; floor 1 always
-    assert all((b - a) * fh >= 14 * 1.8 for fh, floors in zip((10, 14, 30, 60), spaced) for a, b in zip(floors, floors[1:])), spaced
+    assert spaced[2] == list(range(1, 11))  # 22 px a floor: every number fits (#191 review)
+    assert all((b - a) * fh >= 11 * 1.8 for fh, floors in zip((8, 14, 22, 60), spaced) for a, b in zip(floors, floors[1:])), spaced
     assert all(n > 50 for n in got["lines_painted"]), got["lines_painted"]  # each line is on the canvas, in its colour
     assert all(n > 20 for n in got["labels_painted"]), got["labels_painted"]  # and its label, at the line's end
     looks = tmp_path / "looks.html"  # what the room sees, written where the printed page shows it
