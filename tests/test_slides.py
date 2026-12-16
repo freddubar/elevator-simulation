@@ -18,8 +18,8 @@ STORY = [
     # 1. The problem
     "Who should ride which elevator?", "The task, and why it's hard",
     # 2. My answer
-    "My rule: pick the elevator that adds the least time for everyone", "The dial: how much does the others' delay count?",
-    "Two simpler rules, then the same morning under mine and Nearest Car",  # slides 5 and 6 in one (round 15)
+    "Lowest Added Time: pick the elevator that adds the least time for everyone", "The dial: how much does the others' delay count?",
+    "Two simpler rules, then all three on the same morning",  # slides 5 and 6 in one (round 15); #187: all three
     # 3. Does it work?
     "In the morning rush, people wait about half as long", "Over whole days, counting everyone equally is the fair middle",
     "Good on average can still be unfair to one person",
@@ -47,6 +47,8 @@ def slide(title: str) -> str:
 def test_the_slides_tell_the_story_in_its_five_parts_in_order():
     sections = re.findall(r"<section[^>]*>(.*?)</section>", html(), re.S)
     assert [re.search(r"<h[12]>([^<]*)</h[12]>", s).group(1) for s in sections] == STORY
+    # Fred, 15 Dec (#187): "dont call my algo mine. Call it Lowest Added Time".
+    assert not re.search(r"\b(?:my rule|mine)\b", plain(html()), re.I)
 
 
 def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
@@ -62,7 +64,7 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     mine, nearest = (float(table["Morning", s]["Avg wait"]) for s in ("Lowest Added Time", "Nearest Car"))
     assert 0.4 < mine / nearest < 0.6  # "about half as long"
     shown = slide("In the morning rush, people wait about half as long")
-    assert "my rule was best in all 150, like a coin landing heads 150 times in a row" in shown
+    assert "Lowest Added Time was best in all 150, like a coin landing heads 150 times in a row" in shown
     assert ("beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would "
             "be like a coin landing heads 150 times in a row") in readme_part("### 5.1 The three schedulers compared")
     # Fred, 15 Dec: "We should explain what kind of parameters for these rushes": the README's standard set-up, patterns and
@@ -103,7 +105,7 @@ def test_slide_3_moves_each_elevator_one_floor_or_one_stop_per_time_step():
     assert re.search(r"#stops \{[^}]*display: grid;[^}]*margin: 0;", html()), "the list of stops lost its layout"
     # Fred, 15 Dec: "isnt added time the additional time it would take to complete the run with for all the people? I dont
     # undersant why E2 adds 10?" The slide says what added time sums, as README 2.1 does: Cara's whole trip, plus the delay.
-    shown = slide("My rule: pick the elevator that adds the least time for everyone")
+    shown = slide("Lowest Added Time: pick the elevator that adds the least time for everyone")
     assert ("Added time: how much longer everyone's trips add up to with Cara than without her: her whole trip, plus Anna and "
             "Ben's delay.") in shown
     cara = readme_part("### 2.1 Lowest Added Time")
@@ -145,7 +147,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     pia = readme_part("### 2.3 How Lowest Added Time meets the brief")
     passed, boarded = re.search(r"She waits ([\d,]+) time steps, until the groups stop", pia).group(1), re.search(
         r"having waited (\d+) time steps", pia).group(1)
-    assert re.findall(r'<div class="stat"><b>([\d,]+)</b><span>(?:time steps Pia waits under Round Robin|under my rule)',
+    assert re.findall(r'<div class="stat"><b>([\d,]+)</b><span>(?:time steps Pia waits under Round Robin|under Lowest Added Time)',
                       html()) == [passed, boarded]
     # Fred, 15 Dec: "No single weight wins every rush": the evening's shortest worst wait, from the README's fairness chart.
     chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
@@ -160,7 +162,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     assert "Lowest Added Time, the standard set-up with 3 and with 6 elevators" in sky and "a third of the elevators each" in sky
     assert len(re.findall(r"^\| (?:Morning|Evening|Lunchtime) \| [36] \|", sky, re.M)) == 6  # every pattern, 3 and 6 elevators
     shown = slide("A bonus, tried in one layout: the sky lobby")
-    assert "Tried with 3 and with 6 elevators, in all three rushes, 10 rushes each, under my rule." in shown
+    assert "Tried with 3 and with 6 elevators, in all three rushes, 10 rushes each, under Lowest Added Time." in shown
     assert "First result: slower in every case: about a third with 3 elevators, 12–18% with 6." in shown
     assert "works out the best plan for everyone waiting" in readme_part("### 7.1 Could a true optimizer do better?")
     assert "not in bursts when a train arrives or a meeting ends" in readme_part("### 7.3 What the model leaves out")
@@ -195,8 +197,7 @@ def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publi
     # Fred, 15 Dec (#182): "super super clear", "very tight": two buildings, the room version (E16), frozen at step 255
     # until a click.
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
-    assert frames == ["../room/?room&amp;t=255"]
+    assert frames == ["../room/?room&amp;t=0"]  # #187: the whole morning, from its start, all three rules
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
-    assert ("python -m elevator compare --pattern morning --schedulers lowest-added-time,nearest-car --out-dir build-site/room"
-            in pages)
+    assert "python -m elevator compare --pattern morning --out-dir build-site/room" in pages
     assert "mkdir -p _site/room && cp build-site/room/compare.html _site/room/index.html" in pages

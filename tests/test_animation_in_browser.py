@@ -154,30 +154,39 @@ def test_following_someone_who_changes_twice_tells_every_ride_in_the_approved_wo
     }
 
 
-ROOM_START = 255  # the room version's first frame (E16): nobody waiting under Lowest Added Time, 18 under Nearest Car
+ROOM_START = 0  # the room version opens at the start of the morning (E16)
 
 
-def test_the_room_version_shows_the_buildings_frozen_and_a_click_plays_it_at_a_quarter_speed(tmp_path):
+def test_the_room_version_shows_three_buildings_and_their_race_frozen_and_a_click_plays_the_whole_morning(tmp_path):
     # Fred, 15 Dec (#182): "super super clear", "very tight"; "You press play": it opens frozen, and a click plays it.
-    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--schedulers",
-                    "lowest-added-time,nearest-car", "--out-dir", str(tmp_path)], cwd=ROOT, capture_output=True, text=True, check=True)
+    # #187: "B: whole morning + chart": all three rules, the whole morning in about a minute, each one's average wait as a line.
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--out-dir", str(tmp_path)],
+                   cwd=ROOT, capture_output=True, text=True, check=True)
     page = tmp_path / "compare.html"
     dom, log = open_in_chrome(page, f"?room&t={ROOM_START}")
     assert "Uncaught" not in log and '<body class="room">' in dom
     assert "Uncaught" not in open_in_chrome(page, f"?room&t={ROOM_START}", window="600,120")[1]  # a window too short to draw in
     assert clock(dom).startswith(f"Time {ROOM_START} / ")
-    assert re.findall(r"<span>Waiting<b>(\d+)</b></span>", dom) == ["0", "18"]
+    assert re.findall(r"<h2[^>]*>([^<]*)</h2>", dom) == ["Lowest Added Time", "Nearest Car", "Round Robin"]
+    assert len(set(re.findall(r'<h2 style="color: (rgb\([^)]*\));">', dom))) == 3  # each name in its line's colour in the race
+    last = int(re.search(r"/ (\d+)", clock(dom)).group(1))
+    dom, _ = open_in_chrome(page, f"?room&t={last}")  # the end of the morning: the race's labels are the buildings' averages
+    averages = re.findall(r"<span>Average wait so far<b>([\d.]+)</b></span>", dom)
+    assert len(averages) == 3 and re.search(r'<canvas id="race"[^>]*aria-label="Average wait so far: ' + ", ".join(
+        f"{name} {value}" for name, value in zip(["Lowest Added Time", "Nearest Car", "Round Robin"], averages)) + '"', dom)
     looks = tmp_path / "looks.html"  # what the room sees, written where the printed page shows it
     looks.write_text(page.read_text(encoding="utf-8").replace("</body>", """<script>
       const seen = el => getComputedStyle(el).display !== "none";
       document.body.dataset.shown = ["header", ".events", ".follow-line", ".chart"].filter(s => seen(document.querySelector(s))).join(" ");
       document.body.dataset.counts = [...document.querySelector(".counters").children].filter(seen).map(c => c.firstChild.textContent).join("|");
       document.body.dataset.scale = getComputedStyle(document.body).getPropertyValue("--scale").trim();
-      document.body.dataset.tall = String(document.querySelector(".building canvas").clientHeight === innerHeight - 170);
+      document.body.dataset.tall = String(document.querySelector(".building canvas").clientHeight === innerHeight - 340);
+      document.body.dataset.race = String(seen(document.getElementById("race")));
     </script></body>"""))
     dom, _ = open_in_chrome(looks, f"?room&t={ROOM_START}")
     assert 'data-shown=""' in dom  # no header (switch, title, legend, controls), events, follow line or waiting chart
     assert 'data-counts="Waiting|Average wait so far"' in dom and 'data-scale="1.8"' in dom and 'data-tall="true"' in dom
+    assert 'data-race="true"' in dom and 'data-race="false"' in open_in_chrome(looks)[0]  # the race only in the room version
     # Inside the slides, a key pressed in it goes to the slides (it keeps no keys of its own), as a message to the page around it.
     framed = tmp_path / "framed.html"
     framed.write_text(page.read_text(encoding="utf-8").replace("</body>", "<script>dispatchEvent(new KeyboardEvent('keydown', "
@@ -192,7 +201,7 @@ def test_the_room_version_shows_the_buildings_frozen_and_a_click_plays_it_at_a_q
                        "document.body.dataset.speed = document.getElementById('speed').value;</script></body>"))
     dom, _ = open_in_chrome(clicked, f"?room&t={ROOM_START}", seconds=3)
     assert re.search(r'id="play">⏸ Pause<', dom)  # playing (headless Chrome hardly moves the clock on)
-    assert 'data-speed="0.125"' in dom  # an eighth of the usual speed (E6), slow enough to watch
+    assert 'data-speed="1"' in dom  # the usual speed (E6): the whole morning in about a minute
 
 
 def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_takes_its_keys(tmp_path):
