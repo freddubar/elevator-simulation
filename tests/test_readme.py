@@ -66,7 +66,7 @@ def test_the_readme_states_the_current_number_of_tests_and_rules():
 
     # When this fails, update the README's numbers. The total test count is written once, in section 5 (beside the count
     # of each kind), so two branches that each add a test collide on two lines rather than four (retro of #89).
-    assert f"{tests} tests, run by GitHub on every push and pull request." in readme
+    assert f"{tests} tests, run by GitHub on every push and pull request." in readme, "run .venv/bin/python scripts/refresh_test_counts.py"
     slides = (ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8")
     assert re.findall(r"\b\d+ tests\b", readme + slides) == [f"{tests} tests"], "an \"N tests\" phrase outside section 5's total: the README and the slides state the test count only there"
     assert f"({rules} rules, each with who settled it and why)" in readme
@@ -93,7 +93,7 @@ def test_each_row_of_section_5_4_counts_the_tests_in_its_files():
     assert "All the tests, sorted by what they check; each test is counted once, so the rows add up to the total in the README's section 5." in section
     assert "The total in the README's section 5 is the real number of tests." in section
     assert "| What is tested | How many | Test files |" in section
-    assert f"The {per_file['test_animation_in_browser.py']} that play a page in Chrome" in section
+    assert f"The {per_file['test_animation_in_browser.py']} that play a page in Chrome" in section, "run .venv/bin/python scripts/refresh_test_counts.py"
     rows = [line.split(" | ") for line in section.splitlines() if line.startswith("| **")]
     assert len(rows) == len(SECTION_5_4_ROWS)
     # A short table, then each row's long text in a block of its own below it, in the same order (Fred, 2026-12-13:
@@ -104,7 +104,7 @@ def test_each_row_of_section_5_4_counts_the_tests_in_its_files():
     for row, block, ((what, how), files) in zip(rows, blocks, SECTION_5_4_ROWS.items()):
         names = ", ".join(f"[`{f}`](../tests/{f})" for f in files)  # Fred, 2026-12-12 (#135): each row names its test files
         assert row[0].lstrip("| ") == what, what
-        assert row[1:] == [str(sum(per_file[f] for f in files)), names + " |"], what
+        assert row[1:] == [str(sum(per_file[f] for f in files)), names + " |"], f"{what}: run .venv/bin/python scripts/refresh_test_counts.py"
         assert block[0] == what and block[1].startswith(how), what
 
 
