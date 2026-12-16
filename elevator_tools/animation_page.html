@@ -441,7 +441,7 @@ function render() {
 }
 const PACE = Number(new URLSearchParams(location.search).get("pace"));  // ?pace=N: N time steps a second at 1x (E6)
 function stepsPerSecond() {
-  return (Number.isFinite(PACE) && PACE > 0 ? PACE : Math.max(1, lastStep / SECONDS_AT_1X)) * Number($("speed").value);
+  return (PACE > 0 ? PACE : Math.max(1, lastStep / SECONDS_AT_1X)) * Number($("speed").value);
 }
 function frame(now) {
   if (playing) {

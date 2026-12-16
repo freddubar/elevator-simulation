@@ -1,5 +1,5 @@
-"""The animation page in Chrome, for what only the browser does: playing, following one person, the room version for the
-slides (E16); and the interview slides.
+"""The animation page in Chrome, for what only the browser does: playing, the speed a link sets, following one person,
+the room version for the slides (E16); and the interview slides.
 
 The page is written through the command line, then opened in headless Chrome, which prints the page as it
 stands after a few seconds of play. Skipped where no Chrome is installed (GitHub's test machines have one).
@@ -303,7 +303,6 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     assert 'data-speed="1"' in dom  # the usual speed (E6): the whole morning in about a minute
 
 
-
 def test_a_pace_in_the_link_sets_the_time_steps_played_each_second_and_none_keeps_the_usual_minute(tmp_path):
     # Fred, 16 Dec (#195): Pia's case played too fast on slide 8 ("not pleasant to follow"); he chose 2 time steps a second.
     subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10",
@@ -316,6 +315,7 @@ def test_a_pace_in_the_link_sets_the_time_steps_played_each_second_and_none_keep
     assert 'data-pace="17"' in open_in_chrome(page, "?room&follow=Pia&t=0")[0]  # 1,020 steps in about a minute (E6)
     dom, log = open_in_chrome(page, "?room&pace=nonsense&t=0")
     assert 'data-pace="17"' in dom and "Uncaught" not in log  # a pace that is not a number keeps the usual minute
+
 
 def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_takes_its_keys(tmp_path):
     # Fred, 15 Dec: the two simpler rules on Cara's example, one at a time, then the live morning on the third right arrow.
