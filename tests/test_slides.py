@@ -3,7 +3,8 @@ part by part (#182), and every figure on it follows the README or the rules file
 the results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's three charts draw the figures of
 README 4.3's chart with notes resting on its sentences, slide 8's lines README 1.3, the sky lobby line 4.4, the rules bar and
 its examples the rules file. No picture files: slides 5 and 8 show the room version (E16) of pages the site publishes
-(the morning comparison at /room/, Pia's case at /passed-over/)."""
+(the morning comparison at /room/, Pia's case at /passed-over/). No line runs across a diagram or chart but the sky
+lobby's (#201)."""
 
 import json
 import re

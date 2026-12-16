@@ -5,7 +5,8 @@ its colour (the legend's colour for the line it names), and its place on the axe
 bar's wait and travel against `compare --seeds`, stacked from zero on one scale, the wait solid and the travel pale in the
 scheduler's colour, with its total written above the bar and its wait inside it. README 4.5's two graphs (#165): the
 breaking point graph is the morning P95 row, with no ring on its breaking points; the elevators graph starts from 0 and
-marks the standard 3 elevators as the default.
+marks the standard 3 elevators as the default. No chart draws a line across its plot but its axis, and Cara's picture
+none across its floors (#201).
 """
 
 import re

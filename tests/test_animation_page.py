@@ -100,7 +100,7 @@ def test_left_behind_then_called_again_and_getting_off_show_at_their_steps(tmp_p
     assert steps[-1]["counters"] == [0, 0, 2, 6.0]
 
 
-def test_a_dot_counts_the_people_going_up_and_the_people_going_down_apart(tmp_path):
+def test_a_count_takes_the_people_going_up_and_the_people_going_down_apart(tmp_path):
     # One elevator; at time 0 one person at floor 5 goes up to 9, another down to 2. Both are given E1.
     _, page = run_page(tmp_path, "time,id,source,dest\n0,up,5,9\n0,down,5,2\n", "--elevators", "1")
     steps = only_run(page_data(page))["steps"]
@@ -123,7 +123,7 @@ def test_the_way_someone_waiting_is_counted_is_the_way_their_next_ride_goes(tmp_
     assert steps[20]["waiting"] == [[0, 1, 1, 0, 0]]  # at floor 1 for E1 (express): going up
 
 
-def test_a_dot_counts_the_people_in_it_who_were_left_behind_until_they_get_on(tmp_path):
+def test_a_count_knows_how_many_in_it_were_left_behind_until_they_get_on(tmp_path):
     # One elevator of one place at floor 1: Anna boards and Ben is left behind at step 1; Cara calls there at
     # step 5; Ben boards at step 11 and Cara is left behind; Cara boards at step 17. All three are going up.
     _, page = run_page(tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,1,3\n5,cara,1,2\n",
@@ -192,7 +192,7 @@ def test_the_average_wait_so_far_has_one_decimal(tmp_path):
 
 def test_someone_left_behind_moves_to_the_door_of_the_elevator_their_new_call_is_given(tmp_path):
     # Round Robin, two elevators of one place: anna -> E1, ben -> E2, cara -> E1. E1 takes anna (first in the
-    # file) and leaves cara behind; her new call is next in turn, E2, so her dot moves to E2's door.
+    # file) and leaves cara behind; her new call is next in turn, E2, so she is counted at E2's door.
     _, page = run_page(
         tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,1,6\n0,cara,1,7\n",
         "--elevators", "2", "--capacity", "1", "--scheduler", "round-robin",
@@ -342,7 +342,7 @@ def test_each_run_holds_every_passengers_trip_for_the_follow_box(tmp_path):
     _, page = run_page(tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,1,3\n", "--elevators", "1", "--capacity", "1")
     assert only_run(page_data(page))["trips"]["ben"] == [1, 3, [[0, 0], [1, 0]], 11, 14]
 
-    # Cara is left behind by E1 at step 1 and calls again, given E2 (see the left-behind dot test above); E2,
+    # Cara is left behind by E1 at step 1 and calls again, given E2 (see the left-behind count test above); E2,
     # full with Ben, pulls away at step 2 and leaves her behind too (B10), so her next call goes to E1.
     _, page = run_page(
         tmp_path, "time,id,source,dest\n0,anna,1,5\n0,ben,1,6\n0,cara,1,7\n",
@@ -459,7 +459,7 @@ def test_someone_changing_gets_off_waits_at_the_next_door_and_shows_as_one_event
 
     at_change = steps[31]
     assert at_change["elevators"][0][:3] == [30, 0, 1]  # E1 at 30, nobody inside, doors open
-    assert at_change["waiting"] == [[2, 30, 1, 0, 0]]  # her dot at E3's door at floor 30, going up
+    assert at_change["waiting"] == [[2, 30, 1, 0, 0]]  # counted at E3's door at floor 30, going up
     assert at_change["counters"] == [1, 0, 0, 1.0]  # waiting 1, in elevators 0, arrived 0
     assert at_change["events"] == [["anna", "anna got off E1 at floor 30 to change, given E3"]]
     assert steps[32]["events"] == [["anna", "anna got on E3 at floor 30"]]
