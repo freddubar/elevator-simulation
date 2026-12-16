@@ -4,6 +4,7 @@ the results bars and the fair middle follow README 5.1 and 5.3, the dial sums Ca
 the sky lobby line 5.4, the rules bar and its examples the rules file; the pictures are the README's, published beside them; the animation slide shows the
 room version of the morning comparison, which the site publishes."""
 
+import json
 import re
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from test_readme import readme_part, section_5_1_table
 
 ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
+WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight study (README 5.3)
 
 # Fred, 15 Dec (#182): five parts, in this order (round 3), each settled in its own round; the shape approved in Chrome
 # (round 12). The backup slides moved to their own deck (#183).
@@ -21,8 +23,9 @@ STORY = [
     "Lowest Added Time: pick the elevator that adds the least time for everyone", "The dial: how much does the others' delay count?",
     "Two simpler rules, then all three on the same morning",  # slides 5 and 6 in one (round 15); #187: all three
     # 3. Does it work?
-    "In the morning rush, people wait about half as long", "Over whole days, counting everyone equally is the fair middle",
-    "Good on average can still be unfair to one person",
+    "In the morning rush, people wait about half as long",
+    "The trade-off: the new caller against everyone already on their way",  # #189: the weight study as three charts
+    "A rule from the brief: nobody waits forever",
     # 4. How I went about it
     "Every open question in the brief became a written rule", "Making sure I solved the brief's problem",
     "The same workflow for every change, and what a review found after",
@@ -136,26 +139,36 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     weights = readme_part("### 5.3 Fairness vs efficiency: the fairness weight")
     default, lower = (float(f) for f in re.search(r"weight 1 a shorter worst wait \(morning: ([\d.]+), against ([\d.]+) at weight 0.25",
                                                    weights).groups())
-    saves = float(re.search(r"a lower weight would save at most ([\d.]+) time steps on the average total", weights).group(1))
     heavy, usual = (float(f) for f in re.search(r"At weight 8, the morning average total time is ([\d.]+) time steps, against ([\d.]+) "
                                                  r"at weight 1", weights).groups())
-    shown = slide("Over whole days, counting everyone equally is the fair middle")
-    assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2", "0.25", "1", "8"]  # the dial slide's, then these
-    assert f"The average is at most about {round(saves)} step shorter." in shown
-    assert f"the worst wait gets longer: {int(lower + 0.5)} steps instead of {int(default + 0.5)} in the morning" in shown  # halves up
-    assert f"Everyone is about {round(100 * (heavy / usual - 1))}% slower." in shown
+    # Fred, 15 Dec (#189): "bring some graphs that show the study on the weight"; three measures; one slide, notes on the charts.
+    chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
+    drawn = {measure: (json.loads(data), json.loads(notes)) for measure, data, notes in re.findall(
+        r'<svg data-measure="([^"]+)" data-weights="0,0.25,0.5,1,2,4,8" data-series=\'([^\']+)\' data-notes=\'([^\']+)\'', html())}
+    assert sorted(drawn) == ["average total", "p95", "worst wait"]
+    for measure, label in (("average total", "average total"), ("p95", "mean per-run P95 wait"), ("worst wait", "mean per-run worst wait")):
+        for pattern in ("Morning", "Evening", "Lunchtime"):
+            stated = [float(re.search(rf"{pattern}, weight {re.escape(w)}: {label} ([\d.]+)<", chart).group(1)) for w in WEIGHTS]
+            assert drawn[measure][0][pattern] == stated, f"{measure}, {pattern}"
+    notes = {measure: [n["text"] for n in drawn[measure][1]] for measure in drawn}
+    assert ("On all three patterns, the lowest average total time and the lowest 95th percentile wait are both at a weight from 0.25 "
+            "to 2, and in that range the average total time moves by less than 2 time steps") in weights
+    assert notes["average total"] == ["moves less than 2 steps", f"{round(100 * (heavy / usual - 1))}% slower"]
+    assert notes["p95"] == ["lowest from 0.25 to 2"]
+    evening = drawn["worst wait"][0]["Evening"]
+    assert WEIGHTS[evening.index(min(evening))] == "2"
+    assert notes["worst wait"] == [f"{int(lower + 0.5)} instead of {int(default + 0.5)}", "evening: lowest at 2"]  # halves up
+    assert [(n.get("pattern"), n.get("weight")) for n in drawn["worst wait"][1]] == [("Morning", "0.25"), ("Evening", "2")]
+    assert "Weight 1 stays the default: it gives $`\\color{orange}\\text{the shortest worst wait in morning and lunchtime traffic}`$" in (
+        ROOT / "README.md").read_text(encoding="utf-8")
+    shown = slide("The trade-off: the new caller against everyone already on their way")
+    assert "Weight 1 is kept: the shortest worst wait in the morning and at lunchtime, at almost no cost to the average." in shown
+    assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2"]  # the dial slide's: slide 7 shows the study as charts
     pia = readme_part("### 2.3 How Lowest Added Time meets the brief")
     passed, boarded = re.search(r"She waits ([\d,]+) time steps, until the groups stop", pia).group(1), re.search(
         r"having waited (\d+) time steps", pia).group(1)
     assert re.findall(r'<div class="stat"><b>([\d,]+)</b><span>(?:time steps Pia waits under Round Robin|under Lowest Added Time)',
                       html()) == [passed, boarded]
-    # Fred, 15 Dec: "No single weight wins every rush": the evening's shortest worst wait, from the README's fairness chart.
-    chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
-    evening = {w: float(v) for w, v in re.findall(r"Evening, weight ([\d.]+): mean per-run worst wait ([\d.]+)<", chart)}
-    assert len(evening) == 7 and min(evening, key=evening.get) == "2"
-    assert "No single weight wins every rush: in the evening, the shortest worst wait comes at weight 2." in shown
-    assert "Lowest Added Time at weights 0, 0.25, 0.5, 1, 2, 4 and 8, the standard set-up" in weights
-    assert "7 weights, from 0 to 8, on the same 30 rush periods" in shown
     # Fred, 15 Dec: "make sure that we actually resurface exactly what we tried and studied": README 5.4's runs and result.
     sky = readme_part("### 5.4 Express elevators and a sky lobby")
     assert "about a third slower with 3 elevators" in sky and "12–18% with 6" in sky

@@ -327,6 +327,15 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
                    "{ clearInterval(walk); document.body.dataset.walked = 'yes'; } else forward(); }, 400);</script></body>"))
     dom, log = open_in_chrome(site / "slides" / "index.html", "#1", seconds=30)
     assert 'data-walked="yes"' in dom and "Uncaught" not in log, re.findall(r"Uncaught[^\n]*", log)
+    # Slide 7 draws the weight study (#189): per chart a line and 7 points per rush, a higher figure drawn higher, and its notes.
+    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#7")
+    charts = re.findall(r'<svg data-measure="([^"]+)".*?</svg>', dom, re.S)
+    assert charts == ["average total", "p95", "worst wait"]
+    for measure, chart in zip(charts, re.findall(r'<svg data-measure="[^"]+".*?</svg>', dom, re.S)):
+        assert chart.count("<polyline") == 3, measure
+        points = [(float(cy), float(v)) for cy, v in re.findall(r'<circle cx="[\d.]+" cy="([\d.]+)" r="6"[^>]*><title>[^<]*: ([\d.]+)</title>', chart)]
+        assert len(points) == 21 and all(a > b for a, va in points for b, vb in points if va < vb), measure
+        assert re.findall(r'<text class="note"[^>]*>([^<]*)</text>', chart), measure
 
 
 def test_each_try_on_slide_3_counts_the_time_steps_and_names_every_stop():
