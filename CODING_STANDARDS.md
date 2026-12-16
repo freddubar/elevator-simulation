@@ -22,6 +22,10 @@ When a change alters traffic, a scheduler or a default, every figure in the READ
 
 Figures set side by side to be compared (on a slide, in a table, in one sentence) come from the same traffics and settings; a footnote saying they differ is not enough. On #86 the call history slide's bars came from seeds 21 to 30 beside slide 5's table from seeds 1 to 10; the review added a grey footnote saying so, and the owner still read it as a mismatch.
 
+## A claim that picks a winner holds whichever close figure wins
+
+A README line resting on which of several figures is smallest or largest (the fairest weight, the best scheduler) holds whichever of the close figures wins, or says how close they are. On #209 "the weight with the shortest worst wait is at most 2 time steps above the lowest average total" was true, but with 450 passengers in the morning that weight (0.5) beat weight 0 by 0.7 time steps and weight 1 by 1.1; had weight 1 won, the gap would have been 4.4.
+
 ## Bold for a part's facts, on the few figures that show them
 
 In each part of the README's Results, the main facts and the few figures in its table that show them are in bold: a handful per fact, never a whole column of context. Bold, not colour: GitHub colours text only through its maths, which on its white page gives orange text about 2:1 contrast against the usual 4.5:1, and shows as formula code everywhere else (Fred, #196: "Bold instead of colour", which replaced the colour per fact of #157).
