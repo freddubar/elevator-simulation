@@ -103,7 +103,7 @@ The brief sets the scheduler three goals and one rule:
 
 ## 2. Assumptions, simplifications and trade-offs
 
-Every rule the brief leaves open is written down in [docs/assumptions.md](docs/assumptions.md) (50 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md). The ones that shape the results most:
+Every rule, required by the brief or left open by it, is written down in [docs/assumptions.md](docs/assumptions.md) (50 rules, each with who settled it and why), with terms in [GLOSSARY.md](GLOSSARY.md). The ones that shape the results most:
 
 - **A stop costs one time step** (doors open, people off, people on, doors close), and the boarding stop counts as waiting (assumptions [A4](docs/assumptions.md#a4 "A4: Stopping at a floor takes 1 time unit, covering the whole sequence: doors open, people get off and on, doors close. Everyone getting off or on at that floor does so within that one unit.") and [B5](docs/assumptions.md#b5 "B5: Wait time = from the passenger's request until the end of the stop where they board. Travel time = from then until the end of the stop at their destination. Total = wait + travel (the brief's total_time = wait_time + travel_time). The boarding stop counts as waiting.")). Without it every scheduler would look alike.
 - **Floors 1 to n; every elevator starts at floor 1** (in a building with a sky lobby, high elevators start at the sky lobby); moving one floor takes one time step.
@@ -456,7 +456,7 @@ The results are checked in four steps.
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (5.1, 5.2, 5.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (5.1, 5.2, 5.3, 5.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (4.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (5.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (5.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 285 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 286 tests, run by GitHub on every push and pull request.
 
 Each criterion, how it is checked, the test that checks it and its result, and what is not checked: [docs/checks.md](docs/checks.md).
 
@@ -464,9 +464,9 @@ Each criterion, how it is checked, the test that checks it and its result, and w
 
 ## 6. Time spent
 
-About 9 hours of my own time over 7 to 11 December 2026 (about 2½ hours on the 7th, 3 on the 8th, 2¼ on the 9th, half an hour on the 10th and half an hour on the 11th), reading and answering the questions behind every rule, design decision, line of wording and slide. Everything the brief asks for was merged on the first day, about 3½ hours after the first commit; the rest are extras I chose, such as the animation, the sky lobby (a bonus in the brief) and the slides. Work went on after 11 December, on the no-overbooking rule, the README, the animation and the slides; that time is not counted here.
+About 21 hours of my own time over 7 to 16 December 2026: about 16 on the project and 5 on the slides, reading and answering the questions behind every rule, design decision, line of wording and slide (about 2½ hours on the 7th, 3 on the 8th, 2¼ on the 9th, half an hour on the 10th, 2½ on the 11th, 1¾ on the 12th, 2 on the 13th, 1½ on the 14th, 2¼ on the 15th and 2¾ on the 16th). A first version of everything the brief requires was merged on the first day, about 3½ hours after the first commit; the rest went on a fix a later review led to (no overbooking, so that full elevators don't pass someone again and again), on extras I chose, such as the animation, the sky lobby (a bonus in the brief) and the slides, and on rewriting this README.
 
-I built it with an AI coding assistant (Claude Code): I settled 32 of the 50 rules (the other 18 are defaults the assistant chose, open to change, or come from the brief), and the assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, about 2 more for the animation, and more for the work since, not measured.
+I built it with an AI coding assistant (Claude Code): 16 of the 50 rules come from the brief, in whole or in part; I settled 26 of the others, and 8 are defaults the assistant chose, open to change. The assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, about 2 more for the animation, and more for the work since, not measured.
 
 [↑ Contents](#elevator-simulation)
 
