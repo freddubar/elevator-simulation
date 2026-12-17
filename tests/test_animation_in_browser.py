@@ -437,10 +437,48 @@ def test_a_pace_in_the_link_sets_the_time_steps_played_each_second_and_none_keep
 
 
 
+def test_the_room_version_names_the_sky_lobby_and_each_kind_of_elevator_in_large_type_clear_of_the_elevators(tmp_path):
+    # Slide 13 (16 Dec): "Sky lobby" was written across the last elevator's shaft, and "express", "low" and "high" in the
+    # normal page's 10 pixels. Each word the page draws for them: its type size, its left and right ends and its height.
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--sky-lobby", "30", "--pattern", "morning", "--out-dir", str(tmp_path)],
+                   cwd=ROOT, capture_output=True, text=True, check=True)
+    page = tmp_path / "words.html"
+    page.write_text((tmp_path / "sky-lobby.html").read_text(encoding="utf-8").replace("</body>", """<script>
+      const words = {}, names = [], proto = CanvasRenderingContext2D.prototype, text = proto.fillText;
+      proto.fillText = function (word, x, y) {
+        const wide = this.measureText(word).width, from = this.textAlign === "center" ? x - wide / 2 : x - wide;
+        if (/^(Sky lobby|express|low|high|E\\d)$/.test(word)) words[word] = { size: parseFloat(this.font.match(/([\\d.]+)px/)[1]), from, to: from + wide, y, x };
+        if (word === "E1" || word === 60 || word === 1) names.push(Math.round(y));
+        return text.apply(this, arguments);
+      };
+      for (const b of buildings) draw(b, t);  // the building with the sky lobby last: its words stay
+      document.body.dataset.words = JSON.stringify({ ...words, levels: [names.slice(0, names.length / 2), names.slice(names.length / 2)] });
+    </script></body>"""), encoding="utf-8")
+
+    def words(query, window):
+        dom, log = open_in_chrome(page, query, window=window)
+        assert "Uncaught" not in log
+        return json.loads(html_lib.unescape(re.search(r'data-words="([^"]*)"', dom).group(1)))
+
+    for window in ("790,560", "1190,900"):  # the slide's animation at 1280x720 and at 1920x1080
+        room = words("?room&t=0", window)
+        assert all(room[word]["size"] == 18 for word in ("Sky lobby", "express", "low", "high")), room  # 1.8 times the normal page's 10
+        e1, e2, e3 = (room[name]["x"] for name in ("E1", "E2", "E3"))
+        # Over the express and low elevators, which never go above the sky lobby, and short of the high one's waiting people.
+        assert e1 - 30 < room["Sky lobby"]["from"] and room["Sky lobby"]["to"] < e2 + 30 < e3 - 30, (window, room)
+        assert room["express"]["to"] < room["low"]["from"] and room["low"]["to"] < room["high"]["from"], (window, room)
+        assert room["express"]["y"] - room["E1"]["y"] >= 18, room  # a full line under its name
+        assert len(room["levels"][0]) == 3 and room["levels"][0] == room["levels"][1], room["levels"]  # floors 1 and 60 and E1's name level in both buildings
+    normal = words("?t=0", "1440,900")  # the normal page keeps its own places and sizes
+    assert all(normal[word]["size"] == 10 for word in ("Sky lobby", "express", "low", "high")) and normal["Sky lobby"]["to"] > normal["E3"]["x"], normal
+    assert normal["high"]["y"] - normal["E3"]["y"] == 14, normal
+
+
 ROOM_SLIDES = {  # each slide's live animation, as the site publishes it (.github/workflows/pages.yml)
     "5.3": (["--pattern", "morning"], "?room&t=0"),
     "9": (["examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
            "lowest-added-time-overbooking,lowest-added-time"], "?room&follow=Pia&t=0"),
+    "13": (["--sky-lobby", "30", "--pattern", "morning"], "?room&pace=10&t=0"),
 }
 
 
@@ -461,7 +499,8 @@ def test_each_live_animation_on_a_slide_gives_its_buildings_room_at_the_rooms_si
         subprocess.run([sys.executable, "-m", "elevator", "compare", *compare, "--out-dir", str(out)],
                        cwd=ROOT, capture_output=True, text=True, check=True)
         page = out / "measured.html"
-        page.write_text((out / "compare.html").read_text(encoding="utf-8").replace("</body>", "<script>setTimeout(() => { "
+        written = out / ("sky-lobby.html" if "--sky-lobby" in compare else "compare.html")
+        page.write_text(written.read_text(encoding="utf-8").replace("</body>", "<script>setTimeout(() => { "
                         "document.body.dataset.heights = [...document.querySelectorAll('.building canvas')].map(c => c.clientHeight)"
                         ".filter(h => h > 0).join(' '); }, 2000);</script></body>"))
         dom, _ = open_in_chrome(page, query, window=f"{width},{int(height) + toolbar}")
@@ -529,8 +568,12 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
                     "--capacity", "4", "--schedulers", "lowest-added-time-overbooking,lowest-added-time", "--out-dir", str(site / "passed-over")],
                    cwd=ROOT, capture_output=True, text=True, check=True)
     (site / "passed-over" / "compare.html").rename(site / "passed-over" / "index.html")
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--sky-lobby", "30", "--pattern", "morning", "--out-dir",
+                    str(site / "sky-lobby-3")], cwd=ROOT, capture_output=True, text=True, check=True)
+    (site / "sky-lobby-3" / "sky-lobby.html").rename(site / "sky-lobby-3" / "index.html")
     (site / "slides" / "index.html").write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
-        "../room/?", "../room/index.html?").replace("../passed-over/?", "../passed-over/index.html?").replace(  # a file link names the page
+        "../room/?", "../room/index.html?").replace("../passed-over/?", "../passed-over/index.html?").replace(
+        "../sky-lobby-3/?", "../sky-lobby-3/index.html?").replace(  # a file link names the page
         "</body>", "<script>const walk = setInterval(() => { if (current === slides.length - 1 && step === stepsOf(current)) "
                    "{ clearInterval(walk); document.body.dataset.walked = 'yes'; } else forward(); }, 400);</script></body>"))
     dom, log = open_in_chrome(site / "slides" / "index.html", "#1", seconds=30)

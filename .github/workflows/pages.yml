@@ -2,7 +2,7 @@ name: pages
 
 # The online comparison (display rule E11, docs/display-rules.md): on every push to main, generate the default `compare` page from the
 # code and publish it with GitHub Pages as the site's front page. Pull requests build it without publishing.
-# The sky lobby page (E13) is published beside it, under /sky-lobby/, the README's passed-over example (E15) under /passed-over/, and the slides' morning comparison of all three schedulers (E16) under /room/; the slides in site/slides/ under /slides/.
+# The sky lobby page (E13) is published beside it, under /sky-lobby/, the README's passed-over example (E15) under /passed-over/, the slides' morning comparison of all three schedulers (E16) under /room/, and the same morning without and with a sky lobby, for slide 13, under /sky-lobby-3/; the slides in site/slides/ under /slides/.
 
 on:
   push:
@@ -29,6 +29,7 @@ jobs:
       - run: python -m elevator compare --out-dir build-site
       - run: python -m elevator compare --sky-lobby 30 --elevators 6 --out-dir build-site
       - run: python -m elevator compare --pattern morning --out-dir build-site/room
+      - run: python -m elevator compare --pattern morning --sky-lobby 30 --out-dir build-site/sky-lobby-3
       - run: python -m elevator compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers lowest-added-time-overbooking,lowest-added-time --out-dir build-site/passed-over
       - name: Arrange the site
         run: |
@@ -37,11 +38,13 @@ jobs:
           mkdir -p _site/sky-lobby && cp build-site/sky-lobby.html _site/sky-lobby/index.html
           mkdir -p _site/passed-over && cp build-site/passed-over/compare.html _site/passed-over/index.html
           mkdir -p _site/room && cp build-site/room/compare.html _site/room/index.html
+          mkdir -p _site/sky-lobby-3 && cp build-site/sky-lobby-3/sky-lobby.html _site/sky-lobby-3/index.html
           cp -r site/slides _site/slides
           test "$(wc -c < _site/index.html)" -gt 100000  # never publish an empty or cut-off page
           test "$(wc -c < _site/sky-lobby/index.html)" -gt 100000
           test "$(wc -c < _site/passed-over/index.html)" -gt 100000
           test "$(wc -c < _site/room/index.html)" -gt 100000
+          test "$(wc -c < _site/sky-lobby-3/index.html)" -gt 100000
           ls -la _site
       - uses: actions/upload-pages-artifact@v3
         with:

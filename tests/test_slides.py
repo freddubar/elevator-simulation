@@ -2,9 +2,9 @@
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
 the results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars README 4.1 and 4.5's
 graphs, slide 8's two charts draw the figures of README 4.3's chart with notes resting on its sentences, slide 9's lines
-README 1.3, the sky lobby line 4.4, the rules bar and its examples the rules file. No picture files: slides 5 and 9 show the room version (E16) of pages the site publishes
-(the morning comparison at /room/, Pia's case at /passed-over/). No line runs across a diagram or chart but the sky
-lobby's (#201)."""
+README 1.3, the sky lobby line 4.4, the rules bar and its examples the rules file. No picture files: slides 5, 9 and 13 show the
+room version (E16) of pages the site publishes (the morning comparison at /room/, Pia's case at /passed-over/, the same
+morning without and with a sky lobby at /sky-lobby-3/). No line runs across a diagram or chart (#201)."""
 
 import json
 import re
@@ -126,8 +126,8 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
     assert frames[1] == "../passed-over/?room&amp;follow=Pia&amp;pace=2&amp;t=0"
     # Fred, 16 Dec (#211): "B: animation left, full height": the page beside its lines, not above them.
-    assert re.search(r'<div class="pia-side">\s*<div class="frame"><iframe data-src="../passed-over/[^>]*></iframe></div>\s*'
-                     r'<div class="pia-notes">', html())
+    assert re.search(r'<div class="live-side">\s*<div class="frame"><iframe data-src="../passed-over/[^>]*></iframe></div>\s*'
+                     r'<div class="live-notes">', html())
     # Fred, 16 Dec (#195): "the simulation is going too fast"; he chose 2 time steps a second for Pia, slide 5 as it is.
     assert "pace=" not in frames[0]
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
@@ -157,10 +157,8 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
 
 def test_no_line_runs_across_a_diagram_or_chart_on_the_slides():
     # Fred, #201: "remove the horizontal line everywhere": the diagrams' floors and slide 8's values keep their numbers,
-    # with no line across. A line whose two ends are at one height, written out or drawn by the slide's code, is one;
-    # the sky lobby's dashed line marks its floor and stays (E13).
-    flat = [m.group(0) for m in re.finditer(r'<line[^>]*\by1="([^"]+)"[^>]*\by2="\1"[^>]*>', html())]
-    assert [line for line in flat if 'class="lobby"' not in line] == []
+    # with no line across. A line whose two ends are at one height, written out or drawn by the slide's code, is one.
+    assert [m.group(0) for m in re.finditer(r'<line[^>]*\by1="([^"]+)"[^>]*\by2="\1"[^>]*>', html())] == []
 
 
 def test_cara_waits_as_a_count_on_slides_3_and_5_with_no_dot():
@@ -271,6 +269,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     shown = slide("A bonus, tried in one layout: the sky lobby")
     assert "Tried with 3 and with 6 elevators, in all three rushes, 10 rushes each, under Lowest Added Time." in shown
     assert "First result: slower in every case: about a third with 3 elevators, 12–18% with 6." in shown
+    assert "the average total time is about a third higher" in sky and "The chart shows waits only; the result counts whole trips, wait and ride." in shown
     assert "works out the best plan for everyone waiting" in readme_as_read("docs/optimizer.md")
     assert "not in bursts when a train arrives or a meeting ends" in readme_part("### 2.1 Simplifications: what the model leaves out")
 
@@ -304,7 +303,7 @@ def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publi
     # Fred, 15 Dec (#182): "super super clear", "very tight"; #187: "B: whole morning + chart", all three: the room version
     # (E16), frozen at the start of the morning until a click.
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
-    assert frames[0] == "../room/?room&amp;t=0" and len(frames) == 2  # #187: the whole morning, from its start, all three rules
+    assert frames[0] == "../room/?room&amp;t=0" and len(frames) == 3  # #187: the whole morning, from its start, all three rules
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
     assert "python -m elevator compare --pattern morning --out-dir build-site/room" in pages
     assert "mkdir -p _site/room && cp build-site/room/compare.html _site/room/index.html" in pages
@@ -314,3 +313,21 @@ def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publi
     slides = dict(re.findall(r'\[data-scheduler="([\w ]+)"\] \{ --scheduler: (#[0-9a-f]{6}); \}', html()))
     assert slides == colours == {"Lowest Added Time": "#4fd1c5", "Nearest Car": "#e5c07b", "Round Robin": "#9aa6b8"}
     assert ".bar .wait { background: var(--scheduler);" in html()  # the results slide's waiting bars (slide 7's: its own test)
+
+
+def test_the_sky_lobby_slide_plays_slide_5s_morning_live_without_and_with_a_sky_lobby():
+    # Fred, 16 Dec: "slide 13 should show an animation of the sky lobby". The page beside its lines, as on slide 9 (#211).
+    frames = re.findall(r'<iframe data-src="([^"]+)"', html())
+    assert frames[2] == "../sky-lobby-3/?room&amp;pace=10&amp;t=0"
+    section = re.search(r"<h2>A bonus, tried in one layout: the sky lobby</h2>(.*?)</section>", html(), re.S).group(1)
+    assert re.search(r'<div class="live-side">\s*<div class="frame"><iframe data-src="../sky-lobby-3/[^>]*></iframe></div>\s*'
+                     r'<div class="live-notes">', section) and "<svg" not in section
+    # "Playing here: slide 5's morning, with 3 elevators": the same command, with the sky lobby added.
+    pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
+    assert "python -m elevator compare --pattern morning --out-dir build-site/room" in pages
+    assert "python -m elevator compare --pattern morning --sky-lobby 30 --out-dir build-site/sky-lobby-3" in pages
+    assert "mkdir -p _site/sky-lobby-3 && cp build-site/sky-lobby-3/sky-lobby.html _site/sky-lobby-3/index.html" in pages
+    assert 'test "$(wc -c < _site/sky-lobby-3/index.html)" -gt 100000' in pages
+    assert "Playing here: slide 5's morning, with 3 elevators, without and with the sky lobby." in slide("A bonus, tried in one layout: the sky lobby")
+    assert "the standard set-up" in readme_part("### 4.4 Express elevators and a sky lobby")
+    assert "a 60-floor building, 3 elevators of capacity 10" in readme_part("## 4. Results")  # the standard set-up
