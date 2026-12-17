@@ -129,7 +129,8 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
     assert re.search(r'<div class="pia-side">\s*<div class="frame"><iframe data-src="../passed-over/[^>]*></iframe></div>\s*'
                      r'<div class="pia-notes">', html())
     # Fred, 16 Dec (#195): "the simulation is going too fast"; he chose 2 time steps a second for Pia, slide 5 as it is.
-    assert "pace=" not in frames[0]
+    # Fred, 16 Dec: "The simulation on 5.3 is too fast and there is some blinking": slide 5's morning at 10 a second.
+    assert "pace=10" in frames[0]
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
     assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
             "lowest-added-time-overbooking,lowest-added-time --out-dir build-site/passed-over") in pages and "docs/figures" not in pages
@@ -304,7 +305,7 @@ def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publi
     # Fred, 15 Dec (#182): "super super clear", "very tight"; #187: "B: whole morning + chart", all three: the room version
     # (E16), frozen at the start of the morning until a click.
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
-    assert frames[0] == "../room/?room&amp;t=0" and len(frames) == 2  # #187: the whole morning, from its start, all three rules
+    assert frames[0] == "../room/?room&amp;pace=10&amp;t=0" and len(frames) == 2  # #187: the whole morning, from its start, all three rules
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
     assert "python -m elevator compare --pattern morning --out-dir build-site/room" in pages
     assert "mkdir -p _site/room && cp build-site/room/compare.html _site/room/index.html" in pages
