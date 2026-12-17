@@ -3,11 +3,11 @@ part by part (#182), and every figure on it follows the README or the rules file
 results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars 4.5's graphs (the median
 wait) and README 4.1 (the worst wait), slide 8's two charts draw the figures of README 4.3's chart with notes resting on its
 sentences, slide 9's lines README 1.3, slide 10's time step README 1 and the simulation itself, slide 11's must-haves and
-nice-to-haves README 8 and the rules' checks docs/checks.md 5.1, slide 12's rules and their examples the rules file and its
-time spent README 6, the sky lobby line 4.4, slide 14 README 2.1 and 7, the backup slide (E17) the example of
-docs/optimizer.md, run again here. No picture files: slides 5, 9 and 13 show the room version (E16) of pages the site
-publishes (the morning comparison at /room/, Pia's case at /passed-over/, the same morning without and with a sky lobby at
-/sky-lobby-3/). No line runs across a diagram or chart (#201)."""
+nice-to-haves README 8, its goals README 1.3 and 4.1 and how they are checked README 5 and docs/checks.md 5.1, slide 12's
+rules and their examples the rules file and its time spent README 6, the sky lobby line 4.4, slide 14 README 2.1 and 7, the
+backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 9 and 13 show the room
+version (E16) of pages the site publishes (the morning comparison at /room/, Pia's case at /passed-over/, the same morning
+without and with a sky lobby at /sky-lobby-3/). No line runs across a diagram or chart (#201)."""
 
 import json
 import re
@@ -315,7 +315,7 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
         ("3", "Every elevator's floor is recorded.")]
     shown = slide(HOW)
     assert "Next time step, until everyone has arrived" in shown
-    assert "The rule that picks the elevator is a separate piece: swap it, and the rest stays the same." in shown
+    assert "The scheduler, the rule that picks the elevator, is a separate piece: swap it, and the rest stays the same." in shown
     readme = readme_as_read()
     for words in ("Each call made at this time step goes to one elevator straight away", "it moves one floor, or stops at a floor",
                   "or stays where it is when idle", "one row per time step from 0, with every elevator's floor",
@@ -355,14 +355,14 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     # Every must-have is on the slide, so a reader who counts them finds all 13: the brief's three goals and its rules on a line
     # each, the others under "Also done", in README 8's words "asked for" -> the slide's. Fred, 17 Dec (#233): "The goals need to
     # be expressed simpler and in the terms of the brief and the README.md."
-    goals = {"Every passenger is served eventually": ("~", "Serve everyone eventually", "yes, once calls stop; if they never stop,<br>"
-                                                      "tested with 2 or more elevators, not proven"),
-             "Total time per passenger": ("✓", "Keep wait + travel time low", "lowest average of the 3 schedulers (slide 6)"),
+    goals = {"Every passenger is served eventually": ("~", "Serve everyone eventually", "always, once calls stop; if they never stop,<br>"
+                                                      "in every test with 2+ elevators, not proven"),
+             "Total time per passenger": ("✓", "Keep wait + travel time low", "lowest average in all 150 rushes (slide 6)"),
              "Each elevator's capacity and direction respected": ("✓", "Respect capacity and direction", "no elevator too full, no ride the wrong way")}
     rules = {"Destination dispatch": ("✓", "Assign an elevator at once", "in the same time step as the call"),
              "No looking ahead": ("✓", "Never look ahead", "the scheduler sees only calls already made"),
              "Time in steps": ("✓", "Go one time step at a time", "an elevator moves one floor at most"),
-             "Summary statistics": ("✓", "Report min, max and average", "of the wait times and the total times")}
+             "Summary statistics": ("✓", "Report min, max and average", "of the wait and total (wait + travel) times")}
     also = {"A scheduler of my choice": "my choice of scheduler (slide 3)",
             "A function that takes a list of requests": "a function that takes the requests",
             "The number of elevators, the number of floors and the capacity can be set": "settings (elevators, floors, capacity)",
@@ -372,7 +372,7 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     assert len(places) == len(must) and all(sum(point.startswith(place) for _, point in must) == 1 for place in places)
     card = re.search(r"<h3>Must have.*?</table>", html(), re.S).group(0)
     assert re.findall(r'<tr class="part"><td colspan="3">(.*?)</td></tr>', card) == [
-        "The brief's three goals", "The brief's rules for the simulation"]
+        "The brief's three goals, with Lowest Added Time", "The brief's rules for the simulation"]
     assert re.findall(r"<tr><td[^>]*>(.*?)</td><th>(.*?)</th><td>(.*?)</td></tr>", card) == [*goals.values(), *rules.values()]
     assert '<td class="lobby">~</td><th>Serve everyone eventually' in card and '<span class="lobby">1 partly</span>' in card  # amber, not green
     assert "Also done: " + ", ".join(also.values()).replace("a README", "and a README") + "." in shown
@@ -382,6 +382,7 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     for goal in ("Minimise each passenger's total time", "Honour capacity and direction", "Never look ahead", "Serve every passenger eventually"):
         assert f"**{goal}**" in meets
     assert "once new calls stop, everyone is served, under every scheduler" in meets and "seeing only the calls made so far" in meets
+    assert "It is fastest in all 30 runs, and in all 150" in readme_part("### 4.1 The three schedulers compared")
     assert "Lowest Added Time has the lowest average total time in all 30 runs" in readme_part("## 8. What the brief asked, and where it's answered")
     assert STORY.index("In the morning rush, people wait about half as long as with the 2 simpler algorithms") + 1 == 6
     assert STORY.index("Lowest Added Time: pick the elevator that adds the least time for everyone") + 1 == 3
@@ -397,7 +398,7 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
         stated, outcome = next(cells for name, cells in criteria.items() if f"**{criterion}" in name)
         assert checked_by in stated and outcome.strip() == "✅", criterion
     assert "one of 150 small buildings the computer makes up" in checks
-    assert ("How it's checked: wait + travel time by comparing the schedulers; the rest by tests, mostly on 150 small random "
+    assert ("How it's checked: wait + travel time by comparing schedulers; the other rows by tests, mostly on 150 small random "
             "buildings, at every code change.") in shown
     assert "its measure, total time per passenger, is compared, not passed or failed" in readme_part("## 5. How the results are checked")
     assert "Every random run: everyone arrives." in next(cells[0] for name, cells in criteria.items() if "Every passenger is served" in name)
@@ -417,8 +418,8 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
 
     # A test seen to fail: docs/checks.md 5.3's last criterion, on the capacity line, broken and seen red for #182 and #222.
     assert "was checked by breaking the code on purpose" in readme_part("## 5.3 My own criteria", page="docs/checks.md")
-    assert "Would they catch a mistake? Let a full elevator take one more person, and one fails." in shown
-    assert "no real building's traffic" in readme_part("## 5. How the results are checked") and "Not checked: a real building's traffic." in shown
+    assert "Do they work? Let a full elevator take one more person, and the capacity tests fail." in shown
+    assert "no real building's traffic" in readme_part("## 5. How the results are checked") and "Not checked: real traffic." in shown
 
 
 def test_the_rules_slide_counts_the_rules_by_who_settled_them_with_examples_of_each():

@@ -325,7 +325,7 @@
     <div class="card"><b class="n">3</b><p class="big">Every elevator's floor is recorded.</p></div>
     <p class="again">↺ &nbsp;Next time step, until everyone has arrived</p>
   </div>
-  <p class="callout"><b>The rule that picks the elevator is a separate piece:</b> swap it, and the rest stays the same.</p>
+  <p class="callout"><b>The scheduler, the rule that picks the elevator, is a separate piece:</b> swap it, and the rest stays the same.</p>
   <p class="muted">Python, nothing else to install. The rules engine is 772 lines.</p>
 </section>
 <section>
@@ -334,15 +334,15 @@
     <div class="card">
       <h3>Must have: 12 of 13 done, <span class="lobby">1 partly</span></h3>
       <table class="checks">
-        <tr class="part"><td colspan="3">The brief's three goals</td></tr>
-        <tr><td class="lobby">~</td><th>Serve everyone eventually</th><td>yes, once calls stop; if they never stop,<br>tested with 2 or more elevators, not proven</td></tr>
-        <tr><td>✓</td><th>Keep wait + travel time low</th><td>lowest average of the 3 schedulers (slide 6)</td></tr>
+        <tr class="part"><td colspan="3">The brief's three goals, with Lowest Added Time</td></tr>
+        <tr><td class="lobby">~</td><th>Serve everyone eventually</th><td>always, once calls stop; if they never stop,<br>in every test with 2+ elevators, not proven</td></tr>
+        <tr><td>✓</td><th>Keep wait + travel time low</th><td>lowest average in all 150 rushes (slide 6)</td></tr>
         <tr><td>✓</td><th>Respect capacity and direction</th><td>no elevator too full, no ride the wrong way</td></tr>
         <tr class="part"><td colspan="3">The brief's rules for the simulation</td></tr>
         <tr><td>✓</td><th>Assign an elevator at once</th><td>in the same time step as the call</td></tr>
         <tr><td>✓</td><th>Never look ahead</th><td>the scheduler sees only calls already made</td></tr>
         <tr><td>✓</td><th>Go one time step at a time</th><td>an elevator moves one floor at most</td></tr>
-        <tr><td>✓</td><th>Report min, max and average</th><td>of the wait times and the total times</td></tr>
+        <tr><td>✓</td><th>Report min, max and average</th><td>of the wait and total (wait + travel) times</td></tr>
       </table>
       <p class="muted">Also done: my choice of scheduler (slide 3), a function that takes the requests, settings (elevators, floors, capacity), a positions log, a public repository, and a README.</p>
     </div>
@@ -356,7 +356,7 @@
       </ul>
     </div>
   </div>
-  <p><b>How it's checked:</b> wait + travel time by comparing the schedulers; the rest by tests, mostly on 150 small random buildings, at every code change. Would they catch a mistake? Let a full elevator take one more person, and one fails. <span class="muted">Not checked: a real building's traffic.</span></p>
+  <p><b>How it's checked:</b> wait + travel time by comparing schedulers; the other rows by tests, mostly on 150 small random buildings, at every code change. Do they work? Let a full elevator take one more person, and the capacity tests fail. <span class="muted">Not checked: real traffic.</span></p>
 </section>
 
 <section>
