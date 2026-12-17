@@ -309,8 +309,8 @@ The shortest wait is 1 time step and the shortest total 3 to 4 under every sched
 - **Most of the lead comes from the replay.** Even counting only the new passenger's own time (fairness weight 0, [4.3](#43-fairness-vs-efficiency-the-fairness-weight)), Lowest Added Time beats Nearest Car by 8 to 24 time steps on the average total.
 - **The slowest passengers gain too.** Its worst wait is 82 to 114 time steps, against 152 to 181 for Nearest Car and about 126 for Round Robin.
 - **How the waits are spread**, in the morning:
-  - Nearest Car looks only at distance, not at how many stops an elevator already has: most people wait little, but its slowest wait the longest of the three (average wait 50, median 36), and it leaves someone behind a full elevator about 7 times a run.
-  - Round Robin ignores where the elevators are, so most people wait longer than under Nearest Car (average wait 55, median 54), but its longest waits are shorter: its worst wait stays below Nearest Car's.
+  - Nearest Car looks only at distance, not at how many stops an elevator already has: its median wait is short, but its slowest passengers wait the longest of the three (average wait 50, median 36), and it leaves someone behind a full elevator about 7 times a run.
+  - Round Robin ignores where the elevators are, so its median wait is longer (average wait 55, median 54), but its longest waits are shorter: its worst wait stays below Nearest Car's.
   - Under Lowest Added Time, the median wait is 25, and nobody is left behind.
 
 *How it was run:* `python3 -m elevator compare --seeds 10`, the standard set-up. It prints these tables, and under each the shortest waits and totals, the median waits, the times someone was left behind and the paired t-tests below.
@@ -352,7 +352,7 @@ Average total time under Lowest Added Time against Nearest Car, and how much sho
 
 The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait and worst wait (nobody left far behind).
 
-**The trade-off shows between the two simpler schedulers.** In every pattern, Nearest Car has the shorter average total and Round Robin the shorter 95th percentile wait and worst wait (morning: 82.02 against 86.48; 111.3 against 118.7; and 125.7 against 151.8): Nearest Car gets most people there sooner (median wait 36 against 54) and leaves its slowest waiting longer ([4.1](#41-the-three-schedulers-compared), [4.5](#45-elevators-needed-and-the-breaking-point)). **Lowest Added Time beats both on all three** (morning: 58.69, 58.2 and 82.2), so it does not sit on that trade-off.
+**The trade-off shows between the two simpler schedulers.** In every pattern, Nearest Car has the shorter average total and Round Robin the shorter 95th percentile wait and worst wait (morning: 82.02 against 86.48; 111.3 against 118.7; and 125.7 against 151.8): Nearest Car's median wait is shorter (36 against 54), and its slowest passengers wait longer ([4.1](#41-the-three-schedulers-compared), [4.5](#45-elevators-needed-and-the-breaking-point)). **Lowest Added Time beats both on all three** (morning: 58.69, 58.2 and 82.2), so it does not sit on that trade-off.
 
 **What its weight trades is the new passenger against the people already assigned**, at every call, through the weight in its formula ([1.1](#11-lowest-added-time)):
 

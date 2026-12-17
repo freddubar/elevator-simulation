@@ -112,8 +112,9 @@ def test_the_trade_off_slide_shows_the_readmes_morning_average_and_slowest_1_in_
             "wait and worst wait (nobody left far behind)") in section
     assert ("The brief's bonus. Efficiency: most people arrive quickly (average total time). Fairness: nobody is left far "
             "behind (how long the slowest 1 in 20 wait).") in shown
-    assert "Nearest Car gets most people there sooner (median wait 36 against 54) and leaves its slowest waiting longer" in section
-    assert "Nearest Car gets most people there sooner, and leaves its slowest waiting longer. Lowest Added Time is shorter on both." in shown
+    assert "Nearest Car's median wait is shorter (36 against 54), and its slowest passengers wait longer" in section
+    assert ("Under Nearest Car, half the people wait 36 time steps or less, against 54 under Round Robin; but Nearest Car's slowest "
+            "wait longer. Lowest Added Time is shorter on both.") in shown
     # Checked in every pattern by test_readme's test of this sentence.
     assert "In every pattern, Nearest Car has the shorter average total and Round Robin the shorter 95th percentile wait" in section
     assert "Evening and lunchtime split the same way. Time steps, averaged over 10 mornings." in shown

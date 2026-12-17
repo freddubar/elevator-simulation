@@ -154,7 +154,7 @@ def test_the_fairness_section_shows_the_trade_off_between_nearest_car_and_round_
             f"{morning['Round Robin']['Worst wait']} against {morning['Nearest Car']['Worst wait']})") in section
     medians = readme_part("### 4.1 The three schedulers compared")  # its bullets on how the waits are spread
     assert "(average wait 50, median 36)" in medians and "(average wait 55, median 54)" in medians
-    assert "(median wait 36 against 54)" in section
+    assert "Nearest Car's median wait is shorter (36 against 54)" in section
     assert (f"(morning: {morning['Lowest Added Time']['Avg total']}, {p95['Morning']['Lowest Added Time']} and "
             f"{morning['Lowest Added Time']['Worst wait']})") in section
     assert "Lowest Added Time makes that trade-off at every call" not in section and "The trade-off is in the worst wait" not in section
