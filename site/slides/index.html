@@ -90,12 +90,19 @@
   .callout b { color: #4fd1c5; }
   .card ul { margin: 0; padding-left: 1.1em; display: grid; gap: 1.2vh; font-size: 1.08em; } .card li::marker { color: var(--who, #4fd1c5); }
   .uneven { display: grid; grid-template-columns: var(--cols); gap: 2vw; }
-  /* The how-it-works slide (#225): a card per part of a time step, and the way back to the first for the next step. */
-  .loop { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 1.6vh 1.2vw; }
-  .loop .n { color: #4fd1c5; font-size: 1.9em; line-height: 1; }
+  /* The how-it-works slide (#225): a card per part of a time step, and the way back to the first for the next step; on each, the
+     file and the function it is in, inside a frame for the loop's own (#234); under the frame, the files around it. */
+  .engine { border: 2px solid #ffffff2e; border-radius: 14px; padding: 1.2vh 1.2vw 1.4vh; display: grid; gap: 1.2vh; }
+  .loop { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 1vh 0.8vw; }
+  .loop .card { padding: 0.7em 1.1em 0.9em; gap: 0.8vh; justify-items: start; } .loop .big { font-size: 1.2em; line-height: 1.35; }
+  .loop .top { display: flex; justify-content: space-between; align-items: center; width: 100%; } .loop .n { color: #4fd1c5; font-size: 1.9em; line-height: 1; }
   .loop .then { align-self: center; font-size: 2em; color: #4fd1c5; }
-  .loop .again { grid-column: 1 / -1; margin: 0 14%; padding: 1.4vh; text-align: center; font-size: 1.2em; color: #4fd1c5; border: solid #4fd1c5; border-width: 0 2px 2px; border-radius: 0 0 14px 14px; }
-  .picks { display: grid; gap: 0.6vh; justify-items: start; } .picks span { background: var(--scheduler); color: #10141c; font-weight: 600; border-radius: 6px; padding: 0.1em 0.7em; }
+  .loop .again, .loop .same { text-align: center; max-width: none; border-style: solid; border-width: 0 2px 2px; border-radius: 0 0 14px 14px; padding: 0.5vh; }
+  .loop .again { grid-column: 1 / -1; margin: 0 14%; font-size: 1.15em; color: #4fd1c5; border-color: #4fd1c5; }
+  .loop .same { grid-column: 1 / 4; margin: 0 9%; border-style: dashed; border-color: #9aa6b8; }
+  a:has(> code) { text-decoration: none; }  /* a file, which opens on GitHub */
+  .around { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; } .around p { display: grid; gap: 0.4vh; justify-items: start; }
+  .picks { display: flex; flex-wrap: wrap; gap: 0.6vh 0.4em; } .picks span { background: var(--scheduler); color: #10141c; font-weight: 600; border-radius: 6px; padding: 0.1em 0.7em; }
   /* The checking slide (#224): a line per must-have, with its mark and what shows it; a nice-to-have's slide number stays on one line. */
   .nice .muted { white-space: nowrap; }
   .checks { border-collapse: collapse; font-size: 1.12em; } .checks td, .checks th { padding: 0.5vh 0.8em 0.5vh 0; text-align: left; white-space: nowrap; }
@@ -313,20 +320,39 @@
 </section>
 <section>
   <h2>How the simulation works: one step at a time</h2>
-  <div class="loop">
-    <div class="card">
-      <b class="n">1</b><p class="big">Each new call is given an elevator at once.</p>
-      <p class="muted small">By one of three rules:</p>
-      <div class="picks"><span data-scheduler="Lowest Added Time">Lowest Added Time</span><span data-scheduler="Nearest Car">Nearest Car</span><span data-scheduler="Round Robin">Round Robin</span></div>
+  <div class="engine">
+    <p><code>simulate(rows, config, scheduler)</code> in <a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/simulation.py" target="_blank"><code>simulation.py</code></a> runs the loop:</p>
+    <div class="loop">
+      <div class="card">
+        <div class="top"><b class="n">1</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/schedulers.py" target="_blank"><code>schedulers.py</code></a></div><p class="big">Each new call is given an elevator at once.</p>
+        <code class="small">assign(call, elevators, now)</code>
+        <p class="muted small">By one of three rules, never looking ahead:</p>
+        <div class="picks small"><span data-scheduler="Lowest Added Time">Lowest Added Time</span><span data-scheduler="Nearest Car">Nearest Car</span><span data-scheduler="Round Robin">Round Robin</span></div>
+      </div>
+      <span class="then" aria-hidden="true">→</span>
+      <div class="card">
+        <div class="top"><b class="n">2</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/sweep.py" target="_blank"><code>sweep.py</code></a></div><p class="big">Each elevator moves one floor, stops at one, or waits.</p>
+        <code class="small">step(elevator, t, …)</code>
+        <p class="muted small">It keeps going one way while it has stops ahead, then turns. At a stop, people get off, then on, earliest call first. Whoever doesn't fit calls again.</p>
+      </div>
+      <span class="then" aria-hidden="true">→</span>
+      <div class="card">
+        <div class="top"><b class="n">3</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/simulation.py" target="_blank"><code>simulation.py</code></a></div><p class="big">Every elevator's floor is recorded.</p>
+        <code class="small">positions.append(…)</code>
+        <p class="muted small">One row per time step: the log the brief asks for. Boardings and arrivals are kept too, for the wait and total times.</p>
+      </div>
+      <p class="same small">Lowest Added Time plays each route forward with this same <code>step</code>, on a copy</p>
+      <p class="again">↺ &nbsp;Next time step, until everyone has arrived</p>
     </div>
-    <span class="then" aria-hidden="true">→</span>
-    <div class="card"><b class="n">2</b><p class="big">Each elevator moves one floor, stops at one, or waits.</p></div>
-    <span class="then" aria-hidden="true">→</span>
-    <div class="card"><b class="n">3</b><p class="big">Every elevator's floor is recorded.</p></div>
-    <p class="again">↺ &nbsp;Next time step, until everyone has arrived</p>
+  </div>
+  <div class="around small">
+    <p><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/traffic.py" target="_blank"><code>traffic.py</code></a> makes random people</p>
+    <p><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/inputs.py" target="_blank"><code>inputs.py</code></a> checks every row, skips a bad one</p>
+    <p><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/model.py" target="_blank"><code>model.py</code></a> the records they pass around</p>
+    <p><a href="https://github.com/freddubar/elevator-simulation/tree/main/elevator_tools" target="_blank"><code>elevator_tools/</code></a> charts and animations, outside the engine</p>
   </div>
   <p class="callout"><b>The rule that picks the elevator is a separate piece:</b> swap it, and the rest stays the same.</p>
-  <p class="muted">Python, nothing else to install. The rules engine is 772 lines.</p>
+  <p class="muted">Python, nothing else to install. The rules engine, <a href="https://github.com/freddubar/elevator-simulation/tree/main/elevator" target="_blank"><code>elevator/</code></a>, is 772 lines.</p>
 </section>
 <section>
   <h2>Making sure I solved the brief's problem</h2>
