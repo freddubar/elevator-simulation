@@ -64,6 +64,8 @@ Agreed with Fred on 2026-12-07: tests plug in at these places only, so the insid
 5. `elevator_tools.experiments.breaking_point` (added with #29; a session default, which the owner can overrule): the breaking-point rule (F7) on hand-made series. Through the command line it could only be checked on whatever series a run happens to give, never on the edge cases (exactly twice, a dip after the first break, no break).
 6. `python -m elevator charts --out-dir DIR`: generated SVGs expose their titles and axes, and every point is checked against `experiment weights` / `experiment load` / `experiment elevators` (README 4.5's elevators graph) for the same one-seed runs: its value, its legend colour and its place on the axes (F9).
 
+Slide 10 names files and functions of the engine (E14, #234). `tests/test_slides.py` reads those files' text to check that each function is where the slide says, taking what it shows: moving or renaming one turns that test red until the slide is corrected.
+
 ## Every file, in plain words
 
 ```text
