@@ -563,6 +563,30 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
     assert plays == {0: "try-none", 1: "try-e1", 2: "try-e2", 3: "chosen"}
 
 
+def test_no_slides_lines_run_into_each_other_in_a_chrome_window_that_is_not_full_screen(tmp_path):
+    # #228: at 1280x720 the first backup slide looked right; in a Chrome window with its tabs and address bar, 1280x649 of page,
+    # its last lines ran into the line above. Each slide at its last step: where the lowest thing drawn in a block ends (a
+    # drawing's empty margin left out), against the next block's top and the page's end.
+    probe = tmp_path / "probe.html"  # headless Chrome counts its own toolbar in the window size
+    probe.write_text("<body><script>document.body.dataset.inner = innerHeight;</script></body>")
+    toolbar = 720 - int(re.search(r'data-inner="(\d+)"', open_in_chrome(probe, window="1280,720")[0]).group(1))
+    page = tmp_path / "slides.html"
+    page.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace("</body>", """<script>
+        const box = e => e.getBoundingClientRect(), runs = [];
+        const lowest = e => Math.max(box(e).bottom, ...[...e.querySelectorAll(":not(svg)")].filter(c => box(c).height).map(c => box(c).bottom));
+        slides.forEach((slide, n) => {
+          show(n, stepsOf(n));
+          const blocks = [...slide.children].filter(e => box(e).height);
+          blocks.slice(1).forEach((block, i) => { if (lowest(blocks[i]) > box(block).top + 1) runs.push(n + 1); });
+          if (blocks.some(block => lowest(block) > innerHeight)) runs.push(n + 1);
+        });
+        document.body.dataset.checked = `${innerWidth}x${innerHeight}: ${slides.length} slides, lines running over on: ${runs}`;
+        </script></body>"""))
+    for deck, count in (("", 14), ("?backup", 1)):
+        dom, log = open_in_chrome(page, deck, window=f"1280,{649 + toolbar}")
+        assert "Uncaught" not in log and f'data-checked="1280x649: {count} slides, lines running over on: "' in dom, re.findall(r'data-checked="[^"]*"', dom)
+
+
 def test_the_backup_slides_show_only_at_their_own_address():
     # E17: "/slides/?backup" opens the backup deck alone, counted apart; the main deck ends at its last slide, however far one asks.
     title = r'<section class="[^"]*shown[^"]*"[^>]*>.*?<h[12]>([^<]*)</h[12]>'
