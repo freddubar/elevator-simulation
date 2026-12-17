@@ -1,8 +1,8 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
-the results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's three charts draw the figures of
-README 4.3's chart with notes resting on its sentences, slide 8's lines README 1.3, the sky lobby line 4.4, the rules bar and
-its examples the rules file. No picture files: slides 5 and 8 show the room version (E16) of pages the site publishes
+the results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars README 4.1 and 4.5's
+graphs, slide 8's two charts draw the figures of README 4.3's chart with notes resting on its sentences, slide 9's lines
+README 1.3, the sky lobby line 4.4, the rules bar and its examples the rules file. No picture files: slides 5 and 9 show the room version (E16) of pages the site publishes
 (the morning comparison at /room/, Pia's case at /passed-over/). No line runs across a diagram or chart but the sky
 lobby's (#201)."""
 
@@ -10,11 +10,13 @@ import json
 import re
 from pathlib import Path
 
-from test_readme import readme_as_read, readme_part, section_4_1_table
+from test_readme import readme_as_read, readme_part, section_4_1_table, wait_by_load_p95
 
 ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
 WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 4.3)
+
+TRADE_OFF = "Fairness against efficiency: each simpler rule wins one, Lowest Added Time wins both"
 
 # Fred, 15 Dec (#182): five parts, in this order (round 3), each settled in its own round; the shape approved in Chrome
 # (round 12). The backup slides moved to their own deck (#183).
@@ -26,6 +28,7 @@ STORY = [
     "Two simpler rules, then all three on the same morning",  # slides 5 and 6 in one (round 15); #187: all three
     # 3. Does it work?
     "In the morning rush, people wait about half as long",
+    TRADE_OFF,  # #214: the brief's fairness against efficiency, between the two simpler rules
     "A middle weight is best for both: the average and the slowest 1 in 20",  # #189: the weight experiment as charts
     "A rule from the brief: nobody waits forever",
     # 4. How I went about it
@@ -84,6 +87,39 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
             "ties it in the morning.") in shown
 
 
+def test_the_trade_off_slide_shows_the_readmes_morning_average_and_slowest_1_in_20_for_each_rule():
+    # Fred, 16 Dec (#214): "Or even illustrate it with some data? It would be useful as it is explicitly mentioned in the
+    # brief". He chose a slide of its own after the results, two measures per rule (slide 8's: the average total time and
+    # the slowest 1 in 20's wait), and "A: bars, morning", as #182's "One rush, clear number".
+    table, p95 = section_4_1_table(), wait_by_load_p95("Morning")
+    stated = {"average total": lambda name: table["Morning", name]["Avg total"], "p95": lambda name: p95[name]}
+    # Each bar and its name in the scheduler's colour (E16), the one map the results slide uses too.
+    bars = re.findall(r'<span data-scheduler="([\w ]+)">\1</span><div class="tbar" data-measure="([^"]+)" data-scheduler="\1">'
+                      r'<span style="--v: ([\d.]+)"></span><b>(\d+)</b>( <em>shorter</em>)?</div>', html())
+    assert [(measure, name) for name, measure, *_ in bars] == [
+        (measure, name) for measure in stated for name in ("Lowest Added Time", "Nearest Car", "Round Robin")]
+    assert ".tbars > span { color: var(--scheduler); }" in html()
+    scale = re.search(r"\.tbar span \{[^}]*background: var\(--scheduler\); width: calc\(var\(--v\) / (\d+) \* 78%\); \}", html())
+    for name, measure, value, rounded, shorter in bars:
+        assert value == stated[measure](name) and int(rounded) == round(float(value)), (measure, name)
+        assert float(value) < int(scale.group(1)), (measure, name)  # every bar inside its panel
+    # "shorter" marks the simpler rule that wins each measure: Nearest Car the average, Round Robin the slowest 1 in 20.
+    assert [(measure, name) for name, measure, *_, shorter in bars if shorter] == [("average total", "Nearest Car"), ("p95", "Round Robin")]
+    shown = slide(TRADE_OFF)
+    section = readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
+    # The brief's two words, measured as README 4.3 measures them.
+    assert ("efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile "
+            "wait and worst wait (nobody left far behind)") in section
+    assert ("The brief's bonus. Efficiency: most people arrive quickly (average total time). Fairness: nobody is left far "
+            "behind (how long the slowest 1 in 20 wait).") in shown
+    assert "Nearest Car's median wait is shorter (36 against 54), and its slowest passengers wait longer" in section
+    assert ("Under Nearest Car, half the people wait 36 time steps or less, against 54 under Round Robin; but Nearest Car's slowest "
+            "wait longer. Lowest Added Time is shorter on both.") in shown
+    # Checked in every pattern by test_readme's test of this sentence.
+    assert "In every pattern, Nearest Car has the shorter average total and Round Robin the shorter 95th percentile wait" in section
+    assert "Evening and lunchtime split the same way. Time steps, averaged over 10 mornings." in shown
+
+
 def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
     # Fred, 15 Dec (#191): "Live, like slide 5": README 1.3's case, Round Robin and Lowest Added Time, Pia followed.
     assert not re.findall(r"<img ", html())  # no pictures: the slides' animations are pages the site publishes
@@ -120,7 +156,7 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
 
 
 def test_no_line_runs_across_a_diagram_or_chart_on_the_slides():
-    # Fred, #201: "remove the horizontal line everywhere": the diagrams' floors and slide 7's values keep their numbers,
+    # Fred, #201: "remove the horizontal line everywhere": the diagrams' floors and slide 8's values keep their numbers,
     # with no line across. A line whose two ends are at one height, written out or drawn by the slide's code, is one;
     # the sky lobby's dashed line marks its floor and stays (E13).
     flat = [m.group(0) for m in re.finditer(r'<line[^>]*\by1="([^"]+)"[^>]*\by2="\1"[^>]*>', html())]
@@ -226,7 +262,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
             assert min(figures[WEIGHTS.index("4"):]) > max(middle), (measure, pattern)
             if pattern != "Morning":
                 assert figures[WEIGHTS.index("0")] > max(middle), (measure, pattern)
-    assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2"]  # the dial slide's: slide 7 shows the experiment as charts
+    assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2"]  # the dial slide's: slide 8 shows the experiment as charts
     # Fred, 15 Dec: "make sure that we actually resurface exactly what we tried and studied": README 4.4's runs and result.
     sky = readme_part("### 4.4 Express elevators and a sky lobby")
     assert "about a third slower with 3 elevators" in sky and "12–18% with 6" in sky
@@ -275,5 +311,6 @@ def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publi
     # Each scheduler keeps one colour: its waiting bar on the results slide is its name and line in the room version.
     colours = dict(re.findall(r'"([A-Z][a-z]+(?: [A-Z][a-z]+)+)": "(#[0-9a-f]{6})"', re.search(
         r"const RULE_COLOURS = \{[^}]*\}", (ROOT / "elevator_tools" / "animation_page.html").read_text(encoding="utf-8")).group(0)))
-    bars = dict(re.findall(r'\.bar\[data-scheduler="([\w ]+)"\] \.wait \{ background: (#[0-9a-f]{6}); \}', html()))
-    assert bars == colours == {"Lowest Added Time": "#4fd1c5", "Nearest Car": "#e5c07b", "Round Robin": "#9aa6b8"}
+    slides = dict(re.findall(r'\[data-scheduler="([\w ]+)"\] \{ --scheduler: (#[0-9a-f]{6}); \}', html()))
+    assert slides == colours == {"Lowest Added Time": "#4fd1c5", "Nearest Car": "#e5c07b", "Round Robin": "#9aa6b8"}
+    assert ".bar .wait { background: var(--scheduler);" in html()  # the results slide's waiting bars (slide 7's: its own test)

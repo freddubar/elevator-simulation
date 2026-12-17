@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- The interview slides, published at /slides/ (display rules E11, E14): the story settled part by part in #182. Every figure
-     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5 and 8 show the room
+     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5 and 9 show the room
      version (E16) of pages the site publishes beside them: the morning comparison at /room/, Pia's case at /passed-over/
-     (.github/workflows/pages.yml); slide 7 draws the weight experiment's charts here. No picture files. -->
+     (.github/workflows/pages.yml); slide 8 draws the weight experiment's charts here. No picture files. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -73,11 +73,11 @@
   .bars { display: grid; grid-template-columns: auto 1fr; gap: 0.7vh 1.2em; align-items: center; font-variant-numeric: tabular-nums; }
   .bar { display: flex; align-items: center; }
   .bar span { height: 1.6em; display: flex; align-items: center; padding-left: 0.4em; font-weight: 600; width: calc(var(--v) / 90 * 82%); }  /* 90 time steps: past the longest bar, Round Robin's 55.19 + 31.29 */
-  .bar .wait { background: #e5c07b; color: #10141c; border-radius: 0 5px 5px 0; }
+  .bar .wait { background: var(--scheduler); color: #10141c; border-radius: 0 5px 5px 0; }
   .bar .ride { background: #4fd1c540; border-radius: 5px 0 0 5px; }
-  .bar[data-scheduler="Lowest Added Time"] .wait { background: #4fd1c5; }  /* each scheduler's colour, as in the room version (E16) */
-  .bar[data-scheduler="Nearest Car"] .wait { background: #e5c07b; }
-  .bar[data-scheduler="Round Robin"] .wait { background: #9aa6b8; }
+  [data-scheduler="Lowest Added Time"] { --scheduler: #4fd1c5; }  /* each scheduler's colour, as in the room version (E16) */
+  [data-scheduler="Nearest Car"] { --scheduler: #e5c07b; }
+  [data-scheduler="Round Robin"] { --scheduler: #9aa6b8; }
   section:has([data-step="3"].on) .before-live { display: none; }  /* the simpler rules: their example, then the live morning */
   section:has([data-step="2"].on) .pick.nearest { display: none; }
   .diagram .pick rect { fill: none; stroke-width: 3; }
@@ -93,6 +93,13 @@
   .card h3 { font-size: 1.15em; }
   .rules-bar { display: flex; height: 2.4em; border-radius: 8px; overflow: hidden; font-weight: 600; }
   .rules-bar span { display: flex; align-items: center; padding-left: 0.6em; color: #10141c; white-space: nowrap; }
+  /* The trade-off slide (#214): each rule's bar in its colour (E16), on one scale per panel, its figure beside it. */
+  .tbars { display: grid; grid-template-columns: auto 1fr; gap: 1vh 1.2em; align-items: center; font-variant-numeric: tabular-nums; }
+  .tbar { display: flex; align-items: center; gap: 0.6em; }
+  .tbar span { height: 1.7em; border-radius: 0 5px 5px 0; background: var(--scheduler); width: calc(var(--v) / 125 * 78%); }  /* 125 time steps: past the longest bar */
+  .tbars > span { color: var(--scheduler); }
+  .tbar b { font-size: 1.15em; } .tbar em { font-style: normal; color: #fff; font-weight: 700; }
+  .trade h3 { color: #fff; } .trade h3 .muted { font-weight: 400; margin-right: 0.3em; }
   .weight-charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5vw; flex: 1; min-height: 0; }
   .weight-chart { margin: 0; background: #171d29; border-radius: 10px; padding: 0.8em; display: flex; flex-direction: column; min-height: 0; }
   .weight-chart figcaption { font-weight: 700; color: #fff; } .weight-chart figcaption .muted { font-weight: 400; margin-right: 0.3em; }
@@ -238,6 +245,31 @@
     <p>Each of the 150 draws new people at random: who calls, when, from where and to where.</p>
     <p>In other buildings: the busier the building, the bigger the lead; in a 20-floor building with 4 elevators, Nearest Car ties it in the morning.</p>
   </div>
+</section>
+
+<section>
+  <h2>Fairness against efficiency: each simpler rule wins one, Lowest Added Time wins both</h2>
+  <p class="big">The brief's bonus. <b>Efficiency:</b> most people arrive quickly (average total time). <b>Fairness:</b> nobody is left far behind (how long the slowest 1 in 20 wait).</p>
+  <div class="halves trade">
+    <div class="card">
+      <h3><span class="muted">Efficiency</span> Average total time, morning</h3>
+      <div class="tbars">
+        <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="average total" data-scheduler="Lowest Added Time"><span style="--v: 58.69"></span><b>59</b></div>
+        <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="average total" data-scheduler="Nearest Car"><span style="--v: 82.02"></span><b>82</b> <em>shorter</em></div>
+        <span data-scheduler="Round Robin">Round Robin</span><div class="tbar" data-measure="average total" data-scheduler="Round Robin"><span style="--v: 86.48"></span><b>86</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3><span class="muted">Fairness</span> Slowest 1 in 20's wait, morning</h3>
+      <div class="tbars">
+        <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="p95" data-scheduler="Lowest Added Time"><span style="--v: 58.2"></span><b>58</b></div>
+        <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="p95" data-scheduler="Nearest Car"><span style="--v: 118.7"></span><b>119</b></div>
+        <span data-scheduler="Round Robin">Round Robin</span><div class="tbar" data-measure="p95" data-scheduler="Round Robin"><span style="--v: 111.3"></span><b>111</b> <em>shorter</em></div>
+      </div>
+    </div>
+  </div>
+  <p class="muted">Evening and lunchtime split the same way. Time steps, averaged over 10 mornings.</p>
+  <p class="callout">Under Nearest Car, half the people wait 36 time steps or less, against 54 under Round Robin; but Nearest Car's slowest wait longer. <b>Lowest Added Time is shorter on both.</b></p>
 </section>
 
 <section>
