@@ -79,6 +79,7 @@ if (ROOM) document.body.classList.add("room");
 const K = Number(getComputedStyle(document.body).getPropertyValue("--scale")) || 1;  // the room version draws bigger (E16)
 // Each scheduler's colour in the room version: its name and its line in the chart (E16), and its bar on the slides.
 const RULE_COLOURS = { "Lowest Added Time": "#4fd1c5", "Nearest Car": "#e5c07b", "Round Robin": "#9aa6b8" };
+RULE_COLOURS["Lowest Added Time, overbooking allowed"] = RULE_COLOURS["Round Robin"];  // the rule without its check (E16)
 const colourOf = (run, i) => RULE_COLOURS[run.scheduler] || Object.values(RULE_COLOURS)[i % 3];  // other pages: in turn
 // The room version's height around a building's canvas: its name and counts, the page's padding and the chart below.
 const roomAround = b => b.canvas.parentElement.offsetHeight - b.canvas.offsetHeight + 24 + $("room-chart").offsetHeight + 4;

@@ -606,17 +606,20 @@ def test_the_weight_must_be_a_number_0_or_more(weight):
 
 
 @pytest.mark.parametrize("weight, e2_floor", [(0, 5), (1, 20)])
-def test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_assigned_earlier(weight, e2_floor):
+@pytest.mark.parametrize("allow_overbooking, gets", [(False, "E2"), (True, "E1")])
+def test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_assigned_earlier(weight, e2_floor, allow_overbooking, gets):
     # Rule C12 (no overbooking). Both elevators hold 1. At step 0 Neo calls at floor 2 for floor 10.
     # E1 is at floor 1 with Pia assigned from floor 3 to floor 10; E2 is idle.
     # Neo on E1: 1 up, a stop, 8 up, a stop: he arrives at 11. E1 is full at floor 3 and passes Pia:
     #   she waits for its next visit (7 down to floor 3, a stop, 7 up, a stop) and arrives at 27, not 11.
     # Neo on E2 at floor 5: 3 down, a stop, 8 up, a stop: 13. At floor 20: 18 down, a stop, 8 up, a stop: 28.
     # Without the rule: weight 0 gives E1 11 against E2 13; weight 1 gives E1 11 + 16 = 27 against E2 28.
-    # With it, E1 would leave Pia behind, so Neo gets E2 at either weight.
+    # With it, E1 would leave Pia behind, so Neo gets E2 at either weight. With overbooking allowed (the check switched off,
+    # #211: Pia's page shows the rule with and without it), E1's lower added time wins and Pia is passed.
     pia = Call("pia", 0, 3, 10)
     views = [ElevatorView("E1", 1, None, None, 1, (), (pia,)), ElevatorView("E2", e2_floor, None, None, 1, (), ())]
-    assert ["E1", "E2"][LowestAddedTime(weight=weight).assign(Call("neo", 0, 2, 10), views, 0)] == "E2"
+    chosen = LowestAddedTime(weight=weight, allow_overbooking=allow_overbooking).assign(Call("neo", 0, 2, 10), views, 0)
+    assert ["E1", "E2"][chosen] == gets
 
 
 def test_when_every_elevator_would_leave_someone_behind_the_lowest_added_time_wins():

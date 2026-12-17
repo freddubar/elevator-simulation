@@ -125,22 +125,25 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
     assert not re.findall(r"<img ", html())  # no pictures: the slides' animations are pages the site publishes
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
     assert frames[1] == "../passed-over/?room&amp;follow=Pia&amp;pace=2&amp;t=0"
+    # Fred, 16 Dec (#211): "B: animation left, full height": the page beside its lines, not above them.
+    assert re.search(r'<div class="pia-side">\s*<div class="frame"><iframe data-src="../passed-over/[^>]*></iframe></div>\s*'
+                     r'<div class="pia-notes">', html())
     # Fred, 16 Dec (#195): "the simulation is going too fast"; he chose 2 time steps a second for Pia, slide 5 as it is.
     assert "pace=" not in frames[0]
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
-    assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers round-robin,lowest-added-time "
-            "--out-dir build-site/passed-over") in pages and "docs/figures" not in pages
+    assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
+            "lowest-added-time-overbooking,lowest-added-time --out-dir build-site/passed-over") in pages and "docs/figures" not in pages
     pia = readme_part("### 1.3 How Lowest Added Time meets the brief")
     shown = slide("A rule from the brief: nobody waits forever")
-    assert ("- **The crowd**: 8 people call from floor 2 at time 0 and every 18 time steps" in pia and "- **Pia** calls from floor 3" in pia
+    # #211 (Fred, 16 Dec): the crowd in the lobby, Pia at floor 6; the rule with overbooking allowed beside it.
+    assert ("- **The crowd**: 8 people call from floor 1 at time 0, then at time 12 and every 20 time steps" in pia
+            and "- **Pia** calls from floor 6" in pia
             and "- **The building**: 2 elevators of capacity 4" in pia)
-    assert "A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3, going up. 2 elevators of 4 people." in shown
+    assert "A crowd of 8 calls at floor 1 about every 20 steps; Pia calls at floor 6, going up. 2 elevators of 4 people." in shown
     assert "with a single elevator no scheduler can help her" in pia and "(With a single elevator no rule can help her.)" in shown
-    assert "She waits 1,008 time steps, until the groups stop" in pia and "Round Robin passes her while the crowd lasts: on every trip up, 4 of the crowd get on at floor 2 and fill the elevator before it reaches her." in shown
-    # Fred, 16 Dec: "why is she getting passed by everyone else everytime?": the why on the slide (README 1.3: "Both fill up
-    # at floor 2 and pass Pia full").
-    assert "Both fill up at floor 2 and pass Pia full." in pia
-    assert "having waited 21 time steps" in pia and "Lowest Added Time, with no overbooking: she boards after 21 steps." in shown
+    assert "she waits 1,015 time steps" in pia and "With overbooking allowed, her elevator fills up at floor 1 on every trip and passes her." in shown
+    assert "E1 fills up at floor 1 on every trip and passes her full" in pia
+    assert "having waited 26 time steps" in pia and "With no overbooking, she boards after 26 steps." in shown
     # Fred, 16 Dec (#191): the crowd test ("another case where the brief conditions are not satisfied") and what no overbooking is.
     crowd = readme_part("## 5.1 The brief's rules: they must hold in every run", page="docs/checks.md")
     assert "the crowd is made to last 3 times longer" in crowd

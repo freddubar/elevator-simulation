@@ -192,7 +192,7 @@ DRAWN = """<script>
 
 # Pia's example as the site publishes it at /passed-over/ (E15)
 PIA = [str(ROOT / "examples" / "pia-passed-over.csv"), "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
-       "round-robin,lowest-added-time"]
+       "lowest-added-time-overbooking,lowest-added-time"]  # as the site publishes it at /passed-over/ (E15)
 
 
 def drawn_at(tmp_path, step: int, *compare: str, query: str = "") -> list[dict]:
@@ -223,10 +223,10 @@ def test_crowds_of_one_elevator_on_floors_next_to_each_other_share_one_label_wit
 
 
 def test_a_count_is_red_while_someone_in_it_has_been_left_behind(tmp_path):
-    # Pia's page, step 22: under Round Robin, E2 has just passed Pia full at floor 3 and her new call is given E1; the
-    # crowd of 4 at floor 2 waits for E1 too, none of them left behind. Fred, #201: "B: the count in red" (E12).
-    round_robin, _ = drawn_at(tmp_path, 22, *PIA)
-    assert round_robin["labels"] == [["▲1", "#ff5c5c"], ["▲4", "#e8edf5"]]
+    # Pia's page, step 15: with overbooking allowed, E1 passed Pia full at floor 6 at step 7; the second group, calling at
+    # 12, waits at floor 1, 4 for each elevator, none of them left behind (#211). Fred, #201: "B: the count in red" (E12).
+    overbooking, _ = drawn_at(tmp_path, 15, *PIA)
+    assert overbooking["labels"] == [["▲1", "#ff5c5c"], ["▲4", "#e8edf5"], ["▲4", "#e8edf5"]]
 
 
 def test_a_shared_count_is_red_when_anyone_in_it_has_been_left_behind(tmp_path):
@@ -252,16 +252,18 @@ def test_the_person_followed_has_a_white_frame_around_the_count_they_are_in_even
 
 
 def test_the_red_arrow_ends_at_the_near_end_of_the_count_it_points_to(tmp_path):
-    # Pia's page under Round Robin: at step 4 E1 passes her full and her new call is given E2, to the right; at step 22 E2
-    # passes her and she is given E1, to the left. The dashed line stops short of her count's near end (E12).
+    # Pia's case under Round Robin: at step 7 E1 passes her full and her new call is given E2, to the right; at step 27 E2
+    # passes her and she is given E1, to the left. The dashed line stops short of her count's near end (E12). (The published
+    # page shows Lowest Added Time with overbooking allowed and with no overbooking, #211, where her new call stays with E1.)
+    round_robin = [*PIA[:-1], "round-robin,lowest-added-time"]
     def pia(building):  # her count is the red one: she has just been left behind
         [(start, end)] = [ends for (_, colour), ends in zip(building["labels"], building["ends"]) if colour == "#ff5c5c"]
         [(_, dash_end)] = building["dashes"]
         return start, end, dash_end
 
-    start, _, dash_end = pia(drawn_at(tmp_path, 4, *PIA)[0])
+    start, _, dash_end = pia(drawn_at(tmp_path, 7, *round_robin)[0])
     assert start - 20 < dash_end < start
-    _, end, dash_end = pia(drawn_at(tmp_path, 22, *PIA)[0])
+    _, end, dash_end = pia(drawn_at(tmp_path, 27, *round_robin)[0])
     assert end < dash_end < end + 20
 
 
@@ -344,22 +346,27 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     </script></body>"""))
     other = json.loads(html_lib.unescape(re.search(r'data-sky="([^"]*)"', open_in_chrome(sky, "?room")[0]).group(1)))
     assert other == {"colours": ["#4fd1c5", "#e5c07b"], "fit": True}, other
-    # Following someone (#191, Pia on slide 8): each building's count and the chart are how long they have waited; at the
+    # Following someone (#191, Pia's slide): each building's count and the chart are how long they have waited; at the
     # end, README 1.3's waits; and the floor numbers of a short building thin out so none crowds another.
     subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10",
-                    "--capacity", "4", "--schedulers", "round-robin,lowest-added-time", "--out-dir", str(tmp_path / "pia")],
+                    "--capacity", "4", "--schedulers", "lowest-added-time-overbooking,lowest-added-time", "--out-dir", str(tmp_path / "pia")],
                    cwd=ROOT, capture_output=True, text=True, check=True)
     pia = tmp_path / "pia" / "compare.html"
     dom, log = open_in_chrome(pia, "?room&follow=Pia&t=0")
     end = int(re.search(r"/ (\d+)", clock(dom)).group(1))
     dom, log = open_in_chrome(pia, f"?room&follow=Pia&t={end}")
     assert "Uncaught" not in log
-    assert re.findall(r"<span>Pia has waited<b>([\d,]+)</b></span>", dom) == ["1,008", "21"]
-    assert 'aria-label="Pia has waited: Round Robin 1,008, Lowest Added Time 21"' in dom
+    assert re.findall(r"<span>Pia has waited<b>([\d,]+)</b></span>", dom) == ["1,015", "26"]
+    assert 'aria-label="Pia has waited: Lowest Added Time, overbooking allowed 1,015, Lowest Added Time 26"' in dom
     assert re.search(r'<canvas id="room-chart"[^>]*aria-label="Pia has waited:', dom)
     titled = pia.with_name("titled.html")  # the chart's title while following (E16)
     titled.write_text(pia.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.title = roomChartLayout(lastStep, 1000, 100).title;</script></body>"))
     assert 'data-title="Pia has waited, in time steps"' in open_in_chrome(titled, "?room&follow=Pia")[0]
+    # #211: the rule with overbooking allowed is drawn in Round Robin's grey, beside Lowest Added Time's teal (E15, E16).
+    coloured = pia.with_name("coloured.html")
+    coloured.write_text(pia.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.colours = "
+                        "roomChartLayout(lastStep, 1000, 100).lines.map(l => l.colour).join(' ');</script></body>"))
+    assert 'data-colours="#9aa6b8 #4fd1c5"' in open_in_chrome(coloured, "?room&follow=Pia")[0]
     normal, _ = open_in_chrome(pia, f"?follow=Pia&t={end}")  # following on the normal page keeps its four counters
     assert re.findall(r"<span>(Waiting|In elevators|Arrived|Average wait so far)<b>", normal) == ["Waiting", "In elevators", "Arrived", "Average wait so far"] * 2
     # The room version's elevators fit their floors: a short building's squares no taller than a few floors (#191).
@@ -417,15 +424,16 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
 def test_a_pace_in_the_link_sets_the_time_steps_played_each_second_and_none_keeps_the_usual_minute(tmp_path):
     # Fred, 16 Dec (#195): Pia's case played too fast on slide 8 ("not pleasant to follow"); he chose 2 time steps a second.
     subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10",
-                    "--capacity", "4", "--schedulers", "round-robin,lowest-added-time", "--out-dir", str(tmp_path)],
+                    "--capacity", "4", "--schedulers", "lowest-added-time-overbooking,lowest-added-time", "--out-dir", str(tmp_path)],
                    cwd=ROOT, capture_output=True, text=True, check=True)
     page = tmp_path / "paced.html"  # the steps played each second, written where the printed page shows it
     page.write_text((tmp_path / "compare.html").read_text(encoding="utf-8").replace(
         "</body>", "<script>document.body.dataset.pace = stepsPerSecond();</script></body>"))
     assert 'data-pace="2"' in open_in_chrome(page, "?room&follow=Pia&pace=2&t=0")[0]
-    assert 'data-pace="17"' in open_in_chrome(page, "?room&follow=Pia&t=0")[0]  # 1,020 steps in about a minute (E6)
-    dom, log = open_in_chrome(page, "?room&pace=nonsense&t=0")
-    assert 'data-pace="17"' in dom and "Uncaught" not in log  # a pace that is not a number keeps the usual minute
+    for query in ("?room&follow=Pia&t=0", "?room&pace=nonsense&t=0"):  # no pace, or one that is not a number: the usual minute
+        dom, log = open_in_chrome(page, query)
+        last = int(re.search(r"/ (\d+)", clock(dom)).group(1))  # about 1,030 steps (E6)
+        assert float(re.search(r'data-pace="([\d.]+)"', dom).group(1)) == last / 60 and "Uncaught" not in log, query
 
 
 def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_takes_its_keys(tmp_path):
@@ -486,7 +494,7 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
     (site / "room" / "compare.html").rename(site / "room" / "index.html")
     (site / "slides").mkdir()
     subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10",
-                    "--capacity", "4", "--schedulers", "round-robin,lowest-added-time", "--out-dir", str(site / "passed-over")],
+                    "--capacity", "4", "--schedulers", "lowest-added-time-overbooking,lowest-added-time", "--out-dir", str(site / "passed-over")],
                    cwd=ROOT, capture_output=True, text=True, check=True)
     (site / "passed-over" / "compare.html").rename(site / "passed-over" / "index.html")
     (site / "slides" / "index.html").write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(

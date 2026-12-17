@@ -49,13 +49,14 @@ class LowestAddedTime:
     everyone already assigned to that elevator, both from replaying the elevator's route with and
     without the new call. Weight 1 (the default) weighs both equally; 0 counts only the new passenger.
     An elevator where the replay leaves behind someone assigned before the call is chosen only if every
-    elevator would (C12). Ties go to the lower number (E1 first).
+    elevator would (C12), unless `allow_overbooking` switches that check off. Ties go to the lower number (E1 first).
     """
 
-    def __init__(self, weight: float = 1) -> None:
+    def __init__(self, weight: float = 1, allow_overbooking: bool = False) -> None:
         if not (math.isfinite(weight) and weight >= 0):
             raise ValueError(f"the weight must be a number 0 or more, not {weight}")
         self.weight = weight
+        self.allow_overbooking = allow_overbooking
         self._without: dict[ElevatorView, Replay] = {}  # this step, each elevator's replay without the call
         self._now: int | None = None
 
@@ -71,7 +72,7 @@ class LowestAddedTime:
         for view in elevators:
             arrivals, behind = _replay(view, now, call)
             before, behind_before = self._without[view]
-            overbooked = any(behind[p] > times for p, times in behind_before.items())  # C12
+            overbooked = not self.allow_overbooking and any(behind[p] > times for p, times in behind_before.items())  # C12
             delay_to_others = sum(arrivals[p] - arrived for p, arrived in before.items())
             added.append((overbooked, arrivals[call.passenger] + self.weight * delay_to_others))
         return min(range(len(elevators)), key=added.__getitem__)
