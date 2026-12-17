@@ -1,14 +1,16 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about": the
 results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars 4.5's graphs (the median
-wait) and README 4.1 (the average and worst waits), slide 8's two charts draw the figures of README 4.3's chart with notes resting on its
-sentences, slide 9's lines README 1.3, slide 10's time step README 1 and the simulation itself, slide 11's must-haves and
-nice-to-haves README 8, its goals README 1.3 and 4.1 and how they are checked README 5 and docs/checks.md 5.1, slide 12's
-rules and their examples the rules file and its time spent README 6, the sky lobby line 4.4, slide 14 README 2.1 and 7, the
-backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 9 and 13 show the room
-version (E16) of pages the site publishes (the morning comparison at /room/, Pia's case at /passed-over/, the same morning
-without and with a sky lobby at /sky-lobby-3/). No line runs across a diagram or chart (#201)."""
+wait) and README 4.1 (the average and worst waits), slide 8's two charts draw the figures of README 4.3's chart with notes
+resting on its sentences, slide 9's lines README 1.3, slide 10's time step README 1 and the simulation itself, the files and
+functions it names the code (README 3.5), slide 11's must-haves and nice-to-haves README 8, its goals README 1.3 and 4.1 and
+how they are checked README 5 and docs/checks.md 5.1, slide 12's rules and their examples the rules file and its time spent
+README 6, the sky lobby line 4.4, slide 14 README 2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run
+again here. No picture files: slides 5, 9 and 13 show the room version (E16) of pages the site publishes (the morning
+comparison at /room/, Pia's case at /passed-over/, the same morning without and with a sky lobby at /sky-lobby-3/). No line
+runs across a diagram or chart (#201)."""
 
+import ast
 import json
 import re
 from collections import Counter
@@ -317,12 +319,12 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
 def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can_be_swapped():
     # #225: a time step's three parts (README 1, and 3.1 for the log), then what stays the same whichever rule picks the elevator.
     section = re.search(rf"<h2>{re.escape(HOW)}</h2>(.*?)</section>", html(), re.S).group(1)
-    assert re.findall(r'<b class="n">(\d)</b><p class="big">(.*?)</p>', section) == [
+    assert re.findall(r'<b class="n">(\d)</b>.*?<p class="big">(.*?)</p>', section) == [
         ("1", "Each new call is given an elevator at once."), ("2", "Each elevator moves one floor, stops at one, or waits."),
         ("3", "Every elevator's floor is recorded.")]
     shown = slide(HOW)
     assert "Next time step, until everyone has arrived" in shown
-    assert "The rule that picks the elevator is a separate piece: swap it, and the rest stays the same." in shown
+    assert "The scheduler, the rule that picks the elevator, is a separate piece: swap it, and the rest stays the same." in shown
     readme = readme_as_read()
     for words in ("Each call made at this time step goes to one elevator straight away", "it moves one floor, or stops at a floor",
                   "or stays where it is when idle", "one row per time step from 0, with every elevator's floor",
@@ -331,7 +333,8 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
     # Each rule named on the slide, in its own colour (E16), run on Cara's example by that name: only the rule changes, and the
     # choice with it. In order, her call at step 4 is assigned, then both elevators move, then their floors are recorded.
     rules = re.findall(r'<span data-scheduler="([^"]+)">([^<]+)</span>', section)
-    assert rules == [(name, name) for name in ("Lowest Added Time", "Nearest Car", "Round Robin")] and "By one of three rules:" in shown
+    assert rules == [(name, name) for name in ("Lowest Added Time", "Nearest Car", "Round Robin")]
+    assert "By one of three rules, seeing only the calls made so far:" in shown and "seeing only the calls made so far" in readme
     assert ".picks span { background: var(--scheduler);" in html()
     calls, picked = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)], {}
     for name, _ in rules:
@@ -341,8 +344,59 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
             assert run.positions[4] == (3, 1) and run.positions[5] == (4, 2)
             assert [e.time for e in run.events if (e.passenger, e.kind) == ("Cara", "assigned")] == [4]
     assert picked["Lowest Added Time"] == "E2" and picked["Nearest Car"] == "E1"
+
+
+def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part():
+    # #234: Fred, 17 Dec: "we should root this a bit more in the code itself". Each file opens on GitHub, beside the slides.
+    section = re.search(rf"<h2>{re.escape(HOW)}</h2>(.*?)</section>", html(), re.S).group(1)
+    shown, readme = slide(HOW), readme_as_read()
+    links = re.findall(r'<a href="https://github\.com/freddubar/elevator-simulation/(blob/main/elevator/|tree/main/)([^"]+)" target="_blank"><code[^>]*>([^<]+)</code></a>', section)
+    assert len(links) == section.count("<a ") and all(name == (file if "blob" in folder else f"{file}/") for folder, file, name in links)
+    engine = {path.name for path in (ROOT / "elevator").glob("[!_]*.py")}
+    assert {name for _, _, name in links} == engine | {"elevator/", "elevator_tools/"}  # every file of the rules engine, and the two folders
+
+    # The loop, then its three parts: the file beside each function holds it, taking what the slide shows, in that order.
+    parts = re.findall(r'<b class="n">\d</b><a [^>]*><code>([^<]+)</code></a></div>.*?<code class="small">([^<]+)</code>', section, re.S)
+    assert parts == [("schedulers.py", "assign(call, elevators, now)"), ("sweep.py", "step(elevator, t, …)"), ("simulation.py", "positions.append(…)")]
+    assert "simulate(rows, config, scheduler) in simulation.py runs the loop:" in shown
+    code = {file: (ROOT / "elevator" / file).read_text(encoding="utf-8") for file in engine}
+    for file, function in [("simulation.py", "simulate(rows, config, scheduler)"), *parts[:2]]:
+        name, given = re.fullmatch(r"(\w+)\((.*?)(?:, …)?\)", function).groups()
+        takes = [[arg.arg for arg in node.args.args if arg.arg != "self"] for node in ast.walk(ast.parse(code[file]))
+                 if isinstance(node, ast.FunctionDef) and node.name == name]
+        assert takes and all(", ".join(args[:given.count(",") + 1]) == given for args in takes), function
+    assert "positions.append(" in code["simulation.py"]
+
+    # What the second and third cards say, on one elevator with room for one: at floor 3 Anna gets off and Ben gets on; Cara doesn't
+    # fit and calls again; Dan called before Ben, but is going the other way. (Earliest call first: B9, in tests/test_simulation.py.)
+    assert ("It keeps going one way while it has stops ahead. At a stop, people get off, then those going its way get on, "
+            "earliest call first. Whoever doesn't fit calls again.") in shown
+    run = simulate([(0, "Anna", 1, 3), (1, "Dan", 3, 1), (1, "Ben", 3, 5), (2, "Cara", 3, 5)], Config(elevators=1, floors=5, capacity=1))
+    assert [(e.passenger, e.kind) for e in run.events if e.time == 4] == [
+        ("Anna", "arrived"), ("Ben", "boarded"), ("Cara", "left_behind"), ("Cara", "assigned")]
+    floors = [floor for floor, in run.positions]
+    assert floors[:8] == [1, 1, 2, 3, 3, 4, 5, 5]  # one row per time step: a stop at 1, two floors up, the stop at 3, up to 5, a stop
+    assert "One row per time step: the log the brief asks for. At the end, the min, max and average times are worked out here too." in shown
+    totals = [passenger.total for passenger in run.passengers.values()]
+    assert (run.summary.total_min, run.summary.total_max, run.summary.total_average) == (min(totals), max(totals), sum(totals) / 4)
+    assert "def _summarize(" in code["simulation.py"]
+
+    # Lowest Added Time moves its copy with the file that moves the elevators (docs/design.md).
+    assert "Lowest Added Time plays each route forward with this same sweep.py, on a copy" in shown
+    design = (ROOT / "docs" / "design.md").read_text(encoding="utf-8")
+    assert "it replays the route with `sweep.py`, the same movement rules the simulation uses" in design
+    assert "moving a copy of that elevator by the simulation's own rules" in readme
+    assert all("from elevator.sweep import" in code[file] for file in ("simulation.py", "schedulers.py"))
+
+    # The files around the loop, in the words of the README's picture (3.5).
+    for line in ("traffic.py makes random people", "inputs.py checks every row, skips a bad one", "model.py the records they pass around",
+                 "elevator_tools/ outside the engine: command line, charts, animations"):
+        assert line in shown, line
+    for words in ("traffic.py makes random people from a seed", "inputs.py checks every row and skips a bad one", "model.py holds the records they pass around",
+                  "`elevator_tools/` holds everything that uses the engine without changing its rules: the command line"):
+        assert words in readme, words
     lines = re.search(r"`elevator/` is the rules engine: (\d+) lines of Python in all", readme).group(1)
-    assert f"Python, nothing else to install. The rules engine is {lines} lines." in shown
+    assert f"The rules engine, elevator/: {lines} lines of Python, nothing else to install" in shown
     assert "the simulation uses the standard library only" in readme
 
 
