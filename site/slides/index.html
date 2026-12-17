@@ -88,12 +88,15 @@
   .key i { display: inline-block; width: 1em; height: 1em; border-radius: 3px; vertical-align: -0.15em; margin-right: 0.4em; }
   .callout { font-size: 1.25em; color: #fff; }
   .callout b { color: #4fd1c5; }
-  /* The checking slide (#222): one square per point of the brief, then a row per check. The rules slide: a card per who settled them. */
-  .points { display: flex; gap: 0.5em; }
-  .points i { width: 1.5em; height: 1.5em; border-radius: 4px; background: #4fd1c5; } .points .partly { background: #e5c07b; } .points .missing { background: none; border: 2px solid #9aa6b8; }
-  .checks { border-collapse: collapse; font-size: 1.08em; } .checks th { text-align: left; font-weight: 400; color: #9aa6b8; }
-  .checks th, .checks td { padding: 0.55vh 1.6em 0.55vh 0; } .checks td:first-child { color: #fff; font-weight: 600; white-space: nowrap; } .checks td:last-child { font-weight: 600; white-space: nowrap; } .checks td:last-child:not(.lobby) { color: #4fd1c5; }
-  .who h3 { color: #fff; display: flex; align-items: center; gap: 0.5em; line-height: 1.25; } .who h3 b { font-size: 2.2em; line-height: 1; color: var(--who); } .who ul { margin: 0; padding-left: 1.1em; display: grid; gap: 1.2vh; font-size: 1.08em; } .who li::marker { color: var(--who); }
+  .card ul { margin: 0; padding-left: 1.1em; display: grid; gap: 1.2vh; font-size: 1.08em; } .card li::marker { color: var(--who, #4fd1c5); }
+  .two-thirds { display: grid; grid-template-columns: 2.1fr 1fr; gap: 2vw; } .one-third { display: grid; grid-template-columns: 1fr 1.7fr; gap: 2vw; }
+  /* The checking slide (#224): a line per must-have, with its mark and how it is checked. */
+  .nice .muted { white-space: nowrap; }
+  .checks { border-collapse: collapse; font-size: 1.12em; } .checks td, .checks th { padding: 0.5vh 0.8em 0.5vh 0; text-align: left; white-space: nowrap; }
+  .checks td:first-child { color: #4fd1c5; font-weight: 700; } .checks td.lobby:first-child { color: #e5c07b; } .checks th { color: #fff; }
+  .checks .part td:first-child { color: #9aa6b8; font-weight: 400; font-size: 0.85em; padding-top: 1vh; }
+  /* The rules slide: a card per who settled them. */
+  .who h3 { color: #fff; display: flex; align-items: center; gap: 0.5em; line-height: 1.25; } .who h3 b { font-size: 2.2em; line-height: 1; color: var(--who); }
   [data-who="Brief"] { --who: #e5c07b; } [data-who="Fred"] { --who: #4fd1c5; } [data-who="Default"] { --who: #9aa6b8; }
   .card h3 { font-size: 1.15em; }
   /* The trade-off slide (#214): each rule's bar in its colour (E16), on one scale per panel, its figure beside it. */
@@ -299,22 +302,34 @@
 </section>
 <section>
   <h2>Making sure I solved the brief's problem</h2>
-  <p class="big">The brief asks for 19 things, bonus ideas included: <b class="accent">17 done</b>, <b class="lobby">1 partly</b>, 1 not built.</p>
-  <div class="points" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="partly"></i><i class="missing"></i></div>
-  <p class="muted"><span class="lobby">Partly:</span> nobody waits forever, tested with 2 elevators or more, not proven for every building. Not built: a zone-based scheduler (bonus).</p>
-  <table class="checks">
-    <tr><th>The brief asks for</th><th>Checked in 150 small made-up buildings, on every change</th><th></th></tr>
-    <tr><td>Nobody is forgotten</td><td>Everyone arrives; and the crowd test of slide 9, in 30 more</td><td class="lobby">partly</td></tr>
-    <tr><td>Never over capacity</td><td>Everyone on board is counted after every stop</td><td>✓</td></tr>
-    <tr><td>Direction respected</td><td>Nobody on board is ever carried away from their floor</td><td>✓</td></tr>
-    <tr><td>One elevator, named at once</td><td>Each call is assigned in the time step it is made</td><td>✓</td></tr>
-    <tr><td>No looking ahead</td><td>The scheduler is never shown a call before its time</td><td>✓</td></tr>
-    <tr><td>One step at a time</td><td>No elevator moves more than one floor per step</td><td>✓</td></tr>
-    <tr><td>Min, max, average times</td><td>Matched with each passenger's own times</td><td>✓</td></tr>
-  </table>
-  <p>The brief's measure, wait plus ride, is compared instead: the same people under the two simpler rules (slide 6).</p>
-  <p>The tests are tested too: let a full elevator take one more person, and the capacity test must fail. It does.</p>
-  <p class="muted">What isn't checked is written down: for example, no real building's traffic.</p>
+  <div class="two-thirds">
+    <div class="card must">
+      <h3>Must have: 12 of 13 done, <span class="lobby">1 partly</span></h3>
+      <table class="checks">
+        <tr class="part"><td colspan="3">The goals</td></tr>
+        <tr><td class="lobby">~</td><th>Nobody waits forever</th><td>tested with 2 elevators or more, not proven</td></tr>
+        <tr><td>✓</td><th>Short wait plus ride</th><td>shorter than two simpler rules (slide 6)</td></tr>
+        <tr class="part"><td colspan="3">The rules, checked in 150 small made-up buildings on every change</td></tr>
+        <tr><td>✓</td><th>Never over capacity</th><td>counted after every stop</td></tr>
+        <tr><td>✓</td><th>Direction respected</th><td>nobody is carried away from their floor</td></tr>
+        <tr><td>✓</td><th>An elevator named at once</th><td>in the time step of the call</td></tr>
+        <tr><td>✓</td><th>No looking ahead</th><td>no call is shown before its time</td></tr>
+        <tr><td>✓</td><th>One step at a time</th><td>never more than one floor per step</td></tr>
+        <tr><td>✓</td><th>Min, max and average times</th><td>they match each passenger's own times</td></tr>
+      </table>
+      <p class="muted">Also done: settings you can change, a log of every position, public code and README.</p>
+    </div>
+    <div class="card nice">
+      <h3>Nice to have, and built</h3>
+      <ul>
+        <li>Two simpler rules to compare with <span class="muted">(slide 5)</span></li>
+        <li>Express elevators <span class="muted">(slide 12)</span></li>
+        <li>Fairness against efficiency <span class="muted">(slides 7 and 8)</span></li>
+        <li>Live animations and charts</li>
+      </ul>
+    </div>
+  </div>
+  <p>Would a test catch a mistake? Let a full elevator take one more person, and the capacity test fails. <span class="muted">Not checked: a real building's traffic.</span></p>
 </section>
 
 <section>
@@ -366,15 +381,25 @@
 </section>
 <section>
   <h2>What I'd try next</h2>
-  <p class="big">What the model leaves out: elevators that speed up and slow down, people who give up or take the stairs, breakdowns, and calls that come in sudden groups, like when a train arrives or a meeting ends.</p>
-  <p class="callout">Could a true optimizer, one that works out the best plan for everyone waiting each time someone calls, do better? <b>Not for each call:</b> everyone already waiting keeps the elevator they were shown, so the only choice left is which elevator takes the new person, and I try them all.</p>
-  <p class="big">Most of the lost time is waiting for an elevator to come back from somewhere else:</p>
-  <div class="cards big">
-    <div class="card"><h3>Keep them spread out</h3><p>Elevators bunch up like buses on a route, leaving long gaps.</p></div>
-    <div class="card"><h3>Bands of floors</h3><p>Each elevator serves one band of floors and floor 1.</p></div>
-    <div class="card"><h3>Rush mode</h3><p>When a rush starts, send each elevator that empties straight back to floor 1.</p></div>
+  <div class="one-third">
+    <div class="card"><h3>What the model leaves out</h3><ul>
+      <li>Elevators speeding up and slowing down</li>
+      <li>People who give up or take the stairs</li>
+      <li>Breakdowns</li>
+      <li>Sudden groups: a train arrives, a meeting ends</li>
+    </ul></div>
+    <div class="card"><h3>Changes to try</h3>
+      <p class="muted">Aim: less waiting for elevators to come back. Kept only if it wins on new days.</p><ul>
+      <li><b>Keep them spread out:</b> elevators bunch up like buses on a route, leaving long gaps.</li>
+      <li><b>Bands of floors:</b> each elevator serves one band and floor 1. It's the brief's zone-based idea.</li>
+      <li><b>Rush mode:</b> when a rush starts, each elevator that empties goes straight back to floor 1.</li>
+    </ul></div>
   </div>
-  <p class="muted">Each one tuned on some days, and kept only if it wins on days it was never tuned on.</p>
+  <div class="card"><h3>Could an optimizer do better? Not for each call.</h3><ul>
+    <li>An optimizer finds the best of all the ways to share out the waiting people: the one with the shortest total time.</li>
+    <li>For example, 3 people and 3 elevators: 27 ways to share them out.</li>
+    <li>But people already waiting keep the elevator they were shown. Only the new person is left to place, and Lowest Added Time already tries every elevator for them.</li>
+  </ul></div>
 </section>
 
 <section class="opening">
