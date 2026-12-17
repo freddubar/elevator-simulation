@@ -94,7 +94,7 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_f
     # Fred, 16 Dec (#214): "Or even illustrate it with some data? It would be useful as it is explicitly mentioned in the
     # brief". He chose a slide of its own after the results, two measures per rule, and "A: bars, morning", as #182's "One
     # rush, clear number". #221: "this conlcusion doesnt tie to the numbers in the bar chart above. Also the bar chart
-    # doesn't really show much difference in efficiency between nearest car and round robin": the median and the worst wait.
+    # doesn't really show much difference in efficiency" between the two simpler rules: the median and the worst wait.
     table, median = section_4_1_table(), wait_by_load("Morning", "P50")
     stated = {"median": lambda name: median[name], "worst wait": lambda name: table["Morning", name]["Worst wait"]}
     # Each bar and its name in the scheduler's colour (E16), the one map the results slide uses too.
