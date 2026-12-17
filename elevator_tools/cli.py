@@ -11,7 +11,7 @@ from elevator_tools.reports import (
     format_weights,
     traffic_text, write_events_log, write_positions_log,
 )
-from elevator.schedulers import SCHEDULERS, LowestAddedTime, scheduler_named
+from elevator.schedulers import SCHEDULERS, LowestAddedTime, Scheduler, scheduler_named
 from elevator.simulation import Config, simulate
 from elevator.traffic import PATTERNS, generate
 from elevator_tools import experiments
@@ -20,6 +20,10 @@ from elevator_tools.animation import (
 )
 from elevator_tools.comparison import across_runs, paired_tests
 from elevator_tools.charts import write_charts
+
+# Lowest Added Time with no overbooking (C12) switched off: `compare` shows it beside the rule for Pia's page (E15, #211).
+OVERBOOKING = "lowest-added-time-overbooking"
+COMPARABLE = (*SCHEDULERS, OVERBOOKING)
 
 TRAFFIC_DEFAULTS = {"passengers": 300, "duration": 1800, "seed": 1}  # compare's generated traffic (D7)
 
@@ -53,7 +57,7 @@ def main(argv: list[str] | None = None) -> None:
         help="instead of every scheduler: Lowest Added Time without and with a sky lobby at this floor (sky-lobby.html)",
     )
     compare.add_argument(
-        "--schedulers", help="two or three of " + ", ".join(SCHEDULERS) + ", comma-separated, in the order shown (default: all)"
+        "--schedulers", help="two or three of " + ", ".join(COMPARABLE) + ", comma-separated, in the order shown (default: all)"
     )
     compare.add_argument("--passengers", type=int, help=f"default {TRAFFIC_DEFAULTS['passengers']}")
     compare.add_argument(
@@ -192,7 +196,7 @@ def _compare(args: argparse.Namespace, config: Config, parser: argparse.Argument
         page, legend, first_column = args.out_dir / "sky-lobby.html", sky_lobby_legend(lobby), "building"
     page_sets = []
     for title, rows, label in runs:
-        results = [(heading, simulate(rows, building, scheduler_named(name, args.weight)), building)
+        results = [(heading, simulate(rows, building, _scheduler(name, args.weight)), building)
                    for heading, building, name in columns]
         page_sets.append(PageSet(title, results, label))
         print(title)
@@ -327,14 +331,22 @@ def _schedulers(args: argparse.Namespace, parser: argparse.ArgumentParser) -> li
     if args.schedulers is None:
         return list(SCHEDULERS)
     names = args.schedulers.split(",")
-    if any(name not in SCHEDULERS for name in names) or len(set(names)) != len(names) or len(names) < 2:
-        parser.error(f"--schedulers takes two or three of {', '.join(SCHEDULERS)}, each once")
+    if any(name not in COMPARABLE for name in names) or len(set(names)) != len(names) or len(names) < 2:
+        parser.error(f"--schedulers takes two or three of {', '.join(COMPARABLE)}, each once")
     return names
+
+
+def _scheduler(name: str, weight: float | None) -> Scheduler:
+    """A scheduler named on `compare`: one of the three, or Lowest Added Time with overbooking allowed (E15)."""
+    if name == OVERBOOKING:
+        return LowestAddedTime(1 if weight is None else weight, allow_overbooking=True)
+    return scheduler_named(name, weight)
 
 
 def _label(name: str, args: argparse.Namespace) -> str:
     """The scheduler's name, with the weight if given: `lowest-added-time (weight 0.5)`."""
-    return f"{name} (weight {args.weight:g})" if name == "lowest-added-time" and args.weight is not None else name
+    lowest = name in ("lowest-added-time", OVERBOOKING)
+    return f"{name} (weight {args.weight:g})" if lowest and args.weight is not None else name
 
 
 def _read_csv(path: Path, parser: argparse.ArgumentParser) -> list[list[str]]:

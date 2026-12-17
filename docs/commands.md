@@ -12,7 +12,7 @@ Every option of `compare`, and the two other commands, `experiment` and `charts`
 | `--weight 0` | Lowest Added Time ignores the delay to people already assigned ([4.3](../README.md#43-fairness-vs-efficiency-the-fairness-weight)) |
 | `--elevators 4 --floors 20 --capacity 8` | another building (by default 3 elevators, 60 floors, capacity 10) |
 | `--duration 900` | the people call over 900 time steps instead of 1,800 |
-| `--schedulers round-robin,lowest-added-time` | only these schedulers, two or three, side by side in this order |
+| `--schedulers round-robin,lowest-added-time` | only these schedulers, two or three, side by side in this order; `lowest-added-time-overbooking` is Lowest Added Time with no overbooking switched off |
 | `--out-dir DIR` | where the page goes (by default `output`; no page with `--seeds`) |
 | `--sky-lobby 30 --elevators 6` | Lowest Added Time only, without and with a sky lobby at floor 30; writes `output/sky-lobby.html` instead ([4.4](../README.md#44-express-elevators-and-a-sky-lobby)) |
 

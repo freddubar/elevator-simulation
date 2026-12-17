@@ -30,8 +30,9 @@
   .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
   button { font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 0.2em 0.8em; cursor: pointer; }
   .frame { flex: 1; position: relative; overflow: hidden; border-radius: 10px; }
-  .frame.tall { min-height: 52vh; }  /* the Pia slide: the animation keeps at least half the slide under its lines */
-  .pia-notes { align-items: start; } .pia-notes .small { display: grid; gap: 0.6vh; }
+  /* The Pia slide: the animation on the left at full height, so every floor shows; its lines in a column on the right (#211). */
+  .pia-side { display: grid; grid-template-columns: 2.4fr 1fr; gap: 2vw; flex: 1; min-height: 0; }
+  .pia-notes { display: grid; align-content: start; gap: 2vh; } .pia-notes .small { display: grid; gap: 0.6vh; }
   .frame iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #10141c; }
   nav { position: fixed; right: 2vw; bottom: 2vh; display: flex; gap: 0.6em; align-items: center; color: #9aa6b8; font-size: 0.8em; }
   .corner { position: fixed; top: 3vh; right: 2.4vw; width: 2.6em; height: 2.6em; }
@@ -253,14 +254,16 @@
 
 <section>
   <h2>A rule from the brief: nobody waits forever</h2>
-  <p class="key">A crowd of 8 calls at floor 2 every 18 steps; Pia calls at floor 3, going up. 2 elevators of 4 people.</p>
-  <div class="frame tall"><iframe data-src="../passed-over/?room&amp;follow=Pia&amp;pace=2&amp;t=0" title="Round Robin and Lowest Added Time with Pia's crowd"></iframe></div>
-  <div class="halves pia-notes">
-    <p class="big">Round Robin passes her while the crowd lasts: on every trip up, 4 of the crowd get on at floor 2 and fill the elevator before it reaches her. <b class="accent">Lowest Added Time, with no overbooking: she boards after 21 steps.</b></p>
-    <div class="small">
-      <p><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would.</p>
-      <p class="muted">In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, someone waits longer and longer under Round Robin in 18, under Nearest Car in 2, under Lowest Added Time in none.</p>
-      <p class="muted">(With a single elevator no rule can help her.)</p>
+  <p class="key">A crowd of 8 calls at floor 1 about every 20 steps; Pia calls at floor 6, going up. 2 elevators of 4 people.</p>
+  <div class="pia-side">
+    <div class="frame"><iframe data-src="../passed-over/?room&amp;follow=Pia&amp;pace=2&amp;t=0" title="Lowest Added Time with overbooking allowed and with no overbooking, with Pia's crowd"></iframe></div>
+    <div class="pia-notes">
+      <p class="big">With overbooking allowed, her elevator fills up at floor 1 on every trip and passes her. <b class="accent">With no overbooking, she boards after 26 steps.</b></p>
+      <div class="small">
+        <p><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would.</p>
+        <p class="muted">In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, someone waits longer and longer under Round Robin in 18, under Nearest Car in 2, under Lowest Added Time in none.</p>
+        <p class="muted">(With a single elevator no rule can help her.)</p>
+      </div>
     </div>
   </div>
 </section>
