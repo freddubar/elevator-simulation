@@ -2,7 +2,7 @@ name: pages
 
 # The online comparison (display rule E11, docs/display-rules.md): on every push to main, generate the default `compare` page from the
 # code and publish it with GitHub Pages as the site's front page. Pull requests build it without publishing.
-# The sky lobby page (E13) is published beside it, under /sky-lobby/, the README's passed-over example (E15) under /passed-over/, the slides' morning comparison of all three schedulers (E16) under /room/, and the same morning without and with a sky lobby, for slide 13, under /sky-lobby-3/; the slides in site/slides/ under /slides/.
+# The sky lobby page (E13) is published beside it, under /sky-lobby/, the README's passed-over example (E15) under /passed-over/, the slides' morning comparison of all three schedulers (E16) under /room/, and the same morning without and with a sky lobby, for slide 12, under /sky-lobby-3/; the slides in site/slides/ under /slides/.
 
 on:
   push:

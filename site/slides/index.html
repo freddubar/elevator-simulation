@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The interview slides, published at /slides/ (display rules E11, E14): the story settled part by part in #182. Every figure
-     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5, 9 and 13 show
+     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5, 9 and 12 show
      the room version (E16) of pages the site publishes beside them: the morning comparison at /room/, Pia's case at /passed-over/,
      the same morning without and with a sky lobby at /sky-lobby-3/ (.github/workflows/pages.yml); slide 8 draws the weight
      experiment's charts here. No picture files. -->
@@ -31,7 +31,7 @@
   .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
   button { font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 0.2em 0.8em; cursor: pointer; }
   .frame { flex: 1; position: relative; overflow: hidden; border-radius: 10px; }
-  /* Slides 9 and 13: the animation on the left at full height, so every floor shows; its lines in a column on the right (#211). */
+  /* Slides 9 and 12: the animation on the left at full height, so every floor shows; its lines in a column on the right (#211). */
   .live-side { display: grid; grid-template-columns: 2.4fr 1fr; gap: 2vw; flex: 1; min-height: 0; }
   .live-notes { display: grid; align-content: start; gap: 2vh; } .live-notes .small { display: grid; gap: 0.6vh; }
   .frame iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #10141c; }
@@ -88,11 +88,14 @@
   .key i { display: inline-block; width: 1em; height: 1em; border-radius: 3px; vertical-align: -0.15em; margin-right: 0.4em; }
   .callout { font-size: 1.25em; color: #fff; }
   .callout b { color: #4fd1c5; }
-  .cards.four { grid-template-columns: repeat(4, 1fr); }
-  .cards.two { grid-template-columns: repeat(2, 1fr); }
+  /* The checking slide (#222): one square per point of the brief, then a row per check. The rules slide: a card per who settled them. */
+  .points { display: flex; gap: 0.5em; }
+  .points i { width: 1.5em; height: 1.5em; border-radius: 4px; background: #4fd1c5; } .points .partly { background: #e5c07b; } .points .missing { background: none; border: 2px solid #9aa6b8; }
+  .checks { border-collapse: collapse; font-size: 1.08em; } .checks th { text-align: left; font-weight: 400; color: #9aa6b8; }
+  .checks th, .checks td { padding: 0.55vh 1.6em 0.55vh 0; } .checks td:first-child { color: #fff; font-weight: 600; white-space: nowrap; } .checks td:last-child { font-weight: 600; white-space: nowrap; } .checks td:last-child:not(.lobby) { color: #4fd1c5; }
+  .who h3 { color: #fff; display: flex; align-items: center; gap: 0.5em; line-height: 1.25; } .who h3 b { font-size: 2.2em; line-height: 1; color: var(--who); } .who ul { margin: 0; padding-left: 1.1em; display: grid; gap: 1.2vh; font-size: 1.08em; } .who li::marker { color: var(--who); }
+  [data-who="Brief"] { --who: #e5c07b; } [data-who="Fred"] { --who: #4fd1c5; } [data-who="Default"] { --who: #9aa6b8; }
   .card h3 { font-size: 1.15em; }
-  .rules-bar { display: flex; height: 2.4em; border-radius: 8px; overflow: hidden; font-weight: 600; }
-  .rules-bar span { display: flex; align-items: center; padding-left: 0.6em; color: #10141c; white-space: nowrap; }
   /* The trade-off slide (#214): each rule's bar in its colour (E16), on one scale per panel, its figure beside it. */
   .tbars { display: grid; grid-template-columns: auto 1fr; gap: 1vh 1.2em; align-items: center; font-variant-numeric: tabular-nums; }
   .tbar { display: flex; align-items: center; gap: 0.6em; }
@@ -114,11 +117,6 @@
   .lines p { font-size: 1.6em; color: #fff; }
   .sums { font-variant-numeric: tabular-nums; color: #9aa6b8; }
   .chosen-card { outline: 3px solid #4fd1c5; }
-  .flow { list-style: none; padding: 0; margin: 1vh 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.6vw 2vw; font-size: 1.15em; counter-reset: f; }
-  .flow li { background: #171d29; border-radius: 10px; padding: 0.9em; display: grid; gap: 0.6vh; align-content: start; position: relative; }
-  .flow li b { color: #4fd1c5; }
-  .flow li span { font-size: 0.85em; }
-  .flow li:not(:last-child)::after { content: "→"; position: absolute; right: -1.5vw; top: 40%; color: #9aa6b8; }
 </style>
 </head>
 <body>
@@ -300,53 +298,54 @@
   </div>
 </section>
 <section>
-  <h2>Every open question in the brief became a written rule</h2>
-  <p class="big">50 rules, each written down with who settled it and why:</p>
-  <div class="rules-bar">
-    <span style="flex: 32; background: #4fd1c5">32 settled by me</span><span style="flex: 16; background: #9aa6b8">16 defaults</span><span style="flex: 2; background: #e5c07b"></span>
-  </div>
-  <p class="muted small">16 defaults the assistant chose, open to change · 2 from the brief</p>
-  <p class="big">The brief sets 3 goals and fixes 2 rules outright; the other 48 rules were left open, in whole or in part.</p>
-  <div class="cards big">
-    <div class="card"><p class="muted">Settled by me</p><p>Once you're given an elevator, you keep it.</p></div>
-    <div class="card"><p class="muted">A default the assistant chose</p><p>Elevators sweep: they keep going one way while they have stops ahead.</p></div>
-    <div class="card"><p class="muted">From the brief</p><p>Moving one floor takes one time step.</p></div>
-  </div>
-  <p class="callout"><b>About 9 hours of my own time.</b> The AI assistant wrote the code and the tests.</p>
+  <h2>Making sure I solved the brief's problem</h2>
+  <p class="big">The brief asks for 19 things, bonus ideas included: <b class="accent">17 done</b>, <b class="lobby">1 partly</b>, 1 not built.</p>
+  <div class="points" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="partly"></i><i class="missing"></i></div>
+  <p class="muted"><span class="lobby">Partly:</span> nobody waits forever, tested with 2 elevators or more, not proven for every building. Not built: a zone-based scheduler (bonus).</p>
+  <table class="checks">
+    <tr><th>The brief asks for</th><th>Checked in 150 small made-up buildings, on every change</th><th></th></tr>
+    <tr><td>Nobody is forgotten</td><td>Everyone arrives; and the crowd test of slide 9, in 30 more</td><td class="lobby">partly</td></tr>
+    <tr><td>Never over capacity</td><td>Everyone on board is counted after every stop</td><td>✓</td></tr>
+    <tr><td>Direction respected</td><td>Nobody on board is ever carried away from their floor</td><td>✓</td></tr>
+    <tr><td>One elevator, named at once</td><td>Each call is assigned in the time step it is made</td><td>✓</td></tr>
+    <tr><td>No looking ahead</td><td>The scheduler is never shown a call before its time</td><td>✓</td></tr>
+    <tr><td>One step at a time</td><td>No elevator moves more than one floor per step</td><td>✓</td></tr>
+    <tr><td>Min, max, average times</td><td>Matched with each passenger's own times</td><td>✓</td></tr>
+  </table>
+  <p>The brief's measure, wait plus ride, is compared instead: the same people under the two simpler rules (slide 6).</p>
+  <p>The tests are tested too: let a full elevator take one more person, and the capacity test must fail. It does.</p>
+  <p class="muted">What isn't checked is written down: for example, no real building's traffic.</p>
 </section>
 
 <section>
-  <h2>Making sure I solved the brief's problem</h2>
-  <div class="cards four big">
-    <div class="card"><h3>1. Criteria from the brief</h3><p>Everyone arrives; no elevator carries more than it holds.</p></div>
-    <div class="card"><h3>2. Checked in every run</h3><p>150 made-up buildings, under every rule, on every change.</p></div>
-    <div class="card"><h3>3. Compared with simpler rules</h3><p>The same people under Nearest Car and Round Robin.</p></div>
-    <div class="card"><h3>4. What isn't checked, written down</h3><p>For example: no real building's traffic.</p></div>
+  <h2>50 written rules: what the brief requires, and what it leaves open</h2>
+  <div class="cards">
+    <div class="card who" data-who="Brief"><h3><b>16</b> the brief requires, in whole or in part</h3><ul>
+      <li>One floor takes one time step.</li>
+      <li>You're given an elevator the moment you call.</li>
+      <li>You can't change your destination.</li>
+      <li>“Direction logic”: here, an elevator keeps going one way while it has stops ahead.</li>
+      <li>No call is read before its time.</li>
+      <li>Every elevator's floor is logged at every step.</li>
+    </ul></div>
+    <div class="card who" data-who="Fred"><h3><b>26</b> settled by me</h3><ul>
+      <li>A stop takes one time step, however many get on or off.</li>
+      <li>Left behind? Your wait still counts from your first call.</li>
+      <li>Not enough room? Whoever has waited longest gets on first.</li>
+      <li>An empty elevator with no calls stays put.</li>
+      <li>Everyone's time counts the same (weight 1).</li>
+      <li>No overbooking (slide 9).</li>
+    </ul></div>
+    <div class="card who" data-who="Default"><h3><b>8</b> defaults the assistant chose, open to change</h3><ul>
+      <li>In a tie, the lower number gets the call: E1 before E2.</li>
+      <li>A full elevator can still be given a call: people may get off first.</li>
+      <li>People left behind are given an elevator before new callers.</li>
+      <li>Calls listed out of order are sorted by time.</li>
+      <li>Experiments average 10 runs.</li>
+      <li>An idle elevator at your floor opens at once.</li>
+    </ul></div>
   </div>
-  <p class="big">Each test that passed on its first run was checked by breaking the code on purpose: for example, letting a full elevator take one more person. The capacity test must then fail, and it does.</p>
-</section>
-<section>
-  <h2>The same workflow for every change, and what a review found after</h2>
-  <ol class="flow">
-    <li><b>A ticket</b><span>on GitHub, one per change</span></li>
-    <li><b>My decisions</b><span>put to me as questions to click</span></li>
-    <li><b>Tests first</b><span>then the code broken on purpose to see them fail</span></li>
-    <li><b>Reviews</b><span>against the coding rules, and against the ticket</span></li>
-    <li><b>Merge</b><span>once every test passes</span></li>
-  </ol>
-  <p class="big">I decide; the assistant does the rest. After the code was done, an independent review found Pia:</p>
-  <ol class="flow">
-    <li><b>Found</b><span>by an independent review</span></li>
-    <li><b>A ticket</b><span>on GitHub</span></li>
-    <li><b>Research</b><span>how elevator makers prevent it</span></li>
-    <li><b>No overbooking</b><span>test written first, then the code broken on purpose to see the test fail</span></li>
-    <li><b>Three reviews</b><span>coding rules, the ticket, and an independent one</span></li>
-  </ol>
-  <div class="stats">
-    <div class="stat"><b>81</b><span>tickets</span></div>
-    <div class="stat"><b>99</b><span>merged changes</span></div>
-    <div class="stat"><b>Day 1</b><span>everything the brief asked for, merged</span></div>
-  </div>
+  <p class="callout"><b>About 21 hours of my own time</b>: 16 on the project, 5 on these slides. The AI assistant wrote the code and the tests.</p>
 </section>
 
 <section>

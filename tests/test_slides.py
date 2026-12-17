@@ -2,12 +2,14 @@
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
 the results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars README 4.1 and 4.5's
 graphs, slide 8's two charts draw the figures of README 4.3's chart with notes resting on its sentences, slide 9's lines
-README 1.3, the sky lobby line 4.4, the rules bar and its examples the rules file. No picture files: slides 5, 9 and 13 show the
-room version (E16) of pages the site publishes (the morning comparison at /room/, Pia's case at /passed-over/, the same
-morning without and with a sky lobby at /sky-lobby-3/). No line runs across a diagram or chart (#201)."""
+README 1.3, slide 10's points of the brief README 8 and its checks docs/checks.md 5.1, slide 11's rules and their examples the
+rules file and its time spent README 6, the sky lobby line 4.4. No picture files: slides 5, 9 and 12 show the room version
+(E16) of pages the site publishes (the morning comparison at /room/, Pia's case at /passed-over/, the same morning without and
+with a sky lobby at /sky-lobby-3/). No line runs across a diagram or chart (#201)."""
 
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 from test_readme import readme_as_read, readme_part, section_4_1_table, wait_by_load_p95
@@ -16,6 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
 WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 4.3)
 
+CHECKED = "Making sure I solved the brief's problem"
+RULES = "50 written rules: what the brief requires, and what it leaves open"
 TRADE_OFF = "Fairness against efficiency: each simpler rule wins one, Lowest Added Time wins both"
 
 # Fred, 15 Dec (#182): five parts, in this order (round 3), each settled in its own round; the shape approved in Chrome
@@ -32,8 +36,7 @@ STORY = [
     "A middle weight is best for both: the average and the slowest 1 in 20",  # #189: the weight experiment as charts
     "A rule from the brief: nobody waits forever",
     # 4. How I went about it
-    "Every open question in the brief became a written rule", "Making sure I solved the brief's problem",
-    "The same workflow for every change, and what a review found after",
+    CHECKED, RULES,  # #222: the checks first ("maybe with 11 coming first"), and no workflow slide
     # 5. Limits and next steps
     "A bonus, tried in one layout: the sky lobby", "What I'd try next", "Questions?",
 ]
@@ -275,29 +278,108 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     assert "not in bursts when a train arrives or a meeting ends" in readme_part("### 2.1 Simplifications: what the model leaves out")
 
 
-def test_the_rules_slide_counts_who_settled_the_rules_in_the_rules_file():
-    who = [row.split("|")[3] for row in re.findall(r"^\| [A-Z]\d+ \|.*$", (ROOT / "docs" / "assumptions.md").read_text(
-        encoding="utf-8"), re.M)]  # the "Settled by" cell of every rule
-    mine = sum("Fred" in w for w in who)
-    defaults = sum("Default" in w and "Fred" not in w for w in who)
-    brief = len(who) - mine - defaults
-    shown = slide("Every open question in the brief became a written rule")
-    for words in (f"{len(who)} rules, each written down with who settled it and why", f"{mine} settled by me",
-                  f"{defaults} defaults the assistant chose, open to change", f"{brief} from the brief"):
-        assert words in shown, words
-    assert f"The brief sets 3 goals and fixes {brief} rules outright; the other {len(who) - brief} rules were left open, in whole or in part." in shown
-    # Fred, 15 Dec: "Maybe we should have examples from each of these categories?": one rule from each, as the rules file has it.
-    rules = {code: (text, settled) for code, text, settled in re.findall(r'^\| ([A-Z]\d+) \| <a id="[a-z]\d+"></a>([^|]*)\|([^|]*)\|',
-             (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8"), re.M)}
-    for code, who_settled, phrase, shown_rule in (("B1", "Fred", "never moves them to another elevator", "Once you're given an elevator, you keep it."),
-                                                  ("C3", "Default", "keeps going in its direction while it has stops ahead", "Elevators sweep: they keep going one way while they have stops ahead."),
-                                                  ("A3", "Brief", "Moving one floor takes 1 time unit", "Moving one floor takes one time step.")):
-        assert phrase in rules[code][0] and rules[code][1].strip() == who_settled, code
-        label = {"Fred": "Settled by me", "Default": "A default the assistant chose", "Brief": "From the brief"}[who_settled]
-        assert f"{label} {shown_rule}" in shown, code
-    segments = re.findall(r'<span style="flex: (\d+); background: [^"]+">([^<]*)</span>', html())
-    assert [int(n) for n, _ in segments] == [mine, defaults, brief]
-    assert [label for _, label in segments] == [f"{mine} settled by me", f"{defaults} defaults", ""]
+def test_the_checking_slide_counts_the_briefs_points_and_says_how_the_main_ones_are_checked():
+    # Fred, 16 Dec (#222): "te brief says way more than just 2-3 things". README 8 has a row per point of the brief.
+    answered = re.findall(r"^\| (✅|⚠️|❌) \| (.+?) \|", readme_part("## 8. What the brief asked, and where it's answered"), re.M)
+    done, partly, missing = ([point for mark, point in answered if mark == m] for m in ("✅", "⚠️", "❌"))
+    shown = slide(CHECKED)
+    assert f"The brief asks for {len(answered)} things, bonus ideas included: {len(done)} done, {len(partly)} partly, {len(missing)} not built." in shown
+    squares = re.search(r'<div class="points"[^>]*>(.*?)</div>', html(), re.S).group(1)
+    assert re.findall(r'<i class="(\w+)">', squares) == ["done"] * len(done) + ["partly"] * len(partly) + ["missing"] * len(missing)
+    assert "Every passenger is served eventually" in partly[0] and "with 2 or more elevators got everyone on board in every case tested, but nothing proves it for every building" in partly[0]
+    assert "Partly: nobody waits forever, tested with 2 elevators or more, not proven for every building." in shown
+    assert missing == ["Bonus: a zone-based scheduler"] and "Not built: a zone-based scheduler (bonus)." in shown
+
+    # Each row rests on the same criterion of docs/checks.md 5.1, with that criterion's result.
+    checks = readme_part("## 5.1 The brief's rules: they must hold in every run", page="docs/checks.md")
+    criteria = {row.split("|")[1]: (row.split("|")[2], row.split("|")[4]) for row in checks.splitlines() if row.startswith("| **")}
+    rests_on = {
+        "Nobody is forgotten": ("Every passenger is served eventually", "everyone arrives. The crowd test",
+                                "Everyone arrives; and the crowd test of slide 9, in 30 more"),
+        "Never over capacity": ("No elevator carries more than its capacity", "after every stop", "Everyone on board is counted after every stop"),
+        "Direction respected": ("Direction", "the elevator only moves toward the floor where the passenger gets off",
+                                "Nobody on board is ever carried away from their floor"),
+        "One elevator, named at once": ("An elevator assigned straight away; the destination cannot change",
+                                        "reaches the scheduler at the time step of their request", "Each call is assigned in the time step it is made"),
+        "No looking ahead": ("Never looks ahead", "is never shown a call before its time", "The scheduler is never shown a call before its time"),
+        "One step at a time": ("One time step at a time, with a positions log row for every step from 0",
+                               "elevators move at most one floor per step", "No elevator moves more than one floor per step"),
+        "Min, max, average times": ("Summary: min, max and average wait and total times", "matches each passenger's own times",
+                                    "Matched with each passenger's own times"),
+    }
+    rows = re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td><td[^>]*>(.*?)</td></tr>", html())
+    assert [plain(asks) for asks, *_ in rows] == list(rests_on)
+    for asks, how, result in rows:
+        criterion, checked_by, words = rests_on[plain(asks)]
+        stated, outcome = next(cells for name, cells in criteria.items() if f"**{criterion}" in name)
+        assert checked_by in stated and plain(how) == words, asks
+        assert result == ("partly" if "⚠️" in outcome else "✓"), asks
+    assert "in 30 made-up buildings like Pia's" in checks
+    # The total time is not checked in those buildings: it is compared, on slide 6's rushes (README 4.1).
+    assert "The brief's measure is compared, not passed or failed" in readme_part("## 5.2 The brief's measure: total time per passenger", page="docs/checks.md")
+    assert "The brief's measure, wait plus ride, is compared instead: the same people under the two simpler rules (slide 6)." in shown
+    assert STORY.index("In the morning rush, people wait about half as long as with the 2 simpler algorithms") + 1 == 6
+    assert "one of 150 small buildings the computer makes up" in checks and "run under every scheduler" in checks
+    assert "Checked in 150 small made-up buildings, on every change" in shown
+    # "The tests are tested too": docs/checks.md 5.3's last criterion, on the capacity line, broken and seen red for #182.
+    assert "was checked by breaking the code on purpose" in readme_part("## 5.3 My own criteria", page="docs/checks.md")
+    assert "The tests are tested too: let a full elevator take one more person, and the capacity test must fail. It does." in shown
+    assert STORY.index("A rule from the brief: nobody waits forever") + 1 == 9 and "the crowd test of slide 9" in shown
+    assert "GitHub runs every test on every push" in readme_part("## 5. How the results are checked")
+    assert "no real building's traffic" in readme_part("## 5. How the results are checked") and "What isn't checked is written down: for example, no real building's traffic." in shown
+
+
+def test_the_rules_slide_counts_the_rules_by_who_settled_them_with_examples_of_each():
+    rules = {code: (text, who.strip()) for code, text, who in re.findall(
+        r'^\| ([A-Z]\d+) \| <a id="[a-z]\d+"></a>([^|]*)\|([^|]*)\|', (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8"), re.M)}
+
+    def group(code):  # #222: a rule the brief requires, even in part, counts as the brief's; then Fred's, then the defaults
+        return next(who for who in ("Brief", "Fred", "Default") if who in rules[code][1])
+
+    counts = Counter(map(group, rules))
+    shown = slide(RULES)
+    assert RULES.startswith(f"{len(rules)} written rules")
+    cards = re.findall(r'<div class="card who" data-who="(\w+)"><h3><b>(\d+)</b> ([^<]+)</h3><ul>(.*?)</ul></div>', html(), re.S)
+    assert [(who, int(count), label) for who, count, label, _ in cards] == [
+        ("Brief", counts["Brief"], "the brief requires, in whole or in part"), ("Fred", counts["Fred"], "settled by me"),
+        ("Default", counts["Default"], "defaults the assistant chose, open to change")]
+    # Fred, 16 Dec: "give more exampls for each of the cases". Each example: the rule it is, and that rule's own words.
+    examples = {
+        "A3": ("Moving one floor takes 1 time unit", "One floor takes one time step."),
+        "B1": ("assigned to one elevator the moment they make a request", "You're given an elevator the moment you call."),
+        "B4": ("Passengers can't change their destination", "You can't change your destination."),
+        # Fred, 16 Dec: "I dont think the elevator sweep is decided by the AI, isn't it part of the brief?"
+        "C3": ("keeps going in its direction while it has stops ahead", "“Direction logic”: here, an elevator keeps going one way while it has stops ahead."),
+        "A6": ("never reads requests with a time later than the current step", "No call is read before its time."),
+        "D3": ("one row per time step from 0, the floor of each elevator", "Every elevator's floor is logged at every step."),
+        "A4": ("Everyone getting off or on at that floor does so within that one unit", "A stop takes one time step, however many get on or off."),
+        "B8": ("wait and total time are counted from their first call", "Left behind? Your wait still counts from your first call."),
+        "B9": ("the people who have waited longest (earliest first call) board first", "Not enough room? Whoever has waited longest gets on first."),
+        "C4": ("An elevator with nobody inside and nobody assigned stays where it is", "An empty elevator with no calls stays put."),
+        "C5": ("weighs the new passenger's time and the delay to others equally (1:1) by default", "Everyone's time counts the same (weight 1)."),
+        "C12": ("Lowest Added Time does not overbook", "No overbooking (slide 9)."),
+        "C9": ("Ties go to the lower number (E1 first)", "In a tie, the lower number gets the call: E1 before E2."),
+        "C7": ("may assign a call to an elevator that is full right now, since people may get off before it reaches the passenger",
+               "A full elevator can still be given a call: people may get off first."),
+        "B11": ("Calls made again are assigned before first calls made in that step", "People left behind are given an elevator before new callers."),
+        "D8": ("Input rows are put in time order before the run", "Calls listed out of order are sorted by time."),
+        "F1": ("Each figure in a table is the average over those runs", "Experiments average 10 runs."),
+        "A7": ("the elevator is idle or heading the passenger's way, the elevator stops during t→t+1 to board them", "An idle elevator at your floor opens at once."),
+    }
+    listed = [(who, plain(item).strip()) for who, _, _, items in cards for item in re.findall(r"<li>(.*?)</li>", items)]
+    assert listed == [(group(code), words) for code, (_, words) in examples.items()]
+    for code, (says, _) in examples.items():
+        assert says in rules[code][0], code
+    assert "seeds 1 to `--seeds` (default 10)" in rules["F1"][0]
+    # The time spent, rounded as the README has it. Fred, 16 Dec: "The timing spent on the project needs revision too".
+    spent = readme_part("## 6. Time spent")
+    total, project, deck = re.search(
+        r"About (\d+) hours of my own time over 7 to 16 December 2026: about (\d+) on the project and (\d+) on the slides", spent).groups()
+    assert int(total) == int(project) + int(deck)
+    assert (f"About {total} hours of my own time: {project} on the project, {deck} on these slides. "
+            "The AI assistant wrote the code and the tests.") in shown
+    assert (f"{counts['Brief']} of the {len(rules)} rules come from the brief, in whole or in part; I settled {counts['Fred']} of the others, and "
+            f"{counts['Default']} are defaults the assistant chose, open to change") in spent
 
 
 def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publishes():
@@ -317,7 +399,7 @@ def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publi
 
 
 def test_the_sky_lobby_slide_plays_slide_5s_morning_live_without_and_with_a_sky_lobby():
-    # Fred, 16 Dec: "slide 13 should show an animation of the sky lobby". The page beside its lines, as on slide 9 (#211).
+    # Fred, 16 Dec: "slide 13 should show an animation of the sky lobby" (slide 12 since #222). The page beside its lines, as on slide 9 (#211).
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
     assert frames[2] == "../sky-lobby-3/?room&amp;pace=10&amp;t=0"
     section = re.search(r"<h2>A bonus, tried in one layout: the sky lobby</h2>(.*?)</section>", html(), re.S).group(1)

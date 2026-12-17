@@ -447,7 +447,7 @@ def test_a_pace_in_the_link_sets_the_time_steps_played_each_second_and_none_keep
 
 
 def test_the_room_version_names_the_sky_lobby_and_each_kind_of_elevator_in_large_type_clear_of_the_elevators(tmp_path):
-    # Slide 13 (16 Dec): "Sky lobby" was written across the last elevator's shaft, and "express", "low" and "high" in the
+    # The sky lobby slide (16 Dec): "Sky lobby" was written across the last elevator's shaft, and "express", "low" and "high" in the
     # normal page's 10 pixels. Each word the page draws for them: its type size, its left and right ends and its height.
     subprocess.run([sys.executable, "-m", "elevator", "compare", "--sky-lobby", "30", "--pattern", "morning", "--out-dir", str(tmp_path)],
                    cwd=ROOT, capture_output=True, text=True, check=True)
@@ -490,7 +490,7 @@ ROOM_SLIDES = {  # each slide's live animation, as the site publishes it (.githu
     "5.3": (["--pattern", "morning"], "?room&t=0"),
     "9": (["examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
            "lowest-added-time-overbooking,lowest-added-time"], "?room&follow=Pia&t=0"),
-    "13": (["--sky-lobby", "30", "--pattern", "morning"], "?room&pace=10&t=0"),
+    "12": (["--sky-lobby", "30", "--pattern", "morning"], "?room&pace=10&t=0"),
 }
 
 
@@ -542,7 +542,7 @@ def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_t
     page.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
         "</body>", '<script>postMessage({ slideKey: "ArrowRight" }, "*");</script></body>'))
     dom, _ = open_in_chrome(page, "#5.3")
-    assert re.search(r'id="count">6 / 15<', dom)
+    assert re.search(r'id="count">6 / 14<', dom)
     looks = tmp_path / "looks.html"  # on the third step the example gives way to the live morning
     looks.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace("</body>", "<script>"
                      "document.body.dataset.example = getComputedStyle(document.querySelector('.shown .before-live')).display;</script></body>"))
@@ -555,7 +555,7 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
     for step in (0, 1, 2, 3):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", f"#3.{step}")
         assert "Uncaught" not in log
-        assert re.search(r'id="count">3 / 15<', dom)
+        assert re.search(r'id="count">3 / 14<', dom)
         slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
         shown[step] = re.findall(r'<p data-step="(\d)" class="[^"]*\bon\b', slide)
         plays[step] = re.search(r'<svg[^>]*class="diagram ([^"]*)"', slide).group(1)
