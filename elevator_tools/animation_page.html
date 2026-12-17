@@ -144,7 +144,9 @@ function draw(b, clock) {
   const ctx = b.canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   const floors = DATA.floors, top = 18, left = 28 * K;
-  const bottom = b.run.kinds ? 58 : 44;  // room under floor 1 for the names (E7), and each one's kind (E13)
+  // Room under floor 1 for the names (E7), and each one's kind (E13); in the room version in every building of the set, so
+  // their floors are level (E16).
+  const kindLine = (ROOM ? set.runs.some(run => run.kinds) : b.run.kinds) ? 14 * K : 0, bottom = 44 + kindLine;
   const fh = (H - top - bottom) / floors, yOf = f => top + (floors - f + 0.5) * fh;
   const marks = 26 * K;  // a column of its own for the call marks (E9), so no label of a waiting crowd sits on them
   const lane = (W - left - marks) / b.run.names.length, shaftX = i => left + marks + lane * (i + 0.6);
@@ -180,8 +182,11 @@ function draw(b, clock) {
   if (lobby) {
     ctx.strokeStyle = "#f6c35b88"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(left, yOf(lobby)); ctx.lineTo(W, yOf(lobby)); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = "#f6c35b"; ctx.textAlign = "right"; ctx.font = "600 10px sans-serif";
-    ctx.fillText("Sky lobby", W - 4, yOf(lobby) - R - 6);  // above an elevator standing at the sky lobby
+    ctx.fillStyle = "#f6c35b"; ctx.font = `600 ${10 * K}px sans-serif`;
+    if (ROOM) {  // over the express and low elevators, which never go above it, higher than their arrows reach (E16)
+      const below = b.run.kinds.filter(kind => kind !== "high").length;
+      ctx.textAlign = "center"; ctx.fillText("Sky lobby", (shaftX(0) + shaftX(below - 1)) / 2, yOf(lobby) - half - 24);
+    } else { ctx.textAlign = "right"; ctx.fillText("Sky lobby", W - 4, yOf(lobby) - R - 6); }  // above an elevator standing there
   }
   b.run.names.forEach((name, i) => {
     const x = shaftX(i), [lo, hi] = b.run.spans ? b.run.spans[i] : [1, floors];  // the floors it serves (E13)
@@ -191,9 +196,8 @@ function draw(b, clock) {
       ctx.fillStyle = "#ffffff55"; for (const f of [lo, hi]) ctx.fillRect(x - 6, yOf(f) - 1, 12, 2);
     }
     ctx.fillStyle = "#8995a8"; ctx.textAlign = "center"; ctx.font = `600 ${11 * K}px sans-serif`;
-    if (b.run.kinds) {  // its kind under its name
-      ctx.fillText(name, x, H - 22); ctx.font = "10px sans-serif"; ctx.fillText(b.run.kinds[i], x, H - 8);
-    } else ctx.fillText(name, x, H - 8);
+    ctx.fillText(name, x, H - 8 - kindLine);
+    if (b.run.kinds) { ctx.font = `${10 * K}px sans-serif`; ctx.fillText(b.run.kinds[i], x, H - 8); }  // its kind under its name
   });
   const place = followedPlace(b.run, frac > 0 ? base + 1 : base);
   // Left behind by a full elevator: a red ring by its door, under the counts so they stay readable (E12).
