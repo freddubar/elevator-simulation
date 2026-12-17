@@ -266,8 +266,8 @@
       </div>
     </div>
   </div>
-  <p class="muted">Evening and lunchtime split the same way. Time steps, averaged over 10 mornings.</p>
-  <p class="callout">Under Nearest Car, half the people wait 36 time steps or less, against 54 under Round Robin; but its longest wait is 152, against 126. <b>Lowest Added Time is shorter on both.</b></p>
+  <p class="muted">Evening and lunchtime split the same way. Same building as slide 6; time steps, averaged over 10 mornings.</p>
+  <p class="callout">Under Nearest Car, half the people wait 36 time steps or less, against 54 under Round Robin; but its longest wait averages 152, against 126. <b>Lowest Added Time is shorter on both.</b></p>
 </section>
 
 <section>
@@ -276,7 +276,7 @@
   <p class="big">Weight 0 makes both worse in the evening and at lunchtime, and weight 4 or more in every rush; from 0.25 to 2, both stay near their lowest.</p>
   <div class="weight-charts" data-weights="0,0.25,0.5,1,2,4,8">
     <figure class="weight-chart"><figcaption><span class="muted">Efficiency</span> Average total time</figcaption><svg data-measure="average total" data-series='{"Morning": [58.33, 58.18, 58.44, 58.69, 59.14, 62.91, 68.14], "Evening": [64.68, 60.7, 59.8, 61.0, 61.71, 64.5, 69.25], "Lunchtime": [61.99, 59.22, 60.48, 59.84, 60.53, 63.88, 67.58]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "moves less than 2 steps"}, {"kind": "point", "pattern": "Morning", "weight": "8", "text": "morning: 16% slower"}]' viewBox="0 0 600 440" role="img" aria-label="Average total time at each weight, one line per rush"></svg></figure>
-    <figure class="weight-chart"><figcaption><span class="muted">Fairness</span> Slowest 1 in 20</figcaption><svg data-measure="p95" data-series='{"Morning": [58.0, 57.3, 57.5, 58.2, 60.1, 71.0, 82.3], "Evening": [89.8, 76.1, 71.2, 73.2, 74.3, 80.2, 85.3], "Lunchtime": [73.9, 64.0, 66.7, 63.3, 65.8, 75.6, 80.5]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "lowest from 0.25 to 2"}]' viewBox="0 0 600 440" role="img" aria-label="Wait of the slowest 1 in 20 at each weight, one line per rush"></svg></figure>
+    <figure class="weight-chart"><figcaption><span class="muted">Fairness</span> Slowest 1 in 20's wait</figcaption><svg data-measure="p95" data-series='{"Morning": [58.0, 57.3, 57.5, 58.2, 60.1, 71.0, 82.3], "Evening": [89.8, 76.1, 71.2, 73.2, 74.3, 80.2, 85.3], "Lunchtime": [73.9, 64.0, 66.7, 63.3, 65.8, 75.6, 80.5]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "lowest from 0.25 to 2"}]' viewBox="0 0 600 440" role="img" aria-label="Wait of the slowest 1 in 20 at each weight, one line per rush"></svg></figure>
   </div>
   <div class="panel-key" id="weight-key"><span class="muted">10 rushes each · weights evenly spaced, not to scale · time steps</span></div>
   <p class="callout">Weight 1 stays my choice: everyone's time counts the same, and in every rush <b>the slowest 1 in 20 and the average total time both stay within about 2 steps of their lowest</b>.</p>

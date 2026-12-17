@@ -116,14 +116,15 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_f
     # The brief's two words, as README 4.3 puts them.
     assert "(most passengers served quickly)" in section and "(nobody left far behind)" in section
     assert "The brief's bonus. Efficiency: most people are served quickly. Fairness: nobody is left far behind." in shown
-    # The conclusion quotes the bars themselves (#221).
+    # The conclusion quotes the bars themselves, and nothing else (#221): the whole last line.
     bar = {(measure, name): rounded for name, measure, _, rounded, _ in bars}
-    assert (f"Under Nearest Car, half the people wait {bar['median', 'Nearest Car']} time steps or less, against "
-            f"{bar['median', 'Round Robin']} under Round Robin; but its longest wait is {bar['worst wait', 'Nearest Car']}, against "
-            f"{bar['worst wait', 'Round Robin']}. Lowest Added Time is shorter on both.") in shown
+    assert shown.strip().endswith(
+            f"Evening and lunchtime split the same way. Same building as slide 6; time steps, averaged over 10 mornings. "
+            f"Under Nearest Car, half the people wait {bar['median', 'Nearest Car']} time steps or less, against "
+            f"{bar['median', 'Round Robin']} under Round Robin; but its longest wait averages {bar['worst wait', 'Nearest Car']}, against "
+            f"{bar['worst wait', 'Round Robin']}. Lowest Added Time is shorter on both.")
     # Checked in every pattern by test_readme's test of this sentence.
     assert "In every pattern, Nearest Car has the shorter median wait and Round Robin the shorter worst wait" in section
-    assert "Evening and lunchtime split the same way. Time steps, averaged over 10 mornings." in shown
 
 
 def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
@@ -243,7 +244,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
         ("band", None, None, "0.25", "2"), ("point", "Morning", "8", None, None), ("band", None, None, "0.25", "2")]  # README 4.3: morning
     assert notes["p95"] == ["lowest from 0.25 to 2"]
     assert re.findall(r'<figcaption><span class="muted">(\w+)</span> ([^<]+)</figcaption>', html()) == [
-        ("Efficiency", "Average total time"), ("Fairness", "Slowest 1 in 20")]  # README 4.3's two sides
+        ("Efficiency", "Average total time"), ("Fairness", "Slowest 1 in 20's wait")]  # README 4.3's two sides
     assert "the same 10 random runs for each pattern" in readme_part("## 4. Results")
     assert "10 rushes each · weights evenly spaced, not to scale · time steps" in plain(html())
     shown = slide("A middle weight is best for both: the average and the slowest 1 in 20")

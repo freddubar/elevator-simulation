@@ -140,34 +140,33 @@ def test_the_fairness_section_shows_the_trade_off_between_nearest_car_and_round_
     # #221 (Fred, 16 Dec: the chart "doesn't really show much difference in efficiency"): the median wait and the worst wait
     # first, where the two differ most; the average total and the 95th percentile split the same way, by less.
     names = ("Lowest Added Time", "Nearest Car", "Round Robin")
-    measures = {}  # (measure, pattern): the three schedulers' figures as the README states them, in `names` order
+    measures = {}  # (measure, pattern): each scheduler's figure as the README states it
     for pattern in patterns:
-        median, p95 = wait_by_load(pattern, "P50"), wait_by_load(pattern, "P95")
-        measures["median", pattern] = [median[name] for name in names]
-        measures["worst", pattern] = [table[pattern, name]["Worst wait"] for name in names]
-        measures["average", pattern] = [table[pattern, name]["Avg total"] for name in names]
-        measures["p95", pattern] = [p95[name] for name in names]
+        measures["median", pattern], measures["p95", pattern] = wait_by_load(pattern, "P50"), wait_by_load(pattern, "P95")
+        measures["worst", pattern] = {name: table[pattern, name]["Worst wait"] for name in names}
+        measures["average", pattern] = {name: table[pattern, name]["Avg total"] for name in names}
+    gaps = {}  # how far apart the two simpler schedulers are, as a share of Round Robin's figure
+    winners = {"median": "Nearest Car", "average": "Nearest Car", "worst": "Round Robin", "p95": "Round Robin"}
     for (measure, pattern), figures in measures.items():  # "In every pattern", and Lowest Added Time under both on all four
-        mine, nearest, robin = map(float, figures)
-        assert mine < (nearest if measure in ("median", "average") else robin), (measure, pattern)
-        assert nearest < robin if measure in ("median", "average") else robin < nearest, (measure, pattern)
-    gap = lambda measure, pattern: abs(float(measures[measure, pattern][1]) / float(measures[measure, pattern][2]) - 1)
+        assert sorted(names, key=lambda name: float(figures[name]))[:2] == ["Lowest Added Time", winners[measure]], (measure, pattern)
+        gaps[measure, pattern] = abs(float(figures["Nearest Car"]) / float(figures["Round Robin"]) - 1)
     for pattern in patterns:  # "split the same way, but by less"
-        assert gap("average", pattern) < gap("median", pattern) and gap("p95", pattern) < gap("worst", pattern), pattern
-    whole = {name: f"{float(figure):.0f}" for name, figure in zip(names, measures["median", "Morning"])}
-    worst, average, p95 = (dict(zip(names, measures[measure, "Morning"])) for measure in ("worst", "average", "p95"))
+        assert gaps["average", pattern] < gaps["median", pattern] and gaps["p95", pattern] < gaps["worst", pattern], pattern
+    median, worst, average, p95 = (measures[measure, "Morning"] for measure in ("median", "worst", "average", "p95"))
+    whole = {name: f"{float(figure):.0f}" for name, figure in median.items()}
     assert ("efficiency is a short median wait and a low average total time (most passengers served quickly), and fairness is "
             "a low 95th percentile wait and worst wait (nobody left far behind)") in section
     assert ("In every pattern, Nearest Car has the shorter median wait and Round Robin the shorter worst wait (morning: "
             f"{whole['Nearest Car']} against {whole['Round Robin']}, and {worst['Round Robin']} against {worst['Nearest Car']}). "
             "The average total and the 95th percentile wait split the same way, but by less "
-            f"({average['Nearest Car']} against {average['Round Robin']}, and {p95['Round Robin']} against {p95['Nearest Car']}): "
+            f"({average['Nearest Car']} against {average['Round Robin']}, and {p95['Round Robin']} against {p95['Nearest Car']}). "
             "Nearest Car's slowest passengers pull its average up") in section
     spread = readme_part("### 4.1 The three schedulers compared")  # its bullets on how the waits are spread
     assert f"(average wait 50, median {whole['Nearest Car']})" in spread and f"(average wait 55, median {whole['Round Robin']})" in spread
     assert f"Under Lowest Added Time, the median wait is {whole['Lowest Added Time']}" in spread
-    assert (f"Lowest Added Time beats both on all four** (morning: {whole['Lowest Added Time']}, {worst['Lowest Added Time']}, "
-            f"{average['Lowest Added Time']} and {p95['Lowest Added Time']})") in section
+    assert (f"Lowest Added Time beats both on all four** (morning: median wait {whole['Lowest Added Time']}, worst "
+            f"wait {worst['Lowest Added Time']}, average total {average['Lowest Added Time']}, 95th percentile wait "
+            f"{p95['Lowest Added Time']})") in section
     assert "Lowest Added Time makes that trade-off at every call" not in section and "The trade-off is in the worst wait" not in section
 
 
