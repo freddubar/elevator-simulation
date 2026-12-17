@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The interview slides, published at /slides/ (display rules E11, E14): the story settled part by part in #182. Every figure
-     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5, 9 and 12 show
+     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5, 9 and 13 show
      the room version (E16) of pages the site publishes beside them: the morning comparison at /room/, Pia's case at /passed-over/,
      the same morning without and with a sky lobby at /sky-lobby-3/ (.github/workflows/pages.yml); slide 8 draws the weight
      experiment's charts here. The backup slides come last, in a deck of their own at /slides/?backup (E17). No picture files. -->
@@ -31,7 +31,7 @@
   .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
   button { font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 0.2em 0.8em; cursor: pointer; }
   .frame { flex: 1; position: relative; overflow: hidden; border-radius: 10px; }
-  /* Slides 9 and 12: the animation on the left at full height, so every floor shows; its lines in a column on the right (#211). */
+  /* Slides 9 and 13: the animation on the left at full height, so every floor shows; its lines in a column on the right (#211). */
   .live-side { display: grid; grid-template-columns: 2.4fr 1fr; gap: 2vw; flex: 1; min-height: 0; }
   .live-notes { display: grid; align-content: start; gap: 2vh; } .live-notes .small { display: grid; gap: 0.6vh; }
   .frame iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #10141c; }
@@ -90,6 +90,12 @@
   .callout b { color: #4fd1c5; }
   .card ul { margin: 0; padding-left: 1.1em; display: grid; gap: 1.2vh; font-size: 1.08em; } .card li::marker { color: var(--who, #4fd1c5); }
   .uneven { display: grid; grid-template-columns: var(--cols); gap: 2vw; }
+  /* The how-it-works slide (#225): a card per part of a time step, and the way back to the first for the next step. */
+  .loop { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 1.6vh 1.2vw; }
+  .loop .n { color: #4fd1c5; font-size: 1.9em; line-height: 1; }
+  .loop .then { align-self: center; font-size: 2em; color: #4fd1c5; }
+  .loop .again { grid-column: 1 / -1; margin: 0 14%; padding: 1.4vh; text-align: center; font-size: 1.2em; color: #4fd1c5; border: solid #4fd1c5; border-width: 0 2px 2px; border-radius: 0 0 14px 14px; }
+  .picks { display: grid; gap: 0.6vh; justify-items: start; } .picks span { background: var(--scheduler); color: #10141c; font-weight: 600; border-radius: 6px; padding: 0.1em 0.7em; }
   /* The checking slide (#224): a line per must-have, with its mark and what shows it; a nice-to-have's slide number stays on one line. */
   .nice .muted { white-space: nowrap; }
   .checks { border-collapse: collapse; font-size: 1.12em; } .checks td, .checks th { padding: 0.5vh 0.8em 0.5vh 0; text-align: left; white-space: nowrap; }
@@ -244,11 +250,11 @@
     <div class="bar" data-pattern="Morning" data-scheduler="Round Robin"><span class="ride" style="--v: 31.29"></span><span class="wait" style="--v: 55.19">about 55</span></div>
   </div>
   <p class="callout">The time in the elevator is the same: <b>the whole gain is in the wait.</b></p>
+  <p class="callout"><b>Why:</b> Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. Lowest Added Time plays the whole route first.</p>
   <p class="callout">Same people under all three rules, 150 random rush periods (50 mornings, 50 evenings, 50 lunchtimes): <b>Lowest Added Time was best in all 150</b>, like a coin landing heads 150 times in a row.</p>
   <div class="card rush small">
     <p>One rush: 300 people calling at random over 1,800 time steps, in a 60-floor building with 3 elevators of 10.</p>
     <p>Morning: about 80% start at floor 1, going up. Evening: most go down to floor 1. Lunchtime: out to lunch, then back.</p>
-    <p>Each of the 150 draws new people at random: who calls, when, from where and to where.</p>
     <p>In other buildings: the busier the building, the bigger the lead; in a 20-floor building with 4 elevators, Nearest Car ties it in the morning.</p>
   </div>
 </section>
@@ -306,6 +312,23 @@
   </div>
 </section>
 <section>
+  <h2>How the simulation works: one step at a time</h2>
+  <div class="loop">
+    <div class="card">
+      <b class="n">1</b><p class="big">Each new call is given an elevator at once.</p>
+      <p class="muted small">By one of three rules:</p>
+      <div class="picks"><span data-scheduler="Lowest Added Time">Lowest Added Time</span><span data-scheduler="Nearest Car">Nearest Car</span><span data-scheduler="Round Robin">Round Robin</span></div>
+    </div>
+    <span class="then" aria-hidden="true">→</span>
+    <div class="card"><b class="n">2</b><p class="big">Each elevator moves one floor, stops at one, or waits.</p></div>
+    <span class="then" aria-hidden="true">→</span>
+    <div class="card"><b class="n">3</b><p class="big">Every elevator's floor is recorded.</p></div>
+    <p class="again">↺ &nbsp;Next time step, until everyone has arrived</p>
+  </div>
+  <p class="callout"><b>The rule that picks the elevator is a separate piece:</b> swap it, and the rest stays the same.</p>
+  <p class="muted">Python, nothing else to install. The rules engine is 772 lines.</p>
+</section>
+<section>
   <h2>Making sure I solved the brief's problem</h2>
   <div class="uneven" style="--cols: 2.1fr 1fr">
     <div class="card">
@@ -327,7 +350,7 @@
       <h3>Nice to have, and built</h3>
       <ul>
         <li>Two simpler rules to compare with <span class="muted">(slide 5)</span></li>
-        <li>Express elevators <span class="muted">(slide 12)</span></li>
+        <li>Express elevators <span class="muted">(slide 13)</span></li>
         <li>Fairness against efficiency <span class="muted">(slides 7 and 8)</span></li>
         <li>Live animations and charts</li>
       </ul>

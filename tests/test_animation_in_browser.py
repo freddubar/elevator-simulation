@@ -497,7 +497,7 @@ ROOM_SLIDES = {  # each slide's live animation, as the site publishes it (.githu
     "5.3": (["--pattern", "morning"], "?room&t=0"),
     "9": (["examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
            "lowest-added-time-overbooking,lowest-added-time"], "?room&follow=Pia&t=0"),
-    "12": (["--sky-lobby", "30", "--pattern", "morning"], "?room&pace=10&t=0"),
+    "13": (["--sky-lobby", "30", "--pattern", "morning"], "?room&pace=10&t=0"),
 }
 
 
@@ -547,7 +547,7 @@ def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_t
     page.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
         "</body>", '<script>postMessage({ slideKey: "ArrowRight" }, "*");</script></body>'))
     dom, _ = open_in_chrome(page, "#5.3")
-    assert re.search(r'id="count">6 / 14<', dom)
+    assert re.search(r'id="count">6 / 15<', dom)
     looks = tmp_path / "looks.html"  # on the third step the example gives way to the live morning
     looks.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace("</body>", "<script>"
                      "document.body.dataset.example = getComputedStyle(document.querySelector('.shown .before-live')).display;</script></body>"))
@@ -560,7 +560,7 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
     for step in (0, 1, 2, 3):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", f"#3.{step}")
         assert "Uncaught" not in log
-        assert re.search(r'id="count">3 / 14<', dom)
+        assert re.search(r'id="count">3 / 15<', dom)
         slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
         shown[step] = re.findall(r'<p data-step="(\d)" class="[^"]*\bon\b', slide)
         plays[step] = re.search(r'<svg[^>]*class="diagram ([^"]*)"', slide).group(1)
@@ -600,7 +600,7 @@ def test_no_two_blocks_of_a_slide_overlap_in_a_chrome_window_that_is_not_full_sc
         </script></body>"""))
     toolbar = toolbar_height(tmp_path)
     for width, height in ((1280, 649), (1920, 950)):
-        for deck, count in (("", 14), ("?backup", 1)):
+        for deck, count in (("", 15), ("?backup", 1)):
             dom, log = open_in_chrome(page, deck, window=f"{width},{height + toolbar}")
             assert "Uncaught" not in log and f'data-checked="{width}x{height}: {count} slides, overlaps on: "' in dom, re.findall(r'data-checked="[^"]*"', dom)
 
@@ -609,7 +609,7 @@ def test_the_backup_slides_show_only_at_their_own_address():
     # E17: "/slides/?backup" opens the backup deck alone, counted apart; the main deck ends at its last slide, however far one asks.
     title = r'<section class="[^"]*shown[^"]*"[^>]*>.*?<h[12]>([^<]*)</h[12]>'
     for link, name, count, tab in (("?backup", "Could an optimizer do better? Not when one person calls.", "1 / 1", "Elevator simulation: backup slides"),
-                                   ("#99", "Questions?", "14 / 14", "Elevator simulation: slides")):
+                                   ("#99", "Questions?", "15 / 15", "Elevator simulation: slides")):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", link)
         assert "Uncaught" not in log and re.findall(title, dom, re.S) == [name], link
         assert f'id="count">{count}<' in dom and f"<title>{tab}</title>" in dom, link
