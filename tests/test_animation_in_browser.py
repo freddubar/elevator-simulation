@@ -564,9 +564,9 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
 
 
 def test_the_backup_slides_show_only_at_their_own_address():
-    # E17: "/slides/?backup" opens the backup deck, and no key or link of the main deck leads into it.
+    # E17: "/slides/?backup" opens the backup deck alone, counted apart; the main deck ends at its last slide, however far one asks.
     title = r'<section class="[^"]*shown[^"]*"[^>]*>.*?<h[12]>([^<]*)</h[12]>'
-    for link, name, count, tab in (("?backup", "Could an optimizer do better each time someone calls? No.", "1 / 1", "Elevator simulation: backup slides"),
+    for link, name, count, tab in (("?backup", "Could an optimizer do better? Not when one person calls.", "1 / 1", "Elevator simulation: backup slides"),
                                    ("#99", "Questions?", "14 / 14", "Elevator simulation: slides")):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", link)
         assert "Uncaught" not in log and re.findall(title, dom, re.S) == [name], link

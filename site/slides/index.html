@@ -107,7 +107,7 @@
   .tbar b { font-size: 1.15em; } .tbar em { font-style: normal; color: #fff; font-weight: 700; }
   .trade h3 { color: #fff; } .trade h3 .muted { font-weight: 400; margin-right: 0.3em; }
   /* The backup slide on the optimizer (#228): a row per plan, those no longer possible greyed, the one taken in teal. */
-  .diagram.plans { height: 54vh; }
+  .diagram.plans { height: 54vh; max-width: 34vw; }
   .plans-table { border-collapse: collapse; font-size: 1.35em; font-variant-numeric: tabular-nums; }
   .plans-table th, .plans-table td { text-align: left; padding: 0.6vh 1.2em 0.6vh 0; white-space: nowrap; } .plans-table th { color: #9aa6b8; font-weight: 400; }
   .plans-table .gone { color: #9aa6b8; } .plans-table .taken { color: #4fd1c5; font-weight: 700; } .plans-table td:last-child { font-size: 0.75em; }
@@ -408,31 +408,34 @@
 
 <!-- The backup deck (E17): shown only at /slides/?backup, to answer a question. -->
 <section class="backup">
-  <h2>Could an optimizer do better each time someone calls? No.</h2>
+  <h2>Could an optimizer do better? Not when one person calls.</h2>
   <p class="callout">An optimizer finds the best plan for everyone waiting: who rides which elevator, for the shortest total time. With 2 people and 2 elevators, there are <b>4 plans</b>.</p>
   <div class="row">
-    <svg class="diagram simple plans" viewBox="0 0 400 336" role="img" aria-label="E1 is empty at floor 10, E2 is empty at floor 1; Anna calls at floor 5 for floor 8, then Ben at floor 1 for floor 8">
+    <svg class="diagram simple plans" viewBox="0 0 400 336" role="img" aria-label="E1 is idle at floor 10, E2 is idle at floor 1; Anna calls at floor 5 for floor 8, then one step later Ben at floor 1 for floor 8">
       <text x="8" y="306">1</text><text x="8" y="186">5</text><text x="8" y="96">8</text><text x="0" y="36">10</text>
       <line x1="90" y1="17" x2="90" y2="314" stroke="#ffffff33"/><line x1="190" y1="17" x2="190" y2="314" stroke="#ffffff33"/>
       <text x="81" y="332">E1</text><text x="181" y="332">E2</text>
       <rect class="car" x="75" y="17" width="30" height="30" rx="4"/><text class="count" x="90" y="37">0</text>
       <rect class="car" x="175" y="287" width="30" height="30" rx="4"/><text class="count" x="190" y="307">0</text>
       <text class="car-text" x="287" y="187" text-anchor="end">▲1</text><text class="car-text" x="293" y="187">Anna → 8</text>
-      <text class="car-text" x="287" y="307" text-anchor="end">▲1</text><text class="car-text" x="293" y="307">Ben → 8</text>
+      <text class="car-text" x="287" y="307" text-anchor="end">▲1</text><text class="car-text" x="293" y="307">Ben → 8</text><text x="293" y="324">one step later</text>
     </svg>
     <div class="side">
-      <p class="big">Anna calls first. E2 gets her there in 9 time steps, E1 in 10: <b class="accent">she is told E2.</b> One step later, Ben calls.</p>
+      <p class="big">Anna calls first. E2 gets her there in 9 time steps, E1 in 10: <b class="accent">she is told E2, and keeps it.</b> One step later, Ben calls.</p>
       <table class="plans-table">
-        <tr><th>Anna</th><th>Ben</th><th>Her time + his</th><th></th></tr>
-        <tr class="gone"><td>E1</td><td>E1</td><td>19 + 18 = 37</td><td>gone: Anna was told E2</td></tr>
+        <tr><th>Anna</th><th>Ben</th><th>Her time + his</th><th class="small">1 step a floor, 1 a stop</th></tr>
+        <tr class="gone"><td>E1</td><td>E1</td><td>19 + 18 = 37</td><td>gone: Anna keeps E2</td></tr>
         <tr class="gone"><td>E1</td><td>E2</td><td>10 + 9 = 19</td><td>the best, but gone too</td></tr>
         <tr class="taken"><td>E2</td><td>E1</td><td>9 + 18 = 27</td><td>taken</td></tr>
-        <tr><td>E2</td><td>E2</td><td>9 + 24 = 33</td><td></td></tr>
+        <tr><td>E2</td><td>E2</td><td>9 + 24 = 33</td><td>E2 takes Anna up first</td></tr>
       </table>
       <p class="big">Two plans are left. Lowest Added Time tries both and takes 27. <b class="accent">An optimizer would too.</b></p>
     </div>
   </div>
-  <p class="callout">It could do better if people were told later, or if every call were known in advance. The brief rules out both.</p>
+  <div class="callout">
+    <p>It could do better by knowing the next calls, or by telling people later: the brief rules out both.</p>
+    <p>Or by moving people to another elevator, or changing the order of stops: both on my list to try.</p>
+  </div>
 </section>
 
 <nav><button id="back" aria-label="Previous slide">‹</button><span id="count"></span><button id="next" aria-label="Next slide">›</button></nav>

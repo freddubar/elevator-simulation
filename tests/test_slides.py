@@ -4,9 +4,9 @@ results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's
 wait) and README 4.1 (the worst wait), slide 8's two charts draw the figures of README 4.3's chart with notes resting on its
 sentences, slide 9's lines README 1.3, slide 10's must-haves and nice-to-haves README 8 and the rules' checks docs/checks.md
 5.1, slide 11's rules and their examples the rules file and its time spent README 6, the sky lobby line 4.4, slide 13 README
-2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 9 and 12 show the room version (E16) of pages the site publishes
-(the morning comparison at /room/, Pia's case at /passed-over/, the same morning without and with a sky lobby at
-/sky-lobby-3/). No line runs across a diagram or chart (#201)."""
+2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 9 and 12 show
+the room version (E16) of pages the site publishes (the morning comparison at /room/, Pia's case at /passed-over/, the same
+morning without and with a sky lobby at /sky-lobby-3/). No line runs across a diagram or chart (#201)."""
 
 import json
 import re
@@ -27,7 +27,7 @@ RULES = "50 written rules: what the brief requires, and what it leaves open"
 TRADE_OFF = "Fairness against efficiency: each simpler rule wins one, Lowest Added Time wins both"
 
 # The backup deck, opened at /slides/?backup only to answer a question (#183, E17).
-BACKUP = ["Could an optimizer do better each time someone calls? No."]
+BACKUP = ["Could an optimizer do better? Not when one person calls."]
 
 # Fred, 15 Dec (#182): five parts, in this order (round 3), each settled in its own round; the shape approved in Chrome
 # (round 12).
@@ -66,6 +66,7 @@ def test_the_slides_tell_the_story_in_its_five_parts_in_order():
     sections = re.findall(r"<section([^>]*)>(.*?)</section>", html(), re.S)
     titles = [("backup" in kind, re.search(r"<h[12]>([^<]*)</h[12]>", s).group(1)) for kind, s in sections]
     assert titles == [(False, title) for title in STORY] + [(True, title) for title in BACKUP]  # E17: the backup slides come after
+    assert not any("backup" in s for kind, s in sections if "backup" not in kind)  # and no link of the story leads to them
     # Fred, 15 Dec (#187): "dont call my algo mine. Call it Lowest Added Time".
     assert not re.search(r"\b(?:my rule|mine)\b", html(), re.I)  # text, titles and labels alike
 
@@ -438,57 +439,81 @@ def test_the_next_steps_slide_lists_the_readmes_limits_and_changes():
     assert len(blocks) == 2 and "optimizer" not in section
 
 
-class Told(LowestAddedTime):
-    """Lowest Added Time, but the passengers named here are told the elevator given here."""
+class PlanGiven(LowestAddedTime):
+    """Lowest Added Time, except for the passengers whose elevator is given here."""
 
-    def __init__(self, told: dict[str, str]) -> None:
+    def __init__(self, given: dict[str, str]) -> None:
         super().__init__()
-        self.told = told
+        self.given = given
 
     def assign(self, call, elevators, now):
-        return int(self.told[call.passenger][1:]) - 1 if call.passenger in self.told else super().assign(call, elevators, now)
+        return int(self.given[call.passenger][1:]) - 1 if call.passenger in self.given else super().assign(call, elevators, now)
+
+
+def anna_and_ben(given: dict[str, str], anna_calls: int = 30, ben_calls: int = 31):
+    """docs/optimizer.md's example run in the simulation: Anna's and Ben's records, each in the elevator given, if any."""
+    calls = [(0, "earlier", 1, 10), (anna_calls, "Anna", 5, 8), (ben_calls, "Ben", 1, 8)]
+    run = simulate(calls, Config(elevators=2, floors=10), PlanGiven(given)).passengers
+    assert run["earlier"].elevator == "E1" and run["earlier"].arrived < 30  # both idle when Anna calls
+    return run["Anna"], run["Ben"]
 
 
 def test_the_backup_slide_on_the_optimizer_shows_the_four_plans_of_the_pages_example():
     # Fred, 17 Dec (#228): "We should explain a bit better this optimizer", "with the Ann and Ben example" (Anna, as on slide 3).
     page, shown = readme_as_read("docs/optimizer.md"), slide(BACKUP[0])
-    assert ("A building of 10 floors with 2 elevators, both empty: E1 at floor 10, where it took an earlier passenger, and E2 at floor 1. "
+    assert ("A building of 10 floors with 2 elevators, both idle: E1 at floor 10, where it took an earlier passenger, and E2 at floor 1. "
             "Anna calls at floor 5, going to floor 8. One time step later Ben calls at floor 1, also going to floor 8.") in page
-    calls = [(0, "earlier", 1, 10), (30, "Anna", 5, 8), (31, "Ben", 1, 8)]
-
-    def told(**plan):
-        run = simulate(calls, Config(elevators=2, floors=10), Told(plan)).passengers
-        assert run["earlier"].elevator == "E1" and run["earlier"].arrived < 30  # both empty when Anna calls
-        return run["Anna"], run["Ben"]
-
-    plans = {}
-    for anna, ben in product(("E1", "E2"), repeat=2):
-        times = [passenger.total for passenger in told(Anna=anna, Ben=ben)]
-        plans[anna, ben] = f"{times[0]} + {times[1]} = {sum(times)}"
-    totals = {plan: int(sums.split()[-1]) for plan, sums in plans.items()}
-    assert re.findall(r"^\| (E\d) \| (E\d) \| ([\d+= ]+) \|$", page, re.M) == [(*plan, sums) for plan, sums in plans.items()]
+    times = {(a, b): [passenger.total for passenger in anna_and_ben({"Anna": a, "Ben": b})] for a, b in product(("E1", "E2"), repeat=2)}
+    totals = {plan: sum(both) for plan, both in times.items()}
+    table = [(*plan, f"{anna} + {ben} = {anna + ben}") for plan, (anna, ben) in times.items()]
+    assert re.findall(r"^\| (E\d) \| (E\d) \| ([\d+= ]+) \|$", page, re.M) == table
     rows = re.findall(r"<tr([^>]*)><td>(E\d)</td><td>(E\d)</td><td>([\d+= ]+)</td><td>(.*?)</td></tr>", html())
-    assert [(anna, ben, sums) for _, anna, ben, sums, _ in rows] == [(*plan, sums) for plan, sums in plans.items()]
+    assert [(anna, ben, sums) for _, anna, ben, sums, _ in rows] == table
 
-    # Anna is told E2, the quicker for her; that takes the best of the four plans away, and the better of the two left is taken.
-    anna, ben = told()
-    assert (anna.elevator, ben.elevator) == ("E2", "E1") and min(totals, key=totals.get) == ("E1", "E2")
-    assert totals["E2", "E1"] == min(total for (first, _), total in totals.items() if first == "E2")
+    # Anna is given E2, the quicker for her, and keeps it (B1): the best of the four plans is gone, the better of the two left taken.
+    anna, ben = anna_and_ben({})
+    taken, best = (anna.elevator, ben.elevator), min(totals, key=totals.get)
+    assert taken == ("E2", "E1") and best == ("E1", "E2")
+    assert totals[taken] == min(total for (first, _), total in totals.items() if first == "E2")
     assert [(kind, note) for kind, *_, note in rows] == [
-        (' class="gone"', "gone: Anna was told E2"), (' class="gone"', "the best, but gone too"), (' class="taken"', "taken"), ("", "")]
-    assert "Anna calls first. E2 gets her there in 9 time steps, E1 in 10: she is told E2. One step later, Ben calls." in shown
-    assert plans["E2", "E1"].startswith("9 ") and plans["E1", "E2"].startswith("10 ")
-    assert "Two plans are left. Lowest Added Time tries both and takes 27. An optimizer would too." in shown
-    assert totals["E2", "E1"] == 27
+        (' class="gone"', "gone: Anna keeps E2"), (' class="gone"', "the best, but gone too"), (' class="taken"', "taken"), ("", "E2 takes Anna up first")]
+    assert ".plans-table .gone { color: #9aa6b8; } .plans-table .taken { color: #4fd1c5;" in html()  # grey and teal (E17)
+    quicker, slower = times[taken][0], times[best][0]
+    assert (f"When Anna calls, E2 gets her there in {quicker} time steps and E1 in {slower}, so Lowest Added Time gives her E2, and she keeps it. "
+            f"When Ben calls, the best of the 4 plans ({totals[best]}) is gone. Of the 2 left, Lowest Added Time takes the shorter, "
+            f"{totals[taken]}, and so would an optimizer choosing elevators.") in page
+    assert (f"Anna calls first. E2 gets her there in {quicker} time steps, E1 in {slower}: she is told E2, and keeps it. "
+            "One step later, Ben calls.") in shown
+    assert f"Two plans are left. Lowest Added Time tries both and takes {totals[taken]}. An optimizer would too." in shown
+    assert "a waiting passenger keeps the elevator they were given until it comes" in readme_as_read()
 
-    # What an optimizer is, and when it would do better: the page's words.
+    # What an optimizer is, and what it would take to do better.
     assert "it works out the best plan for everyone waiting, not only the new caller" in page
     assert ("An optimizer finds the best plan for everyone waiting: who rides which elevator, for the shortest total time. "
             f"With 2 people and 2 elevators, there are {2 ** 2} plans.") in shown
-    assert "Not for each call, as long as each passenger keeps the elevator shown to them, as the brief requires" in page
-    assert "A better choice would need to know calls not yet made, which the brief rules out." in page
-    assert "It did better only when the building could tell people their elevator later, just before it arrived, which the brief rules out" in page
-    assert "It could do better if people were told later, or if every call were known in advance. The brief rules out both." in shown
+    later = min(sum(p.total for p in anna_and_ben({"Anna": a, "Ben": b}, anna_calls=31)) + 1 for a, b in totals)  # her wait from step 30
+    assert f"**Knowing at Anna's call that Ben is about to call**: {totals[best]}. The brief rules out looking ahead." in page
+    assert f"**Telling Anna her elevator only when Ben calls**: {later}. The brief assigns each call at once." in page
+    together = {(a, b): sum(p.total for p in anna_and_ben({"Anna": a, "Ben": b}, ben_calls=30)) for a, b in totals}
+    one_by_one = sum(p.total for p in anna_and_ben({}, ben_calls=30))
+    assert (f"Had Ben called in the same time step as Anna, Lowest Added Time, which places one call at a time, would take {one_by_one}, and the best plan "
+            f"{min(together.values())}.") in page
+    assert "It could do better by knowing the next calls, or by telling people later: the brief rules out both." in shown
+    assert "Or by moving people to another elevator, or changing the order of stops: both on my list to try." in shown
+    assert all(f"- **{change}**" in readme_part("## 7. Next steps") for change in ("Reassignment before pickup", "Stops in any order"))
+
+
+def test_the_backup_slide_on_the_optimizer_draws_the_example_as_anna_calls():
+    # E17: each elevator and each caller beside their floor's number, the two elevators idle.
+    drawing = re.search(r'<svg class="diagram simple plans".*?</svg>', html(), re.S).group(0)
+    floor_at = {int(y): int(floor) for y, floor in re.findall(r'<text x="[08]" y="(\d+)">(\d+)</text>', drawing)}
+    assert sorted(floor_at.values()) == [1, 5, 8, 10]
+    names = dict(re.findall(r'<text x="(\d+)" y="332">(E\d)</text>', drawing))
+    cars = re.findall(r'<rect class="car" x="(\d+)" y="(\d+)" width="30" height="30" rx="4"/><text class="count" x="\d+" y="\d+">(\d)</text>', drawing)
+    assert {names[str(int(x) + 6)]: (floor_at[int(y) + 19], inside) for x, y, inside in cars} == {"E1": (10, "0"), "E2": (1, "0")}
+    assert {who: floor_at[int(y) - 1] for y, who in re.findall(r'y="(\d+)">(\w+) → 8</text>', drawing)} == {"Anna": 5, "Ben": 1}
+    assert ">one step later</text>" in drawing
+    assert "E1 is idle at floor 10, E2 is idle at floor 1; Anna calls at floor 5 for floor 8, then one step later Ben at floor 1 for floor 8" in drawing
 
 
 def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publishes():
