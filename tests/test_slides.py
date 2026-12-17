@@ -491,7 +491,6 @@ def test_the_rules_slide_counts_the_rules_by_who_settled_them_with_examples_of_e
         return next(who for who in ("Brief", "Fred", "Default") if who in rules[code][1])
 
     counts = Counter(map(group, rules))
-    shown = slide(RULES)
     assert RULES.startswith(f"{len(rules)} written rules")
     cards = re.findall(r'<div class="card who" data-who="(\w+)"><h3><b>(\d+)</b> ([^<]+)</h3><ul>(.*?)</ul></div>', html(), re.S)
     assert [(who, int(count), label) for who, count, label, _ in cards] == [
@@ -525,13 +524,11 @@ def test_the_rules_slide_counts_the_rules_by_who_settled_them_with_examples_of_e
     for code, (says, _) in examples.items():
         assert says in rules[code][0], code
     assert "seeds 1 to `--seeds` (default 10)" in rules["F1"][0]
-    # The time spent, rounded as the README has it. Fred, 16 Dec: "The timing spent on the project needs revision too".
+    # The time spent is in the README only: Fred, 17 Dec, took the line off this slide.
     spent = readme_part("## 6. Time spent")
     total, project, deck = re.search(
         r"About (\d+) hours of my own time over 7 to 16 December 2026: about (\d+) on the project and (\d+) on the slides", spent).groups()
     assert int(total) == int(project) + int(deck)
-    assert (f"About {total} hours of my own time: {project} on the project, {deck} on these slides. "
-            "The AI assistant wrote the code and the tests.") in shown
     assert (f"{counts['Brief']} of the {len(rules)} rules come from the brief, in whole or in part; I settled {counts['Fred']} of the others, and "
             f"{counts['Default']} are defaults the assistant chose, open to change") in spent
 
