@@ -436,6 +436,38 @@ def test_a_pace_in_the_link_sets_the_time_steps_played_each_second_and_none_keep
         assert float(re.search(r'data-pace="([\d.]+)"', dom).group(1)) == last / 60 and "Uncaught" not in log, query
 
 
+
+ROOM_SLIDES = {  # each slide's live animation, as the site publishes it (.github/workflows/pages.yml)
+    "5.3": (["--pattern", "morning"], "?room&t=0"),
+    "8": (["examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
+           "lowest-added-time-overbooking,lowest-added-time"], "?room&follow=Pia&t=0"),
+}
+
+
+def test_each_live_animation_on_a_slide_gives_its_buildings_room_at_the_rooms_size(tmp_path):
+    # Retro of #211 (Fred chose "2. Test the animation's room on slides"): from #191 to #211 slide 8's buildings were 147
+    # pixels tall at 1280x720, floors 1, 5 and 10 numbered, and the room could not see the elevator pass Pia; no test
+    # measured it. The slides at a 1280x720 page give each animation its box; the page at that size, each building's height.
+    probe = tmp_path / "probe.html"  # headless Chrome counts its own toolbar in the window size
+    probe.write_text("<body><script>document.body.dataset.inner = innerHeight;</script></body>")
+    toolbar = 720 - int(re.search(r'data-inner="(\d+)"', open_in_chrome(probe, window="1280,720")[0]).group(1))
+    slides = tmp_path / "slides.html"
+    slides.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace("</body>", "<script>"
+                      "setTimeout(() => { const r = document.querySelector('.shown iframe').getBoundingClientRect(); "
+                      "document.body.dataset.box = Math.round(r.width) + ' ' + Math.round(r.height); }, 2000);</script></body>"))
+    for slide, (compare, query) in ROOM_SLIDES.items():
+        width, height = re.search(r'data-box="(\d+) (\d+)"', open_in_chrome(slides, f"#{slide}", window=f"1280,{720 + toolbar}")[0]).groups()
+        out = tmp_path / slide
+        subprocess.run([sys.executable, "-m", "elevator", "compare", *compare, "--out-dir", str(out)],
+                       cwd=ROOT, capture_output=True, text=True, check=True)
+        page = out / "measured.html"
+        page.write_text((out / "compare.html").read_text(encoding="utf-8").replace("</body>", "<script>setTimeout(() => { "
+                        "document.body.dataset.heights = [...document.querySelectorAll('.building canvas')].map(c => c.clientHeight)"
+                        ".filter(h => h > 0).join(' '); }, 2000);</script></body>"))
+        dom, _ = open_in_chrome(page, query, window=f"{width},{int(height) + toolbar}")
+        heights = [int(h) for h in re.search(r'data-heights="([^"]*)"', dom).group(1).split()]
+        assert len(heights) == len(re.findall(r"<h2[^>]*>", dom)) and min(heights) >= 200, (slide, heights)
+
 def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_takes_its_keys(tmp_path):
     # Fred, 15 Dec: the two simpler rules on Cara's example, one at a time, then the live morning on the third right arrow.
     for step, shown in ((0, []), (1, ["1"]), (2, ["1", "2"]), (3, ["1", "2", "3"])):
