@@ -456,7 +456,7 @@ The results are checked in four steps.
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (5.1, 5.2, 5.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (5.1, 5.2, 5.3, 5.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (4.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (5.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (5.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 281 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 282 tests, run by GitHub on every push and pull request.
 
 Each criterion, how it is checked, the test that checks it and its result, and what is not checked: [docs/checks.md](docs/checks.md).
 
