@@ -76,7 +76,7 @@ All the tests, sorted by what they check; each test is counted once, so the rows
 
 - **How:** Each shows the engine's own figures in the approved wording, and refuses settings it cannot run.
 - **For example:** Each row of the comparison table equals that scheduler's own run on the same requests.
-- **What it does not prove:** How a page looks: that is checked by eye on screenshots. The 27 that play a page in Chrome are skipped on a computer without Chrome.
+- **What it does not prove:** How a page looks: that is checked by eye on screenshots, except that no two blocks of a slide may overlap. The 27 that play a page in Chrome are skipped on a computer without Chrome.
 
 **The README, the slides and the engine's size**
 
