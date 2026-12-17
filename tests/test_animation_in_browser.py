@@ -1,6 +1,7 @@
 """The animation page in Chrome, for what only the browser does: playing, the speed a link sets, following one person,
 the room version for the slides (E16); what the page draws at one step (each crowd's count and its colour, the call
-marks, the frame of the person followed, where the red arrow ends, no line across a building); and the interview slides.
+marks, the frame of the person followed, where the red arrow ends, no line across a building); where the room version
+writes the sky lobby's name and its elevators' kinds; and the interview slides.
 
 The page is written through the command line, then opened in headless Chrome, which prints the page as it
 stands after a few seconds of play. Skipped where no Chrome is installed (GitHub's test machines have one).
@@ -163,11 +164,11 @@ ROOM_START = 0  # the room version opens at the start of the morning (E16)
 
 DRAWN = """<script>
   // What the page draws at the step it opened on, by building: each crowd's label (E2) and its colour (E12) and its left
-  // and right ends, each call mark (E9), each frame (E10), where each dashed red line starts and ends (E12), and how many
-  // lines run across more than half the building (E7: none).
-  const drawn = buildings.map(() => ({ labels: [], ends: [], marks: [], frames: [], dashes: [], across: 0 })), at = canvas => buildings.findIndex(b => b.canvas === canvas);
+  // and right ends, each call mark (E9), each frame (E10), where each dashed red line starts and ends (E12), how many
+  // lines run across more than half the building (E7: none), and how many elevators have the open doors' frame (E3).
+  const drawn = buildings.map(() => ({ labels: [], ends: [], marks: [], frames: [], dashes: [], across: 0, doors: 0 })), at = canvas => buildings.findIndex(b => b.canvas === canvas);
   const proto = CanvasRenderingContext2D.prototype, text = proto.fillText, rect = proto.fillRect, move = proto.moveTo, line = proto.lineTo;
-  const round = proto.roundRect;
+  const round = proto.roundRect, stroke = proto.stroke;
   let from = [0, 0];
   proto.fillText = function (words, x) {
     if (/^[\u25b2\u25bc]/.test(words)) {
@@ -184,8 +185,9 @@ DRAWN = """<script>
     if (this.getLineDash().length && String(this.strokeStyle).startsWith("rgba(255, 92, 92")) drawn[at(this.canvas)].dashes.push([from[0], x]);
     from = [x, y]; return line.apply(this, arguments);
   };
+  proto.stroke = function () { if (this.strokeStyle === "rgba(255, 255, 255, 0.8)") drawn[at(this.canvas)].doors++; return stroke.apply(this, arguments); };
   for (const b of buildings) draw(b, t);
-  proto.fillText = text; proto.fillRect = rect; proto.moveTo = move; proto.lineTo = line; proto.roundRect = round;
+  proto.stroke = stroke; proto.fillText = text; proto.fillRect = rect; proto.moveTo = move; proto.lineTo = line; proto.roundRect = round;
   document.body.dataset.drawn = JSON.stringify(drawn);
 </script></body>"""
 
@@ -265,6 +267,13 @@ def test_the_red_arrow_ends_at_the_near_end_of_the_count_it_points_to(tmp_path):
     assert start - 20 < dash_end < start
     _, end, dash_end = pia(drawn_at(tmp_path, 27, *round_robin)[0])
     assert end < dash_end < end + 20
+
+
+def test_the_room_version_leaves_out_the_open_doors_frame_when_a_step_is_too_short_to_see_it(tmp_path):
+    # Fred, 16 Dec: "The simulation on 5.3 is too fast and there is some blinking": the frame lasts the one step of a stop,
+    # so slide 5's three buildings popped about 20 of them a second. At step 1 of Pia's page both elevators' doors are open (E3).
+    for query, doors in (("&room&pace=10", 0), ("&room&pace=4", 2), ("&room&pace=2", 2), ("&pace=10", 2), ("", 2)):
+        assert [building["doors"] for building in drawn_at(tmp_path, 1, *PIA, query=query)] == [doors, doors], query
 
 
 def test_no_line_runs_across_a_building(tmp_path):
@@ -444,15 +453,17 @@ def test_the_room_version_names_the_sky_lobby_and_each_kind_of_elevator_in_large
                    cwd=ROOT, capture_output=True, text=True, check=True)
     page = tmp_path / "words.html"
     page.write_text((tmp_path / "sky-lobby.html").read_text(encoding="utf-8").replace("</body>", """<script>
-      const words = {}, names = [], proto = CanvasRenderingContext2D.prototype, text = proto.fillText;
+      const words = {}, names = [], starts = [], proto = CanvasRenderingContext2D.prototype, text = proto.fillText, move = proto.moveTo;
+      proto.moveTo = function (x, y) { starts.push([x, y]); return move.apply(this, arguments); };
       proto.fillText = function (word, x, y) {
         const wide = this.measureText(word).width, from = this.textAlign === "center" ? x - wide / 2 : x - wide;
         if (/^(Sky lobby|express|low|high|E\\d)$/.test(word)) words[word] = { size: parseFloat(this.font.match(/([\\d.]+)px/)[1]), from, to: from + wide, y, x };
-        if (word === "E1" || word === 60 || word === 1) names.push(Math.round(y));
+        if (word === "E1" || ((word === 60 || word === 1) && this.textAlign === "right")) names.push(Math.round(y));  // not the people in an elevator
         return text.apply(this, arguments);
       };
-      for (const b of buildings) draw(b, t);  // the building with the sky lobby last: its words stay
-      document.body.dataset.words = JSON.stringify({ ...words, levels: [names.slice(0, names.length / 2), names.slice(names.length / 2)] });
+      for (const b of buildings) { starts.length = 0; draw(b, t); }  // the building with the sky lobby last: its words stay
+      const tip = Math.min(...starts.filter(([x]) => x === words.E1.x).map(([, y]) => y));  // the highest point drawn on E1's shaft
+      document.body.dataset.words = JSON.stringify({ ...words, tip, levels: [names.slice(0, names.length / 2), names.slice(names.length / 2)] });
     </script></body>"""), encoding="utf-8")
 
     def words(query, window):
@@ -461,11 +472,12 @@ def test_the_room_version_names_the_sky_lobby_and_each_kind_of_elevator_in_large
         return json.loads(html_lib.unescape(re.search(r'data-words="([^"]*)"', dom).group(1)))
 
     for window in ("790,560", "1190,900"):  # the slide's animation at 1280x720 and at 1920x1080
-        room = words("?room&t=0", window)
+        room = words("?room&t=103.99", window)  # E1 about to reach the sky lobby, its arrow up (it gets there at step 104)
         assert all(room[word]["size"] == 18 for word in ("Sky lobby", "express", "low", "high")), room  # 1.8 times the normal page's 10
         e1, e2, e3 = (room[name]["x"] for name in ("E1", "E2", "E3"))
         # Over the express and low elevators, which never go above the sky lobby, and short of the high one's waiting people.
         assert e1 - 30 < room["Sky lobby"]["from"] and room["Sky lobby"]["to"] < e2 + 30 < e3 - 30, (window, room)
+        assert room["Sky lobby"]["y"] + 4 <= room["tip"] < room["Sky lobby"]["y"] + 30, (window, room)  # above the arrow, "y" and all, and near it
         assert room["express"]["to"] < room["low"]["from"] and room["low"]["to"] < room["high"]["from"], (window, room)
         assert room["express"]["y"] - room["E1"]["y"] >= 18, room  # a full line under its name
         assert len(room["levels"][0]) == 3 and room["levels"][0] == room["levels"][1], room["levels"]  # floors 1 and 60 and E1's name level in both buildings
@@ -514,7 +526,7 @@ def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_t
         slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
         on = {n for attrs, n in re.findall(r'<\w+ ([^>]*data-step="(\d)"[^>]*)>', slide) if re.search(r'class="[^"]*\bon\b', attrs)}
         assert sorted(on) == shown, step
-        assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == ([f"../room/?room&amp;t={ROOM_START}"] if step == 3 else []), step
+        assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == ([f"../room/?room&amp;pace=10&amp;t={ROOM_START}"] if step == 3 else []), step
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#4")
     assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == []
     # Reached the usual way, from step 0, it loads only once it shows: loaded hidden, it would have no height to draw in.
@@ -524,7 +536,7 @@ def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_t
                    "forward(); forward(); forward();</script></body>"))
     dom, _ = open_in_chrome(pressed, "#5")
     assert 'data-before=""' not in dom and "data-before" in dom  # not loaded at step 0 (getAttribute gives null)
-    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == [f"../room/?room&amp;t={ROOM_START}"]
+    assert re.findall(r'<iframe [^>]*\ssrc="([^"]*)"', dom) == [f"../room/?room&amp;pace=10&amp;t={ROOM_START}"]
     # A key pressed in the animation, once clicked, comes to the slides as a message: the right arrow still moves on.
     page = tmp_path / "slides.html"
     page.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(

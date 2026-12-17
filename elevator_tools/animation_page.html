@@ -265,7 +265,11 @@ function draw(b, clock) {
     ctx.arcTo(x + h, y - h, x + h, y + h, rad); ctx.arcTo(x + h, y + h, x - h, y + h, rad);
     ctx.arcTo(x - h, y + h, x - h, y - h, rad); ctx.arcTo(x - h, y - h, x, y - h, rad); ctx.closePath();
   };
-  now.elevators.forEach(([, load, open, nextDir], i) => {
+  // The open doors' frame lasts one step: in the room version it is left out when a step is under a quarter of a second,
+  // where it would only blink (E3).
+  const framed = !ended && !(ROOM && stepsPerSecond() > 4);
+  now.elevators.forEach(([, load, doorsOpen, nextDir], i) => {
+    const open = doorsOpen && framed;
     const x = shaftX(i), fromFloor = from.elevators[i][0], toFloor = to.elevators[i][0];
     const y = yOf(fromFloor + (toFloor - fromFloor) * frac), full = load >= DATA.capacity;
     const colour = full ? "#ff5c5c" : "#4fd1c5", share = Math.min(1, load / DATA.capacity);
@@ -279,11 +283,11 @@ function draw(b, clock) {
       const fitsRight = x + half + 14 + ctx.measureText(followed).width <= W;  // else on the left, inside the canvas
       ctx.textAlign = fitsRight ? "left" : "right"; ctx.fillText(followed, fitsRight ? x + half + 14 : x - half - 14, y + 4);
     }
-    if (open && !ended) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; square(x, y, half + 5, 6); ctx.stroke(); }
+    if (open) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#ffffffcc"; square(x, y, half + 5, 6); ctx.stroke(); }
     ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = `700 ${Math.min(12 * K, half * 1.2)}px sans-serif`; ctx.fillText(load, x, y + Math.min(4 * K, half * 0.4));
     const dir = frac > 0 && toFloor !== fromFloor ? Math.sign(toFloor - fromFloor) : nextDir;  // while moving, the way it is going
     if (dir) {  // an arrow the way it moves next (E4): a stem and a head
-      const out = place && place.riding === i ? 9 : open && !ended ? 5 : 0;  // starts outside the frames around it
+      const out = place && place.riding === i ? 9 : open ? 5 : 0;  // starts outside the frames around it
       const a0 = y - dir * (half + 4 + out), a1 = y - dir * (half + 18 + out);
       ctx.strokeStyle = colour; ctx.fillStyle = colour; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(x, a0); ctx.lineTo(x, a1 + dir * 5); ctx.stroke();
