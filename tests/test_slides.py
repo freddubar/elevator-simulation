@@ -2,11 +2,12 @@
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about": the
 results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars 4.5's graphs (the median
 wait) and README 4.1 (the worst wait), slide 8's two charts draw the figures of README 4.3's chart with notes resting on its
-sentences, slide 9's lines README 1.3, slide 10's must-haves and nice-to-haves README 8 and the rules' checks docs/checks.md
-5.1, slide 11's rules and their examples the rules file and its time spent README 6, the sky lobby line 4.4, slide 13 README
-2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 9 and 12 show
-the room version (E16) of pages the site publishes (the morning comparison at /room/, Pia's case at /passed-over/, the same
-morning without and with a sky lobby at /sky-lobby-3/). No line runs across a diagram or chart (#201)."""
+sentences, slide 9's lines README 1.3, slide 10's time step README 1 and the simulation itself, slide 11's must-haves and
+nice-to-haves README 8 and the rules' checks docs/checks.md 5.1, slide 12's rules and their examples the rules file and its
+time spent README 6, the sky lobby line 4.4, slide 14 README 2.1 and 7, the backup slide (E17) the example of
+docs/optimizer.md, run again here. No picture files: slides 5, 9 and 13 show the room version (E16) of pages the site
+publishes (the morning comparison at /room/, Pia's case at /passed-over/, the same morning without and with a sky lobby at
+/sky-lobby-3/). No line runs across a diagram or chart (#201)."""
 
 import json
 import re
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
 WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 4.3)
 
+HOW = "How the simulation works: one step at a time"
 CHECKED = "Making sure I solved the brief's problem"
 RULES = "50 written rules: what the brief requires, and what it leaves open"
 TRADE_OFF = "Fairness against efficiency: each simpler rule wins one, Lowest Added Time wins both"
@@ -43,6 +45,7 @@ STORY = [
     "A middle weight is best for both: the average and the slowest 1 in 20",  # #189: the weight experiment as charts
     "A rule from the brief: nobody waits forever",
     # 4. How I went about it
+    HOW,  # #225: the README explained it and no slide did
     CHECKED, RULES,  # #222: the checks first ("maybe with 11 coming first"), and no workflow slide
     # 5. Limits and next steps
     "A bonus, tried in one layout: the sky lobby", "What I'd try next", "Questions?",
@@ -87,6 +90,13 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     assert "Lowest Added Time was best in all 150, like a coin landing heads 150 times in a row" in shown
     assert ("beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would "
             "be like a coin landing heads 150 times in a row") in readme_part("### 4.1 The three schedulers compared")
+    # #225: why it wins, between the gain and the 150 runs, on README 4.1's reason: the replay, which counts an elevator's stops.
+    why = ("Why: Nearest Car looks at how close an elevator is, not at how many stops it still has to make. Lowest Added Time plays "
+           "the whole route, stops included.")
+    assert shown.index("the whole gain is in the wait.") < shown.index(why) < shown.index("Same people under all three rules")
+    reasons = readme_part("### 4.1 The three schedulers compared")
+    assert "Nearest Car looks only at distance, not at how many stops an elevator already has" in reasons
+    assert "**Most of the lead comes from the replay.**" in reasons
     # Fred, 15 Dec: "We should explain what kind of parameters for these rushes": the README's standard set-up, patterns and
     # other buildings.
     results = readme_part("## 4. Results")
@@ -289,9 +299,43 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     assert "the average total time is about a third higher" in sky and "The chart shows waits only; the result counts whole trips, wait and ride." in shown
 
 
+def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can_be_swapped():
+    # #225: README 1's time step, in its order, then what stays the same whichever rule picks the elevator.
+    section = re.search(rf"<h2>{re.escape(HOW)}</h2>(.*?)</section>", html(), re.S).group(1)
+    assert re.findall(r'<b class="n">(\d)</b><p class="big">(.*?)</p>', section) == [
+        ("1", "Each new call is given an elevator at once."), ("2", "Each elevator moves one floor, stops at one, or waits."),
+        ("3", "Every elevator's floor is recorded.")]
+    shown = slide(HOW)
+    assert "Next time step, until everyone has arrived" in shown
+    assert "The rule that picks the elevator is a separate piece: swap it, and the rest stays the same." in shown
+    readme = readme_as_read()
+    for words in ("Each call made at this time step goes to one elevator straight away", "it moves one floor, or stops at a floor",
+                  "or stays where it is when idle", "one row per time step from 0, with every elevator's floor",
+                  "is simulated one time step at a time until everyone has arrived"):
+        assert words in readme, words
+    # Each rule named on the slide, in its own colour (E16), run on Cara's example: the same people served, one row of floors
+    # per step, no elevator moving more than a floor. Her call at step 4 is assigned, then E2 moves, then its floor is recorded.
+    rules = re.findall(r'<span data-scheduler="([^"]+)">([^<]+)</span>', section)
+    assert rules == [(name, name) for name in ("Lowest Added Time", "Nearest Car", "Round Robin")] and "By one of three rules:" in shown
+    calls, picked = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)], {}
+    for name, _ in rules:
+        run = simulate(calls, Config(elevators=2, floors=13), name.lower().replace(" ", "-"))
+        assert set(run.passengers) == {"Anna", "Ben", "Cara"} and all(p.arrived for p in run.passengers.values()), name
+        assert all(abs(a - b) <= 1 for now, after in zip(run.positions, run.positions[1:]) for a, b in zip(now, after)), name
+        picked[name] = run.passengers["Cara"].elevator
+        if name == "Lowest Added Time":
+            assert run.positions[4] == (3, 1) and run.positions[5] == (4, 2)
+            assert [e.time for e in run.events if (e.passenger, e.kind) == ("Cara", "assigned")] == [4]
+    assert picked["Lowest Added Time"] == "E2" and picked["Nearest Car"] == "E1"  # only the rule changed, and so did the choice
+    lines = re.search(r"`elevator/` is the rules engine: (\d+) lines of Python in all", readme).group(1)
+    assert f"Python, nothing else to install. The rules engine is {lines} lines." in shown
+    assert "the simulation uses the standard library only" in readme
+
+
 def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves():
     # Fred, 17 Dec (#224): "The bonuses mentioned in the brief are not asks! In slide 10 we want to concentrate on what was a
-    # "must have" vs "nice to have"". README 8 has a row per point of the brief, its bonus and optional ones named so.
+    # "must have" vs "nice to have"" (slide 11 since #225). README 8 has a row per point of the brief, its bonus and optional
+    # ones named so.
     answered = re.findall(r"^\| (✅|⚠️|❌) \| (.+?) \|", readme_part("## 8. What the brief asked, and where it's answered"), re.M)
     optional = [(mark, point) for mark, point in answered if point.startswith(("Bonus: ", "Optional: "))]
     must = [(mark, point) for mark, point in answered if (mark, point) not in optional]
@@ -341,17 +385,17 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     assert "one of 150 small buildings the computer makes up" in checks
     assert "GitHub runs every test on every push" in readme_part("## 5. How the results are checked")
 
-    # The nice-to-haves built, with the slides that show them; the one not built is an idea to try on slide 13, not here.
+    # The nice-to-haves built, with the slides that show them; the one not built is an idea to try on slide 14, not here.
     built = re.search(r"<h3>Nice to have, and built</h3>(.*?)</div>", html(), re.S).group(1)
     assert [plain(item).strip() for item in re.findall(r"<li>(.*?)</li>", built)] == [
-        "Two simpler rules to compare with (slide 5)", "Express elevators (slide 12)", "Fairness against efficiency (slides 7 and 8)",
+        "Two simpler rules to compare with (slide 5)", "Express elevators (slide 13)", "Fairness against efficiency (slides 7 and 8)",
         "Live animations and charts"]
     assert [point for mark, point in optional if mark == "✅"] == [
         "Bonus: a Round Robin scheduler", "Bonus: a Nearest Car scheduler", "Bonus: express elevators that skip floors",
         "Bonus: fairness versus efficiency", "Optional: visualizations or statistics for the presentation"]
     assert [point for mark, point in optional if mark == "❌"] == ["Bonus: a zone-based scheduler"] and "zone" not in shown
     assert [STORY.index(title) + 1 for title in ("Two simpler rules, then all three on the same morning", TRADE_OFF,
-            "A middle weight is best for both: the average and the slowest 1 in 20", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 12]
+            "A middle weight is best for both: the average and the slowest 1 in 20", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 13]
 
     # A test seen to fail: docs/checks.md 5.3's last criterion, on the capacity line, broken and seen red for #182 and #222.
     assert "was checked by breaking the code on purpose" in readme_part("## 5.3 My own criteria", page="docs/checks.md")
@@ -533,7 +577,7 @@ def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publi
 
 
 def test_the_sky_lobby_slide_plays_slide_5s_morning_live_without_and_with_a_sky_lobby():
-    # Fred, 16 Dec: "slide 13 should show an animation of the sky lobby" (slide 12 since #222). The page beside its lines, as on slide 9 (#211).
+    # Fred, 16 Dec: "slide 13 should show an animation of the sky lobby" (slide 12 from #222 to #225). The page beside its lines, as on slide 9 (#211).
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
     assert frames[2] == "../sky-lobby-3/?room&amp;pace=10&amp;t=0"
     section = re.search(r"<h2>A bonus, tried in one layout: the sky lobby</h2>(.*?)</section>", html(), re.S).group(1)
