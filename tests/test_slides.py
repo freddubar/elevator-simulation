@@ -91,18 +91,20 @@ def test_the_trade_off_slide_shows_the_readmes_morning_average_and_slowest_1_in_
     # Fred, 16 Dec (#214): "Or even illustrate it with some data? It would be useful as it is explicitly mentioned in the
     # brief". He chose a slide of its own after the results, two measures per rule (slide 8's: the average total time and
     # the slowest 1 in 20's wait), and "A: bars, morning", as #182's "One rush, clear number".
-    table = section_4_1_table()
-    p95 = {pattern: wait_by_load_p95(pattern) for pattern in ("Morning", "Evening", "Lunchtime")}
-    stated = {"average total": lambda pattern, name: table[pattern, name]["Avg total"],
-              "p95": lambda pattern, name: p95[pattern][name]}
-    bars = re.findall(r'<div class="tbar" data-measure="([^"]+)" data-scheduler="([\w ]+)"><span style="--v: ([\d.]+)"></span>'
-                      r'<b>(\d+)</b>( <em>shorter</em>)?</div>', html())
-    assert [(measure, name) for measure, name, *_ in bars] == [
+    table, p95 = section_4_1_table(), wait_by_load_p95("Morning")
+    stated = {"average total": lambda name: table["Morning", name]["Avg total"], "p95": lambda name: p95[name]}
+    # Each bar and its name in the scheduler's colour (E16), the one map the results slide uses too.
+    bars = re.findall(r'<span data-scheduler="([\w ]+)">\1</span><div class="tbar" data-measure="([^"]+)" data-scheduler="\1">'
+                      r'<span style="--v: ([\d.]+)"></span><b>(\d+)</b>( <em>shorter</em>)?</div>', html())
+    assert [(measure, name) for name, measure, *_ in bars] == [
         (measure, name) for measure in stated for name in ("Lowest Added Time", "Nearest Car", "Round Robin")]
-    for measure, name, value, rounded, shorter in bars:
-        assert value == stated[measure]("Morning", name) and int(rounded) == round(float(value)), (measure, name)
+    assert ".tbars > span { color: var(--scheduler); }" in html()
+    scale = re.search(r"\.tbar span \{[^}]*background: var\(--scheduler\); width: calc\(var\(--v\) / (\d+) \* 78%\); \}", html())
+    for name, measure, value, rounded, shorter in bars:
+        assert value == stated[measure](name) and int(rounded) == round(float(value)), (measure, name)
+        assert float(value) < int(scale.group(1)), (measure, name)  # every bar inside its panel
     # "shorter" marks the simpler rule that wins each measure: Nearest Car the average, Round Robin the slowest 1 in 20.
-    assert [(measure, name) for measure, name, *_, shorter in bars if shorter] == [("average total", "Nearest Car"), ("p95", "Round Robin")]
+    assert [(measure, name) for name, measure, *_, shorter in bars if shorter] == [("average total", "Nearest Car"), ("p95", "Round Robin")]
     shown = slide(TRADE_OFF)
     section = readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
     # The brief's two words, measured as README 4.3 measures them.
@@ -112,12 +114,9 @@ def test_the_trade_off_slide_shows_the_readmes_morning_average_and_slowest_1_in_
             "behind (how long the slowest 1 in 20 wait).") in shown
     assert "Nearest Car gets most people there sooner (median wait 36 against 54) and leaves its slowest waiting longer" in section
     assert "Nearest Car gets most people there sooner, and leaves its slowest waiting longer. Lowest Added Time is shorter on both." in shown
+    # Checked in every pattern by test_readme's test of this sentence.
+    assert "In every pattern, Nearest Car has the shorter average total and Round Robin the shorter 95th percentile wait" in section
     assert "Evening and lunchtime split the same way. Time steps, averaged over 10 mornings." in shown
-    for pattern in ("Morning", "Evening", "Lunchtime"):
-        figure = {measure: {name: float(stated[measure](pattern, name)) for name in ("Lowest Added Time", "Nearest Car", "Round Robin")}
-                  for measure in stated}
-        assert figure["average total"]["Lowest Added Time"] < figure["average total"]["Nearest Car"] < figure["average total"]["Round Robin"], pattern
-        assert figure["p95"]["Lowest Added Time"] < figure["p95"]["Round Robin"] < figure["p95"]["Nearest Car"], pattern
 
 
 def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
@@ -311,5 +310,6 @@ def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publi
     # Each scheduler keeps one colour: its waiting bar on the results slide is its name and line in the room version.
     colours = dict(re.findall(r'"([A-Z][a-z]+(?: [A-Z][a-z]+)+)": "(#[0-9a-f]{6})"', re.search(
         r"const RULE_COLOURS = \{[^}]*\}", (ROOT / "elevator_tools" / "animation_page.html").read_text(encoding="utf-8")).group(0)))
-    bars = dict(re.findall(r'\.bar\[data-scheduler="([\w ]+)"\] \.wait \{ background: (#[0-9a-f]{6}); \}', html()))
-    assert bars == colours == {"Lowest Added Time": "#4fd1c5", "Nearest Car": "#e5c07b", "Round Robin": "#9aa6b8"}
+    slides = dict(re.findall(r'\[data-scheduler="([\w ]+)"\] \{ --scheduler: (#[0-9a-f]{6}); \}', html()))
+    assert slides == colours == {"Lowest Added Time": "#4fd1c5", "Nearest Car": "#e5c07b", "Round Robin": "#9aa6b8"}
+    assert ".bar .wait { background: var(--scheduler);" in html()  # the results slide's waiting bars (slide 7's: its own test)

@@ -1,6 +1,7 @@
 """The README's figures that drift as the project grows: how many tests (in all, and of each kind in the table of
 docs/checks.md 5.4), how many rules, the engine's size; 4.3's
-fairness weight part, in order (the trade-off between Nearest Car and Round Robin, its figures 4.1's own (#209), the formula,
+fairness weight part, in order (the trade-off between Nearest Car and Round Robin, its figures 4.1's own and 4.5's graphs'
+95th percentile waits, those re-run (#209, #214), the formula,
 Cara's example recalled with 1.1's picture and re-run at three weights, the
 chart, the conclusion, what would make a real trade-off), its figures matching the chart, and the fairest weight's cost
 in the average total, read off the chart and re-run for the busier buildings it names; and
@@ -140,7 +141,7 @@ def test_the_fairness_section_shows_the_trade_off_between_nearest_car_and_round_
     for pattern in patterns:  # "In every pattern": Nearest Car the shorter average, Round Robin the shorter worst wait
         assert figure(pattern, "Nearest Car", "Avg total") < figure(pattern, "Round Robin", "Avg total"), pattern
         assert figure(pattern, "Round Robin", "Worst wait") < figure(pattern, "Nearest Car", "Worst wait"), pattern
-        for column in ("Avg total", "Worst wait"):  # "Lowest Added Time beats both on both"
+        for column in ("Avg total", "Worst wait"):  # "Lowest Added Time beats both on all three" (its 95th percentile above)
             assert figure(pattern, "Lowest Added Time", column) < min(figure(pattern, other, column) for other in ("Nearest Car", "Round Robin"))
     # #214: the slowest 1 in 20 too (the 95th percentile wait, as slide 8 measures fairness), from README 4.5's graphs.
     p95 = {pattern: wait_by_load_p95(pattern) for pattern in patterns}
@@ -656,6 +657,17 @@ def pattern_tables(part: str, strip: bool = True) -> dict[str, list[list[str]]]:
         rows = [[cell.strip() for cell in line.strip()[1:-1].split(" | " if strip else "|")] for line in lines.splitlines()]
         tables[pattern] = [rows[0], *rows[2:]]
     return tables
+
+
+@pytest.mark.slow
+def test_the_95th_percentile_waits_4_3_quotes_from_4_5s_graphs_match_a_fresh_run():
+    # #214 (code review): 4.3 and slide 7 read them off the committed graphs, which the chart tests draw from 1 run only.
+    from elevator.simulation import Config
+    from elevator_tools.experiments import Traffic, load
+    patterns = ("Morning", "Evening", "Lunchtime")
+    fresh = load([Traffic(pattern.lower(), 300, 1800, 10) for pattern in patterns], [300], Config())  # the standard set-up
+    for pattern, lines in zip(patterns, fresh):
+        assert {name.replace("-", " ").title(): f"{line[0][1].wait_p95:.1f}" for name, line in lines.items()} == wait_by_load_p95(pattern), pattern
 
 
 def wait_by_load_p95(pattern: str) -> dict[str, str]:

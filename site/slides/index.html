@@ -73,11 +73,11 @@
   .bars { display: grid; grid-template-columns: auto 1fr; gap: 0.7vh 1.2em; align-items: center; font-variant-numeric: tabular-nums; }
   .bar { display: flex; align-items: center; }
   .bar span { height: 1.6em; display: flex; align-items: center; padding-left: 0.4em; font-weight: 600; width: calc(var(--v) / 90 * 82%); }  /* 90 time steps: past the longest bar, Round Robin's 55.19 + 31.29 */
-  .bar .wait { background: #e5c07b; color: #10141c; border-radius: 0 5px 5px 0; }
+  .bar .wait { background: var(--scheduler); color: #10141c; border-radius: 0 5px 5px 0; }
   .bar .ride { background: #4fd1c540; border-radius: 5px 0 0 5px; }
-  .bar[data-scheduler="Lowest Added Time"] .wait { background: #4fd1c5; }  /* each scheduler's colour, as in the room version (E16) */
-  .bar[data-scheduler="Nearest Car"] .wait { background: #e5c07b; }
-  .bar[data-scheduler="Round Robin"] .wait { background: #9aa6b8; }
+  [data-scheduler="Lowest Added Time"] { --scheduler: #4fd1c5; }  /* each scheduler's colour, as in the room version (E16) */
+  [data-scheduler="Nearest Car"] { --scheduler: #e5c07b; }
+  [data-scheduler="Round Robin"] { --scheduler: #9aa6b8; }
   section:has([data-step="3"].on) .before-live { display: none; }  /* the simpler rules: their example, then the live morning */
   section:has([data-step="2"].on) .pick.nearest { display: none; }
   .diagram .pick rect { fill: none; stroke-width: 3; }
@@ -96,11 +96,9 @@
   /* The trade-off slide (#214): each rule's bar in its colour (E16), on one scale per panel, its figure beside it. */
   .tbars { display: grid; grid-template-columns: auto 1fr; gap: 1vh 1.2em; align-items: center; font-variant-numeric: tabular-nums; }
   .tbar { display: flex; align-items: center; gap: 0.6em; }
-  .tbar span { height: 1.7em; border-radius: 0 5px 5px 0; width: calc(var(--v) / 125 * 78%); }  /* 125 time steps: past the longest bar, Nearest Car's 118.7 */
+  .tbar span { height: 1.7em; border-radius: 0 5px 5px 0; background: var(--scheduler); width: calc(var(--v) / 125 * 78%); }  /* 125 time steps: past the longest bar */
+  .tbars > span { color: var(--scheduler); }
   .tbar b { font-size: 1.15em; } .tbar em { font-style: normal; color: #fff; font-weight: 700; }
-  .tbar[data-scheduler="Lowest Added Time"] span { background: #4fd1c5; }
-  .tbar[data-scheduler="Nearest Car"] span { background: #e5c07b; }
-  .tbar[data-scheduler="Round Robin"] span { background: #9aa6b8; }
   .trade h3 { color: #fff; } .trade h3 .muted { font-weight: 400; margin-right: 0.3em; }
   .weight-charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5vw; flex: 1; min-height: 0; }
   .weight-chart { margin: 0; background: #171d29; border-radius: 10px; padding: 0.8em; display: flex; flex-direction: column; min-height: 0; }
@@ -256,17 +254,17 @@
     <div class="card">
       <h3><span class="muted">Efficiency</span> Average total time, morning</h3>
       <div class="tbars">
-        <span class="accent">Lowest Added Time</span><div class="tbar" data-measure="average total" data-scheduler="Lowest Added Time"><span style="--v: 58.69"></span><b>59</b></div>
-        <span class="lobby">Nearest Car</span><div class="tbar" data-measure="average total" data-scheduler="Nearest Car"><span style="--v: 82.02"></span><b>82</b> <em>shorter</em></div>
-        <span class="muted">Round Robin</span><div class="tbar" data-measure="average total" data-scheduler="Round Robin"><span style="--v: 86.48"></span><b>86</b></div>
+        <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="average total" data-scheduler="Lowest Added Time"><span style="--v: 58.69"></span><b>59</b></div>
+        <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="average total" data-scheduler="Nearest Car"><span style="--v: 82.02"></span><b>82</b> <em>shorter</em></div>
+        <span data-scheduler="Round Robin">Round Robin</span><div class="tbar" data-measure="average total" data-scheduler="Round Robin"><span style="--v: 86.48"></span><b>86</b></div>
       </div>
     </div>
     <div class="card">
       <h3><span class="muted">Fairness</span> Slowest 1 in 20's wait, morning</h3>
       <div class="tbars">
-        <span class="accent">Lowest Added Time</span><div class="tbar" data-measure="p95" data-scheduler="Lowest Added Time"><span style="--v: 58.2"></span><b>58</b></div>
-        <span class="lobby">Nearest Car</span><div class="tbar" data-measure="p95" data-scheduler="Nearest Car"><span style="--v: 118.7"></span><b>119</b></div>
-        <span class="muted">Round Robin</span><div class="tbar" data-measure="p95" data-scheduler="Round Robin"><span style="--v: 111.3"></span><b>111</b> <em>shorter</em></div>
+        <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="p95" data-scheduler="Lowest Added Time"><span style="--v: 58.2"></span><b>58</b></div>
+        <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="p95" data-scheduler="Nearest Car"><span style="--v: 118.7"></span><b>119</b></div>
+        <span data-scheduler="Round Robin">Round Robin</span><div class="tbar" data-measure="p95" data-scheduler="Round Robin"><span style="--v: 111.3"></span><b>111</b> <em>shorter</em></div>
       </div>
     </div>
   </div>
