@@ -4,15 +4,18 @@ results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's
 wait) and README 4.1 (the worst wait), slide 8's two charts draw the figures of README 4.3's chart with notes resting on its
 sentences, slide 9's lines README 1.3, slide 10's must-haves and nice-to-haves README 8 and the rules' checks docs/checks.md
 5.1, slide 11's rules and their examples the rules file and its time spent README 6, the sky lobby line 4.4, slide 13 README
-2.1, 7 and docs/optimizer.md. No picture files: slides 5, 9 and 12 show the room version (E16) of pages the site publishes
+2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 9 and 12 show the room version (E16) of pages the site publishes
 (the morning comparison at /room/, Pia's case at /passed-over/, the same morning without and with a sky lobby at
 /sky-lobby-3/). No line runs across a diagram or chart (#201)."""
 
 import json
 import re
 from collections import Counter
+from itertools import product
 from pathlib import Path
 
+from elevator.schedulers import LowestAddedTime
+from elevator.simulation import Config, simulate
 from test_readme import readme_as_read, readme_part, section_4_1_table, wait_by_load
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,8 +26,11 @@ CHECKED = "Making sure I solved the brief's problem"
 RULES = "50 written rules: what the brief requires, and what it leaves open"
 TRADE_OFF = "Fairness against efficiency: each simpler rule wins one, Lowest Added Time wins both"
 
+# The backup deck, opened at /slides/?backup only to answer a question (#183, E17).
+BACKUP = ["Could an optimizer do better each time someone calls? No."]
+
 # Fred, 15 Dec (#182): five parts, in this order (round 3), each settled in its own round; the shape approved in Chrome
-# (round 12). The backup slides moved to their own deck (#183).
+# (round 12).
 STORY = [
     # 1. The problem
     "Who should ride which elevator?", "The task, and why it's hard",
@@ -57,8 +63,9 @@ def slide(title: str) -> str:
 
 
 def test_the_slides_tell_the_story_in_its_five_parts_in_order():
-    sections = re.findall(r"<section[^>]*>(.*?)</section>", html(), re.S)
-    assert [re.search(r"<h[12]>([^<]*)</h[12]>", s).group(1) for s in sections] == STORY
+    sections = re.findall(r"<section([^>]*)>(.*?)</section>", html(), re.S)
+    titles = [("backup" in kind, re.search(r"<h[12]>([^<]*)</h[12]>", s).group(1)) for kind, s in sections]
+    assert titles == [(False, title) for title in STORY] + [(True, title) for title in BACKUP]  # E17: the backup slides come after
     # Fred, 15 Dec (#187): "dont call my algo mine. Call it Lowest Added Time".
     assert not re.search(r"\b(?:my rule|mine)\b", html(), re.I)  # text, titles and labels alike
 
@@ -404,8 +411,8 @@ def test_the_rules_slide_counts_the_rules_by_who_settled_them_with_examples_of_e
             f"{counts['Default']} are defaults the assistant chose, open to change") in spent
 
 
-def test_the_next_steps_slide_lists_the_readmes_limits_and_changes_and_says_what_an_optimizer_is():
-    # Fred, 17 Dec (#224): "can be reworked for readability. I tend to prefer bullet points": three blocks, all bullets.
+def test_the_next_steps_slide_lists_the_readmes_limits_and_changes():
+    # Fred, 17 Dec (#224): "can be reworked for readability. I tend to prefer bullet points": two blocks, both bullets.
     section = re.search(r"<h2>What I'd try next</h2>(.*?)</section>", html(), re.S).group(1)
     blocks = {title: [plain(item).strip() for item in re.findall(r"<li>(.*?)</li>", items, re.S)]
               for title, items in re.findall(r"<h3>(.*?)</h3>(.*?)</ul>", section, re.S)}
@@ -427,17 +434,61 @@ def test_the_next_steps_slide_lists_the_readmes_limits_and_changes_and_says_what
             (steps, "waiting for an elevator to come back from somewhere else"),
             (steps, "never used for tuning, and kept only if it beats Lowest Added Time there")):
         assert words in source, words
-    # "I dont know what an optimizer means or what "working out the best plan means"": what it is, with an example, then the answer.
-    assert blocks["Could an optimizer do better each time someone calls? No."] == [
-        "An optimizer finds the best of all the ways to share out the waiting people between the elevators: the one with the shortest "
-        "total time.",
-        f"For example, 3 people and 3 elevators: 3 × 3 × 3 = {3 ** 3} ways.",
-        "But the brief gives people an elevator at once, and they keep it. So a new call leaves one choice, the new person's elevator, "
-        "and Lowest Added Time already tries them all."]
-    page = readme_as_read("docs/optimizer.md")
+    # Fred, 17 Dec (#228): the optimizer is "part of the slides we keep as a backup".
+    assert len(blocks) == 2 and "optimizer" not in section
+
+
+class Told(LowestAddedTime):
+    """Lowest Added Time, but the passengers named here are told the elevator given here."""
+
+    def __init__(self, told: dict[str, str]) -> None:
+        super().__init__()
+        self.told = told
+
+    def assign(self, call, elevators, now):
+        return int(self.told[call.passenger][1:]) - 1 if call.passenger in self.told else super().assign(call, elevators, now)
+
+
+def test_the_backup_slide_on_the_optimizer_shows_the_four_plans_of_the_pages_example():
+    # Fred, 17 Dec (#228): "We should explain a bit better this optimizer", "with the Ann and Ben example" (Anna, as on slide 3).
+    page, shown = readme_as_read("docs/optimizer.md"), slide(BACKUP[0])
+    assert ("A building of 10 floors with 2 elevators, both empty: E1 at floor 10, where it took an earlier passenger, and E2 at floor 1. "
+            "Anna calls at floor 5, going to floor 8. One time step later Ben calls at floor 1, also going to floor 8.") in page
+    calls = [(0, "earlier", 1, 10), (30, "Anna", 5, 8), (31, "Ben", 1, 8)]
+
+    def told(**plan):
+        run = simulate(calls, Config(elevators=2, floors=10), Told(plan)).passengers
+        assert run["earlier"].elevator == "E1" and run["earlier"].arrived < 30  # both empty when Anna calls
+        return run["Anna"], run["Ben"]
+
+    plans = {}
+    for anna, ben in product(("E1", "E2"), repeat=2):
+        times = [passenger.total for passenger in told(Anna=anna, Ben=ben)]
+        plans[anna, ben] = f"{times[0]} + {times[1]} = {sum(times)}"
+    totals = {plan: int(sums.split()[-1]) for plan, sums in plans.items()}
+    assert re.findall(r"^\| (E\d) \| (E\d) \| ([\d+= ]+) \|$", page, re.M) == [(*plan, sums) for plan, sums in plans.items()]
+    rows = re.findall(r"<tr([^>]*)><td>(E\d)</td><td>(E\d)</td><td>([\d+= ]+)</td><td>(.*?)</td></tr>", html())
+    assert [(anna, ben, sums) for _, anna, ben, sums, _ in rows] == [(*plan, sums) for plan, sums in plans.items()]
+
+    # Anna is told E2, the quicker for her; that takes the best of the four plans away, and the better of the two left is taken.
+    anna, ben = told()
+    assert (anna.elevator, ben.elevator) == ("E2", "E1") and min(totals, key=totals.get) == ("E1", "E2")
+    assert totals["E2", "E1"] == min(total for (first, _), total in totals.items() if first == "E2")
+    assert [(kind, note) for kind, *_, note in rows] == [
+        (' class="gone"', "gone: Anna was told E2"), (' class="gone"', "the best, but gone too"), (' class="taken"', "taken"), ("", "")]
+    assert "Anna calls first. E2 gets her there in 9 time steps, E1 in 10: she is told E2. One step later, Ben calls." in shown
+    assert plans["E2", "E1"].startswith("9 ") and plans["E1", "E2"].startswith("10 ")
+    assert "Two plans are left. Lowest Added Time tries both and takes 27. An optimizer would too." in shown
+    assert totals["E2", "E1"] == 27
+
+    # What an optimizer is, and when it would do better: the page's words.
     assert "it works out the best plan for everyone waiting, not only the new caller" in page
-    assert "Not for each call, as long as each passenger keeps the elevator shown to them, as the brief requires" in page and "Lowest Added Time tries all three" in page
-    assert "a waiting passenger keeps the elevator they were given until it comes" in readme_as_read()
+    assert ("An optimizer finds the best plan for everyone waiting: who rides which elevator, for the shortest total time. "
+            f"With 2 people and 2 elevators, there are {2 ** 2} plans.") in shown
+    assert "Not for each call, as long as each passenger keeps the elevator shown to them, as the brief requires" in page
+    assert "A better choice would need to know calls not yet made, which the brief rules out." in page
+    assert "It did better only when the building could tell people their elevator later, just before it arrived, which the brief rules out" in page
+    assert "It could do better if people were told later, or if every call were known in advance. The brief rules out both." in shown
 
 
 def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publishes():

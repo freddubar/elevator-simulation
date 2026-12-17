@@ -563,6 +563,17 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
     assert plays == {0: "try-none", 1: "try-e1", 2: "try-e2", 3: "chosen"}
 
 
+def test_the_backup_slides_show_only_at_their_own_address():
+    # E17: "/slides/?backup" opens the backup deck, and no key or link of the main deck leads into it.
+    title = r'<section class="[^"]*shown[^"]*"[^>]*>.*?<h[12]>([^<]*)</h[12]>'
+    for link, name, count, tab in (("?backup", "Could an optimizer do better each time someone calls? No.", "1 / 1", "Elevator simulation: backup slides"),
+                                   ("#99", "Questions?", "14 / 14", "Elevator simulation: slides")):
+        dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", link)
+        assert "Uncaught" not in log and re.findall(title, dom, re.S) == [name], link
+        assert f'id="count">{count}<' in dom and f"<title>{tab}</title>" in dom, link
+        assert '<body class="first">' not in dom, link  # the logo in the corner, as on every slide but the first of the story
+
+
 def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_deck_plays_through(tmp_path):
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#1")
     assert re.search(r'<body class="first">', dom) and 'class="logo"' in dom
