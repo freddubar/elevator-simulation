@@ -1,7 +1,7 @@
 """The animation page in Chrome, for what only the browser does: playing, the speed a link sets, following one person,
 the room version for the slides (E16); what the page draws at one step (each crowd's count and its colour, the call
 marks, the frame of the person followed, where the red arrow ends, no line across a building); where the room version
-writes the sky lobby's name and its elevators' kinds; and the interview slides.
+writes the sky lobby's name and its elevators' kinds; and the interview slides, whose blocks may not overlap.
 
 The page is written through the command line, then opened in headless Chrome, which prints the page as it
 stands after a few seconds of play. Skipped where no Chrome is installed (GitHub's test machines have one).
@@ -57,6 +57,13 @@ def open_in_chrome(page: Path, query: str = "", seconds: int = 3, window: str = 
         capture_output=True, text=True, timeout=60,
     )
     return done.stdout, done.stderr
+
+
+def toolbar_height(tmp_path: Path) -> int:
+    """How much of the window height headless Chrome takes for its own toolbar: a page of H needs a window of H plus this."""
+    probe = tmp_path / "probe.html"
+    probe.write_text("<body><script>document.body.dataset.inner = innerHeight;</script></body>")
+    return 720 - int(re.search(r'data-inner="(\d+)"', open_in_chrome(probe, window="1280,720")[0]).group(1))
 
 
 def texts(dom: str, css_class: str) -> list[str]:
@@ -498,9 +505,7 @@ def test_each_live_animation_on_a_slide_gives_its_buildings_room_at_the_rooms_si
     # Retro of #211 (Fred chose "2. Test the animation's room on slides"): from #191 to #211 slide 8's buildings were 147
     # pixels tall at 1280x720, floors 1, 5 and 10 numbered, and the room could not see the elevator pass Pia; no test
     # measured it. The slides at a 1280x720 page give each animation its box; the page at that size, each building's height.
-    probe = tmp_path / "probe.html"  # headless Chrome counts its own toolbar in the window size
-    probe.write_text("<body><script>document.body.dataset.inner = innerHeight;</script></body>")
-    toolbar = 720 - int(re.search(r'data-inner="(\d+)"', open_in_chrome(probe, window="1280,720")[0]).group(1))
+    toolbar = toolbar_height(tmp_path)
     slides = tmp_path / "slides.html"
     slides.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace("</body>", "<script>"
                       "setTimeout(() => { const r = document.querySelector('.shown iframe').getBoundingClientRect(); "
@@ -561,6 +566,43 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
         plays[step] = re.search(r'<svg[^>]*class="diagram ([^"]*)"', slide).group(1)
     assert shown == {0: [], 1: ["1"], 2: ["1", "2"], 3: ["1", "2", "3"]}
     assert plays == {0: "try-none", 1: "try-e1", 2: "try-e2", 3: "chosen"}
+
+
+def test_no_two_blocks_of_a_slide_overlap_in_a_chrome_window_that_is_not_full_screen(tmp_path):
+    # #228: full screen the slides looked right; in a Chrome window with its tabs and address bar, the first backup slide's last
+    # lines ran into the line above (1280x649 of page), and slides 10 and 11 ran under the page buttons (1920x950). At every step
+    # of every slide: no two blocks with the same parent are drawn over each other, none ends below the page (a drawing's empty
+    # margin left out), and no text is under the buttons.
+    page = tmp_path / "slides.html"
+    page.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace("</body>", """<script>
+        const box = e => e.getBoundingClientRect(), overlaps = new Set();
+        const drawn = e => {
+          const parts = [e, ...e.querySelectorAll("*")].filter(c => c.tagName !== "svg").map(box).filter(b => b.width && b.height);
+          return { left: Math.min(...parts.map(b => b.left)), right: Math.max(...parts.map(b => b.right)),
+                   top: Math.min(...parts.map(b => b.top)), bottom: Math.max(...parts.map(b => b.bottom)) };
+        };
+        slides.forEach((slide, n) => {
+          for (let s = 0; s <= stepsOf(n); s++) {
+            show(n, s);
+            for (const parent of [slide, ...slide.querySelectorAll("div, figure")]) {
+              const blocks = [...parent.children].filter(e => box(e).height).map(drawn);
+              const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+              if (blocks.some((a, i) => a.bottom > innerHeight || blocks.slice(i + 1).some(b => over(a, b)))) overlaps.add(`${n + 1}.${s}`);
+            }
+            const nav = box(document.querySelector("nav")), texts = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT), line = document.createRange();
+            while (texts.nextNode()) {
+              line.selectNodeContents(texts.currentNode);
+              if ([...line.getClientRects()].some(r => r.right > nav.left && r.left < nav.right && r.bottom > nav.top + 1 && r.top < nav.bottom)) overlaps.add(`${n + 1}.${s}`);
+            }
+          }
+        });
+        document.body.dataset.checked = `${innerWidth}x${innerHeight}: ${slides.length} slides, overlaps on: ${[...overlaps].join(" ")}`;
+        </script></body>"""))
+    toolbar = toolbar_height(tmp_path)
+    for width, height in ((1280, 649), (1920, 950)):
+        for deck, count in (("", 14), ("?backup", 1)):
+            dom, log = open_in_chrome(page, deck, window=f"{width},{height + toolbar}")
+            assert "Uncaught" not in log and f'data-checked="{width}x{height}: {count} slides, overlaps on: "' in dom, re.findall(r'data-checked="[^"]*"', dom)
 
 
 def test_the_backup_slides_show_only_at_their_own_address():
