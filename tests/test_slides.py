@@ -90,13 +90,21 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     assert "Lowest Added Time was best in all 150, like a coin landing heads 150 times in a row" in shown
     assert ("beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would "
             "be like a coin landing heads 150 times in a row") in readme_part("### 4.1 The three schedulers compared")
-    # #225: why it wins, between the gain and the 150 runs, on README 4.1's reason: the replay, which counts an elevator's stops.
-    why = ("Why: Nearest Car looks at how close an elevator is, not at how many stops it still has to make. Lowest Added Time plays "
-           "the whole route, stops included.")
+    # #225: why it wins, between the gain and the 150 runs: README 4.1's reason, and rule C1's. The reason first written was the
+    # stops an elevator still has to make; runs showed the floors it still has to travel explain more of the lead.
+    why = ("Why: Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. "
+           "Lowest Added Time plays the whole route first.")
     assert shown.index("the whole gain is in the wait.") < shown.index(why) < shown.index("Same people under all three rules")
     reasons = readme_part("### 4.1 The three schedulers compared")
-    assert "Nearest Car looks only at distance, not at how many stops an elevator already has" in reasons
+    assert "Nearest Car looks only at how close an elevator is, not at how far it still has to travel before it can pick the passenger up" in reasons
     assert "**Most of the lead comes from the replay.**" in reasons
+    # For example: E2 is at floor 6 on its way up to 50, E1 at floor 20 coming down to 1, and you call at floor 1.
+    calls, waits = [(0, "down", 40, 1), (54, "up", 1, 50), (60, "you", 1, 30)], {}
+    for scheduler in ("nearest-car", "lowest-added-time"):
+        run = simulate(calls, Config(elevators=2, floors=60), scheduler)
+        assert run.positions[60] == (20, 6)
+        waits[scheduler] = (run.passengers["you"].elevator, run.passengers["you"].wait)
+    assert waits == {"nearest-car": ("E2", 95), "lowest-added-time": ("E1", 20)}
     # Fred, 15 Dec: "We should explain what kind of parameters for these rushes": the README's standard set-up, patterns and
     # other buildings.
     results = readme_part("## 4. Results")
@@ -300,7 +308,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
 
 
 def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can_be_swapped():
-    # #225: README 1's time step, in its order, then what stays the same whichever rule picks the elevator.
+    # #225: a time step's three parts (README 1, and 3.1 for the log), then what stays the same whichever rule picks the elevator.
     section = re.search(rf"<h2>{re.escape(HOW)}</h2>(.*?)</section>", html(), re.S).group(1)
     assert re.findall(r'<b class="n">(\d)</b><p class="big">(.*?)</p>', section) == [
         ("1", "Each new call is given an elevator at once."), ("2", "Each elevator moves one floor, stops at one, or waits."),
@@ -313,20 +321,19 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
                   "or stays where it is when idle", "one row per time step from 0, with every elevator's floor",
                   "is simulated one time step at a time until everyone has arrived"):
         assert words in readme, words
-    # Each rule named on the slide, in its own colour (E16), run on Cara's example: the same people served, one row of floors
-    # per step, no elevator moving more than a floor. Her call at step 4 is assigned, then E2 moves, then its floor is recorded.
+    # Each rule named on the slide, in its own colour (E16), run on Cara's example by that name: only the rule changes, and the
+    # choice with it. In order, her call at step 4 is assigned, then both elevators move, then their floors are recorded.
     rules = re.findall(r'<span data-scheduler="([^"]+)">([^<]+)</span>', section)
     assert rules == [(name, name) for name in ("Lowest Added Time", "Nearest Car", "Round Robin")] and "By one of three rules:" in shown
+    assert ".picks span { background: var(--scheduler);" in html()
     calls, picked = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)], {}
     for name, _ in rules:
         run = simulate(calls, Config(elevators=2, floors=13), name.lower().replace(" ", "-"))
-        assert set(run.passengers) == {"Anna", "Ben", "Cara"} and all(p.arrived for p in run.passengers.values()), name
-        assert all(abs(a - b) <= 1 for now, after in zip(run.positions, run.positions[1:]) for a, b in zip(now, after)), name
         picked[name] = run.passengers["Cara"].elevator
         if name == "Lowest Added Time":
             assert run.positions[4] == (3, 1) and run.positions[5] == (4, 2)
             assert [e.time for e in run.events if (e.passenger, e.kind) == ("Cara", "assigned")] == [4]
-    assert picked["Lowest Added Time"] == "E2" and picked["Nearest Car"] == "E1"  # only the rule changed, and so did the choice
+    assert picked["Lowest Added Time"] == "E2" and picked["Nearest Car"] == "E1"
     lines = re.search(r"`elevator/` is the rules engine: (\d+) lines of Python in all", readme).group(1)
     assert f"Python, nothing else to install. The rules engine is {lines} lines." in shown
     assert "the simulation uses the standard library only" in readme

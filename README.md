@@ -309,7 +309,7 @@ The shortest wait is 1 time step and the shortest total 3 to 4 under every sched
 - **Most of the lead comes from the replay.** Even counting only the new passenger's own time (fairness weight 0, [4.3](#43-fairness-vs-efficiency-the-fairness-weight)), Lowest Added Time beats Nearest Car by 8 to 24 time steps on the average total.
 - **The slowest passengers gain too.** Its worst wait is 82 to 114 time steps, against 152 to 181 for Nearest Car and about 126 for Round Robin.
 - **How the waits are spread**, in the morning:
-  - Nearest Car looks only at distance, not at how many stops an elevator already has: its median wait is short, but its slowest passengers wait the longest of the three (average wait 50, median 36), and it leaves someone behind a full elevator about 7 times a run.
+  - Nearest Car looks only at how close an elevator is, not at how far it still has to travel before it can pick the passenger up: its median wait is short, but its slowest passengers wait the longest of the three (average wait 50, median 36), and it leaves someone behind a full elevator about 7 times a run.
   - Round Robin ignores where the elevators are, so its median wait is longer (average wait 55, median 54), but its longest waits are shorter: its worst wait stays below Nearest Car's.
   - Under Lowest Added Time, the median wait is 25, and nobody is left behind.
 
