@@ -350,9 +350,9 @@ Average total time under Lowest Added Time against Nearest Car, and how much sho
 
 ### 4.3 Fairness vs efficiency: the fairness weight
 
-The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait and worst wait (nobody left far behind).
+The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a short median wait and a low average total time (most passengers served quickly), and fairness is a low 95th percentile wait and worst wait (nobody left far behind).
 
-**The trade-off shows between the two simpler schedulers.** In every pattern, Nearest Car has the shorter average total and Round Robin the shorter 95th percentile wait and worst wait (morning: 82.02 against 86.48; 111.3 against 118.7; and 125.7 against 151.8): Nearest Car's median wait is shorter (36 against 54), and its slowest passengers wait longer ([4.1](#41-the-three-schedulers-compared), [4.5](#45-elevators-needed-and-the-breaking-point)). **Lowest Added Time beats both on all three** (morning: 58.69, 58.2 and 82.2), so it does not sit on that trade-off.
+**The trade-off shows between the two simpler schedulers.** In every pattern, Nearest Car has the shorter median wait and Round Robin the shorter worst wait (morning: 36 against 54, and 125.7 against 151.8). The average total and the 95th percentile wait split the same way, but by less (82.02 against 86.48, and 111.3 against 118.7). Nearest Car's slowest passengers pull its average up ([4.1](#41-the-three-schedulers-compared), [4.5](#45-elevators-needed-and-the-breaking-point)). **Lowest Added Time beats both on all four** (morning: median wait 25, worst wait 82.2, average total 58.69, 95th percentile wait 58.2), so it does not sit on that trade-off.
 
 **What its weight trades is the new passenger against the people already assigned**, at every call, through the weight in its formula ([1.1](#11-lowest-added-time)):
 
