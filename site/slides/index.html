@@ -239,8 +239,8 @@
 </section>
 
 <section>
-  <h2>In the morning rush, people wait about half as long as with the 2 simpler algorithms</h2>
-  <div class="key"><span><i style="background: #4fd1c540"></i>riding</span><span><i style="background: #4fd1c5"></i><i style="background: #e5c07b"></i><i style="background: #9aa6b8"></i>waiting</span><span>average per person, time steps</span></div>
+  <h2>In the morning rush, the average wait is about half as long as with the 2 simpler algorithms</h2>
+  <div class="key"><span><i style="background: #4fd1c540"></i>average ride</span><span><i style="background: #4fd1c5"></i><i style="background: #e5c07b"></i><i style="background: #9aa6b8"></i>average wait</span><span>per person, over 10 mornings, in time steps</span></div>
   <div class="bars big">
     <span>Lowest Added Time</span>
     <div class="bar" data-pattern="Morning" data-scheduler="Lowest Added Time"><span class="ride" style="--v: 31.96"></span><span class="wait" style="--v: 26.74">about 27</span></div>
@@ -264,7 +264,7 @@
   <p class="big">The brief's bonus. <b>Efficiency:</b> most people are served quickly. <b>Fairness:</b> nobody is left far behind.</p>
   <div class="halves trade">
     <div class="card">
-      <h3><span class="muted">Efficiency</span> Half wait this long or less, morning</h3>
+      <h3><span class="muted">Efficiency</span> Median wait, morning</h3>
       <div class="tbars">
         <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="median" data-scheduler="Lowest Added Time"><span style="--v: 24.6"></span><b>25</b></div>
         <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="median" data-scheduler="Nearest Car"><span style="--v: 36.0"></span><b>36</b> <em>shorter</em></div>
@@ -280,8 +280,9 @@
       </div>
     </div>
   </div>
-  <p class="muted">Evening and lunchtime split the same way. Same building as slide 6; time steps, averaged over 10 mornings.</p>
-  <p class="callout">Under Nearest Car, half the people wait 36 time steps or less, against 54 under Round Robin; but its longest wait averages 152, against 126. <b>Lowest Added Time is shorter on both.</b></p>
+  <p><b>Median:</b> half the people wait less, half more. Long waits push the average (slide 6) above it: 50 against 36 under Nearest Car.</p>
+  <p class="muted">Evening and lunchtime split the same way. Same building and same 10 mornings as slide 6, in time steps.</p>
+  <p class="callout">Under Nearest Car, the median wait is 36 time steps, against 54 under Round Robin; but its longest wait averages 152, against 126. <b>Lowest Added Time is shorter on both.</b></p>
 </section>
 
 <section>
