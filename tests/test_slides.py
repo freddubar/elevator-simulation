@@ -2,7 +2,7 @@
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
 the results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars README 4.1 and 4.5's
 graphs, slide 8's two charts draw the figures of README 4.3's chart with notes resting on its sentences, slide 9's lines
-README 1.3, slide 10's must-haves and nice-to-haves README 8 and their checks docs/checks.md 5.1, slide 11's rules and their
+README 1.3, slide 10's must-haves and nice-to-haves README 8 and the rules' checks docs/checks.md 5.1, slide 11's rules and their
 examples the rules file and its time spent README 6, the sky lobby line 4.4, slide 13 README 2.1, 7 and docs/optimizer.md. No
 picture files: slides 5, 9 and 12 show the room version (E16) of pages the site publishes (the morning comparison at /room/,
 Pia's case at /passed-over/, the same morning without and with a sky lobby at /sky-lobby-3/). No line runs across a diagram or
@@ -289,42 +289,48 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     assert f"Must have: {len(done)} of {len(must)} done, {len(partly)} partly" in shown
     assert "with 2 or more elevators got everyone on board in every case tested, but nothing proves it for every building" in partly[0]
 
-    # The rules rest on docs/checks.md 5.1's criteria, each with that criterion's check; the two goals on README 8 and 4.1.
-    checks = readme_part("## 5.1 The brief's rules: they must hold in every run", page="docs/checks.md")
-    criteria = {row.split("|")[1]: (row.split("|")[2], row.split("|")[4]) for row in checks.splitlines() if row.startswith("| **")}
-    rests_on = {
-        "Never over capacity": ("No elevator carries more than its capacity", "after every stop", "counted after every stop"),
-        "Direction respected": ("Direction", "the elevator only moves toward the floor where the passenger gets off",
-                                "nobody is carried away from their floor"),
-        "An elevator named at once": ("An elevator assigned straight away; the destination cannot change",
-                                      "reaches the scheduler at the time step of their request", "in the time step of the call"),
-        "No looking ahead": ("Never looks ahead", "is never shown a call before its time", "no call is shown before its time"),
-        "One step at a time": ("One time step at a time, with a positions log row for every step from 0",
-                               "elevators move at most one floor per step", "never more than one floor per step"),
-        "Min, max and average times": ("Summary: min, max and average wait and total times", "matches each passenger's own times",
-                                       "they match each passenger's own times"),
-    }
-    rows = re.findall(r"<tr><td[^>]*>(.*?)</td><th>(.*?)</th><td>(.*?)</td></tr>", html())
-    goals, rules = rows[:2], rows[2:]
-    assert goals == [("~", "Nobody waits forever", "tested with 2 elevators or more, not proven"),
-                     ("✓", "Short wait plus ride", "shorter than two simpler rules (slide 6)")]
+    # Every must-have is on the slide, so a reader who counts them finds all 13: the goals and the rules on a line each, in the
+    # README's words "asked for" -> the slide's; the others under "Also done".
+    goals = {"Every passenger is served eventually": ("~", "Nobody waits forever", "tested with 2 elevators or more, not proven"),
+             "Total time per passenger": ("✓", "Short wait plus ride", "shorter than two simpler rules (slide 6)")}
+    rules = {"Each elevator's capacity and direction respected": ("✓", "Capacity and direction", "never too full, never the wrong way"),
+             "Destination dispatch": ("✓", "An elevator named at once", "in the time step of the call"),
+             "No looking ahead": ("✓", "No looking ahead", "the scheduler never sees a call early"),
+             "Time in steps": ("✓", "One step at a time", "never more than one floor per step"),
+             "Summary statistics": ("✓", "Min, max and average times", "they match each passenger's own times")}
+    also = {"A scheduler of my choice": "my choice of scheduler (slide 3)", "A function that takes a list of requests": "a function for the requests",
+            "The number of elevators, the number of floors and the capacity can be set": "settings you can change",
+            "A log file of every elevator's position": "a log of every position", "A public GitHub repository": "public code",
+            "A README with how to run it": "a README on how to run it"}
+    places = [*goals, *rules, *also]
+    assert len(places) == len(must) and all(sum(point.startswith(place) for _, point in must) == 1 for place in places)
+    card = re.search(r"<h3>Must have.*?</table>", html(), re.S).group(0)
+    assert re.findall(r'<tr class="part"><td colspan="3">(.*?)</td></tr>', card) == [
+        "The goals", "The rules, checked in 150 small made-up buildings on every change"]
+    assert re.findall(r"<tr><td[^>]*>(.*?)</td><th>(.*?)</th><td>(.*?)</td></tr>", card) == [*goals.values(), *rules.values()]
+    assert '<td class="lobby">~</td><th>Nobody waits forever' in card and '<span class="lobby">1 partly</span>' in card  # amber, not green
+    assert "Also done: " + ", ".join(also.values()).replace("a README", "and a README") + "." in shown
+
+    # The short wait rests on README 8, the rules on docs/checks.md 5.1's criteria, each passed there.
     assert "Lowest Added Time has the lowest average total time in all 30 runs" in readme_part("## 8. What the brief asked, and where it's answered")
     assert STORY.index("In the morning rush, people wait about half as long as with the 2 simpler algorithms") + 1 == 6
-    assert [asks for _, asks, _ in rules] == list(rests_on)
-    for mark, asks, how in rules:
-        criterion, checked_by, words = rests_on[asks]
+    assert STORY.index("Lowest Added Time: pick the elevator that adds the least time for everyone") + 1 == 3
+    checks = readme_part("## 5.1 The brief's rules: they must hold in every run", page="docs/checks.md")
+    criteria = {row.split("|")[1]: (row.split("|")[2], row.split("|")[4]) for row in checks.splitlines() if row.startswith("| **")}
+    for criterion, checked_by in (
+            ("No elevator carries more than its capacity", "after every stop"),
+            ("Direction", "the elevator only moves toward the floor where the passenger gets off"),
+            ("An elevator assigned straight away; the destination cannot change", "reaches the scheduler at the time step of their request"),
+            ("Never looks ahead", "is never shown a call before its time"),
+            ("One time step at a time, with a positions log row for every step from 0", "elevators move at most one floor per step"),
+            ("Summary: min, max and average wait and total times", "matches each passenger's own times")):
         stated, outcome = next(cells for name, cells in criteria.items() if f"**{criterion}" in name)
-        assert checked_by in stated and how == words and (mark, outcome.strip()) == ("✓", "✅"), asks
+        assert checked_by in stated and outcome.strip() == "✅", criterion
     assert "one of 150 small buildings the computer makes up" in checks
-    assert "The rules, checked in 150 small made-up buildings on every change" in shown
     assert "GitHub runs every test on every push" in readme_part("## 5. How the results are checked")
-    assert "Also done: settings you can change, a log of every position, public code and README." in shown
-    for also in ("The number of elevators, the number of floors and the capacity can be set", "A log file of every elevator's position",
-                 "A public GitHub repository with the Python code", "A README with how to run it"):
-        assert any(point.startswith(also) for point in done), also
 
-    # The nice-to-haves built, each with its slide; the one not built is an idea to try on slide 13, not here.
-    built = re.search(r'<div class="card nice">(.*?)</div>', html(), re.S).group(1)
+    # The nice-to-haves built, with the slides that show them; the one not built is an idea to try on slide 13, not here.
+    built = re.search(r"<h3>Nice to have, and built</h3>(.*?)</div>", html(), re.S).group(1)
     assert [plain(item).strip() for item in re.findall(r"<li>(.*?)</li>", built)] == [
         "Two simpler rules to compare with (slide 5)", "Express elevators (slide 12)", "Fairness against efficiency (slides 7 and 8)",
         "Live animations and charts"]
@@ -402,28 +408,32 @@ def test_the_next_steps_slide_lists_the_readmes_limits_and_changes_and_says_what
     left_out = readme_part("### 2.1 Simplifications: what the model leaves out")
     assert blocks["What the model leaves out"] == ["Elevators speeding up and slowing down", "People who give up or take the stairs", "Breakdowns",
                                                    "Sudden groups: a train arrives, a meeting ends"]
-    for words in ("A real elevator speeds up and slows down", "never gives up or takes the stairs", "elevators never break down",
-                  "not in bursts when a train arrives or a meeting ends"):
-        assert words in left_out, words
     steps = readme_part("## 7. Next steps")
-    assert blocks["Changes to try"] == [
+    assert blocks["Changes to try, so elevators come back sooner"] == [
         "Keep them spread out: elevators bunch up like buses on a route, leaving long gaps.",
         "Bands of floors: each elevator serves one band and floor 1. It's the brief's zone-based idea.",
-        "Rush mode: when a rush starts, each elevator that empties goes straight back to floor 1."]
-    for words in ("elevators bunch up like buses on a route, leaving long gaps", "**A zone-based scheduler**: split the building into bands of floors, "
-                  "each elevator serving one band and floor 1", "sending each elevator that empties straight back to floor 1"):
-        assert words in steps, words
-    assert "waiting for an elevator to come back from somewhere else" in steps and "Aim: less waiting for elevators to come back." in plain(section)
-    assert "kept only if it beats Lowest Added Time there" in steps and "Kept only if it wins on new days." in plain(section)
+        "Rush mode: in a rush, empty elevators go straight back to floor 1."]
+    assert "Each is kept only if it beats Lowest Added Time on runs it has never seen." in plain(section)
+    for source, words in (
+            (left_out, "A real elevator speeds up and slows down"), (left_out, "never gives up or takes the stairs"),
+            (left_out, "elevators never break down"), (left_out, "not in bursts when a train arrives or a meeting ends"),
+            (steps, "elevators bunch up like buses on a route, leaving long gaps"),
+            (steps, "**A zone-based scheduler**: split the building into bands of floors, each elevator serving one band and floor 1"),
+            (steps, "sending each elevator that empties straight back to floor 1"),
+            (steps, "waiting for an elevator to come back from somewhere else"),
+            (steps, "never used for tuning, and kept only if it beats Lowest Added Time there")):
+        assert words in source, words
     # "I dont know what an optimizer means or what "working out the best plan means"": what it is, with an example, then the answer.
-    assert blocks["Could an optimizer do better? Not for each call."] == [
-        "An optimizer finds the best of all the ways to share out the waiting people: the one with the shortest total time.",
-        f"For example, 3 people and 3 elevators: {3 ** 3} ways to share them out.",
-        "But people already waiting keep the elevator they were shown. Only the new person is left to place, and Lowest Added Time "
-        "already tries every elevator for them."]
+    assert blocks["Could an optimizer do better each time someone calls? No."] == [
+        "An optimizer finds the best of all the ways to share out the waiting people between the elevators: the one with the shortest "
+        "total time.",
+        f"For example, 3 people and 3 elevators: 3 × 3 × 3 = {3 ** 3} ways.",
+        "But the brief gives people an elevator at once, and they keep it. So a new call leaves one choice, the new person's elevator, "
+        "and Lowest Added Time already tries them all."]
     page = readme_as_read("docs/optimizer.md")
     assert "it works out the best plan for everyone waiting, not only the new caller" in page
-    assert "Not for each call, as long as each passenger keeps the elevator shown to them" in page and "Lowest Added Time tries all three" in page
+    assert "Not for each call, as long as each passenger keeps the elevator shown to them, as the brief requires" in page and "Lowest Added Time tries all three" in page
+    assert "a waiting passenger keeps the elevator they were given until it comes" in readme_as_read()
 
 
 def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publishes():

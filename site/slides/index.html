@@ -89,8 +89,8 @@
   .callout { font-size: 1.25em; color: #fff; }
   .callout b { color: #4fd1c5; }
   .card ul { margin: 0; padding-left: 1.1em; display: grid; gap: 1.2vh; font-size: 1.08em; } .card li::marker { color: var(--who, #4fd1c5); }
-  .two-thirds { display: grid; grid-template-columns: 2.1fr 1fr; gap: 2vw; } .one-third { display: grid; grid-template-columns: 1fr 1.7fr; gap: 2vw; }
-  /* The checking slide (#224): a line per must-have, with its mark and how it is checked. */
+  .uneven { display: grid; grid-template-columns: var(--cols); gap: 2vw; }
+  /* The checking slide (#224): a line per must-have, with its mark and what shows it; a nice-to-have's slide number stays on one line. */
   .nice .muted { white-space: nowrap; }
   .checks { border-collapse: collapse; font-size: 1.12em; } .checks td, .checks th { padding: 0.5vh 0.8em 0.5vh 0; text-align: left; white-space: nowrap; }
   .checks td:first-child { color: #4fd1c5; font-weight: 700; } .checks td.lobby:first-child { color: #e5c07b; } .checks th { color: #fff; }
@@ -302,22 +302,21 @@
 </section>
 <section>
   <h2>Making sure I solved the brief's problem</h2>
-  <div class="two-thirds">
-    <div class="card must">
+  <div class="uneven" style="--cols: 2.1fr 1fr">
+    <div class="card">
       <h3>Must have: 12 of 13 done, <span class="lobby">1 partly</span></h3>
       <table class="checks">
         <tr class="part"><td colspan="3">The goals</td></tr>
         <tr><td class="lobby">~</td><th>Nobody waits forever</th><td>tested with 2 elevators or more, not proven</td></tr>
         <tr><td>✓</td><th>Short wait plus ride</th><td>shorter than two simpler rules (slide 6)</td></tr>
         <tr class="part"><td colspan="3">The rules, checked in 150 small made-up buildings on every change</td></tr>
-        <tr><td>✓</td><th>Never over capacity</th><td>counted after every stop</td></tr>
-        <tr><td>✓</td><th>Direction respected</th><td>nobody is carried away from their floor</td></tr>
+        <tr><td>✓</td><th>Capacity and direction</th><td>never too full, never the wrong way</td></tr>
         <tr><td>✓</td><th>An elevator named at once</th><td>in the time step of the call</td></tr>
-        <tr><td>✓</td><th>No looking ahead</th><td>no call is shown before its time</td></tr>
+        <tr><td>✓</td><th>No looking ahead</th><td>the scheduler never sees a call early</td></tr>
         <tr><td>✓</td><th>One step at a time</th><td>never more than one floor per step</td></tr>
         <tr><td>✓</td><th>Min, max and average times</th><td>they match each passenger's own times</td></tr>
       </table>
-      <p class="muted">Also done: settings you can change, a log of every position, public code and README.</p>
+      <p class="muted">Also done: my choice of scheduler (slide 3), a function for the requests, settings you can change, a log of every position, public code, and a README on how to run it.</p>
     </div>
     <div class="card nice">
       <h3>Nice to have, and built</h3>
@@ -381,24 +380,24 @@
 </section>
 <section>
   <h2>What I'd try next</h2>
-  <div class="one-third">
+  <div class="uneven" style="--cols: 1fr 1.7fr">
     <div class="card"><h3>What the model leaves out</h3><ul>
       <li>Elevators speeding up and slowing down</li>
       <li>People who give up or take the stairs</li>
       <li>Breakdowns</li>
       <li>Sudden groups: a train arrives, a meeting ends</li>
     </ul></div>
-    <div class="card"><h3>Changes to try</h3>
-      <p class="muted">Aim: less waiting for elevators to come back. Kept only if it wins on new days.</p><ul>
+    <div class="card"><h3>Changes to try, so elevators come back sooner</h3>
+      <p class="muted">Each is kept only if it beats Lowest Added Time on runs it has never seen.</p><ul>
       <li><b>Keep them spread out:</b> elevators bunch up like buses on a route, leaving long gaps.</li>
       <li><b>Bands of floors:</b> each elevator serves one band and floor 1. It's the brief's zone-based idea.</li>
-      <li><b>Rush mode:</b> when a rush starts, each elevator that empties goes straight back to floor 1.</li>
+      <li><b>Rush mode:</b> in a rush, empty elevators go straight back to floor 1.</li>
     </ul></div>
   </div>
-  <div class="card"><h3>Could an optimizer do better? Not for each call.</h3><ul>
-    <li>An optimizer finds the best of all the ways to share out the waiting people: the one with the shortest total time.</li>
-    <li>For example, 3 people and 3 elevators: 27 ways to share them out.</li>
-    <li>But people already waiting keep the elevator they were shown. Only the new person is left to place, and Lowest Added Time already tries every elevator for them.</li>
+  <div class="card"><h3>Could an optimizer do better each time someone calls? No.</h3><ul>
+    <li>An optimizer finds the best of all the ways to share out the waiting people between the elevators: the one with the shortest total time.</li>
+    <li>For example, 3 people and 3 elevators: 3 × 3 × 3 = 27 ways.</li>
+    <li>But the brief gives people an elevator at once, and they keep it. So a new call leaves one choice, the new person's elevator, and Lowest Added Time already tries them all.</li>
   </ul></div>
 </section>
 
