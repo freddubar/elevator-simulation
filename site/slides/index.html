@@ -98,7 +98,7 @@
   .picks { display: grid; gap: 0.6vh; justify-items: start; } .picks span { background: var(--scheduler); color: #10141c; font-weight: 600; border-radius: 6px; padding: 0.1em 0.7em; }
   /* The checking slide (#224): a line per must-have, with its mark and what shows it; a nice-to-have's slide number stays on one line. */
   .nice .muted { white-space: nowrap; }
-  .checks { border-collapse: collapse; font-size: 1.12em; } .checks td, .checks th { padding: 0.5vh 0.8em 0.5vh 0; text-align: left; white-space: nowrap; }
+  .checks { border-collapse: collapse; font-size: 1.06em; } .checks td, .checks th { padding: 0.35vh 0.8em 0.5vh 0; text-align: left; vertical-align: top; white-space: nowrap; }
   .checks td:first-child { color: #4fd1c5; font-weight: 700; } .checks td.lobby:first-child { color: #e5c07b; } .checks th { color: #fff; }
   .checks .part td:first-child { color: #9aa6b8; font-weight: 400; font-size: 0.85em; padding-top: 1vh; }
   /* The rules slide: a card per who settled them. */
@@ -331,33 +331,33 @@
 </section>
 <section>
   <h2>Making sure I solved the brief's problem</h2>
-  <div class="uneven" style="--cols: 2.1fr 1fr">
+  <div class="uneven" style="--cols: 2.5fr 1fr">
     <div class="card">
       <h3>Must have: 12 of 13 done, <span class="lobby">1 partly</span></h3>
       <table class="checks">
-        <tr class="part"><td colspan="3">The goals</td></tr>
-        <tr><td class="lobby">~</td><th>Nobody waits forever</th><td>tested with 2 elevators or more, not proven</td></tr>
-        <tr><td>✓</td><th>Short wait plus ride</th><td>shorter than two simpler rules (slide 6)</td></tr>
-        <tr class="part"><td colspan="3">The rules, checked in 150 small made-up buildings on every change</td></tr>
-        <tr><td>✓</td><th>Capacity and direction</th><td>never too full, never the wrong way</td></tr>
-        <tr><td>✓</td><th>An elevator named at once</th><td>in the time step of the call</td></tr>
-        <tr><td>✓</td><th>No looking ahead</th><td>the scheduler never sees a call early</td></tr>
-        <tr><td>✓</td><th>One step at a time</th><td>never more than one floor per step</td></tr>
-        <tr><td>✓</td><th>Min, max and average times</th><td>they match each passenger's own times</td></tr>
+        <tr class="part"><td colspan="3">The brief's three goals, with Lowest Added Time</td></tr>
+        <tr><td class="lobby">~</td><th>Serve everyone eventually</th><td>always, once calls stop; if they never stop,<br>in every test with 2+ elevators, not proven</td></tr>
+        <tr><td>✓</td><th>Keep wait + travel time low</th><td>lowest average in all 150 rushes (slide 6)</td></tr>
+        <tr><td>✓</td><th>Respect capacity and direction</th><td>no elevator too full, no ride the wrong way</td></tr>
+        <tr class="part"><td colspan="3">The brief's rules for the simulation</td></tr>
+        <tr><td>✓</td><th>Assign an elevator at once</th><td>in the same time step as the call</td></tr>
+        <tr><td>✓</td><th>Never look ahead</th><td>the scheduler sees only calls already made</td></tr>
+        <tr><td>✓</td><th>Go one time step at a time</th><td>an elevator moves one floor at most</td></tr>
+        <tr><td>✓</td><th>Report min, max and average</th><td>of the wait and total (wait + travel) times</td></tr>
       </table>
-      <p class="muted">Also done: my choice of scheduler (slide 3), a function for the requests, settings you can change, a log of every position, public code, and a README on how to run it.</p>
+      <p class="muted">Also done: my choice of scheduler (slide 3), a function that takes the requests, settings (elevators, floors, capacity), a positions log, a public repository, and a README.</p>
     </div>
     <div class="card nice">
       <h3>Nice to have, and built</h3>
       <ul>
-        <li>Two simpler rules to compare with <span class="muted">(slide 5)</span></li>
+        <li>Two simpler schedulers: Nearest Car and Round Robin <span class="muted">(slide 5)</span></li>
         <li>Express elevators <span class="muted">(slide 13)</span></li>
         <li>Fairness against efficiency <span class="muted">(slides 7 and 8)</span></li>
         <li>Live animations and charts</li>
       </ul>
     </div>
   </div>
-  <p>Would a test catch a mistake? Let a full elevator take one more person, and the capacity test fails. <span class="muted">Not checked: a real building's traffic.</span></p>
+  <p><b>How it's checked:</b> wait + travel time by comparing schedulers; the other rows by tests, mostly on 150 small random buildings, at every code change. Do they work? Let a full elevator take one more person, and the capacity tests fail. <span class="muted">Not checked: real traffic.</span></p>
 </section>
 
 <section>
