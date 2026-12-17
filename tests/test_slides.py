@@ -40,7 +40,7 @@ STORY = [
     "Lowest Added Time: pick the elevator that adds the least time for everyone", "The dial: how much does the others' delay count?",
     "Two simpler rules, then all three on the same morning",  # slides 5 and 6 in one (round 15); #187: all three
     # 3. Does it work?
-    "In the morning rush, people wait about half as long as with the 2 simpler algorithms",
+    "In the morning rush, the average wait is about half as long as with the 2 simpler algorithms",
     TRADE_OFF,  # #214: the brief's fairness against efficiency, between the two simpler rules
     "A middle weight is best for both: the average and the slowest 1 in 20",  # #189: the weight experiment as charts
     "A rule from the brief: nobody waits forever",
@@ -86,7 +86,8 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
         assert (wait, ride) == (row["Avg wait"], row["Avg in elevator"]) and int(about) == round(float(wait)), scheduler
     mine, nearest = (float(table["Morning", s]["Avg wait"]) for s in ("Lowest Added Time", "Nearest Car"))
     assert 0.4 < mine / nearest < 0.6  # "about half as long"
-    shown = slide("In the morning rush, people wait about half as long as with the 2 simpler algorithms")
+    shown = slide("In the morning rush, the average wait is about half as long as with the 2 simpler algorithms")
+    assert "average ride average wait per person, in time steps Lowest Added Time about 27" in shown  # the key names the measure (#232)
     assert "Lowest Added Time was best in all 150, like a coin landing heads 150 times in a row" in shown
     assert ("beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would "
             "be like a coin landing heads 150 times in a row") in readme_part("### 4.1 The three schedulers compared")
@@ -137,17 +138,23 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_f
     # "shorter" marks the simpler rule that wins each measure: Nearest Car the median, Round Robin the longest wait.
     assert [(measure, name) for name, measure, *_, shorter in bars if shorter] == [("median", "Nearest Car"), ("worst wait", "Round Robin")]
     shown = slide(TRADE_OFF)
-    assert "Efficiency Half wait this long or less, morning" in shown and "Fairness Longest wait, morning" in shown
+    assert "Efficiency Median wait, morning" in shown and "Fairness Longest wait, morning" in shown
     results, section = readme_part("## 4. Results"), readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
     assert "The worst wait is each run's longest wait" in results and "the median wait is the wait of the passenger in the middle: half wait less, half more" in results
     # The brief's two words, as README 4.3 puts them.
     assert "(most passengers served quickly)" in section and "(nobody left far behind)" in section
     assert "The brief's bonus. Efficiency: most people are served quickly. Fairness: nobody is left far behind." in shown
-    # The conclusion quotes the bars themselves, and nothing else (#221): the whole last line.
+    # The conclusion quotes the bars themselves, and nothing else (#221): the whole last line. Above it, why slide 6's waits are
+    # longer (#232, Fred: "I would imagine efficiency in the second slide would be the same numbers as in the first slide").
     bar = {(measure, name): rounded for name, measure, _, rounded, _ in bars}
+    average = round(float(table["Morning", "Nearest Car"]["Avg wait"]))
+    assert STORY.index("In the morning rush, the average wait is about half as long as with the 2 simpler algorithms") + 1 == 6
+    assert "Nearest Car's slowest passengers pull its average up" in section and "the same 10 random runs for each pattern" in results
     assert shown.strip().endswith(
-            f"Evening and lunchtime split the same way. Same building as slide 6; time steps, averaged over 10 mornings. "
-            f"Under Nearest Car, half the people wait {bar['median', 'Nearest Car']} time steps or less, against "
+            f"Median: half the people wait less, half more. Long waits push the average (slide 6) above it: "
+            f"{average} against {bar['median', 'Nearest Car']} under Nearest Car. "
+            f"Evening and lunchtime split the same way. Same building and same 10 mornings as slide 6, averaged; in time steps. "
+            f"Under Nearest Car, the median wait is {bar['median', 'Nearest Car']} time steps, against "
             f"{bar['median', 'Round Robin']} under Round Robin; but its longest wait averages {bar['worst wait', 'Nearest Car']}, against "
             f"{bar['worst wait', 'Round Robin']}. Lowest Added Time is shorter on both.")
     # Checked in every pattern by test_readme's test of this sentence.
@@ -376,7 +383,7 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
 
     # The short wait rests on README 8, the rules on docs/checks.md 5.1's criteria, each passed there.
     assert "Lowest Added Time has the lowest average total time in all 30 runs" in readme_part("## 8. What the brief asked, and where it's answered")
-    assert STORY.index("In the morning rush, people wait about half as long as with the 2 simpler algorithms") + 1 == 6
+    assert STORY.index("In the morning rush, the average wait is about half as long as with the 2 simpler algorithms") + 1 == 6
     assert STORY.index("Lowest Added Time: pick the elevator that adds the least time for everyone") + 1 == 3
     checks = readme_part("## 5.1 The brief's rules: they must hold in every run", page="docs/checks.md")
     criteria = {row.split("|")[1]: (row.split("|")[2], row.split("|")[4]) for row in checks.splitlines() if row.startswith("| **")}
