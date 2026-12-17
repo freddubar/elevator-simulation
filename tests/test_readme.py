@@ -142,10 +142,20 @@ def test_the_fairness_section_shows_the_trade_off_between_nearest_car_and_round_
         assert figure(pattern, "Round Robin", "Worst wait") < figure(pattern, "Nearest Car", "Worst wait"), pattern
         for column in ("Avg total", "Worst wait"):  # "Lowest Added Time beats both on both"
             assert figure(pattern, "Lowest Added Time", column) < min(figure(pattern, other, column) for other in ("Nearest Car", "Round Robin"))
+    # #214: the slowest 1 in 20 too (the 95th percentile wait, as slide 8 measures fairness), from README 4.5's graphs.
+    p95 = {pattern: wait_by_load_p95(pattern) for pattern in patterns}
+    for pattern in patterns:
+        shown = {name: float(figure) for name, figure in p95[pattern].items()}
+        assert shown["Lowest Added Time"] < shown["Round Robin"] < shown["Nearest Car"], pattern
     morning = {name: table["Morning", name] for name in ("Lowest Added Time", "Nearest Car", "Round Robin")}
-    assert (f"(morning: {morning['Nearest Car']['Avg total']} against {morning['Round Robin']['Avg total']}, and "
+    assert (f"(morning: {morning['Nearest Car']['Avg total']} against {morning['Round Robin']['Avg total']}; "
+            f"{p95['Morning']['Round Robin']} against {p95['Morning']['Nearest Car']}; and "
             f"{morning['Round Robin']['Worst wait']} against {morning['Nearest Car']['Worst wait']})") in section
-    assert f"(morning: {morning['Lowest Added Time']['Avg total']} and {morning['Lowest Added Time']['Worst wait']})" in section
+    medians = readme_part("### 4.1 The three schedulers compared")  # its bullets on how the waits are spread
+    assert "(average wait 50, median 36)" in medians and "(average wait 55, median 54)" in medians
+    assert "(median wait 36 against 54)" in section
+    assert (f"(morning: {morning['Lowest Added Time']['Avg total']}, {p95['Morning']['Lowest Added Time']} and "
+            f"{morning['Lowest Added Time']['Worst wait']})") in section
     assert "Lowest Added Time makes that trade-off at every call" not in section and "The trade-off is in the worst wait" not in section
 
 
@@ -629,6 +639,13 @@ def pattern_tables(part: str, strip: bool = True) -> dict[str, list[list[str]]]:
         rows = [[cell.strip() for cell in line.strip()[1:-1].split(" | " if strip else "|")] for line in lines.splitlines()]
         tables[pattern] = [rows[0], *rows[2:]]
     return tables
+
+
+def wait_by_load_p95(pattern: str) -> dict[str, str]:
+    """README 4.5's graph of every percentile for this pattern: each scheduler's 95th percentile wait in the standard
+    set-up (3 elevators, 300 passengers), as its point's label states it."""
+    chart = (ROOT / "docs" / "figures" / f"wait-by-load-{pattern.lower()}.svg").read_text(encoding="utf-8")
+    return dict(re.findall(r'aria-label="([\w ]+), 3 elevators, 300 passengers: mean per-run P95 wait ([\d.]+)"', chart))
 
 
 def section_4_1_table() -> dict[tuple[str, str], dict[str, str]]:

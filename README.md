@@ -351,7 +351,7 @@ Average total time under Lowest Added Time against Nearest Car, and how much sho
 
 The brief's bonus asks about the trade-off between “fairness” and “efficiency”. Here, efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile wait and worst wait (nobody left far behind).
 
-**The trade-off shows between the two simpler schedulers.** In every pattern, Nearest Car has the shorter average total and Round Robin the shorter worst wait (morning: 82.02 against 86.48, and 125.7 against 151.8): Nearest Car serves most people quickly and a few very late, Round Robin nearly everyone about the same, but later ([4.1](#41-the-three-schedulers-compared)). **Lowest Added Time beats both on both** (morning: 58.69 and 82.2), so it does not sit on that trade-off.
+**The trade-off shows between the two simpler schedulers.** In every pattern, Nearest Car has the shorter average total and Round Robin the shorter 95th percentile wait and worst wait (morning: 82.02 against 86.48; 111.3 against 118.7; and 125.7 against 151.8): Nearest Car gets most people there sooner (median wait 36 against 54) and leaves its slowest waiting longer ([4.1](#41-the-three-schedulers-compared), [4.5](#45-elevators-needed-and-the-breaking-point)). **Lowest Added Time beats both on all three** (morning: 58.69, 58.2 and 82.2), so it does not sit on that trade-off.
 
 **What its weight trades is the new passenger against the people already assigned**, at every call, through the weight in its formula ([1.1](#11-lowest-added-time)):
 
@@ -455,7 +455,7 @@ The results are checked in four steps.
 
 ![How the results are checked, in four steps. 1. Set the criteria: the brief's rules, which must hold in every run; the brief's measure, total time per passenger; my own criteria (5.1, 5.2, 5.3). For example, no elevator carries more than its capacity. 2. Check each one: tests for the brief's rules and my own criteria; GitHub runs every test on every push (5.1, 5.2, 5.3, 5.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest Added Time against Nearest Car and Round Robin, on the same requests (4.1). For example, the same morning, run by all three. 4. Say what is not checked: the gaps and known limits, written down (5.5). For example, no real building's traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no overbooking” (5.3).](docs/figures/how-results-are-checked.svg)
 
-The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 277 tests, run by GitHub on every push and pull request.
+The brief's rules must hold in every run; its measure, total time per passenger, is compared, not passed or failed; my own criteria come on top. 278 tests, run by GitHub on every push and pull request.
 
 Each criterion, how it is checked, the test that checks it and its result, and what is not checked: [docs/checks.md](docs/checks.md).
 
