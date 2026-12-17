@@ -352,29 +352,36 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     assert f"Must have: {len(done)} of {len(must)} done, {len(partly)} partly" in shown
     assert "with 2 or more elevators got everyone on board in every case tested, but nothing proves it for every building" in partly[0]
 
-    # Every must-have is on the slide, so a reader who counts them finds all 13: the goals and the rules on a line each, in the
-    # README's words "asked for" -> the slide's; the others under "Also done".
-    goals = {"Every passenger is served eventually": ("~", "Nobody waits forever", "tested with 2 elevators or more, not proven"),
-             "Total time per passenger": ("✓", "Short wait plus ride", "shorter than two simpler rules (slide 6)")}
-    rules = {"Each elevator's capacity and direction respected": ("✓", "Capacity and direction", "never too full, never the wrong way"),
-             "Destination dispatch": ("✓", "An elevator named at once", "in the time step of the call"),
-             "No looking ahead": ("✓", "No looking ahead", "the scheduler never sees a call early"),
-             "Time in steps": ("✓", "One step at a time", "never more than one floor per step"),
-             "Summary statistics": ("✓", "Min, max and average times", "they match each passenger's own times")}
-    also = {"A scheduler of my choice": "my choice of scheduler (slide 3)", "A function that takes a list of requests": "a function for the requests",
-            "The number of elevators, the number of floors and the capacity can be set": "settings you can change",
-            "A log file of every elevator's position": "a log of every position", "A public GitHub repository": "public code",
-            "A README with how to run it": "a README on how to run it"}
+    # Every must-have is on the slide, so a reader who counts them finds all 13: the brief's three goals and its rules on a line
+    # each, the others under "Also done", in README 8's words "asked for" -> the slide's. Fred, 17 Dec (#233): "The goals need to
+    # be expressed simpler and in the terms of the brief and the README.md."
+    goals = {"Every passenger is served eventually": ("~", "Serve everyone eventually", "yes, once calls stop; if they never stop,<br>"
+                                                      "tested with 2 or more elevators, not proven"),
+             "Total time per passenger": ("✓", "Keep wait + travel time low", "lowest average of the 3 schedulers (slide 6)"),
+             "Each elevator's capacity and direction respected": ("✓", "Respect capacity and direction", "no elevator too full, no ride the wrong way")}
+    rules = {"Destination dispatch": ("✓", "Assign an elevator at once", "in the same time step as the call"),
+             "No looking ahead": ("✓", "Never look ahead", "the scheduler sees only calls already made"),
+             "Time in steps": ("✓", "Go one time step at a time", "an elevator moves one floor at most"),
+             "Summary statistics": ("✓", "Report min, max and average", "of the wait times and the total times")}
+    also = {"A scheduler of my choice": "my choice of scheduler (slide 3)",
+            "A function that takes a list of requests": "a function that takes the requests",
+            "The number of elevators, the number of floors and the capacity can be set": "settings (elevators, floors, capacity)",
+            "A log file of every elevator's position": "a positions log",
+            "A public GitHub repository": "a public repository", "A README with how to run it": "a README"}
     places = [*goals, *rules, *also]
     assert len(places) == len(must) and all(sum(point.startswith(place) for _, point in must) == 1 for place in places)
     card = re.search(r"<h3>Must have.*?</table>", html(), re.S).group(0)
     assert re.findall(r'<tr class="part"><td colspan="3">(.*?)</td></tr>', card) == [
-        "The goals", "The rules, checked in 150 small made-up buildings on every change"]
+        "The brief's three goals", "The brief's rules for the simulation"]
     assert re.findall(r"<tr><td[^>]*>(.*?)</td><th>(.*?)</th><td>(.*?)</td></tr>", card) == [*goals.values(), *rules.values()]
-    assert '<td class="lobby">~</td><th>Nobody waits forever' in card and '<span class="lobby">1 partly</span>' in card  # amber, not green
+    assert '<td class="lobby">~</td><th>Serve everyone eventually' in card and '<span class="lobby">1 partly</span>' in card  # amber, not green
     assert "Also done: " + ", ".join(also.values()).replace("a README", "and a README") + "." in shown
 
-    # The short wait rests on README 8, the rules on docs/checks.md 5.1's criteria, each passed there.
+    # The goals are README 1.3's; the total time rests on README 8, the rest on docs/checks.md 5.1's criteria, each passed there.
+    meets = readme_part("### 1.3 How Lowest Added Time meets the brief")
+    for goal in ("Minimise each passenger's total time", "Honour capacity and direction", "Never look ahead", "Serve every passenger eventually"):
+        assert f"**{goal}**" in meets
+    assert "once new calls stop, everyone is served, under every scheduler" in meets and "seeing only the calls made so far" in meets
     assert "Lowest Added Time has the lowest average total time in all 30 runs" in readme_part("## 8. What the brief asked, and where it's answered")
     assert STORY.index("In the morning rush, people wait about half as long as with the 2 simpler algorithms") + 1 == 6
     assert STORY.index("Lowest Added Time: pick the elevator that adds the least time for everyone") + 1 == 3
@@ -390,12 +397,16 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
         stated, outcome = next(cells for name, cells in criteria.items() if f"**{criterion}" in name)
         assert checked_by in stated and outcome.strip() == "✅", criterion
     assert "one of 150 small buildings the computer makes up" in checks
+    assert ("How it's checked: wait + travel time by comparing the schedulers; the rest by tests, mostly on 150 small random "
+            "buildings, at every code change.") in shown
+    assert "its measure, total time per passenger, is compared, not passed or failed" in readme_part("## 5. How the results are checked")
+    assert "Every random run: everyone arrives." in next(cells[0] for name, cells in criteria.items() if "Every passenger is served" in name)
     assert "GitHub runs every test on every push" in readme_part("## 5. How the results are checked")
 
     # The nice-to-haves built, with the slides that show them; the one not built is an idea to try on slide 14, not here.
     built = re.search(r"<h3>Nice to have, and built</h3>(.*?)</div>", html(), re.S).group(1)
     assert [plain(item).strip() for item in re.findall(r"<li>(.*?)</li>", built)] == [
-        "Two simpler rules to compare with (slide 5)", "Express elevators (slide 13)", "Fairness against efficiency (slides 7 and 8)",
+        "Two simpler schedulers: Nearest Car and Round Robin (slide 5)", "Express elevators (slide 13)", "Fairness against efficiency (slides 7 and 8)",
         "Live animations and charts"]
     assert [point for mark, point in optional if mark == "✅"] == [
         "Bonus: a Round Robin scheduler", "Bonus: a Nearest Car scheduler", "Bonus: express elevators that skip floors",
@@ -406,7 +417,7 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
 
     # A test seen to fail: docs/checks.md 5.3's last criterion, on the capacity line, broken and seen red for #182 and #222.
     assert "was checked by breaking the code on purpose" in readme_part("## 5.3 My own criteria", page="docs/checks.md")
-    assert "Would a test catch a mistake? Let a full elevator take one more person, and the capacity test fails." in shown
+    assert "Would they catch a mistake? Let a full elevator take one more person, and one fails." in shown
     assert "no real building's traffic" in readme_part("## 5. How the results are checked") and "Not checked: a real building's traffic." in shown
 
 
