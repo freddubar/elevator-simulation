@@ -27,7 +27,7 @@ STORY = [
     "Lowest Added Time: pick the elevator that adds the least time for everyone", "The dial: how much does the others' delay count?",
     "Two simpler rules, then all three on the same morning",  # slides 5 and 6 in one (round 15); #187: all three
     # 3. Does it work?
-    "In the morning rush, people wait about half as long",
+    "In the morning rush, people wait about half as long as with the 2 simpler algorithms",
     TRADE_OFF,  # #214: the brief's fairness against efficiency, between the two simpler rules
     "A middle weight is best for both: the average and the slowest 1 in 20",  # #189: the weight experiment as charts
     "A rule from the brief: nobody waits forever",
@@ -71,7 +71,7 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
         assert (wait, ride) == (row["Avg wait"], row["Avg in elevator"]) and int(about) == round(float(wait)), scheduler
     mine, nearest = (float(table["Morning", s]["Avg wait"]) for s in ("Lowest Added Time", "Nearest Car"))
     assert 0.4 < mine / nearest < 0.6  # "about half as long"
-    shown = slide("In the morning rush, people wait about half as long")
+    shown = slide("In the morning rush, people wait about half as long as with the 2 simpler algorithms")
     assert "Lowest Added Time was best in all 150, like a coin landing heads 150 times in a row" in shown
     assert ("beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would "
             "be like a coin landing heads 150 times in a row") in readme_part("### 4.1 The three schedulers compared")
