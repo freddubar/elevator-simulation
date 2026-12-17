@@ -1,7 +1,7 @@
 """The README's figures that drift as the project grows: how many tests (in all, and of each kind in the table of
 docs/checks.md 5.4), how many rules, the engine's size; 4.3's
 fairness weight part, in order (the trade-off between Nearest Car and Round Robin, its figures 4.1's own and 4.5's graphs'
-95th percentile waits, those re-run (#209, #214), the formula,
+median and 95th percentile waits, those re-run (#209, #214, #221), the formula,
 Cara's example recalled with 1.1's picture and re-run at three weights, the
 chart, the conclusion, what would make a real trade-off), its figures matching the chart, and the fairest weight's cost
 in the average total, read off the chart and re-run for the busier buildings it names; and
@@ -136,27 +136,38 @@ def test_the_fairness_section_shows_the_trade_off_between_nearest_car_and_round_
              section.index("**What would make a real trade-off:**")]
     assert order == sorted(order)
     table = section_4_1_table()
-    figure = lambda pattern, name, column: float(table[pattern, name][column])
     patterns = ("Morning", "Evening", "Lunchtime")
-    for pattern in patterns:  # "In every pattern": Nearest Car the shorter average, Round Robin the shorter worst wait
-        assert figure(pattern, "Nearest Car", "Avg total") < figure(pattern, "Round Robin", "Avg total"), pattern
-        assert figure(pattern, "Round Robin", "Worst wait") < figure(pattern, "Nearest Car", "Worst wait"), pattern
-        for column in ("Avg total", "Worst wait"):  # "Lowest Added Time beats both on all three" (its 95th percentile above)
-            assert figure(pattern, "Lowest Added Time", column) < min(figure(pattern, other, column) for other in ("Nearest Car", "Round Robin"))
-    # #214: the slowest 1 in 20 too (the 95th percentile wait, as slide 8 measures fairness), from README 4.5's graphs.
-    p95 = {pattern: wait_by_load_p95(pattern) for pattern in patterns}
+    # #221 (Fred, 16 Dec: the chart "doesn't really show much difference in efficiency"): the median wait and the worst wait
+    # first, where the two differ most; the average total and the 95th percentile split the same way, by less.
+    names = ("Lowest Added Time", "Nearest Car", "Round Robin")
+    measures = {}  # (measure, pattern): the three schedulers' figures as the README states them, in `names` order
     for pattern in patterns:
-        shown = {name: float(figure) for name, figure in p95[pattern].items()}
-        assert shown["Lowest Added Time"] < shown["Round Robin"] < shown["Nearest Car"], pattern
-    morning = {name: table["Morning", name] for name in ("Lowest Added Time", "Nearest Car", "Round Robin")}
-    assert (f"(morning: {morning['Nearest Car']['Avg total']} against {morning['Round Robin']['Avg total']}; "
-            f"{p95['Morning']['Round Robin']} against {p95['Morning']['Nearest Car']}; and "
-            f"{morning['Round Robin']['Worst wait']} against {morning['Nearest Car']['Worst wait']})") in section
-    medians = readme_part("### 4.1 The three schedulers compared")  # its bullets on how the waits are spread
-    assert "(average wait 50, median 36)" in medians and "(average wait 55, median 54)" in medians
-    assert "Nearest Car's median wait is shorter (36 against 54)" in section
-    assert (f"(morning: {morning['Lowest Added Time']['Avg total']}, {p95['Morning']['Lowest Added Time']} and "
-            f"{morning['Lowest Added Time']['Worst wait']})") in section
+        median, p95 = wait_by_load(pattern, "P50"), wait_by_load(pattern, "P95")
+        measures["median", pattern] = [median[name] for name in names]
+        measures["worst", pattern] = [table[pattern, name]["Worst wait"] for name in names]
+        measures["average", pattern] = [table[pattern, name]["Avg total"] for name in names]
+        measures["p95", pattern] = [p95[name] for name in names]
+    for (measure, pattern), figures in measures.items():  # "In every pattern", and Lowest Added Time under both on all four
+        mine, nearest, robin = map(float, figures)
+        assert mine < (nearest if measure in ("median", "average") else robin), (measure, pattern)
+        assert nearest < robin if measure in ("median", "average") else robin < nearest, (measure, pattern)
+    gap = lambda measure, pattern: abs(float(measures[measure, pattern][1]) / float(measures[measure, pattern][2]) - 1)
+    for pattern in patterns:  # "split the same way, but by less"
+        assert gap("average", pattern) < gap("median", pattern) and gap("p95", pattern) < gap("worst", pattern), pattern
+    whole = {name: f"{float(figure):.0f}" for name, figure in zip(names, measures["median", "Morning"])}
+    worst, average, p95 = (dict(zip(names, measures[measure, "Morning"])) for measure in ("worst", "average", "p95"))
+    assert ("efficiency is a short median wait and a low average total time (most passengers served quickly), and fairness is "
+            "a low 95th percentile wait and worst wait (nobody left far behind)") in section
+    assert ("In every pattern, Nearest Car has the shorter median wait and Round Robin the shorter worst wait (morning: "
+            f"{whole['Nearest Car']} against {whole['Round Robin']}, and {worst['Round Robin']} against {worst['Nearest Car']}). "
+            "The average total and the 95th percentile wait split the same way, but by less "
+            f"({average['Nearest Car']} against {average['Round Robin']}, and {p95['Round Robin']} against {p95['Nearest Car']}): "
+            "Nearest Car's slowest passengers pull its average up") in section
+    spread = readme_part("### 4.1 The three schedulers compared")  # its bullets on how the waits are spread
+    assert f"(average wait 50, median {whole['Nearest Car']})" in spread and f"(average wait 55, median {whole['Round Robin']})" in spread
+    assert f"Under Lowest Added Time, the median wait is {whole['Lowest Added Time']}" in spread
+    assert (f"Lowest Added Time beats both on all four** (morning: {whole['Lowest Added Time']}, {worst['Lowest Added Time']}, "
+            f"{average['Lowest Added Time']} and {p95['Lowest Added Time']})") in section
     assert "Lowest Added Time makes that trade-off at every call" not in section and "The trade-off is in the worst wait" not in section
 
 
@@ -660,21 +671,23 @@ def pattern_tables(part: str, strip: bool = True) -> dict[str, list[list[str]]]:
 
 
 @pytest.mark.slow
-def test_the_95th_percentile_waits_4_3_quotes_from_4_5s_graphs_match_a_fresh_run():
-    # #214 (code review): 4.3 and slide 7 read them off the committed graphs, which the chart tests draw from 1 run only.
+def test_the_median_and_95th_percentile_waits_4_3_quotes_from_4_5s_graphs_match_a_fresh_run():
+    # #214 (code review), #221: 4.3 and slide 7 read them off the committed graphs, which the chart tests draw from 1 run only.
     from elevator.simulation import Config
     from elevator_tools.experiments import Traffic, load
     patterns = ("Morning", "Evening", "Lunchtime")
     fresh = load([Traffic(pattern.lower(), 300, 1800, 10) for pattern in patterns], [300], Config())  # the standard set-up
     for pattern, lines in zip(patterns, fresh):
-        assert {name.replace("-", " ").title(): f"{line[0][1].wait_p95:.1f}" for name, line in lines.items()} == wait_by_load_p95(pattern), pattern
+        for percentile, field in (("P50", "wait_median"), ("P95", "wait_p95")):
+            assert {name.replace("-", " ").title(): f"{getattr(line[0][1], field):.1f}" for name, line in lines.items()
+                    } == wait_by_load(pattern, percentile), (pattern, percentile)
 
 
-def wait_by_load_p95(pattern: str) -> dict[str, str]:
-    """README 4.5's graph of every percentile for this pattern: each scheduler's 95th percentile wait in the standard
-    set-up (3 elevators, 300 passengers), as its point's label states it."""
+def wait_by_load(pattern: str, percentile: str) -> dict[str, str]:
+    """README 4.5's graph of every percentile for this pattern: each scheduler's wait at `percentile` ("P50", the median,
+    or "P95") in the standard set-up (3 elevators, 300 passengers), as its point's label states it."""
     chart = (ROOT / "docs" / "figures" / f"wait-by-load-{pattern.lower()}.svg").read_text(encoding="utf-8")
-    return dict(re.findall(r'aria-label="([\w ]+), 3 elevators, 300 passengers: mean per-run P95 wait ([\d.]+)"', chart))
+    return dict(re.findall(rf'aria-label="([\w ]+), 3 elevators, 300 passengers: mean per-run {percentile} wait ([\d.]+)"', chart))
 
 
 def section_4_1_table() -> dict[tuple[str, str], dict[str, str]]:

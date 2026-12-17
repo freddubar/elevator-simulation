@@ -1,7 +1,7 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about":
-the results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars README 4.1 and 4.5's
-graphs, slide 8's two charts draw the figures of README 4.3's chart with notes resting on its sentences, slide 9's lines
+the results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars 4.5's graphs (the median wait)
+and README 4.1 (the worst wait), slide 8's two charts draw the figures of README 4.3's chart with notes resting on its sentences, slide 9's lines
 README 1.3, slide 10's points of the brief README 8 and its checks docs/checks.md 5.1, slide 11's rules and their examples the
 rules file and its time spent README 6, the sky lobby line 4.4. No picture files: slides 5, 9 and 12 show the room version
 (E16) of pages the site publishes (the morning comparison at /room/, Pia's case at /passed-over/, the same morning without and
@@ -12,7 +12,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from test_readme import readme_as_read, readme_part, section_4_1_table, wait_by_load_p95
+from test_readme import readme_as_read, readme_part, section_4_1_table, wait_by_load
 
 ROOT = Path(__file__).resolve().parent.parent
 SLIDES = ROOT / "site" / "slides" / "index.html"
@@ -90,12 +90,13 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
             "ties it in the morning.") in shown
 
 
-def test_the_trade_off_slide_shows_the_readmes_morning_average_and_slowest_1_in_20_for_each_rule():
+def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_for_each_rule():
     # Fred, 16 Dec (#214): "Or even illustrate it with some data? It would be useful as it is explicitly mentioned in the
-    # brief". He chose a slide of its own after the results, two measures per rule (slide 8's: the average total time and
-    # the slowest 1 in 20's wait), and "A: bars, morning", as #182's "One rush, clear number".
-    table, p95 = section_4_1_table(), wait_by_load_p95("Morning")
-    stated = {"average total": lambda name: table["Morning", name]["Avg total"], "p95": lambda name: p95[name]}
+    # brief". He chose a slide of its own after the results, two measures per rule, and "A: bars, morning", as #182's "One
+    # rush, clear number". #221: "this conlcusion doesnt tie to the numbers in the bar chart above. Also the bar chart
+    # doesn't really show much difference in efficiency between nearest car and round robin": the median and the worst wait.
+    table, median = section_4_1_table(), wait_by_load("Morning", "P50")
+    stated = {"median": lambda name: median[name], "worst wait": lambda name: table["Morning", name]["Worst wait"]}
     # Each bar and its name in the scheduler's colour (E16), the one map the results slide uses too.
     bars = re.findall(r'<span data-scheduler="([\w ]+)">\1</span><div class="tbar" data-measure="([^"]+)" data-scheduler="\1">'
                       r'<span style="--v: ([\d.]+)"></span><b>(\d+)</b>( <em>shorter</em>)?</div>', html())
@@ -106,20 +107,22 @@ def test_the_trade_off_slide_shows_the_readmes_morning_average_and_slowest_1_in_
     for name, measure, value, rounded, shorter in bars:
         assert value == stated[measure](name) and int(rounded) == round(float(value)), (measure, name)
         assert float(value) < int(scale.group(1)), (measure, name)  # every bar inside its panel
-    # "shorter" marks the simpler rule that wins each measure: Nearest Car the average, Round Robin the slowest 1 in 20.
-    assert [(measure, name) for name, measure, *_, shorter in bars if shorter] == [("average total", "Nearest Car"), ("p95", "Round Robin")]
+    # "shorter" marks the simpler rule that wins each measure: Nearest Car the median, Round Robin the longest wait.
+    assert [(measure, name) for name, measure, *_, shorter in bars if shorter] == [("median", "Nearest Car"), ("worst wait", "Round Robin")]
     shown = slide(TRADE_OFF)
-    section = readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
-    # The brief's two words, measured as README 4.3 measures them.
-    assert ("efficiency is a low average total time (most passengers arrive quickly), and fairness is a low 95th percentile "
-            "wait and worst wait (nobody left far behind)") in section
-    assert ("The brief's bonus. Efficiency: most people arrive quickly (average total time). Fairness: nobody is left far "
-            "behind (how long the slowest 1 in 20 wait).") in shown
-    assert "Nearest Car's median wait is shorter (36 against 54), and its slowest passengers wait longer" in section
-    assert ("Under Nearest Car, half the people wait 36 time steps or less, against 54 under Round Robin; but Nearest Car's slowest "
-            "wait longer. Lowest Added Time is shorter on both.") in shown
+    assert "Efficiency Half wait this long or less, morning" in shown and "Fairness Longest wait, morning" in shown
+    results, section = readme_part("## 4. Results"), readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
+    assert "The worst wait is each run's longest wait" in results and "the median wait is the wait of the passenger in the middle: half wait less, half more" in results
+    # The brief's two words, as README 4.3 puts them.
+    assert "(most passengers served quickly)" in section and "(nobody left far behind)" in section
+    assert "The brief's bonus. Efficiency: most people are served quickly. Fairness: nobody is left far behind." in shown
+    # The conclusion quotes the bars themselves (#221).
+    bar = {(measure, name): rounded for name, measure, _, rounded, _ in bars}
+    assert (f"Under Nearest Car, half the people wait {bar['median', 'Nearest Car']} time steps or less, against "
+            f"{bar['median', 'Round Robin']} under Round Robin; but its longest wait is {bar['worst wait', 'Nearest Car']}, against "
+            f"{bar['worst wait', 'Round Robin']}. Lowest Added Time is shorter on both.") in shown
     # Checked in every pattern by test_readme's test of this sentence.
-    assert "In every pattern, Nearest Car has the shorter average total and Round Robin the shorter 95th percentile wait" in section
+    assert "In every pattern, Nearest Car has the shorter median wait and Round Robin the shorter worst wait" in section
     assert "Evening and lunchtime split the same way. Time steps, averaged over 10 mornings." in shown
 
 

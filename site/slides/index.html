@@ -99,7 +99,7 @@
   /* The trade-off slide (#214): each rule's bar in its colour (E16), on one scale per panel, its figure beside it. */
   .tbars { display: grid; grid-template-columns: auto 1fr; gap: 1vh 1.2em; align-items: center; font-variant-numeric: tabular-nums; }
   .tbar { display: flex; align-items: center; gap: 0.6em; }
-  .tbar span { height: 1.7em; border-radius: 0 5px 5px 0; background: var(--scheduler); width: calc(var(--v) / 125 * 78%); }  /* 125 time steps: past the longest bar */
+  .tbar span { height: 1.7em; border-radius: 0 5px 5px 0; background: var(--scheduler); width: calc(var(--v) / 155 * 78%); }  /* 155 time steps: past the longest bar */
   .tbars > span { color: var(--scheduler); }
   .tbar b { font-size: 1.15em; } .tbar em { font-style: normal; color: #fff; font-weight: 700; }
   .trade h3 { color: #fff; } .trade h3 .muted { font-weight: 400; margin-right: 0.3em; }
@@ -247,27 +247,27 @@
 
 <section>
   <h2>Fairness against efficiency: each simpler rule wins one, Lowest Added Time wins both</h2>
-  <p class="big">The brief's bonus. <b>Efficiency:</b> most people arrive quickly (average total time). <b>Fairness:</b> nobody is left far behind (how long the slowest 1 in 20 wait).</p>
+  <p class="big">The brief's bonus. <b>Efficiency:</b> most people are served quickly. <b>Fairness:</b> nobody is left far behind.</p>
   <div class="halves trade">
     <div class="card">
-      <h3><span class="muted">Efficiency</span> Average total time, morning</h3>
+      <h3><span class="muted">Efficiency</span> Half wait this long or less, morning</h3>
       <div class="tbars">
-        <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="average total" data-scheduler="Lowest Added Time"><span style="--v: 58.69"></span><b>59</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="average total" data-scheduler="Nearest Car"><span style="--v: 82.02"></span><b>82</b> <em>shorter</em></div>
-        <span data-scheduler="Round Robin">Round Robin</span><div class="tbar" data-measure="average total" data-scheduler="Round Robin"><span style="--v: 86.48"></span><b>86</b></div>
+        <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="median" data-scheduler="Lowest Added Time"><span style="--v: 24.6"></span><b>25</b></div>
+        <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="median" data-scheduler="Nearest Car"><span style="--v: 36.0"></span><b>36</b> <em>shorter</em></div>
+        <span data-scheduler="Round Robin">Round Robin</span><div class="tbar" data-measure="median" data-scheduler="Round Robin"><span style="--v: 54.2"></span><b>54</b></div>
       </div>
     </div>
     <div class="card">
-      <h3><span class="muted">Fairness</span> Slowest 1 in 20's wait, morning</h3>
+      <h3><span class="muted">Fairness</span> Longest wait, morning</h3>
       <div class="tbars">
-        <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="p95" data-scheduler="Lowest Added Time"><span style="--v: 58.2"></span><b>58</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="p95" data-scheduler="Nearest Car"><span style="--v: 118.7"></span><b>119</b></div>
-        <span data-scheduler="Round Robin">Round Robin</span><div class="tbar" data-measure="p95" data-scheduler="Round Robin"><span style="--v: 111.3"></span><b>111</b> <em>shorter</em></div>
+        <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="worst wait" data-scheduler="Lowest Added Time"><span style="--v: 82.2"></span><b>82</b></div>
+        <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="worst wait" data-scheduler="Nearest Car"><span style="--v: 151.8"></span><b>152</b></div>
+        <span data-scheduler="Round Robin">Round Robin</span><div class="tbar" data-measure="worst wait" data-scheduler="Round Robin"><span style="--v: 125.7"></span><b>126</b> <em>shorter</em></div>
       </div>
     </div>
   </div>
   <p class="muted">Evening and lunchtime split the same way. Time steps, averaged over 10 mornings.</p>
-  <p class="callout">Under Nearest Car, half the people wait 36 time steps or less, against 54 under Round Robin; but Nearest Car's slowest wait longer. <b>Lowest Added Time is shorter on both.</b></p>
+  <p class="callout">Under Nearest Car, half the people wait 36 time steps or less, against 54 under Round Robin; but its longest wait is 152, against 126. <b>Lowest Added Time is shorter on both.</b></p>
 </section>
 
 <section>
