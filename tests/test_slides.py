@@ -315,7 +315,7 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
         ("3", "Every elevator's floor is recorded.")]
     shown = slide(HOW)
     assert "Next time step, until everyone has arrived" in shown
-    assert "The scheduler, the rule that picks the elevator, is a separate piece: swap it, and the rest stays the same." in shown
+    assert "The rule that picks the elevator is a separate piece: swap it, and the rest stays the same." in shown
     readme = readme_as_read()
     for words in ("Each call made at this time step goes to one elevator straight away", "it moves one floor, or stops at a floor",
                   "or stays where it is when idle", "one row per time step from 0, with every elevator's floor",
