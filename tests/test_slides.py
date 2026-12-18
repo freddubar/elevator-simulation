@@ -203,12 +203,12 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
     assert ("Breaks: the slowest 1 in 20 waits more than twice as long as with 100 people. In the morning, Nearest Car breaks at 500 "
             "people, Lowest Added Time and Round Robin at 600. 10 mornings each") in shown
     assert "over the same 1,800 time steps" in section and "10 mornings each, in time steps; more people over the same 1,800 time steps. In the morning" in shown
-    # The last line: README 4.5's first sentence, rounded as the bars are.
-    mine, nearest, p95_mine, p95_nearest = (float(f) for f in re.search(
-        r"3 elevators under Lowest Added Time do better on average than 6 under Nearest Car \(([\d.]+) against ([\d.]+)\), and their long "
-        r"waits are shorter \(95th percentile wait ([\d.]+) against ([\d.]+)", section).groups())
-    assert shown.strip().endswith(f"In the morning, 3 elevators with Lowest Added Time beat 6 with Nearest Car: {round(mine)} against {round(nearest)} on "
-                          f"the average total time, and the slowest 1 in 20 waits {round(p95_mine)} against {round(p95_nearest)}.")
+    # The last line: README 4.5's first sentence, rounded as the bars are; only the average, the one figure both bars show (Fred,
+    # 18 Dec: "Shorter: only 59 against 61 (Recommended)").
+    mine, nearest = (float(f) for f in re.search(
+        r"3 elevators under Lowest Added Time do better on average than 6 under Nearest Car \(([\d.]+) against ([\d.]+)\)", section).groups())
+    assert shown.strip().endswith(f"In the morning, 3 elevators with Lowest Added Time beat 6 with Nearest Car on the average total time: "
+                                  f"{round(mine)} against {round(nearest)}.")
 
 
 def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
