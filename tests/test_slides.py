@@ -2,11 +2,12 @@
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about": the
 results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars 4.5's graphs (the median
 wait) and README 4.1 (the average and worst waits), slide 8's two charts draw the figures of README 4.3's chart with notes
-resting on its sentences, slide 9's lines README 1.3, slide 10's time step README 1 and the simulation itself, the files and
-functions it names the code (README 3.5), slide 11's must-haves and nice-to-haves README 8, its goals README 1.3 and 4.1 and
-how they are checked README 5 and docs/checks.md 5.1, slide 12's rules and their examples the rules file and its time spent
-README 6, the sky lobby line 4.4, slide 14 README 2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run
-again here. No picture files: slides 5, 9 and 13 show the room version (E16) of pages the site publishes (the morning
+resting on its sentences, slide 9's bars and chart README 4.5's two graphs and its breaking point rule, slide 10's lines README
+1.3, slide 11's time step README 1 and the simulation itself, the files and functions it names the code (README 3.5), slide
+12's must-haves and nice-to-haves README 8, its goals README 1.3 and 4.1 and how they are checked README 5 and docs/checks.md
+5.1, slide 13's rules and their examples the rules file, the sky lobby line 4.4, slide 15 README
+2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 10 and 14 show
+the room version (E16) of pages the site publishes (the morning
 comparison at /room/, Pia's case at /passed-over/, the same morning without and with a sky lobby at /sky-lobby-3/). No line
 runs across a diagram or chart (#201)."""
 
@@ -30,6 +31,7 @@ CHECKED = "Making sure I solved the brief's problem"
 RULES = "50 written rules: what the brief requires, and what it leaves open"
 RESULTS = "In the morning rush, the average wait is about half as long as with the 2 simpler algorithms"
 TRADE_OFF = "Fairness against efficiency: each simpler rule wins one, Lowest Added Time wins both"
+ELEVATORS = "How many elevators do you need?"
 
 # The backup deck, opened at /slides/?backup only to answer a question (#183, E17).
 BACKUP = ["Could an optimizer do better? Not when one person calls."]
@@ -46,6 +48,7 @@ STORY = [
     RESULTS,
     TRADE_OFF,  # #214: the brief's fairness against efficiency, between the two simpler rules
     "A middle weight is best for both: the average and the slowest 1 in 20",  # #189: the weight experiment as charts
+    ELEVATORS,  # #241: README 4.5 in the main deck after all, for a 25-minute talk (it went to backup in #182)
     "A rule from the brief: nobody waits forever",
     # 4. How I went about it
     HOW,  # #225: the README explained it and no slide did
@@ -133,8 +136,8 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_f
                       r'<span style="--v: ([\d.]+)"></span><b>(\d+)</b>( <em>shorter</em>)?</div>', html())
     assert [(measure, name) for name, measure, *_ in bars] == [
         (measure, name) for measure in stated for name in ("Lowest Added Time", "Nearest Car", "Round Robin")]
-    assert ".tbars > span { color: var(--scheduler); }" in html()
-    scale = re.search(r"\.tbar span \{[^}]*background: var\(--scheduler\); width: calc\(var\(--v\) / (\d+) \* 78%\); \}", html())
+    assert ".tbars > span, .panel-key [data-scheduler] { color: var(--scheduler); }" in html()
+    scale = re.search(r"\.tbar span \{[^}]*background: var\(--scheduler\); width: calc\(var\(--v\) / var\(--max, (\d+)\) \* 78%\); \}", html())
     for name, measure, value, rounded, shorter in bars:
         assert value == stated[measure](name) and int(rounded) == round(float(value)), (measure, name)
         assert float(value) < int(scale.group(1)), (measure, name)  # every bar inside its panel
@@ -161,6 +164,47 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_f
             f"{bar['worst wait', 'Round Robin']}. Lowest Added Time is shorter on both.")
     # Checked in every pattern by test_readme's test of this sentence.
     assert "In every pattern, Nearest Car has the shorter median wait and Round Robin the shorter worst wait" in section
+
+
+def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs():
+    # Fred, 17 Dec (#241): "B: elevators + breaking point", in the main deck after the weight slide, for a 25-minute talk.
+    section = readme_part("### 4.5 Elevators needed and the breaking point")
+    needed = (ROOT / "docs" / "figures" / "elevators-needed.svg").read_text(encoding="utf-8")
+    load = (ROOT / "docs" / "figures" / "breaking-point.svg").read_text(encoding="utf-8")
+    # Left: the average total time of 3 elevators under Lowest Added Time against 6 to 3 under Nearest Car, from README 4.5's graph.
+    bars = re.findall(r'<span data-scheduler="([\w ]+)">\1, (\d) elevators</span><div class="tbar" data-elevators="\2" data-scheduler="\1">'
+                      r'<span style="--v: ([\d.]+)"></span><b>(\d+)</b></div>', html())
+    assert [(name, n) for name, n, *_ in bars] == [("Lowest Added Time", "3")] + [("Nearest Car", n) for n in "6543"]
+    for name, n, value, rounded in bars:
+        assert f"<title>{name}, {n} elevators: average total {value}</title>" in needed and int(rounded) == round(float(value)), (name, n)
+        assert float(value) < 90 and '<div class="tbars" style="--max: 90">' in html()  # every bar inside its panel
+    # Right: the slowest 1 in 20's wait with 3 elevators as people grow, each line from README 4.5's breaking point graph.
+    loads, series, notes = re.search(r'<svg data-measure="p95" data-x="([\d,]+)" data-x-label="\{x\} people" data-series=\'([^\']+)\' '
+                                     r'data-notes=\'([^\']+)\'', html()).groups()
+    loads, series, notes = loads.split(","), json.loads(series), json.loads(notes)
+    assert loads == ["100", "200", "300", "400", "500", "600"] and list(series) == ["Lowest Added Time", "Nearest Car", "Round Robin"]
+    for name, figures in series.items():
+        assert figures == [float(re.search(rf"<title>{name}, 3 elevators, {n} passengers: mean per-run P95 wait ([\d.]+)<", load).group(1))
+                           for n in loads], name
+    # Where each breaks, by README 4.5's rule: the first load at which the wait is more than twice the wait with 100 people.
+    assert "A scheduler breaks at the first load where its 95th percentile wait is more than twice its value at 100 passengers" in section
+    breaks = {name: next(n for n, v in zip(loads, figures) if v > 2 * figures[0]) for name, figures in series.items()}
+    assert breaks == {"Lowest Added Time": "600", "Nearest Car": "500", "Round Robin": "600"}
+    assert "With 3 elevators: Nearest Car at 500 passengers in every pattern, Round Robin at 600, and Lowest Added Time at 600 in morning" in section
+    assert notes == [{"kind": "point", "series": "Nearest Car", "x": breaks["Nearest Car"], "text": f"Nearest Car breaks at {breaks['Nearest Car']}"}]
+    shown = slide(ELEVATORS)
+    assert shown.strip().startswith("Fewer or more elevators, the same 300 people Average total time, morning")  # README 4.5's two sides
+    assert "**Fewer or more elevators, the same 300 passengers.**" in section and "**More passengers, the same 3 elevators: the breaking point.**" in section
+    assert "More people, the same 3 elevators Slowest 1 in 20's wait, morning" in shown
+    assert ("Breaks: the slowest 1 in 20 waits more than twice as long as with 100 people. Nearest Car breaks at 500 people, Lowest "
+            "Added Time and Round Robin at 600. 10 mornings each") in shown
+    assert "over the same 1,800 time steps" in section and "10 mornings each, in time steps; more people over the same 1,800 time steps. In the morning" in shown
+    # The last line: README 4.5's first sentence, rounded as the bars are.
+    mine, nearest, p95_mine, p95_nearest = (float(f) for f in re.search(
+        r"3 elevators under Lowest Added Time do better on average than 6 under Nearest Car \(([\d.]+) against ([\d.]+)\), and their long "
+        r"waits are shorter \(95th percentile wait ([\d.]+) against ([\d.]+)", section).groups())
+    assert shown.strip().endswith(f"In the morning, 3 elevators with Lowest Added Time beat 6 with Nearest Car: {round(mine)} against {round(nearest)} on "
+                          f"the average total time, and the slowest 1 in 20 waits {round(p95_mine)} against {round(p95_nearest)}.")
 
 
 def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
@@ -263,7 +307,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
                                                  r"at weight 1", weights).groups())
     # Fred, 15 Dec (#189): "bring some graphs that show the study on the weight"; three measures; one slide, notes on the charts.
     chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
-    assert re.findall(r'data-weights="([^"]*)"', html()) == [",".join(WEIGHTS)]  # once, for the two charts
+    assert re.findall(r'<div class="weight-charts" data-x="([^"]*)" data-x-label="weight \{x\}" data-default="1">', html()) == [",".join(WEIGHTS)]  # once, for the two charts
     drawn = {measure: (json.loads(data), json.loads(notes)) for measure, data, notes in re.findall(
         r'<svg data-measure="([^"]+)" data-series=\'([^\']+)\' data-notes=\'([^\']+)\'', html())}
     # Fred, 16 Dec: "remove the Worst Wait graph so that we can show the two other graphs a bit bigger".
@@ -276,7 +320,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     assert ("On all three patterns, the lowest average total time and the lowest 95th percentile wait are both at a weight from 0.25 "
             "to 2, and in that range the average total time moves by less than 2 time steps") in weights
     assert notes["average total"] == ["moves less than 2 steps", f"morning: {round(100 * (heavy / usual - 1))}% slower"]
-    assert [(n["kind"], n.get("pattern"), n.get("weight"), n.get("from"), n.get("to")) for m in ("average total", "p95") for n in drawn[m][1]] == [
+    assert [(n["kind"], n.get("series"), n.get("x"), n.get("from"), n.get("to")) for m in ("average total", "p95") for n in drawn[m][1]] == [
         ("band", None, None, "0.25", "2"), ("point", "Morning", "8", None, None), ("band", None, None, "0.25", "2")]  # README 4.3: morning
     assert notes["p95"] == ["lowest from 0.25 to 2"]
     assert re.findall(r'<figcaption><span class="muted">(\w+)</span> ([^<]+)</figcaption>', html()) == [
@@ -468,14 +512,14 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     # The nice-to-haves built, with the slides that show them; the one not built is an idea to try on slide 14, not here.
     built = re.search(r"<h3>Nice to have, and built</h3>(.*?)</div>", html(), re.S).group(1)
     assert [plain(item).strip() for item in re.findall(r"<li>(.*?)</li>", built)] == [
-        "Two simpler schedulers: Nearest Car and Round Robin (slide 5)", "Express elevators (slide 13)", "Fairness against efficiency (slides 7 and 8)",
+        "Two simpler schedulers: Nearest Car and Round Robin (slide 5)", "Express elevators (slide 14)", "Fairness against efficiency (slides 7 and 8)",
         "Live animations and charts"]
     assert [point for mark, point in optional if mark == "✅"] == [
         "Bonus: a Round Robin scheduler", "Bonus: a Nearest Car scheduler", "Bonus: express elevators that skip floors",
         "Bonus: fairness versus efficiency", "Optional: visualizations or statistics for the presentation"]
     assert [point for mark, point in optional if mark == "❌"] == ["Bonus: a zone-based scheduler"] and "zone" not in shown
     assert [STORY.index(title) + 1 for title in ("Two simpler rules, then all three on the same morning", TRADE_OFF,
-            "A middle weight is best for both: the average and the slowest 1 in 20", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 13]
+            "A middle weight is best for both: the average and the slowest 1 in 20", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 14]
 
     # A test seen to fail: docs/checks.md 5.3's last criterion, on the capacity line, broken and seen red for #182 and #222.
     assert "was checked by breaking the code on purpose" in readme_part("## 5.3 My own criteria", page="docs/checks.md")
@@ -510,7 +554,7 @@ def test_the_rules_slide_counts_the_rules_by_who_settled_them_with_examples_of_e
         "B9": ("the people who have waited longest (earliest first call) board first", "Not enough room? Whoever has waited longest gets on first."),
         "C4": ("An elevator with nobody inside and nobody assigned stays where it is", "An empty elevator with no calls stays put."),
         "C5": ("weighs the new passenger's time and the delay to others equally (1:1) by default", "Everyone's time counts the same (weight 1)."),
-        "C12": ("Lowest Added Time does not overbook", "No overbooking (slide 9)."),
+        "C12": ("Lowest Added Time does not overbook", "No overbooking (slide 10)."),
         "C9": ("Ties go to the lower number (E1 first)", "In a tie, the lower number gets the call: E1 before E2."),
         "C7": ("may assign a call to an elevator that is full right now, since people may get off before it reaches the passenger",
                "A full elevator can still be given a call: people may get off first."),

@@ -495,9 +495,9 @@ def test_the_room_version_names_the_sky_lobby_and_each_kind_of_elevator_in_large
 
 ROOM_SLIDES = {  # each slide's live animation, as the site publishes it (.github/workflows/pages.yml)
     "5.3": (["--pattern", "morning"], "?room&t=0"),
-    "9": (["examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
+    "10": (["examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
            "lowest-added-time-overbooking,lowest-added-time"], "?room&follow=Pia&t=0"),
-    "13": (["--sky-lobby", "30", "--pattern", "morning"], "?room&pace=10&t=0"),
+    "14": (["--sky-lobby", "30", "--pattern", "morning"], "?room&pace=10&t=0"),
 }
 
 
@@ -547,7 +547,7 @@ def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_t
     page.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
         "</body>", '<script>postMessage({ slideKey: "ArrowRight" }, "*");</script></body>'))
     dom, _ = open_in_chrome(page, "#5.3")
-    assert re.search(r'id="count">6 / 15<', dom)
+    assert re.search(r'id="count">6 / 16<', dom)
     looks = tmp_path / "looks.html"  # on the third step the example gives way to the live morning
     looks.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace("</body>", "<script>"
                      "document.body.dataset.example = getComputedStyle(document.querySelector('.shown .before-live')).display;</script></body>"))
@@ -560,7 +560,7 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
     for step in (0, 1, 2, 3):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", f"#3.{step}")
         assert "Uncaught" not in log
-        assert re.search(r'id="count">3 / 15<', dom)
+        assert re.search(r'id="count">3 / 16<', dom)
         slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
         shown[step] = re.findall(r'<p data-step="(\d)" class="[^"]*\bon\b', slide)
         plays[step] = re.search(r'<svg[^>]*class="diagram ([^"]*)"', slide).group(1)
@@ -600,7 +600,7 @@ def test_no_two_blocks_of_a_slide_overlap_in_a_chrome_window_that_is_not_full_sc
         </script></body>"""))
     toolbar = toolbar_height(tmp_path)
     for width, height in ((1280, 649), (1920, 950)):
-        for deck, count in (("", 15), ("?backup", 1)):
+        for deck, count in (("", 16), ("?backup", 1)):
             dom, log = open_in_chrome(page, deck, window=f"{width},{height + toolbar}")
             assert "Uncaught" not in log and f'data-checked="{width}x{height}: {count} slides, overlaps on: "' in dom, re.findall(r'data-checked="[^"]*"', dom)
 
@@ -609,7 +609,7 @@ def test_the_backup_slides_show_only_at_their_own_address():
     # E17: "/slides/?backup" opens the backup deck alone, counted apart; the main deck ends at its last slide, however far one asks.
     title = r'<section class="[^"]*shown[^"]*"[^>]*>.*?<h[12]>([^<]*)</h[12]>'
     for link, name, count, tab in (("?backup", "Could an optimizer do better? Not when one person calls.", "1 / 1", "Elevator simulation: backup slides"),
-                                   ("#99", "Questions?", "15 / 15", "Elevator simulation: slides")):
+                                   ("#99", "Questions?", "16 / 16", "Elevator simulation: slides")):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", link)
         assert "Uncaught" not in log and re.findall(title, dom, re.S) == [name], link
         assert f'id="count">{count}<' in dom and f"<title>{tab}</title>" in dom, link
@@ -645,9 +645,10 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
     assert 'data-walked="yes"' in dom and "Uncaught" not in log, re.findall(r"Uncaught[^\n]*", log)
     # Slide 8 draws the weight experiment (#189): per chart a line and 7 points per rush, a higher figure drawn higher, and its notes.
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#8")
-    charts = re.findall(r'<svg data-measure="([^"]+)".*?</svg>', dom, re.S)
+    weight_charts = re.search(r'<div class="weight-charts".*?</div>', dom, re.S).group(0)  # the weight slide's two, not slide 9's
+    charts = re.findall(r'<svg data-measure="([^"]+)".*?</svg>', weight_charts, re.S)
     assert charts == ["average total", "p95"]
-    for measure, chart in zip(charts, re.findall(r'<svg data-measure="[^"]+".*?</svg>', dom, re.S)):
+    for measure, chart in zip(charts, re.findall(r'<svg data-measure="[^"]+".*?</svg>', weight_charts, re.S)):
         assert chart.count("<polyline") == 3, measure
         points = [(float(cy), float(v)) for cy, v in re.findall(r'<circle cx="[\d.]+" cy="([\d.]+)" r="6"[^>]*><title>[^<]*: ([\d.]+)</title>', chart)]
         assert len(points) == 21 and all(a > b for a, va in points for b, vb in points if va < vb), measure
@@ -659,7 +660,7 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
         xs = [at["Morning", w][0] for w in WEIGHTS]
         assert xs == sorted(xs) and all(at[p, w][0] == at["Morning", w][0] for p in ("Evening", "Lunchtime") for w in WEIGHTS)
         assert float(re.search(r'<line class="default" x1="([\d.]+)"', chart).group(1)) == at["Morning", "1"][0], measure
-        lines = dict(re.findall(r'<polyline[^>]*stroke="(#[0-9a-f]{6})"[^>]*data-pattern="(\w+)"', chart)[i][::-1] for i in range(3))
+        lines = dict(re.findall(r'<polyline[^>]*stroke="(#[0-9a-f]{6})"[^>]*data-series="(\w+)"', chart)[i][::-1] for i in range(3))
         notes = json.loads(html_lib.unescape(re.search(rf'<svg data-measure="{measure}"[^>]*data-notes="([^"]*)"', dom).group(1)))
         for note in notes:  # a band spans its weights; a ring sits on its point, in its rush's colour
             if note["kind"] == "band":
@@ -669,13 +670,26 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
                 assert not any(x0 < at["Morning", w][0] < x0 + width for w in WEIGHTS if w not in WEIGHTS[WEIGHTS.index(note["from"]):WEIGHTS.index(note["to"]) + 1])
             else:
                 ring = re.search(rf'<circle class="ring" cx="([\d.]+)" cy="([\d.]+)"[^>]*stroke="(#[0-9a-f]{{6}})"[^>]*data-text="{note["text"]}"', chart)
-                assert (float(ring.group(1)), float(ring.group(2))) == at[note["pattern"], note["weight"]], note
-                assert ring.group(3) == lines[note["pattern"]], note
+                assert (float(ring.group(1)), float(ring.group(2))) == at[note["series"], note["x"]], note
+                assert ring.group(3) == lines[note["series"]], note
                 # its rush's dot is the one on top at that spot, and its words sit above every point, clear of the data
                 on_top = re.findall(rf'<circle cx="{re.escape(ring.group(1))}" cy="([\d.]+)" r="6" fill="(#[0-9a-f]{{6}})"', chart)
-                assert on_top[-1] == (ring.group(2), lines[note["pattern"]]), note
+                assert on_top[-1] == (ring.group(2), lines[note["series"]]), note
                 words = float(re.search(rf'<text class="note" x="[\d.]+" y="([\d.]+)"[^>]*>{re.escape(note["text"])}</text>', chart).group(1))
                 assert words < min(cy for _, cy in at.values()) - 12, note
+    # Slide 9 draws README 4.5's breaking point the same way (#241): a line per rule in its colour (E16), 6 points each, a higher
+    # figure drawn higher, the ring on Nearest Car's breaking point, and a handful of values on the left.
+    dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#9")
+    chart = re.search(r'<svg data-measure="p95" data-x="[^"]*".*?</svg>', dom, re.S).group(0)
+    assert dict(re.findall(r'<polyline[^>]*stroke="(#[0-9a-f]{6})"[^>]*data-series="([\w ]+)"', chart)) == {
+        "#4fd1c5": "Lowest Added Time", "#e5c07b": "Nearest Car", "#9aa6b8": "Round Robin"}
+    at = {(name, int(n)): (float(cx), float(cy)) for cx, cy, name, n in
+          re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="6"[^>]*><title>([\w ]+), (\d+) people: [\d.]+</title>', chart)}
+    figures = {key: float(v) for key, v in zip(at, re.findall(r'<title>[\w ]+, \d+ people: ([\d.]+)</title>', chart))}
+    assert len(at) == 18 and all(at[a][1] < at[b][1] for a in at for b in at if figures[a] > figures[b])
+    ring = re.search(r'<circle class="ring" cx="([\d.]+)" cy="([\d.]+)"[^>]*stroke="#e5c07b"[^>]*data-text="Nearest Car breaks at 500"', chart)
+    assert (float(ring.group(1)), float(ring.group(2))) == at["Nearest Car", 500]
+    assert len(re.findall(r'<text x="58" y="[\d.]+" text-anchor="end">\d+</text>', chart)) <= 8
     key = re.findall(r'<span><i style="background: rgb\((\d+), (\d+), (\d+)\);"></i>(\w+)</span>', dom)
     assert {p: "#%02x%02x%02x" % (int(r), int(g), int(b)) for r, g, b, p in key} == lines  # the key's colours are the lines' colours
     assert lines == {"Morning": "#7fb3ff", "Evening": "#ff9f68", "Lunchtime": "#c49bff"}  # apart from the schedulers' (E16)
