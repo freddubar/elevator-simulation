@@ -525,8 +525,10 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
 
     # A test seen to fail: docs/checks.md 5.3's last criterion, on the capacity line, broken and seen red for #182 and #222.
     assert "was checked by breaking the code on purpose" in readme_part("## 5.3 My own criteria", page="docs/checks.md")
-    assert "Do they work? Let a full elevator take one more person, and the capacity tests fail." in shown
-    assert "no real building's traffic" in readme_part("## 5. How the results are checked") and "Not checked: real traffic." in shown
+    # Fred, 18 Dec: "worded differently so that I understand it better and the audience too"; real traffic moved to slide 15.
+    assert ("Do the tests catch mistakes? I broke the code on purpose so a full elevator let one more person on, and the tests failed, "
+            "as they should.") in shown
+    assert "real traffic" not in shown.lower()
 
 
 def test_the_rules_slide_counts_the_rules_by_who_settled_them_with_examples_of_each():
@@ -586,7 +588,8 @@ def test_the_next_steps_slide_lists_the_readmes_limits_and_changes():
               for title, items in re.findall(r"<h3>(.*?)</h3>(.*?)</ul>", section, re.S)}
     left_out = readme_part("### 2.1 Simplifications: what the model leaves out")
     assert blocks["What the model leaves out"] == ["Elevators speeding up and slowing down", "People who give up or take the stairs", "Breakdowns",
-                                                   "Sudden groups: a train arrives and 40 people call at once (our rushes spread the calls out)"]
+                                                   "Sudden groups: a train arrives and 40 people call at once (our rushes spread the calls out)",
+                                                   "Real traffic: every person in the runs is made up by the program"]
     steps = readme_part("## 7. Next steps")
     assert blocks["Changes to try, so elevators come back sooner"] == [
         "Keep them spread out: elevators bunch up like buses on a route, leaving long gaps.",
@@ -595,7 +598,7 @@ def test_the_next_steps_slide_lists_the_readmes_limits_and_changes():
     assert "Each is kept only if it beats Lowest Added Time on runs it has never seen." in plain(section)
     for source, words in (
             (left_out, "A real elevator speeds up and slows down"), (left_out, "never gives up or takes the stairs"),
-            (left_out, "elevators never break down"), (left_out, "calls are spread at random over the period, not in bursts when a train arrives or a meeting ends"),
+            (left_out, "elevators never break down"), (readme_part("### 4.1 The three schedulers compared"), "No. The traffic is generated"), (left_out, "calls are spread at random over the period, not in bursts when a train arrives or a meeting ends"),
             (steps, "elevators bunch up like buses on a route, leaving long gaps"),
             (steps, "**A zone-based scheduler**: split the building into bands of floors, each elevator serving one band and floor 1"),
             (steps, "sending each elevator that empties straight back to floor 1"),

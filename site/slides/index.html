@@ -409,7 +409,7 @@
       </ul>
     </div>
   </div>
-  <p><b>How it's checked:</b> wait + travel time by comparing schedulers; the other rows by tests, mostly on 150 small random buildings, at every code change. Do they work? Let a full elevator take one more person, and the capacity tests fail. <span class="muted">Not checked: real traffic.</span></p>
+  <p><b>How it's checked:</b> wait + travel time by comparing schedulers; the other rows by tests, mostly on 150 small random buildings, at every code change. Do the tests catch mistakes? I broke the code on purpose so a full elevator let one more person on, and the tests failed, as they should.</p>
 </section>
 
 <section>
@@ -466,6 +466,7 @@
       <li>People who give up or take the stairs</li>
       <li>Breakdowns</li>
       <li>Sudden groups: a train arrives and 40 people call at once (our rushes spread the calls out)</li>
+      <li>Real traffic: every person in the runs is made up by the program</li>
     </ul></div>
     <div class="card"><h3>Changes to try, so elevators come back sooner</h3>
       <p class="muted">Each is kept only if it beats Lowest Added Time on runs it has never seen.</p><ul>
