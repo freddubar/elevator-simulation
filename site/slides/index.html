@@ -3,7 +3,9 @@
      follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5, 10 and 14 show
      the room version (E16) of pages the site publishes beside them: the morning comparison at /room/, Pia's case at /passed-over/,
      the same morning without and with a sky lobby at /sky-lobby-3/ (.github/workflows/pages.yml); slides 8 and 9 draw the weight
-     experiment's charts and README 4.5's here. The backup slides come last, in a deck of their own at /slides/?backup (E17). No picture files. -->
+     experiment's charts and README 4.5's here. The backup slides come last, in a deck of their own at /slides/?backup (E17). No picture files.
+     Adding, removing or moving a slide renumbers every later one, and other files name slides by number:
+     `git grep -n -i -E "slides? [0-9]+"` lists every such place (the rules file, tests, the site workflow, this file). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
