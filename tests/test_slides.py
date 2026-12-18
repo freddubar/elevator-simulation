@@ -461,8 +461,8 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     assert f"Must have: {len(done)} of {len(must)} done, {len(partly)} partly" in shown
     assert "with 2 or more elevators got everyone on board in every case tested, but nothing proves it for every building" in partly[0]
 
-    # Every must-have is on the slide, so a reader who counts them finds all 13: the brief's three goals and its rules on a line
-    # each, the others under "Also done", in README 8's words "asked for" -> the slide's. Fred, 17 Dec (#233): "The goals need to
+    # The brief's three goals and its rules are on the slide, a line each, in README 8's words "asked for" -> the slide's; the six
+    # others are left to README 8 (Fred, 18 Dec: "remove from the slide. As long as I can go back to the README.md i am good"). Fred, 17 Dec (#233): "The goals need to
     # be expressed simpler and in the terms of the brief and the README.md."
     goals = {"Every passenger is served eventually": ("~", "Serve everyone eventually", "always, once calls stop; if they never stop,<br>"
                                                       "in every test with 2+ elevators, not proven"),
@@ -472,11 +472,9 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
              "No looking ahead": ("✓", "Never look ahead", "the scheduler sees only calls already made"),
              "Time in steps": ("✓", "Go one time step at a time", "an elevator moves one floor at most"),
              "Summary statistics": ("✓", "Report min, max and average", "of the wait and total (wait + travel) times")}
-    also = {"A scheduler of my choice": "my choice of scheduler (slide 3)",
-            "A function that takes a list of requests": "a function that takes the requests",
-            "The number of elevators, the number of floors and the capacity can be set": "settings (elevators, floors, capacity)",
-            "A log file of every elevator's position": "a positions log",
-            "A public GitHub repository": "a public repository", "A README with how to run it": "a README"}
+    also = ("A scheduler of my choice", "A function that takes a list of requests",
+            "The number of elevators, the number of floors and the capacity can be set", "A log file of every elevator's position",
+            "A public GitHub repository", "A README with how to run it")
     places = [*goals, *rules, *also]
     assert len(places) == len(must) and all(sum(point.startswith(place) for _, point in must) == 1 for place in places)
     card = re.search(r"<h3>Must have.*?</table>", html(), re.S).group(0)
@@ -484,7 +482,7 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
         "The brief's three goals, with Lowest Added Time", "The brief's rules for the simulation"]
     assert re.findall(r"<tr><td[^>]*>(.*?)</td><th>(.*?)</th><td>(.*?)</td></tr>", card) == [*goals.values(), *rules.values()]
     assert '<td class="lobby">~</td><th>Serve everyone eventually' in card and '<span class="lobby">1 partly</span>' in card  # amber, not green
-    assert "Also done: " + ", ".join(also.values()).replace("a README", "and a README") + "." in shown
+    assert "Also done" not in shown
 
     # The goals are README 1.3's; the total time rests on README 8, the rest on docs/checks.md 5.1's criteria, each passed there.
     meets = readme_part("### 1.3 How Lowest Added Time meets the brief")
