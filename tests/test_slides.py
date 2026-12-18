@@ -191,13 +191,17 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
     breaks = {name: next(n for n, v in zip(loads, figures) if v > 2 * figures[0]) for name, figures in series.items()}
     assert breaks == {"Lowest Added Time": "600", "Nearest Car": "500", "Round Robin": "600"}
     assert "With 3 elevators: Nearest Car at 500 passengers in every pattern, Round Robin at 600, and Lowest Added Time at 600 in morning" in section
+    # Its key: the three schedulers' names, each in its colour (E16), the colour of its line.
+    assert re.findall(r'<p class="panel-key small">(.*?)</p>', html())[0] == "".join(
+        f'<span data-scheduler="{name}">{name}</span> ' for name in series).strip()
+    assert ".tbars > span, .panel-key [data-scheduler] { color: var(--scheduler); }" in html()
     assert notes == [{"kind": "point", "series": "Nearest Car", "x": breaks["Nearest Car"], "text": f"Nearest Car breaks at {breaks['Nearest Car']}"}]
     shown = slide(ELEVATORS)
     assert shown.strip().startswith("Fewer or more elevators, the same 300 people Average total time, morning")  # README 4.5's two sides
     assert "**Fewer or more elevators, the same 300 passengers.**" in section and "**More passengers, the same 3 elevators: the breaking point.**" in section
-    assert "More people, the same 3 elevators Slowest 1 in 20's wait, morning" in shown
-    assert ("Breaks: the slowest 1 in 20 waits more than twice as long as with 100 people. Nearest Car breaks at 500 people, Lowest "
-            "Added Time and Round Robin at 600. 10 mornings each") in shown
+    assert "More people, the same 3 elevators Slowest 1 in 20's wait, morning, with 100 to 600 people" in shown
+    assert ("Breaks: the slowest 1 in 20 waits more than twice as long as with 100 people. In the morning, Nearest Car breaks at 500 "
+            "people, Lowest Added Time and Round Robin at 600. 10 mornings each") in shown
     assert "over the same 1,800 time steps" in section and "10 mornings each, in time steps; more people over the same 1,800 time steps. In the morning" in shown
     # The last line: README 4.5's first sentence, rounded as the bars are.
     mine, nearest, p95_mine, p95_nearest = (float(f) for f in re.search(
@@ -307,7 +311,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
                                                  r"at weight 1", weights).groups())
     # Fred, 15 Dec (#189): "bring some graphs that show the study on the weight"; three measures; one slide, notes on the charts.
     chart = (ROOT / "docs" / "figures" / "weight-tradeoff.svg").read_text(encoding="utf-8")
-    assert re.findall(r'<div class="weight-charts" data-x="([^"]*)" data-x-label="weight \{x\}" data-default="1">', html()) == [",".join(WEIGHTS)]  # once, for the two charts
+    assert re.findall(r'<div class="line-charts" data-x="([^"]*)" data-x-label="weight \{x\}" data-default="1">', html()) == [",".join(WEIGHTS)]  # once, for the two charts
     drawn = {measure: (json.loads(data), json.loads(notes)) for measure, data, notes in re.findall(
         r'<svg data-measure="([^"]+)" data-series=\'([^\']+)\' data-notes=\'([^\']+)\'', html())}
     # Fred, 16 Dec: "remove the Worst Wait graph so that we can show the two other graphs a bit bigger".
@@ -446,7 +450,7 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
 
 def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves():
     # Fred, 17 Dec (#224): "The bonuses mentioned in the brief are not asks! In slide 10 we want to concentrate on what was a
-    # "must have" vs "nice to have"" (slide 11 since #225). README 8 has a row per point of the brief, its bonus and optional
+    # "must have" vs "nice to have"" (slide 11 from #225, 12 since #241). README 8 has a row per point of the brief, its bonus and optional
     # ones named so.
     answered = re.findall(r"^\| (✅|⚠️|❌) \| (.+?) \|", readme_part("## 8. What the brief asked, and where it's answered"), re.M)
     optional = [(mark, point) for mark, point in answered if point.startswith(("Bonus: ", "Optional: "))]
@@ -509,7 +513,7 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     assert "Every random run: everyone arrives." in next(cells[0] for name, cells in criteria.items() if "Every passenger is served" in name)
     assert "GitHub runs every test on every push" in readme_part("## 5. How the results are checked")
 
-    # The nice-to-haves built, with the slides that show them; the one not built is an idea to try on slide 14, not here.
+    # The nice-to-haves built, with the slides that show them; the one not built is an idea to try on slide 15, not here.
     built = re.search(r"<h3>Nice to have, and built</h3>(.*?)</div>", html(), re.S).group(1)
     assert [plain(item).strip() for item in re.findall(r"<li>(.*?)</li>", built)] == [
         "Two simpler schedulers: Nearest Car and Round Robin (slide 5)", "Express elevators (slide 14)", "Fairness against efficiency (slides 7 and 8)",
@@ -698,7 +702,7 @@ def test_the_watch_it_slide_shows_the_room_version_of_the_morning_the_site_publi
 
 
 def test_the_sky_lobby_slide_plays_slide_5s_morning_live_without_and_with_a_sky_lobby():
-    # Fred, 16 Dec: "slide 13 should show an animation of the sky lobby" (slide 12 from #222 to #225). The page beside its lines, as on slide 9 (#211).
+    # Fred, 16 Dec: "slide 13 should show an animation of the sky lobby" (slide 12 from #222 to #225). The page beside its lines, as on slide 10 (#211).
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
     assert frames[2] == "../sky-lobby-3/?room&amp;pace=10&amp;t=0"
     section = re.search(r"<h2>A bonus, tried in one layout: the sky lobby</h2>(.*?)</section>", html(), re.S).group(1)

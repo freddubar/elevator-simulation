@@ -645,7 +645,7 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
     assert 'data-walked="yes"' in dom and "Uncaught" not in log, re.findall(r"Uncaught[^\n]*", log)
     # Slide 8 draws the weight experiment (#189): per chart a line and 7 points per rush, a higher figure drawn higher, and its notes.
     dom, _ = open_in_chrome(ROOT / "site" / "slides" / "index.html", "#8")
-    weight_charts = re.search(r'<div class="weight-charts".*?</div>', dom, re.S).group(0)  # the weight slide's two, not slide 9's
+    weight_charts = re.search(r'<div class="line-charts".*?</div>', dom, re.S).group(0)  # the weight slide's two, not slide 9's
     charts = re.findall(r'<svg data-measure="([^"]+)".*?</svg>', weight_charts, re.S)
     assert charts == ["average total", "p95"]
     for measure, chart in zip(charts, re.findall(r'<svg data-measure="[^"]+".*?</svg>', weight_charts, re.S)):

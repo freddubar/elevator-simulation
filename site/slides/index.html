@@ -124,15 +124,15 @@
   .plans-table { border-collapse: collapse; font-size: 1.35em; font-variant-numeric: tabular-nums; }
   .plans-table th, .plans-table td { text-align: left; padding: 0.6vh 1.2em 0.6vh 0; white-space: nowrap; } .plans-table th { color: #9aa6b8; font-weight: 400; }
   .plans-table .gone { color: #9aa6b8; } .plans-table .taken { color: #4fd1c5; font-weight: 700; } .plans-table td:last-child { font-size: 0.75em; }
-  .weight-charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5vw; flex: 1; min-height: 0; }
-  .weight-chart { margin: 0; background: #171d29; border-radius: 10px; padding: 0.8em; display: flex; flex-direction: column; min-height: 0; }
-  .weight-chart figcaption { font-weight: 700; color: #fff; } .weight-chart figcaption .muted { font-weight: 400; margin-right: 0.3em; }
-  .weight-chart svg { width: 100%; flex: 1; min-height: 0; }
-  .weight-chart text { font: 28px -apple-system, Helvetica, Arial, sans-serif; fill: #9aa6b8; }
-  .weight-chart .note { fill: #fff; font-weight: 700; stroke: #171d29; stroke-width: 7px; paint-order: stroke; }  /* readable over the lines */
-  .weight-chart .band { fill: #ffffff12; }
-  .weight-chart .leader { stroke-width: 2; stroke-dasharray: 4 4; }
-  .weight-chart .default { stroke: #ffffff55; stroke-dasharray: 6 6; }
+  .line-charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5vw; flex: 1; min-height: 0; }
+  .line-chart { margin: 0; background: #171d29; border-radius: 10px; padding: 0.8em; display: flex; flex-direction: column; min-height: 0; }
+  .line-chart figcaption { font-weight: 700; color: #fff; } .line-chart figcaption .muted { font-weight: 400; margin-right: 0.3em; }
+  .line-chart svg { width: 100%; flex: 1; min-height: 0; }
+  .line-chart text { font: 28px -apple-system, Helvetica, Arial, sans-serif; fill: #9aa6b8; }
+  .line-chart .note { fill: #fff; font-weight: 700; stroke: #171d29; stroke-width: 7px; paint-order: stroke; }  /* readable over the lines */
+  .line-chart .band { fill: #ffffff12; }
+  .line-chart .leader { stroke-width: 2; stroke-dasharray: 4 4; }
+  .line-chart .default { stroke: #ffffff55; stroke-dasharray: 6 6; }
   .panel-key { display: flex; gap: 2em; justify-content: center; color: #dde3ee; }
   .fill { flex: 1; min-height: 0; } .fill > * { min-height: 0; }  /* slide 9: its panels take the height left, no more */
   .panel-key span { white-space: nowrap; }
@@ -298,9 +298,9 @@
   <h2>A middle weight is best for both: the average and the slowest 1 in 20</h2>
   <p class="big"><code>Added Time = New Passenger's Time + Weight × Others' Delay</code></p>
   <p class="big">Weight 0 makes both worse in the evening and at lunchtime, and weight 4 or more in every rush; from 0.25 to 2, both stay near their lowest.</p>
-  <div class="weight-charts" data-x="0,0.25,0.5,1,2,4,8" data-x-label="weight {x}" data-default="1">
-    <figure class="weight-chart"><figcaption><span class="muted">Efficiency</span> Average total time</figcaption><svg data-measure="average total" data-series='{"Morning": [58.33, 58.18, 58.44, 58.69, 59.14, 62.91, 68.14], "Evening": [64.68, 60.7, 59.8, 61.0, 61.71, 64.5, 69.25], "Lunchtime": [61.99, 59.22, 60.48, 59.84, 60.53, 63.88, 67.58]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "moves less than 2 steps"}, {"kind": "point", "series": "Morning", "x": "8", "text": "morning: 16% slower"}]' viewBox="0 0 600 440" role="img" aria-label="Average total time at each weight, one line per rush"></svg></figure>
-    <figure class="weight-chart"><figcaption><span class="muted">Fairness</span> Slowest 1 in 20's wait</figcaption><svg data-measure="p95" data-series='{"Morning": [58.0, 57.3, 57.5, 58.2, 60.1, 71.0, 82.3], "Evening": [89.8, 76.1, 71.2, 73.2, 74.3, 80.2, 85.3], "Lunchtime": [73.9, 64.0, 66.7, 63.3, 65.8, 75.6, 80.5]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "lowest from 0.25 to 2"}]' viewBox="0 0 600 440" role="img" aria-label="Wait of the slowest 1 in 20 at each weight, one line per rush"></svg></figure>
+  <div class="line-charts" data-x="0,0.25,0.5,1,2,4,8" data-x-label="weight {x}" data-default="1">
+    <figure class="line-chart"><figcaption><span class="muted">Efficiency</span> Average total time</figcaption><svg data-measure="average total" data-series='{"Morning": [58.33, 58.18, 58.44, 58.69, 59.14, 62.91, 68.14], "Evening": [64.68, 60.7, 59.8, 61.0, 61.71, 64.5, 69.25], "Lunchtime": [61.99, 59.22, 60.48, 59.84, 60.53, 63.88, 67.58]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "moves less than 2 steps"}, {"kind": "point", "series": "Morning", "x": "8", "text": "morning: 16% slower"}]' viewBox="0 0 600 440" role="img" aria-label="Average total time at each weight, one line per rush"></svg></figure>
+    <figure class="line-chart"><figcaption><span class="muted">Fairness</span> Slowest 1 in 20's wait</figcaption><svg data-measure="p95" data-series='{"Morning": [58.0, 57.3, 57.5, 58.2, 60.1, 71.0, 82.3], "Evening": [89.8, 76.1, 71.2, 73.2, 74.3, 80.2, 85.3], "Lunchtime": [73.9, 64.0, 66.7, 63.3, 65.8, 75.6, 80.5]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "lowest from 0.25 to 2"}]' viewBox="0 0 600 440" role="img" aria-label="Wait of the slowest 1 in 20 at each weight, one line per rush"></svg></figure>
   </div>
   <div class="panel-key" id="weight-key"><span class="muted">10 rushes each · weights evenly spaced, not to scale · time steps</span></div>
   <p class="callout">Weight 1 stays my choice: everyone's time counts the same, and in every rush <b>the slowest 1 in 20 and the average total time both stay within about 2 steps of their lowest</b>.</p>
@@ -320,10 +320,10 @@
         <span data-scheduler="Nearest Car">Nearest Car, 3 elevators</span><div class="tbar" data-elevators="3" data-scheduler="Nearest Car"><span style="--v: 82.02"></span><b>82</b></div>
       </div>
     </div>
-    <figure class="weight-chart"><figcaption><span class="muted">More people,</span> the same 3 elevators</figcaption><p class="muted">Slowest 1 in 20's wait, morning</p><svg data-measure="p95" data-x="100,200,300,400,500,600" data-x-label="{x} people" data-series='{"Lowest Added Time": [52.4, 53.6, 58.2, 75.7, 92.8, 230.3], "Nearest Car": [87.2, 112.2, 118.7, 163.1, 330.2, 655.7], "Round Robin": [86.7, 104.4, 111.3, 116.1, 131.2, 278.5]}' data-notes='[{"kind": "point", "series": "Nearest Car", "x": "500", "text": "Nearest Car breaks at 500"}]' viewBox="0 0 600 440" role="img" aria-label="Wait of the slowest 1 in 20 with 100 to 600 people, one line per rule"></svg>
+    <figure class="line-chart"><figcaption><span class="muted">More people,</span> the same 3 elevators</figcaption><p class="muted">Slowest 1 in 20's wait, morning, with 100 to 600 people</p><svg data-measure="p95" data-x="100,200,300,400,500,600" data-x-label="{x} people" data-series='{"Lowest Added Time": [52.4, 53.6, 58.2, 75.7, 92.8, 230.3], "Nearest Car": [87.2, 112.2, 118.7, 163.1, 330.2, 655.7], "Round Robin": [86.7, 104.4, 111.3, 116.1, 131.2, 278.5]}' data-notes='[{"kind": "point", "series": "Nearest Car", "x": "500", "text": "Nearest Car breaks at 500"}]' viewBox="0 0 600 440" role="img" aria-label="Wait of the slowest 1 in 20 with 100 to 600 people, one line per scheduler"></svg>
       <p class="panel-key small"><span data-scheduler="Lowest Added Time">Lowest Added Time</span> <span data-scheduler="Nearest Car">Nearest Car</span> <span data-scheduler="Round Robin">Round Robin</span></p></figure>
   </div>
-  <p><b>Breaks:</b> the slowest 1 in 20 waits more than twice as long as with 100 people. Nearest Car breaks at 500 people, Lowest Added Time and Round Robin at 600. <span class="muted">10 mornings each, in time steps; more people over the same 1,800 time steps.</span></p>
+  <p><b>Breaks:</b> the slowest 1 in 20 waits more than twice as long as with 100 people. In the morning, Nearest Car breaks at 500 people, Lowest Added Time and Round Robin at 600. <span class="muted">10 mornings each, in time steps; more people over the same 1,800 time steps.</span></p>
   <p class="callout">In the morning, 3 elevators with Lowest Added Time beat 6 with Nearest Car: <b>59 against 61 on the average total time, and the slowest 1 in 20 waits 58 against 104.</b></p>
 </section>
 
@@ -601,13 +601,13 @@ function drawLineChart(svg) {
   const at = svg.closest("[data-x]"), xs = at.dataset.x.split(","), series = JSON.parse(svg.dataset.series);
   const notes = JSON.parse(svg.dataset.notes), points = notes.filter(n => n.kind === "point");
   const row = 34, top = PLOT.top + row * points.length;  // a row above the data for each point note, so no note covers a point
-  const all = Object.values(series).flat(), tick = [10, 20, 50, 100, 200].find(s => (Math.max(...all) - Math.min(...all)) / s <= 7);
+  const all = Object.values(series).flat(), tick = [10, 100].find(s => (Math.max(...all) - Math.min(...all)) / s <= 7);
   const lo = Math.floor(Math.min(...all) / tick) * tick, hi = Math.ceil(Math.max(...all) / tick) * tick;
   const x = i => PLOT.left + i * (PLOT.right - PLOT.left) / (xs.length - 1);
   const y = v => top + (hi - v) * (PLOT.bottom - top) / (hi - lo);
   const parts = [];
   for (let v = lo; v <= hi; v += tick) parts.push(`<text x="${PLOT.left - 12}" y="${y(v) + 8}" text-anchor="end">${v}</text>`);
-  xs.forEach((w, i) => parts.push(`<text x="${x(i)}" y="${PLOT.labels}" text-anchor="middle">${w}</text>`));
+  xs.forEach((value, i) => parts.push(`<text x="${x(i)}" y="${PLOT.labels}" text-anchor="middle">${value}</text>`));
   if (at.dataset.default) parts.push(`<line class="default" x1="${x(xs.indexOf(at.dataset.default))}" x2="${x(xs.indexOf(at.dataset.default))}" y1="${top - 10}" y2="${PLOT.bottom}"/>`);
   const dot = (name, i, titled = true) => `<circle cx="${x(i)}" cy="${y(series[name][i])}" r="6" fill="${COLOURS[name]}">` +
     (titled ? `<title>${name}, ${at.dataset.xLabel.replace("{x}", xs[i])}: ${series[name][i]}</title>` : "") + "</circle>";
@@ -648,7 +648,7 @@ function press(key) {
 addEventListener("keydown", e => { if (["ArrowRight", "PageDown", " ", "ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); press(e.key); } });
 addEventListener("message", e => { if (e.data && typeof e.data.slideKey === "string") press(e.data.slideKey); });  // keys pressed in the animation
 
-document.querySelectorAll(".weight-chart svg").forEach(drawLineChart);
+document.querySelectorAll(".line-chart svg").forEach(drawLineChart);
 drawWeightKey(document.getElementById("weight-key"));
 const [slide, part] = location.hash.slice(1).split(".");  // #N opens slide N, #N.S at its step S
 show((parseInt(slide, 10) || 1) - 1, parseInt(part, 10) || 0);
