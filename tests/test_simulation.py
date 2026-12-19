@@ -609,39 +609,39 @@ def test_the_weight_must_be_a_number_0_or_more(weight):
 @pytest.mark.parametrize("allow_overbooking, gets", [(False, "E2"), (True, "E1")])
 def test_a_call_is_not_given_an_elevator_where_it_would_leave_behind_someone_assigned_earlier(weight, e2_floor, allow_overbooking, gets):
     # Rule C12 (no overbooking). Both elevators hold 1. At step 0 Neo calls at floor 2 for floor 10.
-    # E1 is at floor 1 with Pia assigned from floor 3 to floor 10; E2 is idle.
-    # Neo on E1: 1 up, a stop, 8 up, a stop: he arrives at 11. E1 is full at floor 3 and passes Pia:
+    # E1 is at floor 1 with Jenny assigned from floor 3 to floor 10; E2 is idle.
+    # Neo on E1: 1 up, a stop, 8 up, a stop: he arrives at 11. E1 is full at floor 3 and passes Jenny:
     #   she waits for its next visit (7 down to floor 3, a stop, 7 up, a stop) and arrives at 27, not 11.
     # Neo on E2 at floor 5: 3 down, a stop, 8 up, a stop: 13. At floor 20: 18 down, a stop, 8 up, a stop: 28.
     # Without the rule: weight 0 gives E1 11 against E2 13; weight 1 gives E1 11 + 16 = 27 against E2 28.
-    # With it, E1 would leave Pia behind, so Neo gets E2 at either weight. With overbooking allowed (the check switched off,
-    # #211: Pia's page shows the rule with and without it), E1's lower added time wins and Pia is passed.
-    pia = Call("pia", 0, 3, 10)
-    views = [ElevatorView("E1", 1, None, None, 1, (), (pia,)), ElevatorView("E2", e2_floor, None, None, 1, (), ())]
+    # With it, E1 would leave Jenny behind, so Neo gets E2 at either weight. With overbooking allowed (the check switched off,
+    # #211: Jenny's page shows the rule with and without it), E1's lower added time wins and Jenny is passed.
+    jenny = Call("jenny", 0, 3, 10)
+    views = [ElevatorView("E1", 1, None, None, 1, (), (jenny,)), ElevatorView("E2", e2_floor, None, None, 1, (), ())]
     chosen = LowestAddedTime(weight=weight, allow_overbooking=allow_overbooking).assign(Call("neo", 0, 2, 10), views, 0)
     assert ["E1", "E2"][chosen] == gets
 
 
 def test_when_every_elevator_would_leave_someone_behind_the_lowest_added_time_wins():
     # Rule C12's fallback. Both elevators hold 1 and are at floor 1; Neo calls at floor 2 for floor 10 at step 0.
-    # E1 has Pia assigned from floor 3, E2 has Ola assigned from floor 4, both to floor 10. Neo arrives at 11 on either,
+    # E1 has Jenny assigned from floor 3, E2 has Ola assigned from floor 4, both to floor 10. Neo arrives at 11 on either,
     # and either elevator then passes its assigned passenger full.
-    # Pia without Neo: 2 up, a stop, 7 up, a stop: 11. With him: E1 is at 10 at step 11, 7 down, a stop, 7 up, a stop: 27.
+    # Jenny without Neo: 2 up, a stop, 7 up, a stop: 11. With him: E1 is at 10 at step 11, 7 down, a stop, 7 up, a stop: 27.
     # Ola without Neo: 3 up, a stop, 6 up, a stop: 11. With him: E2 is at 10 at step 11, 6 down, a stop, 6 up, a stop: 25.
     # Added time: E1 11 + 16 = 27, E2 11 + 14 = 25: E2.
-    pia, ola = Call("pia", 0, 3, 10), Call("ola", 0, 4, 10)
-    views = [ElevatorView("E1", 1, None, None, 1, (), (pia,)), ElevatorView("E2", 1, None, None, 1, (), (ola,))]
+    jenny, ola = Call("jenny", 0, 3, 10), Call("ola", 0, 4, 10)
+    views = [ElevatorView("E1", 1, None, None, 1, (), (jenny,)), ElevatorView("E2", 1, None, None, 1, (), (ola,))]
     assert ["E1", "E2"][LowestAddedTime().assign(Call("neo", 0, 2, 10), views, 0)] == "E2"
 
 
 def test_an_elevator_that_leaves_someone_behind_anyway_is_not_ruled_out_by_the_call():
     # Rule C12 counts who would be left behind more times with the call than without. Both elevators hold 1; weight 0.
-    # E1 is at floor 1 with one on board for floor 10 and Pia assigned from floor 3: it passes her full whatever happens.
+    # E1 is at floor 1 with one on board for floor 10 and Jenny assigned from floor 3: it passes her full whatever happens.
     # Neo calls at floor 12 for floor 15. On E1: 9 up, a stop at 10, 2 up, a stop, 3 up, a stop: he arrives at 17;
-    #   Pia is still left behind once, just served later. On E2, idle at floor 30: 18 down, a stop, 3 up, a stop: 23.
+    #   Jenny is still left behind once, just served later. On E2, idle at floor 30: 18 down, a stop, 3 up, a stop: 23.
     # Weight 0 counts Neo's own time only: E1 (17 against 23).
-    pia = Call("pia", 0, 3, 10)
-    views = [ElevatorView("E1", 1, None, None, 1, (10,), (pia,)), ElevatorView("E2", 30, None, None, 1, (), ())]
+    jenny = Call("jenny", 0, 3, 10)
+    views = [ElevatorView("E1", 1, None, None, 1, (10,), (jenny,)), ElevatorView("E2", 30, None, None, 1, (), ())]
     assert ["E1", "E2"][LowestAddedTime(weight=0).assign(Call("neo", 0, 12, 15), views, 0)] == "E1"
 
 
@@ -675,10 +675,10 @@ def test_summary_has_the_99th_percentile_of_wait_and_total_time():
 
 
 def test_nearest_car_takes_the_closest_suitable_elevator():
-    # Rule C8. E1 is idle at floor 1, E2 idle at floor 20: both suitable, so Pia (floor 12 -> 2) gets E2, 8 floors away
+    # Rule C8. E1 is idle at floor 1, E2 idle at floor 20: both suitable, so Jenny (floor 12 -> 2) gets E2, 8 floors away
     # against 11.
     views = [ElevatorView("E1", 1, None, None, 10, (), ()), ElevatorView("E2", 20, None, None, 10, (), ())]
-    assert scheduler_named("nearest-car").assign(Call("pia", 300, 12, 2), views, 300) == 1
+    assert scheduler_named("nearest-car").assign(Call("jenny", 300, 12, 2), views, 300) == 1
 
 
 def test_an_idle_elevator_stays_where_it_is():

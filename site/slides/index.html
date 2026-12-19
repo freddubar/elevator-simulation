@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- The interview slides, published at /slides/ (display rules E11, E14): the story settled part by part in #182. Every figure
      follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5, 10 and 14 show
-     the room version (E16) of pages the site publishes beside them: the morning comparison at /room/, Pia's case at /passed-over/,
+     the room version (E16) of pages the site publishes beside them: the morning comparison at /room/, Jenny's case at /passed-over/,
      the same morning without and with a sky lobby at /sky-lobby-3/ (.github/workflows/pages.yml); slides 8 and 9 draw the weight
      experiment's charts and README 4.5's here. The backup slides come last, in a deck of their own at /slides/?backup (E17). No picture files.
      Adding, removing or moving a slide renumbers every later one, and other files name slides by number:
@@ -106,11 +106,13 @@
   a:has(> code) { text-decoration: none; }  /* a file, which opens on GitHub */
   .around { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; } .around p { display: grid; gap: 0.4vh; justify-items: start; }
   .picks { display: flex; flex-wrap: wrap; gap: 0.6vh 0.4em; } .picks span { background: var(--scheduler); color: #10141c; font-weight: 600; border-radius: 6px; padding: 0.1em 0.7em; }
-  /* The checking slide (#224): a line per must-have, with its mark and what shows it; a nice-to-have's slide number stays on one line. */
-  .nice .muted { white-space: nowrap; }
+  /* The checking slide (#224): a line per must-have, with its mark and what shows it; the brief's three goals boxed apart from its rules. */
   .checks { border-collapse: collapse; font-size: 1.06em; } .checks td, .checks th { padding: 0.35vh 0.8em 0.5vh 0; text-align: left; vertical-align: top; white-space: nowrap; }
   .checks td:first-child { color: #4fd1c5; font-weight: 700; } .checks td.lobby:first-child { color: #e5c07b; } .checks th { color: #fff; }
   .checks .part td:first-child { color: #9aa6b8; font-weight: 400; font-size: 0.85em; padding-top: 1vh; }
+  .goals { border: 2px solid #4fd1c5; border-radius: 10px; background: #1e2737; padding: 0.3em 1.2em 0.8em; margin-bottom: 1.5vh; }
+  .goals .part td:first-child { color: #4fd1c5; font-weight: 700; font-size: 0.95em; }
+  .goals + .checks { margin-left: calc(1.2em + 2px); } .goals .checks th, .goals + .checks th { width: 16em; } .goals .checks td:first-child, .goals + .checks td:first-child { width: 1em; }
   /* The rules slide: a card per who settled them. */
   .who h3 { color: #fff; display: flex; align-items: center; gap: 0.5em; line-height: 1.25; } .who h3 b { font-size: 2.2em; line-height: 1; color: var(--who); }
   [data-who="Brief"] { --who: #e5c07b; } [data-who="Fred"] { --who: #4fd1c5; } [data-who="Default"] { --who: #9aa6b8; }
@@ -331,14 +333,13 @@
 
 <section>
   <h2>A rule from the brief: nobody waits forever</h2>
-  <p class="key">A crowd of 8 calls at floor 1 about every 20 steps; Pia calls at floor 6, going up. 2 elevators of 4 people.</p>
+  <p class="key">A crowd of 8 calls at floor 1 about every 20 steps; Jenny calls at floor 6, going up. 2 elevators of 4 people.</p>
   <div class="live-side">
-    <div class="frame"><iframe data-src="../passed-over/?room&amp;follow=Pia&amp;pace=2&amp;t=0" title="Lowest Added Time with overbooking allowed and with no overbooking, with Pia's crowd"></iframe></div>
+    <div class="frame"><iframe data-src="../passed-over/?room&amp;follow=Jenny&amp;pace=2&amp;t=0" title="Lowest Added Time with overbooking allowed and with no overbooking, with Jenny's crowd"></iframe></div>
     <div class="live-notes">
       <p class="big">With overbooking allowed, her elevator fills up at floor 1 on every trip and passes her. <b class="accent">With no overbooking, she boards after 26 steps.</b></p>
       <div class="small">
         <p><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would.</p>
-        <p class="muted">In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, someone waits longer and longer under Round Robin in 18, under Nearest Car in 2, under Lowest Added Time in none.</p>
         <p class="muted">(With a single elevator no rule can help her.)</p>
       </div>
     </div>
@@ -384,30 +385,23 @@
 </section>
 <section>
   <h2>Making sure I solved the brief's problem</h2>
-  <div class="uneven" style="--cols: 2.5fr 1fr">
-    <div class="card">
-      <h3>Must have: 12 of 13 done, <span class="lobby">1 partly</span></h3>
+  <div class="card">
+    <h3>Must have: 12 of 13 done, <span class="lobby">1 partly</span></h3>
+    <div class="goals">
       <table class="checks">
         <tr class="part"><td colspan="3">The brief's three goals, with Lowest Added Time</td></tr>
-        <tr><td class="lobby">~</td><th>Serve everyone eventually</th><td>always, once calls stop; if they never stop,<br>in every test with 2+ elevators, not proven</td></tr>
-        <tr><td>✓</td><th>Keep wait + travel time low</th><td>lowest average in all 150 rushes (slide 6)</td></tr>
-        <tr><td>✓</td><th>Respect capacity and direction</th><td>no elevator too full, no ride the wrong way</td></tr>
-        <tr class="part"><td colspan="3">The brief's rules for the simulation</td></tr>
-        <tr><td>✓</td><th>Assign an elevator at once</th><td>in the same time step as the call</td></tr>
-        <tr><td>✓</td><th>Never look ahead</th><td>the scheduler sees only calls already made</td></tr>
-        <tr><td>✓</td><th>Go one time step at a time</th><td>an elevator moves one floor at most</td></tr>
-        <tr><td>✓</td><th>Report min, max and average</th><td>of the wait and total (wait + travel) times</td></tr>
+        <tr><td class="lobby">~</td><th>Serve everyone eventually</th><td>Always, once calls stop; if they never stop,<br>in every test with 2+ elevators, not proven</td></tr>
+        <tr><td>✓</td><th>Keep wait + travel time low</th><td>Lowest average in all 150 rushes (slide 6)</td></tr>
+        <tr><td>✓</td><th>Respect capacity and direction</th><td>No elevator too full, no ride the wrong way</td></tr>
       </table>
     </div>
-    <div class="card nice">
-      <h3>Nice to have, and built</h3>
-      <ul>
-        <li>Two simpler schedulers: Nearest Car and Round Robin <span class="muted">(slide 5)</span></li>
-        <li>Express elevators <span class="muted">(slide 14)</span></li>
-        <li>Fairness against efficiency <span class="muted">(slides 7 and 8)</span></li>
-        <li>Live animations and charts</li>
-      </ul>
-    </div>
+    <table class="checks">
+      <tr class="part"><td colspan="3">The brief's rules for the simulation</td></tr>
+      <tr><td>✓</td><th>Assign an elevator at once</th><td>In the same time step as the call</td></tr>
+      <tr><td>✓</td><th>Never look ahead</th><td>The scheduler sees only calls already made</td></tr>
+      <tr><td>✓</td><th>Go one time step at a time</th><td>An elevator moves one floor at most</td></tr>
+      <tr><td>✓</td><th>Report min, max and average</th><td>Of the wait and total (wait + travel) times</td></tr>
+    </table>
   </div>
   <p><b>How it's checked:</b> wait + travel time by comparing schedulers; the other rows by tests, mostly on 150 small random buildings, at every code change. Do the tests catch mistakes? I broke the code on purpose so a full elevator let one more person on, and the tests failed, as they should.</p>
 </section>

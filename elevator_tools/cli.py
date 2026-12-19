@@ -21,7 +21,7 @@ from elevator_tools.animation import (
 from elevator_tools.comparison import across_runs, paired_tests
 from elevator_tools.charts import write_charts
 
-# Lowest Added Time with no overbooking (C12) switched off: `compare` shows it beside the rule for Pia's page (E15, #211).
+# Lowest Added Time with no overbooking (C12) switched off: `compare` shows it beside the rule for Jenny's page (E15, #211).
 OVERBOOKING = "lowest-added-time-overbooking"
 COMPARABLE = (*SCHEDULERS, OVERBOOKING)
 

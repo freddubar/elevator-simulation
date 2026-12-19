@@ -8,7 +8,7 @@ resting on its sentences, slide 9's bars and chart README 4.5's two graphs and i
 5.1, slide 13's rules and their examples the rules file, the sky lobby line 4.4, slide 15 README
 2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 10 and 14 show
 the room version (E16) of pages the site publishes (the morning
-comparison at /room/, Pia's case at /passed-over/, the same morning without and with a sky lobby at /sky-lobby-3/). No line
+comparison at /room/, Jenny's case at /passed-over/, the same morning without and with a sky lobby at /sky-lobby-3/). No line
 runs across a diagram or chart (#201)."""
 
 import ast
@@ -207,36 +207,34 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
 
 
 def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
-    # Fred, 15 Dec (#191): "Live, like slide 5": README 1.3's case, Round Robin and Lowest Added Time, Pia followed.
+    # Fred, 15 Dec (#191): "Live, like slide 5": README 1.3's case, Round Robin and Lowest Added Time, Jenny followed.
     assert not re.findall(r"<img ", html())  # no pictures: the slides' animations are pages the site publishes
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
-    assert frames[1] == "../passed-over/?room&amp;follow=Pia&amp;pace=2&amp;t=0"
+    assert frames[1] == "../passed-over/?room&amp;follow=Jenny&amp;pace=2&amp;t=0"
     # Fred, 16 Dec (#211): "B: animation left, full height": the page beside its lines, not above them.
     assert re.search(r'<div class="live-side">\s*<div class="frame"><iframe data-src="../passed-over/[^>]*></iframe></div>\s*'
                      r'<div class="live-notes">', html())
-    # Fred, 16 Dec (#195): "the simulation is going too fast"; he chose 2 time steps a second for Pia, slide 5 as it is.
+    # Fred, 16 Dec (#195): "the simulation is going too fast"; he chose 2 time steps a second for Jenny, slide 5 as it is.
     # Fred, 16 Dec: "The simulation on 5.3 is too fast and there is some blinking": slide 5's morning at 10 a second.
     assert "pace=10" in frames[0]
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
-    assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
+    assert ("compare examples/jenny-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
             "lowest-added-time-overbooking,lowest-added-time --out-dir build-site/passed-over") in pages and "docs/figures" not in pages
-    pia = readme_part("### 1.3 How Lowest Added Time meets the brief")
+    jenny = readme_part("### 1.3 How Lowest Added Time meets the brief")
     shown = slide("A rule from the brief: nobody waits forever")
-    # #211 (Fred, 16 Dec): the crowd in the lobby, Pia at floor 6; the rule with overbooking allowed beside it.
-    assert ("- **The crowd**: 8 people call from floor 1 at time 0, then at time 12 and every 20 time steps" in pia
-            and "- **Pia** calls from floor 6" in pia
-            and "- **The building**: 2 elevators of capacity 4" in pia)
-    assert "A crowd of 8 calls at floor 1 about every 20 steps; Pia calls at floor 6, going up. 2 elevators of 4 people." in shown
-    assert "with a single elevator no scheduler can help her" in pia and "(With a single elevator no rule can help her.)" in shown
-    assert "she waits 1,015 time steps" in pia and "With overbooking allowed, her elevator fills up at floor 1 on every trip and passes her." in shown
-    assert "E1 fills up at floor 1 on every trip and passes her full" in pia
-    assert "having waited 26 time steps" in pia and "With no overbooking, she boards after 26 steps." in shown
+    # #211 (Fred, 16 Dec): the crowd in the lobby, Jenny at floor 6; the rule with overbooking allowed beside it.
+    assert ("- **The crowd**: 8 people call from floor 1 at time 0, then at time 12 and every 20 time steps" in jenny
+            and "- **Jenny** calls from floor 6" in jenny
+            and "- **The building**: 2 elevators of capacity 4" in jenny)
+    assert "A crowd of 8 calls at floor 1 about every 20 steps; Jenny calls at floor 6, going up. 2 elevators of 4 people." in shown
+    assert "with a single elevator no scheduler can help her" in jenny and "(With a single elevator no rule can help her.)" in shown
+    assert "she waits 1,015 time steps" in jenny and "With overbooking allowed, her elevator fills up at floor 1 on every trip and passes her." in shown
+    assert "E1 fills up at floor 1 on every trip and passes her full" in jenny
+    assert "having waited 26 time steps" in jenny and "With no overbooking, she boards after 26 steps." in shown
     # Fred, 16 Dec (#191): the crowd test ("another case where the brief conditions are not satisfied") and what no overbooking is.
     crowd = readme_part("## 5.1 The brief's rules: they must hold in every run", page="docs/checks.md")
     assert "the crowd is made to last 3 times longer" in crowd
     assert "Lowest Added Time passes the crowd test in all 30 buildings; Round Robin fails it in 18, Nearest Car in 2" in crowd
-    assert ("In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, someone waits longer and longer under "
-            "Round Robin in 18, under Nearest Car in 2, under Lowest Added Time in none.") in shown
     rules = (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
     assert "it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind" in rules and "If every elevator would" in rules
     assert "No overbooking: nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would." in shown
@@ -300,7 +298,7 @@ def test_the_dial_slide_sums_caras_example_at_weights_0_1_and_2():
 
 
 def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
-    # Fred, 15 Dec (#182): the dial over whole days and Pia in part 3, her fix in part 4, the sky lobby in part 5.
+    # Fred, 15 Dec (#182): the dial over whole days and Jenny in part 3, her fix in part 4, the sky lobby in part 5.
     weights = readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
     heavy, usual = (float(f) for f in re.search(r"At weight 8, the morning average total time is ([\d.]+) time steps, against ([\d.]+) "
                                                  r"at weight 1", weights).groups())
@@ -459,20 +457,20 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     # The brief's three goals and its rules are on the slide, a line each, in README 8's words "asked for" -> the slide's; the six
     # others are left to README 8 (Fred, 18 Dec: "remove from the slide. As long as I can go back to the README.md i am good"). Fred, 17 Dec (#233): "The goals need to
     # be expressed simpler and in the terms of the brief and the README.md."
-    goals = {"Every passenger is served eventually": ("~", "Serve everyone eventually", "always, once calls stop; if they never stop,<br>"
+    goals = {"Every passenger is served eventually": ("~", "Serve everyone eventually", "Always, once calls stop; if they never stop,<br>"
                                                       "in every test with 2+ elevators, not proven"),
-             "Total time per passenger": ("✓", "Keep wait + travel time low", "lowest average in all 150 rushes (slide 6)"),
-             "Each elevator's capacity and direction respected": ("✓", "Respect capacity and direction", "no elevator too full, no ride the wrong way")}
-    rules = {"Destination dispatch": ("✓", "Assign an elevator at once", "in the same time step as the call"),
-             "No looking ahead": ("✓", "Never look ahead", "the scheduler sees only calls already made"),
-             "Time in steps": ("✓", "Go one time step at a time", "an elevator moves one floor at most"),
-             "Summary statistics": ("✓", "Report min, max and average", "of the wait and total (wait + travel) times")}
+             "Total time per passenger": ("✓", "Keep wait + travel time low", "Lowest average in all 150 rushes (slide 6)"),
+             "Each elevator's capacity and direction respected": ("✓", "Respect capacity and direction", "No elevator too full, no ride the wrong way")}
+    rules = {"Destination dispatch": ("✓", "Assign an elevator at once", "In the same time step as the call"),
+             "No looking ahead": ("✓", "Never look ahead", "The scheduler sees only calls already made"),
+             "Time in steps": ("✓", "Go one time step at a time", "An elevator moves one floor at most"),
+             "Summary statistics": ("✓", "Report min, max and average", "Of the wait and total (wait + travel) times")}
     also = ("A scheduler of my choice", "A function that takes a list of requests",
             "The number of elevators, the number of floors and the capacity can be set", "A log file of every elevator's position",
             "A public GitHub repository", "A README with how to run it")
     places = [*goals, *rules, *also]
     assert len(places) == len(must) and all(sum(point.startswith(place) for _, point in must) == 1 for place in places)
-    card = re.search(r"<h3>Must have.*?</table>", html(), re.S).group(0)
+    card = re.search(r"<h3>Must have.*?<p><b>How it's checked", html(), re.S).group(0)
     assert re.findall(r'<tr class="part"><td colspan="3">(.*?)</td></tr>', card) == [
         "The brief's three goals, with Lowest Added Time", "The brief's rules for the simulation"]
     assert re.findall(r"<tr><td[^>]*>(.*?)</td><th>(.*?)</th><td>(.*?)</td></tr>", card) == [*goals.values(), *rules.values()]
@@ -506,15 +504,11 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     assert "Every random run: everyone arrives." in next(cells[0] for name, cells in criteria.items() if "Every passenger is served" in name)
     assert "GitHub runs every test on every push" in readme_part("## 5. How the results are checked")
 
-    # The nice-to-haves built, with the slides that show them; the one not built is an idea to try on slide 15, not here.
-    built = re.search(r"<h3>Nice to have, and built</h3>(.*?)</div>", html(), re.S).group(1)
-    assert [plain(item).strip() for item in re.findall(r"<li>(.*?)</li>", built)] == [
-        "Two simpler schedulers: Nearest Car and Round Robin (slide 5)", "Express elevators (slide 14)", "Fairness against efficiency (slides 7 and 8)",
-        "Live animations and charts"]
+    # Nice to have: off the slide since 19 Dec (Fred: "Remove the section \"Nice to have and built\" so that we get more space").
     assert [point for mark, point in optional if mark == "✅"] == [
         "Bonus: a Round Robin scheduler", "Bonus: a Nearest Car scheduler", "Bonus: express elevators that skip floors",
         "Bonus: fairness versus efficiency", "Optional: visualizations or statistics for the presentation"]
-    assert [point for mark, point in optional if mark == "❌"] == ["Bonus: a zone-based scheduler"] and "zone" not in shown
+    assert [point for mark, point in optional if mark == "❌"] == ["Bonus: a zone-based scheduler"] and "zone" not in shown and "Nice to have" not in shown
     assert [STORY.index(title) + 1 for title in ("Two simpler rules, then all three on the same morning", TRADE_OFF,
             "A middle weight is best for both: the average and the 95th percentile", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 14]
 

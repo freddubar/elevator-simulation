@@ -40,7 +40,7 @@ The README's section 5, and its tables on `docs/checks.md`, hold checks that pas
 
 ## An example says everything its figures need
 
-When a change adds or edits an example the README or the rules files quote (who calls, from which floor, when, and the figures that follow), re-run it from its own words alone, with nothing the sentence does not state, and check it gives every figure it quotes. On #99 the Known-limits line said Pia is left behind 14 times; the run behind it also sent 30 people up from floor 1 at time 0, which the line never named, and from its words alone she is left behind once.
+When a change adds or edits an example the README or the rules files quote (who calls, from which floor, when, and the figures that follow), re-run it from its own words alone, with nothing the sentence does not state, and check it gives every figure it quotes. On #99 the Known-limits line said Jenny is left behind 14 times; the run behind it also sent 30 people up from floor 1 at time 0, which the line never named, and from its words alone she is left behind once.
 
 ## A test file's opening summary lists what it checks
 
