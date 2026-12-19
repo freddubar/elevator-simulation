@@ -94,7 +94,7 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     assert 0.4 < mine / nearest < 0.6  # "about half as long"
     shown = slide(RESULTS)
     assert "average ride average wait per person, over 10 mornings, in time steps Lowest Added Time about 27" in shown  # the key names the measure (#232)
-    assert "Lowest Added Time was best in all 150, like a coin landing heads 150 times in a row" in shown
+    assert "Lowest Added Time was best in all 150." in shown
     assert ("beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would "
             "be like a coin landing heads 150 times in a row") in readme_part("### 4.1 The three schedulers compared")
     # #225: why it wins, between the gain and the 150 runs: README 4.1's reason, and rule C1's. The reason first written was the

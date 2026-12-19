@@ -19,6 +19,7 @@
   section.shown { display: flex; }
   h1 { font-size: 3.2em; line-height: 1.1; margin: 0; color: #fff; }
   h2 { font-size: 1.7em; line-height: 1.2; margin: 0; color: #fff; padding-right: 3em; }
+  h2.one-line { font-size: 1.3em; white-space: nowrap; }
   h3 { font-size: 1.05em; margin: 0 0 0.6vh; color: #4fd1c5; }
   p { margin: 0; max-width: 62em; }
   a { color: #4fd1c5; }
@@ -250,7 +251,7 @@
 </section>
 
 <section>
-  <h2>In the morning rush, the average wait is about half as long as with the 2 simpler algorithms</h2>
+  <h2 class="one-line">In the morning rush, the average wait is about half as long as with the 2 simpler algorithms</h2>
   <div class="key"><span><i style="background: #4fd1c540"></i>average ride</span><span><i style="background: #4fd1c5"></i><i style="background: #e5c07b"></i><i style="background: #9aa6b8"></i>average wait</span><span>per person, over 10 mornings, in time steps</span></div>
   <div class="bars big">
     <span>Lowest Added Time</span>
@@ -262,7 +263,7 @@
   </div>
   <p class="callout">The time in the elevator is the same: <b>the whole gain is in the wait.</b></p>
   <p class="callout"><b>Why:</b> Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. Lowest Added Time plays the whole route first.</p>
-  <p class="callout">Same people under all three rules, 150 random rush periods (50 mornings, 50 evenings, 50 lunchtimes): <b>Lowest Added Time was best in all 150</b>, like a coin landing heads 150 times in a row.</p>
+  <p class="callout">Same people under all three rules, 150 random rush periods (50 mornings, 50 evenings, 50 lunchtimes): <b>Lowest Added Time was best in all 150</b>.</p>
   <div class="card rush small">
     <p>One rush: 300 people calling at random over 1,800 time steps, in a 60-floor building with 3 elevators of 10.</p>
     <p>Morning: about 80% start at floor 1, going up.</p>
