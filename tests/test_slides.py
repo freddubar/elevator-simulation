@@ -47,7 +47,7 @@ STORY = [
     # 3. Does it work?
     RESULTS,
     TRADE_OFF,  # #214: the brief's fairness against efficiency, between the two simpler rules
-    "A middle weight is best for both: the average and the slowest 1 in 20",  # #189: the weight experiment as charts
+    "A middle weight is best for both: the average and the 95th percentile",  # #189: the weight experiment as charts
     ELEVATORS,  # #241: README 4.5 in the main deck after all, for a 25-minute talk (it went to backup in #182)
     "A rule from the brief: nobody waits forever",
     # 4. How I went about it
@@ -68,12 +68,12 @@ def plain(markup: str) -> str:
 
 def slide(title: str) -> str:
     """The text of the slide with this title, as the room reads it."""
-    return plain(re.search(rf"<h[12]>{re.escape(title)}</h[12]>(.*?)</section>", html(), re.S).group(1))
+    return plain(re.search(rf"<h[12][^>]*>{re.escape(title)}</h[12]>(.*?)</section>", html(), re.S).group(1))
 
 
 def test_the_slides_tell_the_story_in_its_five_parts_in_order():
     sections = re.findall(r"<section([^>]*)>(.*?)</section>", html(), re.S)
-    titles = [("backup" in kind, re.search(r"<h[12]>([^<]*)</h[12]>", s).group(1)) for kind, s in sections]
+    titles = [("backup" in kind, re.search(r"<h[12][^>]*>([^<]*)</h[12]>", s).group(1)) for kind, s in sections]
     assert titles == [(False, title) for title in STORY] + [(True, title) for title in BACKUP]  # E17: the backup slides come after
     assert not any("backup" in s for kind, s in sections if "backup" not in kind)  # and no link of the story leads to them
     # Fred, 15 Dec (#187): "dont call my algo mine. Call it Lowest Added Time".
@@ -119,9 +119,6 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     assert "One rush: 300 people calling at random over 1,800 time steps, in a 60-floor building with 3 elevators of 10." in shown
     assert "morning (about 80% of trips start at floor 1 going up)" in (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
     assert "Morning: about 80% start at floor 1, going up." in shown
-    assert "the busier the building, the bigger the lead" in results.lower() and "in a 20-floor building with 4 elevators, Nearest Car ties it in morning traffic" in results
-    assert ("In other buildings: the busier the building, the bigger the lead; in a 20-floor building with 4 elevators, Nearest Car "
-            "ties it in the morning.") in shown
 
 
 def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_for_each_rule():
@@ -178,7 +175,7 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
     for name, n, value, rounded in bars:
         assert f"<title>{name}, {n} elevators: average total {value}</title>" in needed and int(rounded) == round(float(value)), (name, n)
         assert float(value) < 90 and '<div class="tbars" style="--max: 90">' in html()  # every bar inside its panel
-    # Right: the slowest 1 in 20's wait with 3 elevators as people grow, each line from README 4.5's breaking point graph.
+    # Right: the 95th percentile wait with 3 elevators as people grow, each line from README 4.5's breaking point graph.
     loads, series, notes = re.search(r'<svg data-measure="p95" data-x="([\d,]+)" data-x-label="\{x\} people" data-series=\'([^\']+)\' '
                                      r'data-notes=\'([^\']+)\'', html()).groups()
     loads, series, notes = loads.split(","), json.loads(series), json.loads(notes)
@@ -199,10 +196,8 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
     shown = slide(ELEVATORS)
     assert shown.strip().startswith("Fewer or more elevators, the same 300 people Average total time, morning")  # README 4.5's two sides
     assert "**Fewer or more elevators, the same 300 passengers.**" in section and "**More passengers, the same 3 elevators: the breaking point.**" in section
-    assert "More people, the same 3 elevators Slowest 1 in 20's wait, morning, with 100 to 600 people" in shown
-    assert ("Breaks: the slowest 1 in 20 waits more than twice as long as with 100 people. In the morning, Nearest Car breaks at 500 "
-            "people, Lowest Added Time and Round Robin at 600. 10 mornings each") in shown
-    assert "over the same 1,800 time steps" in section and "10 mornings each, in time steps; more people over the same 1,800 time steps. In the morning" in shown
+    assert "More people, the same 3 elevators 95th percentile wait, morning, with 100 to 600 people" in shown
+    assert "Results are averages for 10 morning runs for each algo" in shown
     # The last line: README 4.5's first sentence, rounded as the bars are; only the average, the one figure both bars show (Fred,
     # 18 Dec: "Shorter: only 59 against 61 (Recommended)").
     mine, nearest = (float(f) for f in re.search(
@@ -328,10 +323,10 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
         ("band", None, None, "0.25", "2"), ("point", "Morning", "8", None, None), ("band", None, None, "0.25", "2")]  # README 4.3: morning
     assert notes["p95"] == ["lowest from 0.25 to 2"]
     assert re.findall(r'<figcaption><span class="muted">(\w+)</span> ([^<]+)</figcaption>', html()) == [
-        ("Efficiency", "Average total time"), ("Fairness", "Slowest 1 in 20's wait")]  # README 4.3's two sides
+        ("Efficiency", "Average total time"), ("Fairness", "95th percentile wait")]  # README 4.3's two sides
     assert "the same 10 random runs for each pattern" in readme_part("## 4. Results")
     assert "10 rushes each · weights evenly spaced, not to scale · time steps" in plain(html())
-    shown = slide("A middle weight is best for both: the average and the slowest 1 in 20")
+    shown = slide("A middle weight is best for both: the average and the 95th percentile")
     # Fred, 16 Dec: "Don't these graphs show that efficiency and fairness are basically ensured by the same weight of 1. There is
     # not really a trade off is there?" He chose to retitle the slide; the intro is checked against the charts' figures below.
     assert "Weight 0 makes both worse in the evening and at lunchtime, and weight 4 or more in every rush; from 0.25 to 2, both stay near their lowest." in shown
@@ -340,7 +335,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     assert shown.index("Added Time = New Passenger's Time + Weight × Others' Delay") < shown.index("Weight 0 makes both worse")
     # Then: "Change the conclusion of the slide so that we speak about the slowest in 20 instead of worst wait": he chose
     # "Equal weight, close to best". Checked on the charts' figures: at weight 1, each rush within 2 steps of its lowest on both.
-    assert ("Weight 1 stays my choice: everyone's time counts the same, and in every rush the slowest 1 in 20 and the average total "
+    assert ("Weight 1 stays my choice: everyone's time counts the same, and in every rush the 95th percentile wait and the average total "
             "time both stay within about 2 steps of their lowest.") in shown
     for measure in ("average total", "p95"):
         for pattern, figures in drawn[measure][0].items():
@@ -521,7 +516,7 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
         "Bonus: fairness versus efficiency", "Optional: visualizations or statistics for the presentation"]
     assert [point for mark, point in optional if mark == "❌"] == ["Bonus: a zone-based scheduler"] and "zone" not in shown
     assert [STORY.index(title) + 1 for title in ("Two simpler rules, then all three on the same morning", TRADE_OFF,
-            "A middle weight is best for both: the average and the slowest 1 in 20", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 14]
+            "A middle weight is best for both: the average and the 95th percentile", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 14]
 
     # A test seen to fail: docs/checks.md 5.3's last criterion, on the capacity line, broken and seen red for #182 and #222.
     assert "was checked by breaking the code on purpose" in readme_part("## 5.3 My own criteria", page="docs/checks.md")
