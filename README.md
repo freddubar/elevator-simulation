@@ -248,7 +248,7 @@ python3 -m pytest          # about 3 minutes (the Chrome ones are skipped withou
 
 ### 3.5 Where the code is
 
-Two packages ([docs/design.md](docs/design.md)). `elevator/` is the rules engine: 772 lines of Python in all, kept within 850 by a test. `elevator_tools/` holds everything that uses the engine without changing its rules: the command line, the comparisons and experiments that run it many times, the tables and logs, the charts and the animation pages. The engine imports nothing from it apart from the two-line hand-over to the command line.
+Two packages ([docs/design.md](docs/design.md)). `elevator/` is the rules engine: 776 lines of Python in all, kept within 850 by a test. `elevator_tools/` holds everything that uses the engine without changing its rules: the command line, the comparisons and experiments that run it many times, the tables and logs, the charts and the animation pages. The engine imports nothing from it apart from the hand-over to the command line.
 
 ![How a run goes through the code. cli.py reads your command, and your CSV file if you give one; otherwise traffic.py makes random people from a seed. inputs.py checks every row and skips a bad one with its reason. simulation.py, the clock, then repeats at every time step until everyone has arrived: 1. schedulers.py gives each new call an elevator; 2. sweep.py moves each elevator one step: stops, boards, leaves behind; 3. simulation.py records every elevator's floor and keeps the events. model.py holds the records they pass around. The result, every elevator's floor at every step, every event, each passenger's trip and the summary, goes to reports.py (summary and tables, positions.csv, events.csv), animation.py (animation.html, compare.html), comparison.py (compare --seeds), experiments.py (experiment) and charts.py (the README's charts, from experiments.py).](docs/figures/code-layout.svg)
 
@@ -271,7 +271,7 @@ The three traffic patterns: in **morning** traffic about 80% of trips start at f
 - Lowest Added Time has the shortest average wait and total, and the shortest total in all 30 runs. Passengers spend about the same time inside the elevator under all three schedulers, so the whole gain is in the wait ([4.1](#41-the-three-schedulers-compared)).
 - The busier the building, the bigger its lead: with 450 passengers its average total is 23–43% shorter than Nearest Car's; in a 20-floor building with 4 elevators, Nearest Car ties it in morning traffic ([4.2](#42-in-other-buildings)).
 - The fairness weight 1 gives the shortest worst wait in morning and lunchtime traffic; a lower weight would save at most 1.2 time steps on the average total ([4.3](#43-fairness-vs-efficiency-the-fairness-weight)).
-- With the same number of elevators, a sky lobby is slower in every pattern: about a third with 3 elevators, 12–18% with 6 ([4.4](#44-express-elevators-and-a-sky-lobby)).
+- With the same number of elevators, a sky lobby is slower in every pattern: 33–38% with 3 elevators, 12–18% with 6 ([4.4](#44-express-elevators-and-a-sky-lobby)).
 - In morning traffic, 3 elevators under Lowest Added Time do better on average than 6 under Nearest Car, and their long waits are shorter ([4.5](#45-elevators-needed-and-the-breaking-point)).
 - With 600 passengers and 3 elevators, Lowest Added Time's worst wait is 174 to 281 time steps, against 731 to 1,600 for Round Robin ([4.5](#45-elevators-needed-and-the-breaking-point)).
 
@@ -392,7 +392,7 @@ The same choice over every call of [the standard set-up](#4-results)'s runs, at 
 
 ### 4.4 Express elevators and a sky lobby
 
-**With the same number of elevators, a sky lobby is slower in every pattern: about a third slower with 3 elevators, 12–18% with 6.**
+**With the same number of elevators, a sky lobby is slower in every pattern: 33–38% slower with 3 elevators, 12–18% with 6.**
 
 The same 60-floor building with a sky lobby at floor 30. Express elevators stop only at floors 1 and 30, low elevators at floors 1 to 29, high elevators at floors 30 to 60, a third of the elevators each. Someone going from floor 1 to floor 45 changes at floor 30; someone going from floor 28 to floor 35 rides down to floor 1 first and changes twice. The time standing at floor 1 or 30 counts as waiting.
 
@@ -405,7 +405,7 @@ The same 60-floor building with a sky lobby at floor 30. Express elevators stop 
 | Lunchtime | 3 | 59.84 | 81.02 | 63.3 | 94.0 | 98.4 | 132.3 |
 | Lunchtime | 6 | 51.76 | 59.36 | 51.6 | 59.0 | 68.9 | 80.7 |
 
-- **With 3 elevators**, one of each kind, every call has only one elevator it can go to: the average total time is about a third higher (evening: 61.00 without, 81.23 with).
+- **With 3 elevators**, one of each kind, every call has only one elevator it can go to: the average total time is 33–38% higher (evening: 61.00 without, 81.23 with).
 - **With 6 elevators** the gap shrinks to 12–18% in the average total time (evening: 49.87 without, 58.66 with), 7–14% in the 95th percentile wait and 17–19% in the worst wait.
 - **What it buys a real tower**, more usable office space on each floor ([Wikipedia: Sky lobby](https://en.wikipedia.org/wiki/Sky_lobby)), is outside a simulation that measures only time. Every floor also takes the same time here, so the express elevators' long run without stops gains nothing over many short ones; see [What the model leaves out](#21-simplifications-what-the-model-leaves-out).
 
@@ -464,7 +464,7 @@ Each criterion, how it is checked, the test that checks it and its result, and w
 
 ## 6. Time spent
 
-About 21 hours of my own time over 7 to 16 December 2026: about 16 on the project and 5 on the slides, reading and answering the questions behind every rule, design decision, line of wording and slide (about 2½ hours on the 7th, 3 on the 8th, 2¼ on the 9th, half an hour on the 10th, 2½ on the 11th, 1¾ on the 12th, 2 on the 13th, 1½ on the 14th, 2¼ on the 15th and 2¾ on the 16th). A first version of everything the brief requires was merged on the first day, about 3½ hours after the first commit; the rest went on a fix a later review led to (no overbooking, so that full elevators don't pass someone again and again), on extras I chose, such as the animation, the sky lobby (a bonus in the brief) and the slides, and on rewriting this README.
+About 21 hours of my own time over 7 to 16 December 2026: about 16 on the project and 5 on the slides, reading and answering the questions behind every rule, design decision, line of wording and slide (about 2½ hours on the 7th, 3 on the 8th, 2¼ on the 9th, half an hour on the 10th, 2½ on the 11th, 1¾ on the 12th, 2 on the 13th, 1½ on the 14th, 2¼ on the 15th and 2¾ on the 16th). Edits to the slides and this README on 17 and 18 December are not counted. A first version of everything the brief requires was merged on the first day, about 3½ hours after the first commit; the rest went on a fix a later review led to (no overbooking, so that full elevators don't pass someone again and again), on extras I chose, such as the animation, the sky lobby (a bonus in the brief) and the slides, and on rewriting this README.
 
 I built it with an AI coding assistant (Claude Code): 16 of the 50 rules come from the brief, in whole or in part; I settled 26 of the others, and 8 are defaults the assistant chose, open to change. The assistant wrote the code and tests under my direction, with every change reviewed before it was merged. The assistant's own work (building, testing and reviewing, between my answers) took about 2 more hours, about 2 more for the animation, and more for the work since, not measured.
 

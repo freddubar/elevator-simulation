@@ -8,7 +8,7 @@ in the average total, read off the chart and re-run for the busier buildings it 
 the README's order (numbered sections, the brief's checklist last; #196: blocks moved to docs/checks.md,
 docs/statistics.md, docs/commands.md and docs/optimizer.md), with every link inside them leading to a heading; the
 examples it quotes (the replay example, the passenger passed again and again), re-run;
-4.5's breaking point kept short, shown by its graph, its bold line's worst waits re-run, and its elevators graph with the figures the text keeps (the 1-elevator totals, where Nearest Car overtakes) re-run; the result at the top; the tables in 4.1 (with its paired t-tests on docs/statistics.md, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 4.2 and 4.4, re-run from their commands; bold, not colour, with no folded table; the scheduler
+4.5's breaking point kept short, shown by its graph, its bold line's worst waits re-run, and its elevators graph with the figures the text keeps (the 1-elevator totals, where Nearest Car overtakes) re-run; the result at the top; the tables in 4.1 (with its paired t-tests on docs/statistics.md, one row worked through step by step and re-run, and its two bell curves drawn where the calculation puts each curve, cut-off and shaded part), 4.2 and 4.4, re-run from their commands, and 4.4's answer line's ranges worked out from its table; bold, not colour, with no folded table; the scheduler
 names capitalised in every file; and every
 check docs/checks.md links to, at its test's first line, named as its file and its name with spaces; section 5's four steps
 and their picture, the one table shape of 5.1 to 5.3, 5.2's checks that the comparison is fair, 4.1's questions on how far to trust it, answered in words with its own figures, and 5.4's rows, sorted by what they check, each with its count and test files; 5.5's gaps, with the tests' own sizes; section 3's samples, re-run from their commands, every option of compare, and its picture of the code. Also: every rule a comment or doc cites is in the file it names, and every link between the Markdown files leads to a file that exists."""
@@ -868,6 +868,17 @@ def test_the_table_in_4_4_matches_a_fresh_run_of_its_command():
                 for totals, waits, worst in zip(total_table, wait_table, worst_table)]
     stated = re.findall(r"^\| (Morning|Evening|Lunchtime) \| (\d+)" + r" \| ([\d.]+)" * 6 + r" \|$", part, re.M)
     assert len(expected) == 6 and stated == expected, "README 4.4's table no longer matches `experiment sky-lobby`"
+
+
+def test_4_4s_answer_line_gives_the_range_its_table_shows():
+    # #246: "about a third" stood for 33 to 38%; the line now gives each range, worked out from the table's average totals.
+    part = readme_part("### 4.4 Express elevators and a sky lobby")
+    rows = re.findall(r"^\| (?:Morning|Evening|Lunchtime) \| (\d+) \| ([\d.]+) \| ([\d.]+) \|", part, re.M)
+    slower = {count: sorted(round(100 * (float(with_) / float(without) - 1)) for n, without, with_ in rows if n == count)
+              for count in ("3", "6")}
+    three, six = (f"{slower[count][0]}–{slower[count][-1]}%" for count in ("3", "6"))
+    assert len(rows) == 6
+    assert f"a sky lobby is slower in every pattern: {three} slower with 3 elevators, {six} with 6." in part
 
 
 @pytest.mark.slow

@@ -7,14 +7,14 @@ How the code is split, and why. Rules come from [assumptions.md](assumptions.md)
 Two packages. `elevator/` is the rules engine: everything that decides what happens in the building, kept within 850 lines (`tests/test_size.py`), so the whole simulation can be read in one sitting. `elevator_tools/` holds everything that uses the engine without changing its rules: the command line, the comparisons and experiments that run it many times, the tables and logs, the charts and the animation pages; nothing in it decides what happens in the building, and the engine imports nothing from it, apart from `__main__.py`'s two-line hand-over to the command line.
 
 ```
-elevator/                 the engine: read these six rule files to understand the simulation (the README states the folder's total, __init__.py and the two-line __main__.py included)
+elevator/                 the engine: read these six rule files to understand the simulation (the README states the folder's total, __init__.py and __main__.py included)
   model.py        plain data: Request, Call, Direction, SkippedRow, Event, PassengerRecord, ElevatorView, Summary, ElevatorFigures, SlowPassenger
   inputs.py       checks raw rows: valid requests in time order + skipped rows (called by simulate)
   sweep.py        how one elevator moves in a time step: sweep, stops, boarding, left behind
   simulation.py   simulate(rows, config, scheduler) -> SimulationResult  (the time-step loop and assignment)
   schedulers.py   LowestAddedTime, NearestCar, RoundRobin  (one Scheduler interface)
   traffic.py      generate(pattern, passengers, floors, duration, seed) -> request rows
-  __main__.py     two lines: hands `python -m elevator ...` to elevator_tools.cli
+  __main__.py     stops with a message below Python 3.11 (D6), else hands `python -m elevator ...` to elevator_tools.cli
 elevator_tools/           everything that uses the engine without changing its rules
   cli.py          command line: `run` a CSV file, `compare` schedulers on traffic patterns, `experiment` with a setting
   reports.py      write_positions_log, write_events_log, format_summary, format_comparison, the experiment tables  (formatting only)
@@ -51,7 +51,7 @@ In `elevator_tools/`:
 - `experiments.py` runs one setting at several values on the same generated traffics (seeds 1 to N) and averages each value's figures (F1, F2, F5, F6, F11), and finds each scheduler's breaking point (F7). The runs are independent, so it shares them out over the computer's cores (`concurrent.futures`); the order of the results never depends on it. `reports.py` formats its tables; both are checked through the command line, which compares each figure with running `simulate` on each seed's requests.
 - `charts.py` draws the existing experiment figures as accessible SVG files for the README and interview (F9). It adds no plotting dependency and remains in `elevator_tools/`; the checked-in SVGs can be regenerated with `python -m elevator charts`.
 - `animation.py` works out what each time step of a finished run looks like (elevators, waiting people, which way they are going and how many of them were left behind, counters, event lines, floors where a first call lights up, places where someone is left behind (a red flash) and the elevator their new call is given, each set's shared chart scale, and every passenger's trip for following them; display rules E1-E5, E8-E10, E12, E13) and embeds it in a page that only draws it (E6, E7). `run` writes one set with one building; `compare` writes a set per traffic pattern with a building per scheduler (E8), or with `--sky-lobby` the building without and with a sky lobby (E13). Tested through the command line: the tests read the step pictures out of the written page.
-- `cli.py` only wires the other modules together with argparse (D1, D5); `python -m elevator` reaches it through the engine's two-line `__main__.py`.
+- `cli.py` only wires the other modules together with argparse (D1, D5); `python -m elevator` reaches it through the engine's `__main__.py`.
 
 ## Test points
 
@@ -76,7 +76,7 @@ elevator/               the rules engine: everything that decides what happens i
   schedulers.py         decides which elevator gets each call: Lowest Added Time, Nearest Car or Round Robin
   sweep.py              how one elevator moves in one time step: where it goes next, when it stops, who gets on, who is left behind
   traffic.py            makes random morning, evening or lunchtime people from a seed: the same seed, the same people
-  __main__.py           two lines that hand `python3 -m elevator` over to the command line
+  __main__.py           checks the Python version, then hands `python3 -m elevator` over to the command line
   __init__.py           one line
 elevator_tools/         everything that uses the engine without changing its rules
   cli.py                the command line: reads the command and its options and calls the files above

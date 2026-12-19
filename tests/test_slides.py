@@ -355,13 +355,13 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     assert re.findall(r"<h3>Weight ([\d.]+):", html()) == ["0", "1", "2"]  # the dial slide's: slide 8 shows the experiment as charts
     # Fred, 15 Dec: "make sure that we actually resurface exactly what we tried and studied": README 4.4's runs and result.
     sky = readme_part("### 4.4 Express elevators and a sky lobby")
-    assert "about a third slower with 3 elevators" in sky and "12–18% with 6" in sky
+    assert "33–38% slower with 3 elevators" in sky and "12–18% with 6" in sky
     assert "Lowest Added Time, the standard set-up with 3 and with 6 elevators" in sky and "a third of the elevators each" in sky
     assert len(re.findall(r"^\| (?:Morning|Evening|Lunchtime) \| [36] \|", sky, re.M)) == 6  # every pattern, 3 and 6 elevators
     shown = slide("A bonus, tried in one layout: the sky lobby")
     assert "Tried with 3 and with 6 elevators, in all three rushes, 10 rushes each, under Lowest Added Time." in shown
-    assert "First result: slower in every case: about a third with 3 elevators, 12–18% with 6." in shown
-    assert "the average total time is about a third higher" in sky and "The chart shows waits only; the result counts whole trips, wait and ride." in shown
+    assert "First result: slower in every case: 33–38% with 3 elevators, 12–18% with 6." in shown
+    assert "the average total time is 33–38% higher" in sky and "The chart shows waits only; the result counts whole trips, wait and ride." in shown
 
 
 def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can_be_swapped():
