@@ -348,7 +348,7 @@
   <h2>How the simulation works: one step at a time</h2>
   <div class="engine">
     <div class="top"><p><code class="small">simulate(rows, config, scheduler)</code> in <a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/simulation.py" target="_blank"><code class="small">simulation.py</code></a> runs the loop:</p>
-      <p class="muted small">The rules engine, <a href="https://github.com/freddubar/elevator-simulation/tree/main/elevator" target="_blank"><code>elevator/</code></a>: 772 lines of Python, nothing else to install</p></div>
+      <p class="muted small">The rules engine, <a href="https://github.com/freddubar/elevator-simulation/tree/main/elevator" target="_blank"><code>elevator/</code></a>: 776 lines of Python, nothing else to install</p></div>
     <div class="loop">
       <div class="card">
         <div class="top"><b class="n">1</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/schedulers.py" target="_blank"><code>schedulers.py</code></a></div><p class="big">Each new call is given an elevator at once.</p>
@@ -448,7 +448,7 @@
   <div class="live-side">
     <div class="frame"><iframe data-src="../sky-lobby-3/?room&amp;pace=10&amp;t=0" title="Lowest Added Time without and with a sky lobby at floor 30, replaying the same morning"></iframe></div>
     <div class="live-notes">
-      <p class="big">First result: <b class="accent">slower in every case</b>: about a third with 3 elevators, 12–18% with 6.</p>
+      <p class="big">First result: <b class="accent">slower in every case</b>: 33–38% with 3 elevators, 12–18% with 6.</p>
       <div class="small">
         <p>Tried with 3 and with 6 elevators, in all three rushes, 10 rushes each, under Lowest Added Time.</p>
         <p><b class="accent">Playing here:</b> slide 5's morning, with 3 elevators, without and with the sky lobby. The chart shows waits only; the result counts whole trips, wait and ride.</p>

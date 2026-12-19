@@ -1,13 +1,16 @@
-"""The command line, once: the brief's sample with default settings; and the paired t-test `compare --seeds` prints,
-checked against Student's t."""
+"""The command line, once: the brief's sample with default settings; the message on a Python older than 3.11; and the
+paired t-test `compare --seeds` prints, checked against Student's t."""
 
 import csv
 import math
 import re
+import runpy
 import statistics
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -16,6 +19,16 @@ BRIEF_SAMPLE = """time,id,source,dest
 0,passenger2,1,37
 10,passenger3,20,1
 """
+
+
+@pytest.mark.parametrize("older", [(3, 9, 6), (3, 10, 14)])
+def test_an_older_python_is_told_what_it_needs_instead_of_a_traceback(monkeypatch, older):
+    # macOS ships Python 3.9; the engine needs 3.11 (D6). Without the check, 3.9 stops on a TypeError in model.py.
+    monkeypatch.setattr(sys, "version_info", older)
+    with pytest.raises(SystemExit) as stopped:
+        runpy.run_module("elevator", run_name="__main__")
+    shown = f"{older[0]}.{older[1]}"
+    assert str(stopped.value) == f"This needs Python 3.11 or later; this is Python {shown}. See \"How to run it\" in the README."
 
 
 def test_brief_sample_writes_both_logs_and_prints_the_required_summary(tmp_path):
