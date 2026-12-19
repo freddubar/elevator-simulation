@@ -874,9 +874,10 @@ def test_4_4s_answer_line_gives_the_range_its_table_shows():
     # #246: "about a third" stood for 33 to 38%; the line now gives each range, worked out from the table's average totals.
     part = readme_part("### 4.4 Express elevators and a sky lobby")
     rows = re.findall(r"^\| (?:Morning|Evening|Lunchtime) \| (\d+) \| ([\d.]+) \| ([\d.]+) \|", part, re.M)
-    slower = {count: sorted(round(100 * (float(with_) / float(without) - 1)) for n, without, with_ in rows if n == count)
-              for count in ("3", "6")}
-    three, six = (f"{slower[count][0]}–{slower[count][-1]}%" for count in ("3", "6"))
+    slower = {elevators: sorted(round(100 * (float(with_) / float(without) - 1)) for row_elevators, without, with_ in rows
+                                if row_elevators == elevators)
+              for elevators in ("3", "6")}
+    three, six = (f"{slower[elevators][0]}–{slower[elevators][-1]}%" for elevators in ("3", "6"))
     assert len(rows) == 6
     assert f"a sky lobby is slower in every pattern: {three} slower with 3 elevators, {six} with 6." in part
 

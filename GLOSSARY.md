@@ -123,7 +123,7 @@ For one elevator, the new passenger's estimated total time, plus the delay that 
 _Avoid_: cost, penalty, score
 
 **Overbooking**:
-Assigning a call to an elevator where the new passenger would take the seat of someone assigned to it earlier, so that person is left behind. Lowest Added Time does not, unless every elevator would (rule C12); "Lowest Added Time, overbooking allowed" is the same rule with that check switched off, shown beside it on Pia's page (#211) and run by `compare --schedulers lowest-added-time-overbooking`.
+Assigning a call to an elevator where the new passenger would take the seat of someone assigned to it earlier, so that person is left behind. Lowest Added Time does not, unless every elevator would (rule C12); "Lowest Added Time, overbooking allowed" is the same rule with that check switched off, shown beside it on Pia's page (#211) and run beside it by `compare --schedulers lowest-added-time-overbooking,lowest-added-time`.
 _Avoid_: keeping a seat, holding a seat
 
 **Fairness weight**:
