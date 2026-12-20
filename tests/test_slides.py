@@ -576,7 +576,7 @@ def test_the_next_steps_slide_lists_the_readmes_limits_and_changes():
     blocks = {title: [plain(item).strip() for item in re.findall(r"<li>(.*?)</li>", items, re.S)]
               for title, items in re.findall(r"<h3>(.*?)</h3>(.*?)</ul>", section, re.S)}
     left_out = readme_part("### 2.1 Simplifications: what the model leaves out")
-    assert blocks["What the model leaves out"] == ["Elevators speeding up and slowing down", "People who give up or take the stairs", "Breakdowns",
+    assert blocks["What the model leaves out"] == ["Elevators speeding up and slowing down", "Boarding time: ten people get on as fast as one", "Breakdowns",
                                                    "Sudden groups: a train arrives and 40 people call at once (our rushes spread the calls out)",
                                                    "Real traffic: every person in the runs is made up by the program"]
     steps = readme_part("## 7. Next steps")
@@ -586,7 +586,7 @@ def test_the_next_steps_slide_lists_the_readmes_limits_and_changes():
         "Rush mode: in a rush, empty elevators go straight back to floor 1."]
     assert "Each is kept only if it beats Lowest Added Time on runs it has never seen." in plain(section)
     for source, words in (
-            (left_out, "A real elevator speeds up and slows down"), (left_out, "never gives up or takes the stairs"),
+            (left_out, "A real elevator speeds up and slows down"), (left_out, "boarding ten people takes longer than boarding one"),
             (left_out, "elevators never break down"), (readme_part("### 4.1 The three schedulers compared"), "No. The traffic is generated"), (left_out, "calls are spread at random over the period, not in bursts when a train arrives or a meeting ends"),
             (steps, "elevators bunch up like buses on a route, leaving long gaps"),
             (steps, "**A zone-based scheduler**: split the building into bands of floors, each elevator serving one band and floor 1"),
