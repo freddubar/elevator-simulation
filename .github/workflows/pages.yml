@@ -30,7 +30,7 @@ jobs:
       - run: python -m elevator compare --sky-lobby 30 --elevators 6 --out-dir build-site
       - run: python -m elevator compare --pattern morning --out-dir build-site/room
       - run: python -m elevator compare --pattern morning --sky-lobby 30 --out-dir build-site/sky-lobby-3
-      - run: python -m elevator compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers lowest-added-time-overbooking,lowest-added-time --out-dir build-site/passed-over
+      - run: python -m elevator compare examples/jenny-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers lowest-added-time-overbooking,lowest-added-time --out-dir build-site/passed-over
       - name: Arrange the site
         run: |
           mkdir -p _site

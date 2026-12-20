@@ -199,8 +199,8 @@ DRAWN = """<script>
 </script></body>"""
 
 
-# Pia's example as the site publishes it at /passed-over/ (E15)
-PIA = [str(ROOT / "examples" / "pia-passed-over.csv"), "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
+# Jenny's example as the site publishes it at /passed-over/ (E15)
+JENNY = [str(ROOT / "examples" / "jenny-passed-over.csv"), "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
        "lowest-added-time-overbooking,lowest-added-time"]  # as the site publishes it at /passed-over/ (E15)
 
 
@@ -232,9 +232,9 @@ def test_crowds_of_one_elevator_on_floors_next_to_each_other_share_one_label_wit
 
 
 def test_a_count_is_red_while_someone_in_it_has_been_left_behind(tmp_path):
-    # Pia's page, step 15: with overbooking allowed, E1 passed Pia full at floor 6 at step 7; the second group, calling at
+    # Jenny's page, step 15: with overbooking allowed, E1 passed Jenny full at floor 6 at step 7; the second group, calling at
     # 12, waits at floor 1, 4 for each elevator, none of them left behind (#211). Fred, #201: "B: the count in red" (E12).
-    overbooking, _ = drawn_at(tmp_path, 15, *PIA)
+    overbooking, _ = drawn_at(tmp_path, 15, *JENNY)
     assert overbooking["labels"] == [["▲1", "#ff5c5c"], ["▲4", "#e8edf5"], ["▲4", "#e8edf5"]]
 
 
@@ -261,26 +261,26 @@ def test_the_person_followed_has_a_white_frame_around_the_count_they_are_in_even
 
 
 def test_the_red_arrow_ends_at_the_near_end_of_the_count_it_points_to(tmp_path):
-    # Pia's case under Round Robin: at step 7 E1 passes her full and her new call is given E2, to the right; at step 27 E2
+    # Jenny's case under Round Robin: at step 7 E1 passes her full and her new call is given E2, to the right; at step 27 E2
     # passes her and she is given E1, to the left. The dashed line stops short of her count's near end (E12). (The published
     # page shows Lowest Added Time with overbooking allowed and with no overbooking, #211, where her new call stays with E1.)
-    round_robin = [*PIA[:-1], "round-robin,lowest-added-time"]
-    def pia(building):  # her count is the red one: she has just been left behind
+    round_robin = [*JENNY[:-1], "round-robin,lowest-added-time"]
+    def jenny(building):  # her count is the red one: she has just been left behind
         [(start, end)] = [ends for (_, colour), ends in zip(building["labels"], building["ends"]) if colour == "#ff5c5c"]
         [(_, dash_end)] = building["dashes"]
         return start, end, dash_end
 
-    start, _, dash_end = pia(drawn_at(tmp_path, 7, *round_robin)[0])
+    start, _, dash_end = jenny(drawn_at(tmp_path, 7, *round_robin)[0])
     assert start - 20 < dash_end < start
-    _, end, dash_end = pia(drawn_at(tmp_path, 27, *round_robin)[0])
+    _, end, dash_end = jenny(drawn_at(tmp_path, 27, *round_robin)[0])
     assert end < dash_end < end + 20
 
 
 def test_the_room_version_leaves_out_the_open_doors_frame_when_a_step_is_too_short_to_see_it(tmp_path):
     # Fred, 16 Dec: "The simulation on 5.3 is too fast and there is some blinking": the frame lasts the one step of a stop,
-    # so slide 5's three buildings popped about 20 of them a second. At step 1 of Pia's page both elevators' doors are open (E3).
+    # so slide 5's three buildings popped about 20 of them a second. At step 1 of Jenny's page both elevators' doors are open (E3).
     for query, doors in (("&room&pace=10", 0), ("&room&pace=4", 2), ("&room&pace=2", 2), ("&pace=10", 2), ("", 2)):
-        assert [building["doors"] for building in drawn_at(tmp_path, 1, *PIA, query=query)] == [doors, doors], query
+        assert [building["doors"] for building in drawn_at(tmp_path, 1, *JENNY, query=query)] == [doors, doors], query
 
 
 def test_no_line_runs_across_a_building(tmp_path):
@@ -362,32 +362,32 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     </script></body>"""))
     other = json.loads(html_lib.unescape(re.search(r'data-sky="([^"]*)"', open_in_chrome(sky, "?room")[0]).group(1)))
     assert other == {"colours": ["#4fd1c5", "#e5c07b"], "fit": True}, other
-    # Following someone (#191, Pia's slide): each building's count and the chart are how long they have waited; at the
+    # Following someone (#191, Jenny's slide): each building's count and the chart are how long they have waited; at the
     # end, README 1.3's waits; and the floor numbers of a short building thin out so none crowds another.
-    subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10",
-                    "--capacity", "4", "--schedulers", "lowest-added-time-overbooking,lowest-added-time", "--out-dir", str(tmp_path / "pia")],
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/jenny-passed-over.csv", "--elevators", "2", "--floors", "10",
+                    "--capacity", "4", "--schedulers", "lowest-added-time-overbooking,lowest-added-time", "--out-dir", str(tmp_path / "jenny")],
                    cwd=ROOT, capture_output=True, text=True, check=True)
-    pia = tmp_path / "pia" / "compare.html"
-    dom, log = open_in_chrome(pia, "?room&follow=Pia&t=0")
+    jenny = tmp_path / "jenny" / "compare.html"
+    dom, log = open_in_chrome(jenny, "?room&follow=Jenny&t=0")
     end = int(re.search(r"/ (\d+)", clock(dom)).group(1))
-    dom, log = open_in_chrome(pia, f"?room&follow=Pia&t={end}")
+    dom, log = open_in_chrome(jenny, f"?room&follow=Jenny&t={end}")
     assert "Uncaught" not in log
-    assert re.findall(r"<span>Pia has waited<b>([\d,]+)</b></span>", dom) == ["1,015", "26"]
-    assert 'aria-label="Pia has waited: Lowest Added Time, overbooking allowed 1,015, Lowest Added Time 26"' in dom
-    assert re.search(r'<canvas id="room-chart"[^>]*aria-label="Pia has waited:', dom)
-    titled = pia.with_name("titled.html")  # the chart's title while following (E16)
-    titled.write_text(pia.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.title = roomChartLayout(lastStep, 1000, 100).title;</script></body>"))
-    assert 'data-title="Pia has waited, in time steps"' in open_in_chrome(titled, "?room&follow=Pia")[0]
+    assert re.findall(r"<span>Jenny has waited<b>([\d,]+)</b></span>", dom) == ["1,015", "26"]
+    assert 'aria-label="Jenny has waited: Lowest Added Time, overbooking allowed 1,015, Lowest Added Time 26"' in dom
+    assert re.search(r'<canvas id="room-chart"[^>]*aria-label="Jenny has waited:', dom)
+    titled = jenny.with_name("titled.html")  # the chart's title while following (E16)
+    titled.write_text(jenny.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.title = roomChartLayout(lastStep, 1000, 100).title;</script></body>"))
+    assert 'data-title="Jenny has waited, in time steps"' in open_in_chrome(titled, "?room&follow=Jenny")[0]
     # #211: the rule with overbooking allowed is drawn in Round Robin's grey, beside Lowest Added Time's teal (E15, E16).
-    coloured = pia.with_name("coloured.html")
-    coloured.write_text(pia.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.colours = "
+    coloured = jenny.with_name("coloured.html")
+    coloured.write_text(jenny.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.colours = "
                         "roomChartLayout(lastStep, 1000, 100).lines.map(l => l.colour).join(' ');</script></body>"))
-    assert 'data-colours="#9aa6b8 #4fd1c5"' in open_in_chrome(coloured, "?room&follow=Pia")[0]
-    normal, _ = open_in_chrome(pia, f"?follow=Pia&t={end}")  # following on the normal page keeps its four counters
+    assert 'data-colours="#9aa6b8 #4fd1c5"' in open_in_chrome(coloured, "?room&follow=Jenny")[0]
+    normal, _ = open_in_chrome(jenny, f"?follow=Jenny&t={end}")  # following on the normal page keeps its four counters
     assert re.findall(r"<span>(Waiting|In elevators|Arrived|Average wait so far)<b>", normal) == ["Waiting", "In elevators", "Arrived", "Average wait so far"] * 2
     # The room version's elevators fit their floors: a short building's squares no taller than a few floors (#191).
-    fit = pia.with_name("fit.html")
-    fit.write_text(pia.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.fit = JSON.stringify(carSize(8, 120));</script></body>"))
+    fit = jenny.with_name("fit.html")
+    fit.write_text(jenny.read_text(encoding="utf-8").replace("</body>", "<script>document.body.dataset.fit = JSON.stringify(carSize(8, 120));</script></body>"))
     half, floor = json.loads(html_lib.unescape(re.search(r'data-fit="([^"]*)"', open_in_chrome(fit, "?room")[0]).group(1)))
     assert 2 * half <= 2.5 * floor, (half, floor)
     # Someone who changes at the sky lobby: every wait added (G4), as the follow line on the normal page says.
@@ -397,8 +397,8 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
     waited = re.findall(r"Waited (\d+)", "".join(texts(open_in_chrome(sky_page, f"?t={last}&follow={changer}")[0], "follow-line")))
     dom, _ = open_in_chrome(sky_page, f"?room&follow={changer}&t={last}")
     assert re.findall(rf"<span>{changer} has waited<b>([\d,]+)</b></span>", dom) == waited, (changer, waited)
-    labels = pia.with_name("labels.html")
-    labels.write_text(pia.read_text(encoding="utf-8").replace("</body>", """<script>
+    labels = jenny.with_name("labels.html")
+    labels.write_text(jenny.read_text(encoding="utf-8").replace("</body>", """<script>
       document.body.dataset.labels = JSON.stringify([8, 14, 22, 60].map(fh => floorLabels(10, fh)));
     </script></body>"""))
     spaced = json.loads(html_lib.unescape(re.search(r'data-labels="([^"]*)"', open_in_chrome(labels, "?room")[0]).group(1)))
@@ -438,15 +438,15 @@ def test_the_room_version_shows_three_buildings_and_their_averages_frozen_and_a_
 
 
 def test_a_pace_in_the_link_sets_the_time_steps_played_each_second_and_none_keeps_the_usual_minute(tmp_path):
-    # Fred, 16 Dec (#195): Pia's case played too fast on slide 8 ("not pleasant to follow"); he chose 2 time steps a second.
-    subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10",
+    # Fred, 16 Dec (#195): Jenny's case played too fast on slide 8 ("not pleasant to follow"); he chose 2 time steps a second.
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/jenny-passed-over.csv", "--elevators", "2", "--floors", "10",
                     "--capacity", "4", "--schedulers", "lowest-added-time-overbooking,lowest-added-time", "--out-dir", str(tmp_path)],
                    cwd=ROOT, capture_output=True, text=True, check=True)
     page = tmp_path / "paced.html"  # the steps played each second, written where the printed page shows it
     page.write_text((tmp_path / "compare.html").read_text(encoding="utf-8").replace(
         "</body>", "<script>document.body.dataset.pace = stepsPerSecond();</script></body>"))
-    assert 'data-pace="2"' in open_in_chrome(page, "?room&follow=Pia&pace=2&t=0")[0]
-    for query in ("?room&follow=Pia&t=0", "?room&pace=nonsense&t=0"):  # no pace, or one that is not a number: the usual minute
+    assert 'data-pace="2"' in open_in_chrome(page, "?room&follow=Jenny&pace=2&t=0")[0]
+    for query in ("?room&follow=Jenny&t=0", "?room&pace=nonsense&t=0"):  # no pace, or one that is not a number: the usual minute
         dom, log = open_in_chrome(page, query)
         last = int(re.search(r"/ (\d+)", clock(dom)).group(1))  # about 1,030 steps (E6)
         assert float(re.search(r'data-pace="([\d.]+)"', dom).group(1)) == last / 60 and "Uncaught" not in log, query
@@ -495,15 +495,15 @@ def test_the_room_version_names_the_sky_lobby_and_each_kind_of_elevator_in_large
 
 ROOM_SLIDES = {  # each slide's live animation, as the site publishes it (.github/workflows/pages.yml)
     "5.3": (["--pattern", "morning"], "?room&t=0"),
-    "10": (["examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
-           "lowest-added-time-overbooking,lowest-added-time"], "?room&follow=Pia&t=0"),
-    "14": (["--sky-lobby", "30", "--pattern", "morning"], "?room&pace=10&t=0"),
+    "10": (["examples/jenny-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4", "--schedulers",
+           "lowest-added-time-overbooking,lowest-added-time"], "?room&follow=Jenny&t=0"),
+    "15": (["--sky-lobby", "30", "--pattern", "morning"], "?room&pace=10&t=0"),
 }
 
 
 def test_each_live_animation_on_a_slide_gives_its_buildings_room_at_the_rooms_size(tmp_path):
     # Retro of #211 (Fred chose "2. Test the animation's room on slides"): from #191 to #211 slide 8's buildings were 147
-    # pixels tall at 1280x720, floors 1, 5 and 10 numbered, and the room could not see the elevator pass Pia; no test
+    # pixels tall at 1280x720, floors 1, 5 and 10 numbered, and the room could not see the elevator pass Jenny; no test
     # measured it. The slides at a 1280x720 page give each animation its box; the page at that size, each building's height.
     toolbar = toolbar_height(tmp_path)
     slides = tmp_path / "slides.html"
@@ -523,6 +523,38 @@ def test_each_live_animation_on_a_slide_gives_its_buildings_room_at_the_rooms_si
         dom, _ = open_in_chrome(page, query, window=f"{width},{int(height) + toolbar}")
         heights = [int(h) for h in re.search(r'data-heights="([^"]*)"', dom).group(1).split()]
         assert len(heights) == len(re.findall(r"<h2[^>]*>", dom)) and min(heights) >= 200, (slide, heights)
+
+def test_only_the_jenny_slide_plays_its_buildings_one_at_a_time_and_the_sky_lobby_slide_shows_both_and_its_chart(tmp_path):
+    # Fred, 20 Dec: slide 15 showed the building without a sky lobby only, never the one with it. Slide 10's one-at-a-time code
+    # hid the second building and the chart on every slide with a live animation. It reaches into the page only when both come
+    # from one site (GitHub Pages), so the slides and the page are served here from one folder, as the site publishes them.
+    import http.server, threading
+    site = tmp_path / "site"
+    shutil.copytree(ROOT / "site" / "slides", site / "slides")
+    built = tmp_path / "built"
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--sky-lobby", "30", "--out-dir", str(built)],
+                   cwd=ROOT, capture_output=True, text=True, check=True)
+    (site / "sky-lobby-3").mkdir()
+    (site / "sky-lobby-3" / "index.html").write_text((built / "sky-lobby.html").read_text(encoding="utf-8"), encoding="utf-8")
+    slides = site / "slides" / "index.html"
+    slides.write_text(slides.read_text(encoding="utf-8").replace("</body>", "<script>setTimeout(() => { "
+                      "const page = document.querySelector('.shown iframe').contentDocument; "
+                      "document.body.dataset.seen = [...page.querySelectorAll('.building h2, #room-chart')].filter(e => "
+                      "getComputedStyle(e).visibility !== 'hidden').map(e => e.textContent || e.id).join('|'); }, 2500);</script></body>"),
+                      encoding="utf-8")
+    handler = lambda *a: http.server.SimpleHTTPRequestHandler(*a, directory=str(site))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server.RequestHandlerClass.log_message = lambda *a: None
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        done = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--window-size=1440,900",
+                               "--virtual-time-budget=4000", "--dump-dom", f"http://127.0.0.1:{server.server_address[1]}/slides/#15"],
+                              capture_output=True, text=True, timeout=60)
+    finally:
+        server.shutdown()
+    seen = re.search(r'data-seen="([^"]*)"', done.stdout).group(1).split("|")
+    assert seen == ["Every elevator stops at every floor", "Sky lobby at floor 30", "room-chart"], seen
+
 
 def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_takes_its_keys(tmp_path):
     # Fred, 15 Dec: the two simpler rules on Cara's example, one at a time, then the live morning on the third right arrow.
@@ -547,7 +579,7 @@ def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_t
     page.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace(
         "</body>", '<script>postMessage({ slideKey: "ArrowRight" }, "*");</script></body>'))
     dom, _ = open_in_chrome(page, "#5.3")
-    assert re.search(r'id="count">6 / 16<', dom)
+    assert re.search(r'id="count">6 / 17<', dom)
     looks = tmp_path / "looks.html"  # on the third step the example gives way to the live morning
     looks.write_text((ROOT / "site" / "slides" / "index.html").read_text(encoding="utf-8").replace("</body>", "<script>"
                      "document.body.dataset.example = getComputedStyle(document.querySelector('.shown .before-live')).display;</script></body>"))
@@ -560,7 +592,7 @@ def test_the_scheduler_slide_shows_its_steps_one_at_a_time():
     for step in (0, 1, 2, 3):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", f"#3.{step}")
         assert "Uncaught" not in log
-        assert re.search(r'id="count">3 / 16<', dom)
+        assert re.search(r'id="count">3 / 17<', dom)
         slide = re.search(r'<section class="[^"]*shown[^"]*"[^>]*>(.*?)</section>', dom, re.S).group(1)
         shown[step] = re.findall(r'<p data-step="(\d)" class="[^"]*\bon\b', slide)
         plays[step] = re.search(r'<svg[^>]*class="diagram ([^"]*)"', slide).group(1)
@@ -600,7 +632,7 @@ def test_no_two_blocks_of_a_slide_overlap_in_a_chrome_window_that_is_not_full_sc
         </script></body>"""))
     toolbar = toolbar_height(tmp_path)
     for width, height in ((1280, 649), (1920, 950)):
-        for deck, count in (("", 16), ("?backup", 1)):
+        for deck, count in (("", 17), ("?backup", 1)):
             dom, log = open_in_chrome(page, deck, window=f"{width},{height + toolbar}")
             assert "Uncaught" not in log and f'data-checked="{width}x{height}: {count} slides, overlaps on: "' in dom, re.findall(r'data-checked="[^"]*"', dom)
 
@@ -609,7 +641,7 @@ def test_the_backup_slides_show_only_at_their_own_address():
     # E17: "/slides/?backup" opens the backup deck alone, counted apart; the main deck ends at its last slide, however far one asks.
     title = r'<section class="[^"]*shown[^"]*"[^>]*>.*?<h[12]>([^<]*)</h[12]>'
     for link, name, count, tab in (("?backup", "Could an optimizer do better? Not when one person calls.", "1 / 1", "Elevator simulation: backup slides"),
-                                   ("#99", "Questions?", "16 / 16", "Elevator simulation: slides")):
+                                   ("#99", "Questions?", "17 / 17", "Elevator simulation: slides")):
         dom, log = open_in_chrome(ROOT / "site" / "slides" / "index.html", link)
         assert "Uncaught" not in log and re.findall(title, dom, re.S) == [name], link
         assert f'id="count">{count}<' in dom and f"<title>{tab}</title>" in dom, link
@@ -629,7 +661,7 @@ def test_the_logo_is_large_on_the_first_slide_and_in_the_corner_after_and_the_de
                     "lowest-added-time,nearest-car", "--out-dir", str(site / "room")], cwd=ROOT, capture_output=True, text=True, check=True)
     (site / "room" / "compare.html").rename(site / "room" / "index.html")
     (site / "slides").mkdir()
-    subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10",
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "examples/jenny-passed-over.csv", "--elevators", "2", "--floors", "10",
                     "--capacity", "4", "--schedulers", "lowest-added-time-overbooking,lowest-added-time", "--out-dir", str(site / "passed-over")],
                    cwd=ROOT, capture_output=True, text=True, check=True)
     (site / "passed-over" / "compare.html").rename(site / "passed-over" / "index.html")

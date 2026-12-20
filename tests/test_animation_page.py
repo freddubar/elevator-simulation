@@ -386,7 +386,7 @@ def test_each_step_lists_where_someone_was_left_behind_by_a_full_elevator(tmp_pa
 def test_compare_can_show_chosen_schedulers_only_and_its_legend_counts_the_buildings(tmp_path):
     # #117: the published passed-over page. #211 (Fred, 16 Dec: "show Lowest Added Time without overbooking compared to
     # Lowest Added Time wiht overbooking"): the same rule with the no-overbooking check switched off, then on.
-    stdout, page = compare_page(tmp_path, str(ROOT / "examples" / "pia-passed-over.csv"), "--elevators", "2", "--floors",
+    stdout, page = compare_page(tmp_path, str(ROOT / "examples" / "jenny-passed-over.csv"), "--elevators", "2", "--floors",
                                 "10", "--capacity", "4", "--schedulers", "lowest-added-time-overbooking,lowest-added-time")
     data = page_data(page)
     [page_set] = data["sets"]
@@ -394,11 +394,11 @@ def test_compare_can_show_chosen_schedulers_only_and_its_legend_counts_the_build
     assert data["legend"].startswith("The two buildings get exactly the same people, calling at the same moments. Square:")
     assert stdout.split("\n")[2].startswith("lowest-added-time-overbooking") and stdout.split("\n")[3].startswith("lowest-added-time ")
     site = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")  # published at /passed-over/ (E15)
-    assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
+    assert ("compare examples/jenny-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
             "lowest-added-time-overbooking,lowest-added-time --out-dir build-site/passed-over") in site
     assert "cp build-site/passed-over/compare.html _site/passed-over/index.html" in site
     # A weight goes to both Lowest Added Time rows, and both names say so (C5; #211 review).
-    stdout, _ = compare_page(tmp_path / "weighted", str(ROOT / "examples" / "pia-passed-over.csv"), "--elevators", "2", "--floors",
+    stdout, _ = compare_page(tmp_path / "weighted", str(ROOT / "examples" / "jenny-passed-over.csv"), "--elevators", "2", "--floors",
                              "10", "--capacity", "4", "--weight", "2", "--schedulers", "lowest-added-time-overbooking,lowest-added-time")
     assert stdout.split("\n")[2].startswith("lowest-added-time-overbooking (weight 2)")
     assert stdout.split("\n")[3].startswith("lowest-added-time (weight 2)")

@@ -1,7 +1,7 @@
-"""The README's picture of Pia's example (display rule F13): screenshots of the published page itself, not a redrawing (#124).
+"""The README's picture of Jenny's example (display rule F13): screenshots of the published page itself, not a redrawing (#124).
 
 Run `python -m elevator_tools.page_shots` (needs Google Chrome). It writes the page exactly as GitHub Pages publishes it at
-/passed-over/, opens it in headless Chrome paused at each moment with Pia followed, and keeps only the two buildings with the
+/passed-over/, opens it in headless Chrome paused at each moment with Jenny followed, and keeps only the two buildings with the
 lines under them, at twice the size so the picture stays sharp.
 """
 
@@ -12,10 +12,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-SHOT_TIMES = (7, 27)  # both buildings pass Pia full; Pia boards under Lowest Added Time (tests/test_readme.py checks both)
+SHOT_TIMES = (7, 27)  # both buildings pass Jenny full; Jenny boards under Lowest Added Time (tests/test_readme.py checks both)
 PAGE_WIDTH, PAGE_HEIGHT = 1000, 1000  # the window the page is laid out in: two cards side by side
 # The same page as .github/workflows/pages.yml publishes at /passed-over/
-COMPARE = ["compare", "examples/pia-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4",
+COMPARE = ["compare", "examples/jenny-passed-over.csv", "--elevators", "2", "--floors", "10", "--capacity", "4",
            "--schedulers", "lowest-added-time-overbooking,lowest-added-time"]
 # The page in a frame, moved so the two buildings sit at the top left; the frame writes their size for the first pass.
 FRAME = f"""<!doctype html><meta charset="utf-8">
@@ -63,8 +63,8 @@ def write_page_shots(out_dir: Path, chrome: str) -> list[Path]:
 
 
 def _at(frame: Path, t: int) -> str:
-    """The framed page paused at time step t, following Pia."""
-    return f"{frame.as_uri()}?follow=Pia&t={t}"
+    """The framed page paused at time step t, following Jenny."""
+    return f"{frame.as_uri()}?follow=Jenny&t={t}"
 
 
 if __name__ == "__main__":

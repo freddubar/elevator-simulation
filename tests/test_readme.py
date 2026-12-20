@@ -344,33 +344,33 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
 
     def requests(until, size=8):
         # #211 (Fred, 16 Dec: the crowd "way too close to her floor"; "call the elevator sooner so that they are showing as
-        # waiting"): the crowd in the lobby, Pia at floor 6, each group calling before the elevators are back.
+        # waiting"): the crowd in the lobby, Jenny at floor 6, each group calling before the elevators are back.
         groups = [(t, f"g{k}-{i}", 1, 10) for k, t in enumerate([0, *range(12, until, 20)], start=1) for i in range(1, size + 1)]
-        return sorted(groups + [(1, "Pia", 6, 10)], key=lambda row: row[0])
+        return sorted(groups + [(1, "Jenny", 6, 10)], key=lambda row: row[0])
 
-    def pia_waits(scheduler, until=1000, elevators=2):
-        return simulate(requests(until), Config(elevators=elevators, floors=10, capacity=4), scheduler).passengers["Pia"].wait
+    def jenny_waits(scheduler, until=1000, elevators=2):
+        return simulate(requests(until), Config(elevators=elevators, floors=10, capacity=4), scheduler).passengers["Jenny"].wait
 
-    with open(ROOT / "examples" / "pia-passed-over.csv", newline="") as file:
+    with open(ROOT / "examples" / "jenny-passed-over.csv", newline="") as file:
         rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(file)]
     assert rows == requests(1000)
-    assert (pia_waits("round-robin"), pia_waits("round-robin", until=3000)) == (1015, 3015)
-    assert (pia_waits("lowest-added-time"), pia_waits("lowest-added-time", until=3000)) == (26, 26)
-    assert (pia_waits(LowestAddedTime(weight=0)), pia_waits(LowestAddedTime(weight=0), until=3000)) == (26, 26)
+    assert (jenny_waits("round-robin"), jenny_waits("round-robin", until=3000)) == (1015, 3015)
+    assert (jenny_waits("lowest-added-time"), jenny_waits("lowest-added-time", until=3000)) == (26, 26)
+    assert (jenny_waits(LowestAddedTime(weight=0)), jenny_waits(LowestAddedTime(weight=0), until=3000)) == (26, 26)
     # The check switched off (#211): Lowest Added Time passes her as long as Round Robin, her elevator full at each visit.
     overbooking = simulate(requests(1000), Config(elevators=2, floors=10, capacity=4), LowestAddedTime(allow_overbooking=True))
-    passed = [(e.time, e.elevator) for e in overbooking.events if e.passenger == "Pia" and e.kind == "left_behind"]
+    passed = [(e.time, e.elevator) for e in overbooking.events if e.passenger == "Jenny" and e.kind == "left_behind"]
     assert passed[:3] == [(7, "E1"), (27, "E1"), (47, "E1")] and {elevator for _, elevator in passed} == {"E1"}
-    assert (overbooking.passengers["Pia"].wait,
-            pia_waits(LowestAddedTime(allow_overbooking=True), until=3000)) == (1015, 3015)
+    assert (overbooking.passengers["Jenny"].wait,
+            jenny_waits(LowestAddedTime(allow_overbooking=True), until=3000)) == (1015, 3015)
     # One elevator, with groups of 4 so it keeps up (8 a trip would be too many for anyone): every scheduler gives it
-    # every call, nobody else waits more than 9, and Pia's wait grows with the run: no other elevator to send them to.
+    # every call, nobody else waits more than 9, and Jenny's wait grows with the run: no other elevator to send them to.
     for name in ("round-robin", "nearest-car", "lowest-added-time"):
         waits = []
         for until in (300, 1000):
             passengers = simulate(requests(until, size=4), Config(elevators=1, floors=10, capacity=4), name).passengers
-            assert max(r.wait for who, r in passengers.items() if who != "Pia") <= 9
-            waits.append(passengers["Pia"].wait)
+            assert max(r.wait for who, r in passengers.items() if who != "Jenny") <= 9
+            waits.append(passengers["Jenny"].wait)
         assert waits == [315, 1015], name
     readme = readme_as_read()  # #120: the example moved to 2.3, in bullets, under the brief's goal it tests
     for line in [
@@ -378,7 +378,7 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
         "- **The crowd**: 8 people call from floor 1 at time 0, then at time 12 and every 20 time steps until time 1,000, all "
         "going to floor 10. 20 steps is one elevator's round trip, so each new group calls while the elevators are on their way "
         "back down and is waiting when they reach floor 1.",
-        "- **Pia** calls from floor 6 at time 1, also going to floor 10.",
+        "- **Jenny** calls from floor 6 at time 1, also going to floor 10.",
         "She waits 1,015 time steps, until the groups stop; if they went on to time 3,000, she would wait 3,015.",
         "E1 fills up at floor 1 on every trip and passes her full, as under Round Robin: she waits 1,015 time steps, and 3,015 "
         "if the groups go on to time 3,000.",
@@ -386,34 +386,34 @@ def test_the_passed_over_example_is_the_example_file_and_holds_under_round_robin
         "- **Where it cannot help**: with a single elevator no scheduler can help her: there is no other elevator to send "
         "newcomers to.",
         "**Someone whose elevator keeps arriving full** ([watch it]"
-        "(https://freddubar.github.io/elevator-simulation/passed-over/?follow=Pia)):",
+        "(https://freddubar.github.io/elevator-simulation/passed-over/?follow=Jenny)):",
     ]:
         assert line in readme, line
 
 
 @pytest.mark.slow  # the crowd's backlog to time 3,000 takes a while to clear
 def test_the_nearest_car_bullet_in_section_1_3_is_what_its_run_does():
-    # Fred, 16 Dec (#196): "Could we also show Pia's example for both the Round Robin and th Nearest Car": under Nearest Car
+    # Fred, 16 Dec (#196): "Could we also show Jenny's example for both the Round Robin and th Nearest Car": under Nearest Car
     # she is taken at time 7, and the crowd is passed instead, its last group waiting longer the longer the groups go on.
     from collections import Counter
     from elevator.simulation import Config, simulate
 
     def times(until):
-        return [0, *range(12, until, 20)]  # #211: the crowd in the lobby, Pia at floor 6
+        return [0, *range(12, until, 20)]  # #211: the crowd in the lobby, Jenny at floor 6
 
     def run(until):
         groups = [(t, f"g{k}-{i}", 1, 10) for k, t in enumerate(times(until), start=1) for i in range(1, 9)]
-        return simulate(sorted(groups + [(1, "Pia", 6, 10)], key=lambda row: row[0]), Config(elevators=2, floors=10, capacity=4), "nearest-car")
+        return simulate(sorted(groups + [(1, "Jenny", 6, 10)], key=lambda row: row[0]), Config(elevators=2, floors=10, capacity=4), "nearest-car")
 
     def last_group_waits(result, until):
         last = len(times(until))
         return max(r.wait for who, r in result.passengers.items() if who.startswith(f"g{last}-"))
 
     short, long = run(1000), run(3000)
-    pia = [(e.time, e.kind, e.elevator) for e in short.events if e.passenger == "Pia"]
-    assert pia[:4] == [(1, "assigned", "E1"), (7, "left_behind", "E1"), (7, "assigned", "E2"), (13, "boarded", "E2")]
+    jenny = [(e.time, e.kind, e.elevator) for e in short.events if e.passenger == "Jenny"]
+    assert jenny[:4] == [(1, "assigned", "E1"), (7, "left_behind", "E1"), (7, "assigned", "E2"), (13, "boarded", "E2")]
     assert short.positions[7][1] == 1 and short.positions[6][1] == 1  # E2 still idle at floor 1 when her new call comes
-    first = Counter(e.elevator for e in short.events if e.kind == "assigned" and e.passenger != "Pia"
+    first = Counter(e.elevator for e in short.events if e.kind == "assigned" and e.passenger != "Jenny"
                     and e.time == times(1000)[int(e.passenger[1:].split("-")[0]) - 1])
     waits = (last_group_waits(short, 1000), last_group_waits(long, 3000))
     assert all(r.wait <= waits[0] for r in short.passengers.values())  # the last group waits longest
@@ -424,20 +424,20 @@ def test_the_nearest_car_bullet_in_section_1_3_is_what_its_run_does():
 
 def test_the_no_overbooking_example_in_section_1_3_is_what_the_run_does():
     # Fred, 12 Dec (#126): no overbooking (C12) replaces the multiplier; 1.1 shows one formula line, 1.3 the second group.
-    # Pia calls at 1 after the first group filled both elevators: E1 passes her at 7. At 12 the second group calls at
-    # floor 1: E1 has 3 seats left for it (Pia is assigned from floor 6), E2 has 4, so 3 go to E1 and 5 to E2; E2's 5th is
-    # left behind at floor 1 at 22, and Pia boards E1 at 27 (#211: the lobby building).
+    # Jenny calls at 1 after the first group filled both elevators: E1 passes her at 7. At 12 the second group calls at
+    # floor 1: E1 has 3 seats left for it (Jenny is assigned from floor 6), E2 has 4, so 3 go to E1 and 5 to E2; E2's 5th is
+    # left behind at floor 1 at 22, and Jenny boards E1 at 27 (#211: the lobby building).
     from elevator.simulation import Config, simulate
-    result = simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), "lowest-added-time")
-    pia = [(e.time, e.kind, e.elevator) for e in result.events if e.passenger == "Pia"]
-    assert pia[:4] == [(1, "assigned", "E1"), (7, "left_behind", "E1"), (7, "assigned", "E1"), (27, "boarded", "E1")]
+    result = simulate(jenny_example(), Config(elevators=2, floors=10, capacity=4), "lowest-added-time")
+    jenny = [(e.time, e.kind, e.elevator) for e in result.events if e.passenger == "Jenny"]
+    assert jenny[:4] == [(1, "assigned", "E1"), (7, "left_behind", "E1"), (7, "assigned", "E1"), (27, "boarded", "E1")]
     second = sorted(e.elevator for e in result.events if e.kind == "assigned" and e.time == 12)
     assert second == ["E1"] * 3 + ["E2"] * 5
     behind = [e.passenger for e in result.events if e.kind == "left_behind" and e.passenger.startswith("g2-")]
     assert len(behind) == 1 and [(e.time, e.floor) for e in result.events if e.passenger == behind[0] and e.kind == "left_behind"] == [(22, 1)]
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "```text\nadded time = the new passenger's time + weight × (each other passenger's delay, added up)\n```" in readme
-    # #196: the example shorter, in words: 3 of the second group to E1 beside Pia, 5 to E2, the fifth left behind.
+    # #196: the example shorter, in words: 3 of the second group to E1 beside Jenny, 5 to E2, the fifth left behind.
     assert ("When the next group of 8 calls at time 12, no overbooking sends only 3 of them to E1, so none takes her seat, and 5 "
             "to E2, where the fifth is left behind for a later trip.") in readme
 
@@ -491,11 +491,11 @@ def test_every_rule_the_readme_names_links_to_its_row_with_the_whole_rule_as_hov
         assert [code for code in bare if code in text] == [], f"{page}: a rule named without its link"
 
 
-def pia_example() -> list[tuple[int, str, int, int]]:
-    """examples/pia-passed-over.csv, the README's example in 1.3, as request rows."""
+def jenny_example() -> list[tuple[int, str, int, int]]:
+    """examples/jenny-passed-over.csv, the README's example in 1.3, as request rows."""
     import csv
 
-    with open(ROOT / "examples" / "pia-passed-over.csv", newline="") as file:
+    with open(ROOT / "examples" / "jenny-passed-over.csv", newline="") as file:
         return [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(file)]
 
 
@@ -604,19 +604,19 @@ def test_section_3_shows_what_each_command_really_prints_and_lists_its_real_comm
     assert "the README's seven charts again" in readme_part("## Redraw the README's charts: `charts`", page="docs/commands.md")
 
 
-def test_section_1_3_shows_the_page_itself_when_both_pass_pia_and_when_lowest_added_time_takes_her():
+def test_section_1_3_shows_the_page_itself_when_both_pass_jenny_and_when_lowest_added_time_takes_her():
     # Fred, #124: "Time 4 and time 238", screenshots of the page, not a redrawing. The runs decide the two moments: both
-    # buildings first leave Pia behind at the same step (7), and Lowest Added Time boards her (27, the lobby building, #211).
+    # buildings first leave Jenny behind at the same step (7), and Lowest Added Time boards her (27, the lobby building, #211).
     from elevator.simulation import Config, simulate
 
     # #211: the page shows Lowest Added Time with overbooking allowed beside it; the overbooking one passes her at 27 too.
     from elevator.schedulers import LowestAddedTime
 
-    runs = {name: simulate(pia_example(), Config(elevators=2, floors=10, capacity=4), scheduler)
+    runs = {name: simulate(jenny_example(), Config(elevators=2, floors=10, capacity=4), scheduler)
             for name, scheduler in (("lowest-added-time-overbooking", LowestAddedTime(allow_overbooking=True)),
                                     ("lowest-added-time", LowestAddedTime()))}
-    left_behind = {name: [e.time for e in run.events if e.passenger == "Pia" and e.kind == "left_behind"] for name, run in runs.items()}
-    moments = (left_behind["lowest-added-time-overbooking"][0], runs["lowest-added-time"].passengers["Pia"].boarded)
+    left_behind = {name: [e.time for e in run.events if e.passenger == "Jenny" and e.kind == "left_behind"] for name, run in runs.items()}
+    moments = (left_behind["lowest-added-time-overbooking"][0], runs["lowest-added-time"].passengers["Jenny"].boarded)
     assert moments == (7, 27)
     assert left_behind["lowest-added-time"] == [7] and left_behind["lowest-added-time-overbooking"][1] == 27
     part = readme_part("### 1.3 How Lowest Added Time meets the brief")
@@ -948,7 +948,7 @@ METHOD_PICTURE = (  # Fred, 2026-12-12 (#135): the four steps with one example e
     "push (5.1, 5.2, 5.3, 5.4). For example, capacity is checked after every stop. 3. Compare with simpler schedulers: Lowest "
     "Added Time against Nearest Car and Round Robin, on the same requests (4.1). For example, the same morning, run by all "
     "three. 4. Say what is not checked: the gaps and known limits, written down (5.5). For example, no real building's "
-    "traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Pia's case gave “no "
+    "traffic. A dashed arrow goes from step 4 back to step 1: a gap found becomes a new criterion; Jenny's case gave “no "
     "overbooking” (5.3).")
 
 
@@ -968,7 +968,7 @@ def test_section_5_opens_with_the_four_steps_and_their_picture():
                  "not checked", "5.1 · 5.2 · 5.3", "5.1 · 5.2 · 5.3 · 5.4", "4.1", "5.5", "For example: no elevator",
                  "carries more than its capacity", "For example: capacity is", "checked after every stop",
                  "For example: the same", "morning, run by all three", "For example: no real", "building's traffic",
-                 "A gap found becomes a new criterion: Pia's case gave “no overbooking” (5.3)"]:
+                 "A gap found becomes a new criterion: Jenny's case gave “no overbooking” (5.3)"]:
         assert f">{line}</text>" in picture, line
     # Its look (F15): teal headings, gold subsections, italic examples, three arrows forward and a dashed one back.
     assert len(re.findall(r'fill="#4fd1c5" font-weight="700">\d\. ', picture)) == 4

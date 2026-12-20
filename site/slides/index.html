@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- The interview slides, published at /slides/ (display rules E11, E14): the story settled part by part in #182. Every figure
-     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5, 10 and 14 show
-     the room version (E16) of pages the site publishes beside them: the morning comparison at /room/, Pia's case at /passed-over/,
+     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5, 10 and 15 show
+     the room version (E16) of pages the site publishes beside them: the morning comparison at /room/, Jenny's case at /passed-over/,
      the same morning without and with a sky lobby at /sky-lobby-3/ (.github/workflows/pages.yml); slides 8 and 9 draw the weight
      experiment's charts and README 4.5's here. The backup slides come last, in a deck of their own at /slides/?backup (E17). No picture files.
      Adding, removing or moving a slide renumbers every later one, and other files name slides by number:
@@ -19,6 +19,7 @@
   section.shown { display: flex; }
   h1 { font-size: 3.2em; line-height: 1.1; margin: 0; color: #fff; }
   h2 { font-size: 1.7em; line-height: 1.2; margin: 0; color: #fff; padding-right: 3em; }
+  h2.one-line { font-size: 1.3em; white-space: nowrap; }
   h3 { font-size: 1.05em; margin: 0 0 0.6vh; color: #4fd1c5; }
   p { margin: 0; max-width: 62em; }
   a { color: #4fd1c5; }
@@ -33,9 +34,13 @@
   .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
   button { font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 0.2em 0.8em; cursor: pointer; }
   .frame { flex: 1; position: relative; overflow: hidden; border-radius: 10px; }
-  /* Slides 10 and 14: the animation on the left at full height, so every floor shows; its lines in a column on the right (#211). */
+  /* Slides 10 and 15: the animation on the left at full height, so every floor shows; its lines in a column on the right (#211). */
   .live-side { display: grid; grid-template-columns: 2.4fr 1fr; gap: 2vw; flex: 1; min-height: 0; }
   .live-notes { display: grid; align-content: start; gap: 2vh; } .live-notes .small { display: grid; gap: 0.6vh; }
+  /* Slide 10: one building plays at a time; each comment shows once the animation reaches its step (data-at). */
+  .run { display: grid; gap: 1.4vh; font-size: 1.1em; } .run [data-at]:not(.seen) { visibility: hidden; } .run-title { font-weight: 700; color: #fff; }
+  .overbooking { margin: 0; }
+  .conclusion { display: grid; gap: 2vh; }
   .frame iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #10141c; }
   nav { position: fixed; right: 2vw; bottom: 2vh; display: flex; gap: 0.6em; align-items: center; color: #9aa6b8; font-size: 0.8em; }
   .corner { position: fixed; top: 3vh; right: 2.4vw; width: 2.6em; height: 2.6em; }
@@ -95,8 +100,8 @@
   /* The how-it-works slide (#225): a card per part of a time step, and the way back to the first for the next step; on each, the
      file and the function it is in, inside a frame for the loop's own (#234); under the frame, the files around it. */
   .engine { border: 2px solid #ffffff2e; border-radius: 14px; padding: 1.2vh 1.2vw 1.4vh; display: grid; gap: 1.2vh; }
-  .loop { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 1vh 0.8vw; }
-  .loop .card { padding: 0.7em 1.1em 0.9em; gap: 0.8vh; justify-items: start; } .loop .big { font-size: 1.2em; line-height: 1.35; }
+  .loop { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 1vh 0.8vw; }
+  .loop .card { padding: 0.7em 1.1em 0.6em; gap: 0.5vh; justify-items: start; } .loop .big { font-size: 1.2em; line-height: 1.3; }
   .engine .top { display: flex; justify-content: space-between; align-items: center; width: 100%; } .engine > .top { white-space: nowrap; } .loop .n { color: #4fd1c5; font-size: 1.9em; line-height: 1; }
   .loop .then { align-self: center; font-size: 2em; color: #4fd1c5; }
   .loop .again, .loop .same { border-style: solid; border-width: 0 2px 2px; border-radius: 0 0 14px 14px; }
@@ -104,12 +109,14 @@
   .loop .same { justify-self: start; margin-left: 4%; padding: 0.5vh 1em; font-size: 0.72em; color: #dde3ee; border-style: dashed; border-color: #9aa6b8; }
   a:has(> code) { text-decoration: none; }  /* a file, which opens on GitHub */
   .around { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; } .around p { display: grid; gap: 0.4vh; justify-items: start; }
-  .picks { display: flex; flex-wrap: wrap; gap: 0.6vh 0.4em; } .picks span { background: var(--scheduler); color: #10141c; font-weight: 600; border-radius: 6px; padding: 0.1em 0.7em; }
-  /* The checking slide (#224): a line per must-have, with its mark and what shows it; a nice-to-have's slide number stays on one line. */
-  .nice .muted { white-space: nowrap; }
+  .picks { display: flex; flex-wrap: wrap; gap: 0.4vh 0.4em; } .picks span { background: var(--scheduler); color: #10141c; font-weight: 600; border-radius: 6px; padding: 0 0.6em; }
+  /* The checking slide (#224): a line per must-have, with its mark and what shows it; the brief's three goals boxed apart from its rules. */
   .checks { border-collapse: collapse; font-size: 1.06em; } .checks td, .checks th { padding: 0.35vh 0.8em 0.5vh 0; text-align: left; vertical-align: top; white-space: nowrap; }
   .checks td:first-child { color: #4fd1c5; font-weight: 700; } .checks td.lobby:first-child { color: #e5c07b; } .checks th { color: #fff; }
   .checks .part td:first-child { color: #9aa6b8; font-weight: 400; font-size: 0.85em; padding-top: 1vh; }
+  .goals { border: 2px solid #4fd1c5; border-radius: 10px; background: #1e2737; padding: 0.2em 1.2em 0.5em; }
+  .goals .part td:first-child { color: #4fd1c5; font-weight: 700; font-size: 0.95em; }
+  .goals + .checks { margin-left: calc(1.2em + 2px); } .goals .checks th, .goals + .checks th { width: 16em; } .goals .checks td:first-child, .goals + .checks td:first-child { width: 1em; }
   /* The rules slide: a card per who settled them. */
   .who h3 { color: #fff; display: flex; align-items: center; gap: 0.5em; line-height: 1.25; } .who h3 b { font-size: 2.2em; line-height: 1; color: var(--who); }
   [data-who="Brief"] { --who: #e5c07b; } [data-who="Fred"] { --who: #4fd1c5; } [data-who="Default"] { --who: #9aa6b8; }
@@ -123,6 +130,22 @@
   .trade h3 { color: #fff; } .trade h3 .muted { font-weight: 400; margin-right: 0.3em; }
   /* The backup slide on the optimizer (#228): a row per plan, those no longer possible greyed, the one taken in teal. */
   .diagram.plans { height: 54vh; max-width: 34vw; } .diagram.plans + .side { font-size: min(1em, 2.5vh); gap: 1.6vh; }
+  /* Slide 12, the object model: each record with its main fields and its file, along the arrows a run follows (Fred, 20 Dec). */
+  .om { display: grid; flex: 1; min-height: 0; align-content: center; gap: 0.3vh 0.4vw; font-size: 0.95em;
+        grid-template-columns: 1fr auto 1fr auto 1.1fr auto 1.3fr;
+        grid-template-areas: "req a1 call a2 rule a3 view" ". . . . a4 a7 ." "sum a6 rec a5 state a8 event"; }
+  .om .obj { background: #171d29; border-radius: 10px; padding: 0.55em 0.9em 0.65em; align-self: stretch; }
+  .om .obj.rule, .om .obj.state { border: 2px solid #4fd1c5; }
+  .om h3 { margin: 0; font-size: 1.05em; display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; }
+  .om h3 code { color: #fff; background: none; padding: 0; } .om .file { font-size: 0.62em; font-weight: 400; color: #9aa6b8; }
+  .om .role { margin: 0 0 0.45em; color: #9aa6b8; font-size: 0.8em; }
+  .om dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15em 0.8em; margin: 0; font-size: 0.78em; }
+  .om dt { font-family: ui-monospace, Menlo, monospace; color: #4fd1c5; } .om dd { margin: 0; color: #dde3ee; white-space: nowrap; }
+  .om .method { margin: 0.35em 0 0; font-size: 0.78em; color: #dde3ee; } .om .returns { margin: 0.3em 0 0; font-size: 1.1em; color: #4fd1c5; }
+  .om .derived { margin: 0.45em 0 0; font-size: 0.78em; color: #dde3ee; }
+  .om .arrow { margin: 0; display: grid; justify-items: center; align-self: center; color: #4fd1c5; font-size: 1.7em; line-height: 1; }
+  .om .arrow span { font-size: 0.38em; color: #9aa6b8; max-width: 5.5em; text-align: center; line-height: 1.25; }
+  .om .arrow.down, .om .arrow.up { grid-auto-flow: column; gap: 0.4em; align-items: center; justify-content: center; }
   .plans-table { border-collapse: collapse; font-size: 1.35em; font-variant-numeric: tabular-nums; }
   .plans-table th, .plans-table td { text-align: left; padding: 0.6vh 1.2em 0.6vh 0; white-space: nowrap; } .plans-table th { color: #9aa6b8; font-weight: 400; }
   .plans-table .gone { color: #9aa6b8; } .plans-table .taken { color: #4fd1c5; font-weight: 700; } .plans-table td:last-child { font-size: 0.75em; }
@@ -250,7 +273,7 @@
 </section>
 
 <section>
-  <h2>In the morning rush, the average wait is about half as long as with the 2 simpler algorithms</h2>
+  <h2 class="one-line">In the morning rush, the average wait is about half as long as with the 2 simpler algorithms</h2>
   <div class="key"><span><i style="background: #4fd1c540"></i>average ride</span><span><i style="background: #4fd1c5"></i><i style="background: #e5c07b"></i><i style="background: #9aa6b8"></i>average wait</span><span>per person, over 10 mornings, in time steps</span></div>
   <div class="bars big">
     <span>Lowest Added Time</span>
@@ -261,12 +284,11 @@
     <div class="bar" data-pattern="Morning" data-scheduler="Round Robin"><span class="ride" style="--v: 31.29"></span><span class="wait" style="--v: 55.19">about 55</span></div>
   </div>
   <p class="callout">The time in the elevator is the same: <b>the whole gain is in the wait.</b></p>
-  <p class="callout"><b>Why:</b> Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. Lowest Added Time plays the whole route first.</p>
-  <p class="callout">Same people under all three rules, 150 random rush periods (50 mornings, 50 evenings, 50 lunchtimes): <b>Lowest Added Time was best in all 150</b>, like a coin landing heads 150 times in a row.</p>
+  <p class="callout"><b>Why:</b> Round Robin ignores where the elevators are. Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. Lowest Added Time plays the whole route first.</p>
+  <p class="callout">Same people under all three rules, 150 random rush periods (50 mornings, 50 evenings, 50 lunchtimes): <b>Lowest Added Time was best in all 150</b>.</p>
   <div class="card rush small">
     <p>One rush: 300 people calling at random over 1,800 time steps, in a 60-floor building with 3 elevators of 10.</p>
-    <p>Morning: about 80% start at floor 1, going up. Evening: most go down to floor 1. Lunchtime: out to lunch, then back.</p>
-    <p>In other buildings: the busier the building, the bigger the lead; in a 20-floor building with 4 elevators, Nearest Car ties it in the morning.</p>
+    <p>Morning: about 80% start at floor 1, going up.</p>
   </div>
 </section>
 
@@ -283,63 +305,68 @@
       </div>
     </div>
     <div class="card">
-      <h3><span class="muted">Fairness</span> Longest wait, morning</h3>
+      <h3><span class="muted">Fairness</span> 95th percentile wait, morning</h3>
       <div class="tbars">
-        <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="worst wait" data-scheduler="Lowest Added Time"><span style="--v: 82.2"></span><b>82</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="worst wait" data-scheduler="Nearest Car"><span style="--v: 151.8"></span><b>152</b></div>
-        <span data-scheduler="Round Robin">Round Robin</span><div class="tbar" data-measure="worst wait" data-scheduler="Round Robin"><span style="--v: 125.7"></span><b>126</b> <em>shorter</em></div>
+        <span data-scheduler="Lowest Added Time">Lowest Added Time</span><div class="tbar" data-measure="p95 wait" data-scheduler="Lowest Added Time"><span style="--v: 58.2"></span><b>58</b></div>
+        <span data-scheduler="Nearest Car">Nearest Car</span><div class="tbar" data-measure="p95 wait" data-scheduler="Nearest Car"><span style="--v: 118.7"></span><b>119</b></div>
+        <span data-scheduler="Round Robin">Round Robin</span><div class="tbar" data-measure="p95 wait" data-scheduler="Round Robin"><span style="--v: 111.3"></span><b>111</b> <em>shorter</em></div>
       </div>
     </div>
   </div>
-  <p><b>Median:</b> half the people wait less, half more. Long waits push the average (slide 6) above it: 50 against 36 under Nearest Car.</p>
+  <p><b>Median:</b> half the people wait less, half more.</p>
   <p class="muted">Evening and lunchtime split the same way. Same building and same 10 mornings as slide 6, in time steps.</p>
-  <p class="callout">Under Nearest Car, the median wait is 36 time steps, against 54 under Round Robin; but its longest wait averages 152, against 126. <b>Lowest Added Time is shorter on both.</b></p>
+  <p class="callout">Under Nearest Car, the median wait is 36 time steps, against 54 under Round Robin; but its 95th percentile wait is 119, against 111. <b>Lowest Added Time is shorter on both.</b></p>
 </section>
 
 <section>
-  <h2>A middle weight is best for both: the average and the slowest 1 in 20</h2>
+  <h2>A middle weight is best for both: the average and the 95th percentile</h2>
   <p class="big"><code>Added Time = New Passenger's Time + Weight × Others' Delay</code></p>
   <p class="big">Weight 0 makes both worse in the evening and at lunchtime, and weight 4 or more in every rush; from 0.25 to 2, both stay near their lowest.</p>
   <div class="line-charts" data-x="0,0.25,0.5,1,2,4,8" data-x-label="weight {x}" data-default="1">
     <figure class="line-chart"><figcaption><span class="muted">Efficiency</span> Average total time</figcaption><svg data-measure="average total" data-series='{"Morning": [58.33, 58.18, 58.44, 58.69, 59.14, 62.91, 68.14], "Evening": [64.68, 60.7, 59.8, 61.0, 61.71, 64.5, 69.25], "Lunchtime": [61.99, 59.22, 60.48, 59.84, 60.53, 63.88, 67.58]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "moves less than 2 steps"}, {"kind": "point", "series": "Morning", "x": "8", "text": "morning: 16% slower"}]' viewBox="0 0 600 440" role="img" aria-label="Average total time at each weight, one line per rush"></svg></figure>
-    <figure class="line-chart"><figcaption><span class="muted">Fairness</span> Slowest 1 in 20's wait</figcaption><svg data-measure="p95" data-series='{"Morning": [58.0, 57.3, 57.5, 58.2, 60.1, 71.0, 82.3], "Evening": [89.8, 76.1, 71.2, 73.2, 74.3, 80.2, 85.3], "Lunchtime": [73.9, 64.0, 66.7, 63.3, 65.8, 75.6, 80.5]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "lowest from 0.25 to 2"}]' viewBox="0 0 600 440" role="img" aria-label="Wait of the slowest 1 in 20 at each weight, one line per rush"></svg></figure>
+    <figure class="line-chart"><figcaption><span class="muted">Fairness</span> 95th percentile wait</figcaption><svg data-measure="p95" data-series='{"Morning": [58.0, 57.3, 57.5, 58.2, 60.1, 71.0, 82.3], "Evening": [89.8, 76.1, 71.2, 73.2, 74.3, 80.2, 85.3], "Lunchtime": [73.9, 64.0, 66.7, 63.3, 65.8, 75.6, 80.5]}' data-notes='[{"kind": "band", "from": "0.25", "to": "2", "text": "lowest from 0.25 to 2"}]' viewBox="0 0 600 440" role="img" aria-label="95th percentile wait at each weight, one line per rush"></svg></figure>
   </div>
   <div class="panel-key" id="weight-key"><span class="muted">10 rushes each · weights evenly spaced, not to scale · time steps</span></div>
-  <p class="callout">Weight 1 stays my choice: everyone's time counts the same, and in every rush <b>the slowest 1 in 20 and the average total time both stay within about 2 steps of their lowest</b>.</p>
+  <p class="callout">Weight 1 stays my choice: everyone's time counts the same, and in every rush <b>the 95th percentile wait and the average total time both stay within about 2 steps of their lowest</b>.</p>
 </section>
 
 <section>
   <h2>How many elevators do you need?</h2>
-  <div class="halves trade fill">
-    <div class="card">
-      <h3><span class="muted">Fewer or more elevators,</span> the same 300 people</h3>
-      <p class="muted">Average total time, morning</p>
-      <div class="tbars" style="--max: 90">
-        <span data-scheduler="Lowest Added Time">Lowest Added Time, 3 elevators</span><div class="tbar" data-elevators="3" data-scheduler="Lowest Added Time"><span style="--v: 58.69"></span><b>59</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car, 6 elevators</span><div class="tbar" data-elevators="6" data-scheduler="Nearest Car"><span style="--v: 60.56"></span><b>61</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car, 5 elevators</span><div class="tbar" data-elevators="5" data-scheduler="Nearest Car"><span style="--v: 66.11"></span><b>66</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car, 4 elevators</span><div class="tbar" data-elevators="4" data-scheduler="Nearest Car"><span style="--v: 73.76"></span><b>74</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car, 3 elevators</span><div class="tbar" data-elevators="3" data-scheduler="Nearest Car"><span style="--v: 82.02"></span><b>82</b></div>
-      </div>
-    </div>
-    <figure class="line-chart"><figcaption><span class="muted">More people,</span> the same 3 elevators</figcaption><p class="muted">Slowest 1 in 20's wait, morning, with 100 to 600 people</p><svg data-measure="p95" data-x="100,200,300,400,500,600" data-x-label="{x} people" data-series='{"Lowest Added Time": [52.4, 53.6, 58.2, 75.7, 92.8, 230.3], "Nearest Car": [87.2, 112.2, 118.7, 163.1, 330.2, 655.7], "Round Robin": [86.7, 104.4, 111.3, 116.1, 131.2, 278.5]}' data-notes='[{"kind": "point", "series": "Nearest Car", "x": "500", "text": "Nearest Car breaks at 500"}]' viewBox="0 0 600 440" role="img" aria-label="Wait of the slowest 1 in 20 with 100 to 600 people, one line per scheduler"></svg>
-      <p class="panel-key small"><span data-scheduler="Lowest Added Time">Lowest Added Time</span> <span data-scheduler="Nearest Car">Nearest Car</span> <span data-scheduler="Round Robin">Round Robin</span></p></figure>
+  <p class="big">Left: the same 300 people with 2 to 6 elevators. Right: the same 3 elevators with 100 to 600 people. Results are averages for 10 morning runs for each algo.</p>
+  <div class="line-charts">
+    <figure class="line-chart"><figcaption>Average total time, by number of elevators</figcaption><svg data-measure="average total" data-x="2,3,4,5,6" data-x-label="{x} elevators" data-series='{"Lowest Added Time": [78.52, 58.69, 54.6, 53.4, 52.6], "Nearest Car": [107.03, 82.02, 73.76, 66.11, 60.56], "Round Robin": [97.71, 86.48, 82.86, 78.85, 75.22]}' data-notes='[{"kind": "point", "series": "Lowest Added Time", "x": "3", "text": "3 elevators: 59"}, {"kind": "point", "series": "Nearest Car", "x": "6", "text": "6 elevators: 61"}]' viewBox="0 0 600 440" role="img" aria-label="Average total time with 2 to 6 elevators, one line per scheduler"></svg></figure>
+    <figure class="line-chart"><figcaption>95th percentile wait, by number of people</figcaption><svg data-measure="p95" data-x="100,200,300,400,500,600" data-x-label="{x} people" data-series='{"Lowest Added Time": [52.4, 53.6, 58.2, 75.7, 92.8, 230.3], "Nearest Car": [87.2, 112.2, 118.7, 163.1, 330.2, 655.7], "Round Robin": [86.7, 104.4, 111.3, 116.1, 131.2, 278.5]}' data-notes='[{"kind": "point", "series": "Nearest Car", "x": "500", "text": "Nearest Car breaks at 500"}]' viewBox="0 0 600 440" role="img" aria-label="95th percentile wait with 100 to 600 people, one line per scheduler"></svg></figure>
   </div>
-  <p><b>Breaks:</b> the slowest 1 in 20 waits more than twice as long as with 100 people. In the morning, Nearest Car breaks at 500 people, Lowest Added Time and Round Robin at 600. <span class="muted">10 mornings each, in time steps; more people over the same 1,800 time steps.</span></p>
+  <p class="panel-key small"><span data-scheduler="Lowest Added Time">Lowest Added Time</span> <span data-scheduler="Nearest Car">Nearest Car</span> <span data-scheduler="Round Robin">Round Robin</span></p>
   <p class="callout">In the morning, 3 elevators with Lowest Added Time beat 6 with Nearest Car on the average total time: <b>59 against 61.</b></p>
 </section>
 
 <section>
   <h2>A rule from the brief: nobody waits forever</h2>
-  <p class="key">A crowd of 8 calls at floor 1 about every 20 steps; Pia calls at floor 6, going up. 2 elevators of 4 people.</p>
+  <p class="key">A crowd of 8 calls at floor 1 about every 20 steps; Jenny calls at floor 6, going up. 2 elevators of 4 people.</p>
+  <p class="overbooking"><b class="accent">Overbooking:</b> an elevator is promised to more people than it can hold, like seats on a plane. Jenny is given a place in E1; people calling from floor 1 are given E1 too, and fill it before it reaches her.</p>
   <div class="live-side">
-    <div class="frame"><iframe data-src="../passed-over/?room&amp;follow=Pia&amp;pace=2&amp;t=0" title="Lowest Added Time with overbooking allowed and with no overbooking, with Pia's crowd"></iframe></div>
+    <div class="frame"><iframe data-src="../passed-over/?room&amp;follow=Jenny&amp;pace=2&amp;t=0" title="Lowest Added Time with overbooking allowed and with no overbooking, with Jenny's crowd"></iframe></div>
     <div class="live-notes">
-      <p class="big">With overbooking allowed, her elevator fills up at floor 1 on every trip and passes her. <b class="accent">With no overbooking, she boards after 26 steps.</b></p>
-      <div class="small">
-        <p><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would.</p>
-        <p class="muted">In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, someone waits longer and longer under Round Robin in 18, under Nearest Car in 2, under Lowest Added Time in none.</p>
-        <p class="muted">(With a single elevator no rule can help her.)</p>
+      <div class="run" data-step="1" data-to="1" data-building="0" data-until="50">
+        <p class="run-title">Left: overbooking allowed</p>
+        <p data-at="1">Step 1: Jenny calls at floor 6 and is given E1.</p>
+        <p data-at="7">Step 7: E1 reaches her floor full of people from floor 1. She is left behind and given E1 again.</p>
+        <p data-at="27">Step 27: the next crowd filled E1 first. Left behind again.</p>
+        <p data-at="47">Step 47: and again, every 20 steps until the crowd stops: <b>she waits 1,015 steps.</b></p>
+      </div>
+      <div class="run" data-step="2" data-to="2" data-building="1" data-until="33">
+        <p class="run-title">Right: no overbooking</p>
+        <p data-at="7">Step 7: E1 reaches her floor full, as before. She is left behind and given E1 again.</p>
+        <p data-at="12">Step 12: the next crowd calls. E1 takes only 3 of them: its 4th place is kept for Jenny.</p>
+        <p data-at="27"><b class="accent">Step 27: Jenny boards E1, after 26 steps.</b></p>
+      </div>
+      <div class="conclusion" data-step="3">
+        <p class="big">With overbooking allowed, her elevator fills up at floor 1 on every trip and passes her. <b class="accent">With no overbooking, she boards after 26 steps.</b></p>
+        <div class="small">
+          <p><b class="accent">No overbooking:</b> nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would.</p>
+          <p class="muted">(With a single elevator no rule can help her.)</p>
+        </div>
       </div>
     </div>
   </div>
@@ -353,7 +380,7 @@
       <div class="card">
         <div class="top"><b class="n">1</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/schedulers.py" target="_blank"><code>schedulers.py</code></a></div><p class="big">Each new call is given an elevator at once.</p>
         <code class="small">assign(call, elevators, now)</code>
-        <p class="muted small">By one of three rules, seeing only the calls made so far:</p>
+        <p class="muted small">In: the new call, what each elevator is doing, the time. Out: the elevator chosen, by one of three rules, seeing only the calls made so far:</p>
         <div class="picks small"><span data-scheduler="Lowest Added Time">Lowest Added Time</span><span data-scheduler="Nearest Car">Nearest Car</span><span data-scheduler="Round Robin">Round Robin</span></div>
       </div>
       <span class="then" aria-hidden="true">→</span>
@@ -382,32 +409,58 @@
   </div>
   <p class="callout"><b>The scheduler, the rule that picks the elevator, is a separate piece:</b> swap it, and the rest stays the same.</p>
 </section>
+
+<section>
+  <h2>The object model: what the engine passes around</h2>
+  <p class="callout">A call comes in, the rule picks an elevator, each time step moves it, and what happens adds up to the results.<br><span class="muted small"><code>simulate()</code> in simulation.py runs this loop. The values are Jenny's.</span></p>
+  <div class="om">
+    <div class="obj" style="grid-area: req"><h3><code>Request</code><span class="file">model.py</span></h3><p class="role">one row of input</p>
+      <dl><dt>time</dt><dd>1</dd><dt>passenger</dt><dd>Jenny</dd><dt>origin</dt><dd>6</dd><dt>destination</dt><dd>10</dd></dl></div>
+    <p class="arrow" style="grid-area: a1">→<span>becomes</span></p>
+    <div class="obj" style="grid-area: call"><h3><code>Call</code><span class="file">model.py</span></h3><p class="role">someone waiting</p>
+      <dl><dt>passenger</dt><dd>Jenny</dd><dt>origin</dt><dd>6</dd><dt>destination</dt><dd>10</dd><dt>time</dt><dd>1, first call</dd></dl></div>
+    <p class="arrow" style="grid-area: a2">→<span>given to</span></p>
+    <div class="obj rule" style="grid-area: rule"><h3><code>Scheduler</code><span class="file">schedulers.py</span></h3><p class="role">the rule that picks</p>
+      <p class="method"><code>assign(call, elevators, now)</code></p><p class="returns">→ <b>E1</b></p></div>
+    <p class="arrow" style="grid-area: a3">←<span>given to</span></p>
+    <div class="obj" style="grid-area: view"><h3><code>ElevatorView</code><span class="file">model.py</span></h3><p class="role">an elevator, as the rule may see it</p>
+      <dl><dt>floor</dt><dd>1</dd><dt>direction</dt><dd>up</dd><dt>onboard_destinations</dt><dd>10, 10, 10, 10</dd><dt>waiting_calls</dt><dd>none</dd></dl></div>
+    <p class="arrow down" style="grid-area: a4">↓<span>Jenny joins E1's waiting</span></p>
+    <p class="arrow up" style="grid-area: a7">↗<span>copied, read-only</span></p>
+    <div class="obj state" style="grid-area: state"><h3><code>ElevatorState</code><span class="file">sweep.py</span></h3><p class="role">the elevator itself</p>
+      <dl><dt>floor</dt><dd>1</dd><dt>direction</dt><dd>up</dd><dt>onboard</dt><dd>4 people, to 10</dd><dt>waiting</dt><dd>Jenny</dd></dl>
+      <p class="method"><code>step()</code> each time step: one floor, a stop, or stay</p></div>
+    <p class="arrow" style="grid-area: a8">→<span>logs</span></p>
+    <div class="obj" style="grid-area: event"><h3><code>Event</code><span class="file">model.py</span></h3><p class="role">one thing that happened</p>
+      <dl><dt>time</dt><dd>27</dd><dt>passenger</dt><dd>Jenny</dd><dt>kind</dt><dd>boarded</dd><dt>elevator</dt><dd>E1</dd></dl></div>
+    <p class="arrow" style="grid-area: a5">←<span>fills in</span></p>
+    <div class="obj" style="grid-area: rec"><h3><code>PassengerRecord</code><span class="file">model.py</span></h3><p class="role">one person's trip</p>
+      <dl><dt>first_call</dt><dd>1</dd><dt>boarded</dt><dd>27</dd><dt>arrived</dt><dd>32</dd><dt>times_left_behind</dt><dd>1</dd></dl>
+      <p class="derived">wait 27 − 1 = 26<br>total 32 − 1 = 31</p></div>
+    <p class="arrow" style="grid-area: a6">←<span>averaged into</span></p>
+    <div class="obj" style="grid-area: sum"><h3><code>Summary</code><span class="file">model.py</span></h3><p class="role">the results, for everyone</p>
+      <dl><dt>wait</dt><dd>min, max, average</dd><dt>total</dt><dd>min, max, average</dd></dl></div>
+  </div>
+</section>
 <section>
   <h2>Making sure I solved the brief's problem</h2>
-  <div class="uneven" style="--cols: 2.5fr 1fr">
-    <div class="card">
-      <h3>Must have: 12 of 13 done, <span class="lobby">1 partly</span></h3>
+  <div class="card">
+    <h3>Must have: 12 of 13 done, <span class="lobby">1 partly</span></h3>
+    <div class="goals">
       <table class="checks">
         <tr class="part"><td colspan="3">The brief's three goals, with Lowest Added Time</td></tr>
-        <tr><td class="lobby">~</td><th>Serve everyone eventually</th><td>always, once calls stop; if they never stop,<br>in every test with 2+ elevators, not proven</td></tr>
-        <tr><td>✓</td><th>Keep wait + travel time low</th><td>lowest average in all 150 rushes (slide 6)</td></tr>
-        <tr><td>✓</td><th>Respect capacity and direction</th><td>no elevator too full, no ride the wrong way</td></tr>
-        <tr class="part"><td colspan="3">The brief's rules for the simulation</td></tr>
-        <tr><td>✓</td><th>Assign an elevator at once</th><td>in the same time step as the call</td></tr>
-        <tr><td>✓</td><th>Never look ahead</th><td>the scheduler sees only calls already made</td></tr>
-        <tr><td>✓</td><th>Go one time step at a time</th><td>an elevator moves one floor at most</td></tr>
-        <tr><td>✓</td><th>Report min, max and average</th><td>of the wait and total (wait + travel) times</td></tr>
+        <tr><td class="lobby">~</td><th>Serve everyone eventually</th><td>Once calls stop: always.<br>While calls keep coming: yes in every test with 2+ elevators, but not proven for every building.</td></tr>
+        <tr><td>✓</td><th>Keep wait + travel time low</th><td>Lowest average in all 150 rushes (slide 6)</td></tr>
+        <tr><td>✓</td><th>Respect capacity and direction</th><td>No elevator too full, no ride the wrong way</td></tr>
       </table>
     </div>
-    <div class="card nice">
-      <h3>Nice to have, and built</h3>
-      <ul>
-        <li>Two simpler schedulers: Nearest Car and Round Robin <span class="muted">(slide 5)</span></li>
-        <li>Express elevators <span class="muted">(slide 14)</span></li>
-        <li>Fairness against efficiency <span class="muted">(slides 7 and 8)</span></li>
-        <li>Live animations and charts</li>
-      </ul>
-    </div>
+    <table class="checks">
+      <tr class="part"><td colspan="3">The brief's rules for the simulation</td></tr>
+      <tr><td>✓</td><th>Assign an elevator at once</th><td>In the same time step as the call</td></tr>
+      <tr><td>✓</td><th>Never look ahead</th><td>The scheduler sees only calls already made</td></tr>
+      <tr><td>✓</td><th>Go one time step at a time</th><td>An elevator moves one floor at most</td></tr>
+      <tr><td>✓</td><th>Report min, max and average</th><td>Of the wait and total (wait + travel) times</td></tr>
+    </table>
   </div>
   <p><b>How it's checked:</b> wait + travel time by comparing schedulers; the other rows by tests, mostly on 150 small random buildings, at every code change. Do the tests catch mistakes? I broke the code on purpose so a full elevator let one more person on, and the tests failed, as they should.</p>
 </section>
@@ -463,7 +516,7 @@
   <div class="uneven" style="--cols: 1fr 1.7fr; font-size: 1.2em; text-wrap: pretty">
     <div class="card"><h3>What the model leaves out</h3><ul>
       <li>Elevators speeding up and slowing down</li>
-      <li>People who give up or take the stairs</li>
+      <li>Boarding time: ten people get on as fast as one</li>
       <li>Breakdowns</li>
       <li>Sudden groups: a train arrives and 40 people call at once (our rushes spread the calls out)</li>
       <li>Real traffic: every person in the runs is made up by the program</li>
@@ -473,6 +526,7 @@
       <li><b>Keep them spread out:</b> elevators bunch up like buses on a route, leaving long gaps.</li>
       <li><b>Bands of floors:</b> each elevator serves one band and floor 1. It's the brief's zone-based idea.</li>
       <li><b>Rush mode:</b> in a rush, empty elevators go straight back to floor 1.</li>
+      <li><b>Call history:</b> send empty elevators to the floors most likely to call next, judged from the last few minutes' calls. A trial cut the average total time by about 5 steps.</li>
     </ul></div>
   </div>
 </section>
@@ -539,13 +593,15 @@ function show(n, s = 0) {
   current = Math.min(slides.length - 1, Math.max(0, n));
   step = Math.min(stepsOf(current), Math.max(0, s));
   slides.forEach((slide, i) => slide.classList.toggle("shown", i === current));
-  for (const part of slides[current].querySelectorAll("[data-step]")) part.classList.toggle("on", Number(part.dataset.step) <= step);
+  for (const part of slides[current].querySelectorAll("[data-step]"))  // data-to: shown only up to that step
+    part.classList.toggle("on", Number(part.dataset.step) <= step && step <= Number(part.dataset.to ?? Infinity));
   const diagram = slides[current].querySelector("#diagram");
   clearInterval(timer);
   if (diagram) { diagram.setAttribute("class", `diagram ${DIAGRAM[step]}`); play(TRIES[DIAGRAM[step]]); }
   const frame = [...slides[current].querySelectorAll("iframe:not([src])")]  // the room version (E16), loaded once it shows:
     .find(f => !f.closest("[data-step]") || f.closest("[data-step]").classList.contains("on"));  // loaded hidden, it has no height
   if (frame) frame.src = frame.dataset.src;
+  runLive(slides[current]);
   document.body.classList.toggle("first", current === 0 && !BACKUP);
   document.getElementById("count").textContent = `${current + 1} / ${slides.length}`;
   history.replaceState(null, "", `#${current + 1}${step ? "." + step : ""}`);
@@ -649,6 +705,39 @@ function press(key) {
 }
 addEventListener("keydown", e => { if (["ArrowRight", "PageDown", " ", "ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); press(e.key); } });
 addEventListener("message", e => { if (e.data && typeof e.data.slideKey === "string") press(e.data.slideKey); });  // keys pressed in the animation
+
+// Slide 10: the animation page plays one of its buildings at a time. At a step with a run (data-building), the other building is
+// hidden, time goes back to 0 and the page plays; each comment shows once the page's time reaches its data-at, and the page
+// pauses at data-until. The page is on the same site, so the slide works its own controls: the slider and the play button.
+let watch;
+function runLive(slide) {
+  clearInterval(watch);
+  const iframe = slide.querySelector(".live-side iframe[src]");
+  if (!iframe || !slide.querySelector(".run")) return;  // only slide 10 plays its buildings one at a time; slide 15 plays both
+  const run = slide.querySelector(".run.on");
+  slide.querySelectorAll(".run").forEach(r => { r.started = false; });  // each visit to a step plays its run from the start
+  watch = setInterval(() => {
+    const page = iframe.contentDocument, slider = page && page.getElementById("slider"), button = page && page.getElementById("play");
+    const buildings = page ? [...page.querySelectorAll(".building")] : [];
+    if (!slider || !button || buildings.length < 2) return;  // not loaded yet
+    page.getElementById("room-chart").style.visibility = "hidden";  // it draws both buildings' waits: it would tell the second run's end
+    const playing = () => button.textContent.startsWith("⏸");
+    if (!run) {  // before the runs: the first run's building only, ready at 0 (Fred, 20 Dec); after them: as the last run left it
+      if (step === 0) { buildings.forEach((b, i) => b.style.visibility = i === 0 ? "" : "hidden"); if (playing()) button.onclick(); slider.value = 0; slider.dispatchEvent(new Event("input")); }
+      clearInterval(watch); return;
+    }
+    if (!run.started) {
+      buildings.forEach((b, i) => b.style.visibility = i === Number(run.dataset.building) ? "" : "hidden");
+      slider.value = 0; slider.dispatchEvent(new Event("input"));
+      run.querySelectorAll("[data-at]").forEach(p => p.classList.remove("seen"));
+      if (!playing()) button.onclick();
+      run.started = true;
+    }
+    const time = Number(slider.value);
+    run.querySelectorAll("[data-at]").forEach(p => p.classList.toggle("seen", Number(p.dataset.at) <= time));
+    if (time >= Number(run.dataset.until)) { if (playing()) button.onclick(); run.started = false; clearInterval(watch); }
+  }, 100);
+}
 
 document.querySelectorAll(".line-chart svg").forEach(drawLineChart);
 drawWeightKey(document.getElementById("weight-key"));

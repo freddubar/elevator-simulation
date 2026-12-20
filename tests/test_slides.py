@@ -1,17 +1,18 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about": the
 results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars 4.5's graphs (the median
-wait) and README 4.1 (the average and worst waits), slide 8's two charts draw the figures of README 4.3's chart with notes
-resting on its sentences, slide 9's bars and chart README 4.5's two graphs and its breaking point rule, slide 10's lines README
+and 95th percentile waits) and README 4.1 (the average wait), slide 8's two charts draw the figures of README 4.3's chart with notes
+resting on its sentences, slide 9's two charts README 4.5's two graphs and its breaking point rule, slide 10's lines README
 1.3, slide 11's time step README 1 and the simulation itself, the files and functions it names the code (README 3.5), slide
-12's must-haves and nice-to-haves README 8, its goals README 1.3 and 4.1 and how they are checked README 5 and docs/checks.md
-5.1, slide 13's rules and their examples the rules file, the sky lobby line 4.4, slide 15 README
-2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 10 and 14 show
+12's records the code and Jenny's run, slide 13's must-haves README 8, its goals README 1.3 and 4.1 and how they are checked README 5 and docs/checks.md
+5.1, slide 14's rules and their examples the rules file, the sky lobby line 4.4, slide 16 README
+2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 10 and 15 show
 the room version (E16) of pages the site publishes (the morning
-comparison at /room/, Pia's case at /passed-over/, the same morning without and with a sky lobby at /sky-lobby-3/). No line
+comparison at /room/, Jenny's case at /passed-over/, the same morning without and with a sky lobby at /sky-lobby-3/). No line
 runs across a diagram or chart (#201)."""
 
 import ast
+import csv
 import json
 import re
 from collections import Counter
@@ -27,6 +28,7 @@ SLIDES = ROOT / "site" / "slides" / "index.html"
 WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 4.3)
 
 HOW = "How the simulation works: one step at a time"
+MODEL = "The object model: what the engine passes around"
 CHECKED = "Making sure I solved the brief's problem"
 RULES = "50 written rules: what the brief requires, and what it leaves open"
 RESULTS = "In the morning rush, the average wait is about half as long as with the 2 simpler algorithms"
@@ -47,11 +49,12 @@ STORY = [
     # 3. Does it work?
     RESULTS,
     TRADE_OFF,  # #214: the brief's fairness against efficiency, between the two simpler rules
-    "A middle weight is best for both: the average and the slowest 1 in 20",  # #189: the weight experiment as charts
+    "A middle weight is best for both: the average and the 95th percentile",  # #189: the weight experiment as charts
     ELEVATORS,  # #241: README 4.5 in the main deck after all, for a 25-minute talk (it went to backup in #182)
     "A rule from the brief: nobody waits forever",
     # 4. How I went about it
     HOW,  # #225: the README explained it and no slide did
+    MODEL,  # Fred, 20 Dec: "a slide where we explain the object model", then "should probably be added to the presentation"
     CHECKED, RULES,  # #222: the checks first ("maybe with 11 coming first"), and no workflow slide
     # 5. Limits and next steps
     "A bonus, tried in one layout: the sky lobby", "What I'd try next", "Questions?",
@@ -68,12 +71,12 @@ def plain(markup: str) -> str:
 
 def slide(title: str) -> str:
     """The text of the slide with this title, as the room reads it."""
-    return plain(re.search(rf"<h[12]>{re.escape(title)}</h[12]>(.*?)</section>", html(), re.S).group(1))
+    return plain(re.search(rf"<h[12][^>]*>{re.escape(title)}</h[12]>(.*?)</section>", html(), re.S).group(1))
 
 
 def test_the_slides_tell_the_story_in_its_five_parts_in_order():
     sections = re.findall(r"<section([^>]*)>(.*?)</section>", html(), re.S)
-    titles = [("backup" in kind, re.search(r"<h[12]>([^<]*)</h[12]>", s).group(1)) for kind, s in sections]
+    titles = [("backup" in kind, re.search(r"<h[12][^>]*>([^<]*)</h[12]>", s).group(1)) for kind, s in sections]
     assert titles == [(False, title) for title in STORY] + [(True, title) for title in BACKUP]  # E17: the backup slides come after
     assert not any("backup" in s for kind, s in sections if "backup" not in kind)  # and no link of the story leads to them
     # Fred, 15 Dec (#187): "dont call my algo mine. Call it Lowest Added Time".
@@ -94,17 +97,19 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     assert 0.4 < mine / nearest < 0.6  # "about half as long"
     shown = slide(RESULTS)
     assert "average ride average wait per person, over 10 mornings, in time steps Lowest Added Time about 27" in shown  # the key names the measure (#232)
-    assert "Lowest Added Time was best in all 150, like a coin landing heads 150 times in a row" in shown
+    assert "Lowest Added Time was best in all 150." in shown
     assert ("beats Nearest Car and Round Robin in all 150 runs, each on the same passengers: if they were equally good, that would "
             "be like a coin landing heads 150 times in a row") in readme_part("### 4.1 The three schedulers compared")
     # #225: why it wins, between the gain and the 150 runs: README 4.1's reason, and rule C1's. The reason first written was the
     # stops an elevator still has to make; runs showed the floors it still has to travel explain more of the lead.
-    why = ("Why: Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. "
+    # Fred, 20 Dec: Round Robin's reason first, from README 4.1 ("Round Robin ignores where the elevators are").
+    why = ("Why: Round Robin ignores where the elevators are. Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. "
            "Lowest Added Time plays the whole route first.")
     assert shown.index("the whole gain is in the wait.") < shown.index(why) < shown.index("Same people under all three rules")
     reasons = readme_part("### 4.1 The three schedulers compared")
     assert "Nearest Car looks only at how close an elevator is, not at how far it still has to travel before it can pick the passenger up" in reasons
     assert "**Most of the lead comes from the replay.**" in reasons
+    assert "Round Robin ignores where the elevators are" in reasons
     # For example: E2 is at floor 6 on its way up to 50, E1 at floor 20 coming down to 1, and you call at floor 1.
     calls, waits = [(0, "down", 40, 1), (54, "up", 1, 50), (60, "you", 1, 30)], {}
     for scheduler in ("nearest-car", "lowest-added-time"):
@@ -119,18 +124,17 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     assert "One rush: 300 people calling at random over 1,800 time steps, in a 60-floor building with 3 elevators of 10." in shown
     assert "morning (about 80% of trips start at floor 1 going up)" in (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
     assert "Morning: about 80% start at floor 1, going up." in shown
-    assert "the busier the building, the bigger the lead" in results.lower() and "in a 20-floor building with 4 elevators, Nearest Car ties it in morning traffic" in results
-    assert ("In other buildings: the busier the building, the bigger the lead; in a 20-floor building with 4 elevators, Nearest Car "
-            "ties it in the morning.") in shown
 
 
-def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_for_each_rule():
+def test_the_trade_off_slide_shows_the_readmes_morning_median_and_95th_percentile_wait_for_each_rule():
     # Fred, 16 Dec (#214): "Or even illustrate it with some data? It would be useful as it is explicitly mentioned in the
     # brief". He chose a slide of its own after the results, two measures per rule, and "A: bars, morning", as #182's "One
     # rush, clear number". #221: "this conlcusion doesnt tie to the numbers in the bar chart above. Also the bar chart
     # doesn't really show much difference in efficiency" between the two simpler rules: the median and the worst wait.
     table, median = section_4_1_table(), wait_by_load("Morning", "P50")
-    stated = {"median": lambda name: median[name], "worst wait": lambda name: table["Morning", name]["Worst wait"]}
+    # Fred, 20 Dec: "use 95th percentile on slide 7 too", as slide 8 does; README 4.5's graph, like the median.
+    p95 = wait_by_load("Morning", "P95")
+    stated = {"median": lambda name: median[name], "p95 wait": lambda name: p95[name]}
     # Each bar and its name in the scheduler's colour (E16), the one map the results slide uses too.
     bars = re.findall(r'<span data-scheduler="([\w ]+)">\1</span><div class="tbar" data-measure="([^"]+)" data-scheduler="\1">'
                       r'<span style="--v: ([\d.]+)"></span><b>(\d+)</b>( <em>shorter</em>)?</div>', html())
@@ -141,10 +145,10 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_f
     for name, measure, value, rounded, shorter in bars:
         assert value == stated[measure](name) and int(rounded) == round(float(value)), (measure, name)
         assert float(value) < int(scale.group(1)), (measure, name)  # every bar inside its panel
-    # "shorter" marks the simpler rule that wins each measure: Nearest Car the median, Round Robin the longest wait.
-    assert [(measure, name) for name, measure, *_, shorter in bars if shorter] == [("median", "Nearest Car"), ("worst wait", "Round Robin")]
+    # "shorter" marks the simpler rule that wins each measure: Nearest Car the median, Round Robin the 95th percentile wait.
+    assert [(measure, name) for name, measure, *_, shorter in bars if shorter] == [("median", "Nearest Car"), ("p95 wait", "Round Robin")]
     shown = slide(TRADE_OFF)
-    assert "Efficiency Median wait, morning" in shown and "Fairness Longest wait, morning" in shown
+    assert "Efficiency Median wait, morning" in shown and "Fairness 95th percentile wait, morning" in shown
     results, section = readme_part("## 4. Results"), readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
     assert "The worst wait is each run's longest wait" in results and "the median wait is the wait of the passenger in the middle: half wait less, half more" in results
     # The brief's two words, as README 4.3 puts them.
@@ -153,15 +157,21 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_f
     # The conclusion quotes the bars themselves, and nothing else (#221): the whole last line. Above it, why slide 6's waits are
     # longer (#232, Fred: "I would imagine efficiency in the second slide would be the same numbers as in the first slide").
     bar = {(measure, name): rounded for name, measure, _, rounded, _ in bars}
-    average = round(float(table["Morning", "Nearest Car"]["Avg wait"]))
-    assert "Nearest Car's slowest passengers pull its average up" in section and "the same 10 random runs for each pattern" in results
+    # Fred, 20 Dec: the line on why the median is below slide 6's average left the slide.
+    assert "the same 10 random runs for each pattern" in results
     assert shown.strip().endswith(
-            f"Median: half the people wait less, half more. Long waits push the average (slide 6) above it: "
-            f"{average} against {bar['median', 'Nearest Car']} under Nearest Car. "
+            f"Median: half the people wait less, half more. "
             f"Evening and lunchtime split the same way. Same building and same 10 mornings as slide 6, in time steps. "
             f"Under Nearest Car, the median wait is {bar['median', 'Nearest Car']} time steps, against "
-            f"{bar['median', 'Round Robin']} under Round Robin; but its longest wait averages {bar['worst wait', 'Nearest Car']}, against "
-            f"{bar['worst wait', 'Round Robin']}. Lowest Added Time is shorter on both.")
+            f"{bar['median', 'Round Robin']} under Round Robin; but its 95th percentile wait is {bar['p95 wait', 'Nearest Car']}, against "
+            f"{bar['p95 wait', 'Round Robin']}. Lowest Added Time is shorter on both.")
+    # "Evening and lunchtime split the same way": in every rush, Nearest Car the shorter median, Round Robin the shorter 95th
+    # percentile, Lowest Added Time the shortest of all on both.
+    for pattern in ("Morning", "Evening", "Lunchtime"):
+        for measure in ("P50", "P95"):
+            waits = {name: float(wait) for name, wait in wait_by_load(pattern, measure).items()}
+            assert min(waits, key=waits.get) == "Lowest Added Time", (pattern, measure)
+            assert (waits["Nearest Car"] < waits["Round Robin"]) == (measure == "P50"), (pattern, measure)
     # Checked in every pattern by test_readme's test of this sentence.
     assert "In every pattern, Nearest Car has the shorter median wait and Round Robin the shorter worst wait" in section
 
@@ -171,14 +181,21 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
     section = readme_part("### 4.5 Elevators needed and the breaking point")
     needed = (ROOT / "docs" / "figures" / "elevators-needed.svg").read_text(encoding="utf-8")
     load = (ROOT / "docs" / "figures" / "breaking-point.svg").read_text(encoding="utf-8")
-    # Left: the average total time of 3 elevators under Lowest Added Time against 6 to 3 under Nearest Car, from README 4.5's graph.
-    bars = re.findall(r'<span data-scheduler="([\w ]+)">\1, (\d) elevators</span><div class="tbar" data-elevators="\2" data-scheduler="\1">'
-                      r'<span style="--v: ([\d.]+)"></span><b>(\d+)</b></div>', html())
-    assert [(name, n) for name, n, *_ in bars] == [("Lowest Added Time", "3")] + [("Nearest Car", n) for n in "6543"]
-    for name, n, value, rounded in bars:
-        assert f"<title>{name}, {n} elevators: average total {value}</title>" in needed and int(rounded) == round(float(value)), (name, n)
-        assert float(value) < 90 and '<div class="tbars" style="--max: 90">' in html()  # every bar inside its panel
-    # Right: the slowest 1 in 20's wait with 3 elevators as people grow, each line from README 4.5's breaking point graph.
+    # Left: the average total time with 2 to 6 elevators, a line per scheduler, from README 4.5's graph (Fred, 20 Dec: "Wouldnt it be
+    # better to have a graph for the average total time too (instead of bars)? It would keep things consistent"). 1 elevator is left
+    # out: Lowest Added Time's 584 would flatten every other line.
+    counts, totals, marked = re.search(r'<svg data-measure="average total" data-x="([\d,]+)" data-x-label="\{x\} elevators" '
+                                       r'data-series=\'([^\']+)\' data-notes=\'([^\']+)\'', html()).groups()
+    counts, totals, marked = counts.split(","), json.loads(totals), json.loads(marked)
+    assert counts == ["2", "3", "4", "5", "6"] and list(totals) == ["Lowest Added Time", "Nearest Car", "Round Robin"]
+    for name, figures in totals.items():
+        assert [f"{v:.2f}" for v in figures] == [re.search(rf"<title>{name}, {n} elevators: average total ([\d.]+)</title>", needed).group(1)
+                                                for n in counts], name
+    assert float(re.search(r"<title>Lowest Added Time, 1 elevator: average total ([\d.]+)</title>", needed).group(1)) > 500
+    # The two points the last line compares, circled.
+    assert marked == [{"kind": "point", "series": "Lowest Added Time", "x": "3", "text": f"3 elevators: {round(totals['Lowest Added Time'][1])}"},
+                      {"kind": "point", "series": "Nearest Car", "x": "6", "text": f"6 elevators: {round(totals['Nearest Car'][4])}"}]
+    # Right: the 95th percentile wait with 3 elevators as people grow, each line from README 4.5's breaking point graph.
     loads, series, notes = re.search(r'<svg data-measure="p95" data-x="([\d,]+)" data-x-label="\{x\} people" data-series=\'([^\']+)\' '
                                      r'data-notes=\'([^\']+)\'', html()).groups()
     loads, series, notes = loads.split(","), json.loads(series), json.loads(notes)
@@ -197,12 +214,12 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
     assert ".tbars > span, .panel-key [data-scheduler] { color: var(--scheduler); }" in html()
     assert notes == [{"kind": "point", "series": "Nearest Car", "x": breaks["Nearest Car"], "text": f"Nearest Car breaks at {breaks['Nearest Car']}"}]
     shown = slide(ELEVATORS)
-    assert shown.strip().startswith("Fewer or more elevators, the same 300 people Average total time, morning")  # README 4.5's two sides
+    # Fred, 20 Dec: "one sentence at the top trying to explain what the graphs show", and headings that say what each measures.
+    assert shown.strip().startswith(
+        "Left: the same 300 people with 2 to 6 elevators. Right: the same 3 elevators with 100 to 600 people. Results are averages for "
+        "10 morning runs for each algo. Average total time, by number of elevators")  # README 4.5's two sides
     assert "**Fewer or more elevators, the same 300 passengers.**" in section and "**More passengers, the same 3 elevators: the breaking point.**" in section
-    assert "More people, the same 3 elevators Slowest 1 in 20's wait, morning, with 100 to 600 people" in shown
-    assert ("Breaks: the slowest 1 in 20 waits more than twice as long as with 100 people. In the morning, Nearest Car breaks at 500 "
-            "people, Lowest Added Time and Round Robin at 600. 10 mornings each") in shown
-    assert "over the same 1,800 time steps" in section and "10 mornings each, in time steps; more people over the same 1,800 time steps. In the morning" in shown
+    assert "95th percentile wait, by number of people" in shown
     # The last line: README 4.5's first sentence, rounded as the bars are; only the average, the one figure both bars show (Fred,
     # 18 Dec: "Shorter: only 59 against 61 (Recommended)").
     mine, nearest = (float(f) for f in re.search(
@@ -211,40 +228,121 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
                                   f"{round(mine)} against {round(nearest)}.")
 
 
-def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
-    # Fred, 15 Dec (#191): "Live, like slide 5": README 1.3's case, Round Robin and Lowest Added Time, Pia followed.
+def test_the_jenny_slide_plays_her_case_live_from_the_page_the_site_publishes():
+    # Fred, 15 Dec (#191): "Live, like slide 5": README 1.3's case, Round Robin and Lowest Added Time, Jenny followed.
     assert not re.findall(r"<img ", html())  # no pictures: the slides' animations are pages the site publishes
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
-    assert frames[1] == "../passed-over/?room&amp;follow=Pia&amp;pace=2&amp;t=0"
+    assert frames[1] == "../passed-over/?room&amp;follow=Jenny&amp;pace=2&amp;t=0"
     # Fred, 16 Dec (#211): "B: animation left, full height": the page beside its lines, not above them.
     assert re.search(r'<div class="live-side">\s*<div class="frame"><iframe data-src="../passed-over/[^>]*></iframe></div>\s*'
                      r'<div class="live-notes">', html())
-    # Fred, 16 Dec (#195): "the simulation is going too fast"; he chose 2 time steps a second for Pia, slide 5 as it is.
+    # Fred, 16 Dec (#195): "the simulation is going too fast"; he chose 2 time steps a second for Jenny, slide 5 as it is.
     # Fred, 16 Dec: "The simulation on 5.3 is too fast and there is some blinking": slide 5's morning at 10 a second.
     assert "pace=10" in frames[0]
     pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text()
-    assert ("compare examples/pia-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
+    assert ("compare examples/jenny-passed-over.csv --elevators 2 --floors 10 --capacity 4 --schedulers "
             "lowest-added-time-overbooking,lowest-added-time --out-dir build-site/passed-over") in pages and "docs/figures" not in pages
-    pia = readme_part("### 1.3 How Lowest Added Time meets the brief")
+    jenny = readme_part("### 1.3 How Lowest Added Time meets the brief")
     shown = slide("A rule from the brief: nobody waits forever")
-    # #211 (Fred, 16 Dec): the crowd in the lobby, Pia at floor 6; the rule with overbooking allowed beside it.
-    assert ("- **The crowd**: 8 people call from floor 1 at time 0, then at time 12 and every 20 time steps" in pia
-            and "- **Pia** calls from floor 6" in pia
-            and "- **The building**: 2 elevators of capacity 4" in pia)
-    assert "A crowd of 8 calls at floor 1 about every 20 steps; Pia calls at floor 6, going up. 2 elevators of 4 people." in shown
-    assert "with a single elevator no scheduler can help her" in pia and "(With a single elevator no rule can help her.)" in shown
-    assert "she waits 1,015 time steps" in pia and "With overbooking allowed, her elevator fills up at floor 1 on every trip and passes her." in shown
-    assert "E1 fills up at floor 1 on every trip and passes her full" in pia
-    assert "having waited 26 time steps" in pia and "With no overbooking, she boards after 26 steps." in shown
+    # #211 (Fred, 16 Dec): the crowd in the lobby, Jenny at floor 6; the rule with overbooking allowed beside it.
+    assert ("- **The crowd**: 8 people call from floor 1 at time 0, then at time 12 and every 20 time steps" in jenny
+            and "- **Jenny** calls from floor 6" in jenny
+            and "- **The building**: 2 elevators of capacity 4" in jenny)
+    assert "A crowd of 8 calls at floor 1 about every 20 steps; Jenny calls at floor 6, going up. 2 elevators of 4 people." in shown
+    assert "with a single elevator no scheduler can help her" in jenny and "(With a single elevator no rule can help her.)" in shown
+    assert "she waits 1,015 time steps" in jenny and "With overbooking allowed, her elevator fills up at floor 1 on every trip and passes her." in shown
+    assert "E1 fills up at floor 1 on every trip and passes her full" in jenny
+    assert "having waited 26 time steps" in jenny and "With no overbooking, she boards after 26 steps." in shown
     # Fred, 16 Dec (#191): the crowd test ("another case where the brief conditions are not satisfied") and what no overbooking is.
     crowd = readme_part("## 5.1 The brief's rules: they must hold in every run", page="docs/checks.md")
     assert "the crowd is made to last 3 times longer" in crowd
     assert "Lowest Added Time passes the crowd test in all 30 buildings; Round Robin fails it in 18, Nearest Car in 2" in crowd
-    assert ("In 30 made-up buildings like Pia's, with the crowd made to last 3 times longer, someone waits longer and longer under "
-            "Round Robin in 18, under Nearest Car in 2, under Lowest Added Time in none.") in shown
     rules = (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
     assert "it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind" in rules and "If every elevator would" in rules
     assert "No overbooking: nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would." in shown
+
+
+def test_the_jenny_slide_plays_one_building_at_a_time_with_each_comment_at_its_step():
+    # Fred, 20 Dec: "first introduce the notion of overbooking right after" the crowd line; "have the simulations not work at the
+    # same time. First run the left one, then the right one ... with some comments printing out as the simulation runs".
+    shown = slide("A rule from the brief: nobody waits forever")
+    assert shown.index("2 elevators of 4 people.") < shown.index("Overbooking: an elevator is promised to more people than it can hold")
+    section = re.search(r"<h2>A rule from the brief: nobody waits forever</h2>(.*?)</section>", html(), re.S).group(1)
+    runs = re.findall(r'<div class="run" data-step="(\d)" data-to="\1" data-building="(\d)" data-until="(\d+)">(.*?)</div>', section, re.S)
+    assert [(step, building) for step, building, *_ in runs] == [("1", "0"), ("2", "1")]  # left, then right
+    assert '<div class="conclusion" data-step="3">' in section
+    with open(ROOT / "examples" / "jenny-passed-over.csv", encoding="utf-8") as f:
+        rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(f)]
+    building = Config(elevators=2, floors=10, capacity=4)
+    left, right = (simulate(rows, building, scheduler) for scheduler in (LowestAddedTime(allow_overbooking=True), "lowest-added-time"))
+    comments = [dict((int(at), plain(text).strip()) for at, text in re.findall(r'<p data-at="(\d+)">(.*?)</p>', body)) for *_, body in runs]
+    for (_, _, until, _), said in zip(runs, comments):
+        assert all(f"Step {at}:" in text for at, text in said.items()) and max(said) < int(until)  # each shown before the pause
+
+    def jenny(result, kind):
+        return [e.time for e in result.events if e.passenger == "Jenny" and e.kind == kind]
+
+    # Left: given E1 at 1, left behind at 7, 27, 47 and on every 20 steps, 1,015 steps in all.
+    assert [(e.time, e.elevator) for e in left.events if e.passenger == "Jenny" and e.kind == "assigned"][0] == (1, "E1")
+    assert jenny(left, "left_behind")[:3] == [7, 27, 47] == sorted(at for at in comments[0] if at > 1)
+    assert left.passengers["Jenny"].wait == 1015 and "she waits 1,015 steps." in comments[0][47]
+    # Right: left behind once at 7; at 12 E1 takes 3 of the new crowd; she boards at 27, after 26 steps.
+    assert jenny(right, "left_behind") == [7] and jenny(right, "boarded") == [27] and right.passengers["Jenny"].wait == 26
+    assert sorted(e.elevator for e in right.events if e.kind == "assigned" and e.time == 12) == ["E1"] * 3 + ["E2"] * 5
+    assert "E1 takes only 3 of them" in comments[1][12] and "Step 27: Jenny boards E1, after 26 steps." == comments[1][27]
+    # The overbooking line's example: with overbooking, the crowd at 12 is given E1 too (4 places), and fills it before floor 6.
+    assert sorted(e.elevator for e in left.events if e.kind == "assigned" and e.time == 12) == ["E1"] * 4 + ["E2"] * 4
+
+
+def test_the_object_model_slide_names_the_codes_records_with_jennys_values():
+    # Fred, 20 Dec: "Improve that so that in a second people can understand the different objects with their most important
+    # attributes and how they interact together"; "Where is the step happening?" Each box: a class in the file it names, the
+    # fields it shows among that class's own, and Jenny's values at step 1 of her run with no overbooking.
+    section = re.search(rf"<h2>{re.escape(MODEL)}</h2>(.*?)</section>", html(), re.S).group(1)
+    boxes = re.findall(r'<div class="obj[^"]*" style="grid-area: \w+"><h3><code>(\w+)</code><span class="file">([\w.]+)</span></h3>'
+                       r'<p class="role">[^<]+</p>(.*?)</div>', section, re.S)
+    assert [name for name, *_ in boxes] == ["Request", "Call", "Scheduler", "ElevatorView", "ElevatorState", "Event", "PassengerRecord", "Summary"]
+    for name, file, body in boxes:
+        tree = ast.parse((ROOT / "elevator" / file).read_text(encoding="utf-8"))
+        cls = next(node for node in ast.walk(tree) if isinstance(node, ast.ClassDef) and node.name == name)
+        fields = {node.target.id for node in cls.body if isinstance(node, ast.AnnAssign)}
+        methods = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+        shown = re.findall(r"<dt>(\w+)</dt>", body)
+        if name == "Summary":  # min, max and average of each, as wait_min, total_average and so on
+            assert all(f"{measure}_{kind}" in fields for measure in shown for kind in ("min", "max", "average")), name
+        else:
+            assert set(shown) <= fields, (name, set(shown) - fields)
+        for method in re.findall(r"<code>(\w+)\(", body):
+            assert method in methods, (name, method)
+    values = {name: dict(re.findall(r"<dt>(\w+)</dt><dd>([^<]*)</dd>", body)) for name, _, body in boxes}
+    with open(ROOT / "examples" / "jenny-passed-over.csv", encoding="utf-8") as f:
+        rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(f)]
+    seen = []
+
+    class Watching(LowestAddedTime):  # what the rule is given for Jenny's first call
+        def assign(self, call, elevators, now):
+            chosen = super().assign(call, elevators, now)
+            seen.append((call, elevators, now, chosen))
+            return chosen
+
+    result = simulate(rows, Config(elevators=2, floors=10, capacity=4), Watching())
+    call, elevators, now, chosen = next(entry for entry in seen if entry[0].passenger == "Jenny")
+    assert values["Request"] == values["Call"] | {"time": "1"} == {"time": str(call.time), "passenger": call.passenger,
+                                                                   "origin": str(call.origin), "destination": str(call.destination)} | {"time": "1"}
+    assert values["Call"]["time"] == f"{call.time}, first call" and now == 1
+    assert f"→ <b>{elevators[chosen].name}</b>" in section and elevators[0] == elevators[1].__class__(**{**vars(elevators[1]), "name": "E1"})  # E2: the same
+    view = elevators[chosen]
+    assert values["ElevatorView"] == {"floor": str(view.floor), "direction": view.direction.name.lower(),
+                                      "onboard_destinations": ", ".join(map(str, view.onboard_destinations)), "waiting_calls": "none"} and not view.waiting_calls
+    assert values["ElevatorState"] == {"floor": str(view.floor), "direction": view.direction.name.lower(),
+                                       "onboard": f"{len(view.onboard_destinations)} people, to {set(view.onboard_destinations).pop()}", "waiting": "Jenny"}
+    jenny = result.passengers["Jenny"]
+    boarded = next(e for e in result.events if e.passenger == "Jenny" and e.kind == "boarded")
+    assert values["Event"] == {"time": str(boarded.time), "passenger": "Jenny", "kind": "boarded", "elevator": boarded.elevator}
+    assert values["PassengerRecord"] == {"first_call": str(jenny.first_call), "boarded": str(jenny.boarded), "arrived": str(jenny.arrived),
+                                         "times_left_behind": str(jenny.times_left_behind)}
+    assert (f"wait {jenny.boarded} − {jenny.first_call} = {jenny.wait}<br>total {jenny.arrived} − {jenny.first_call} = "
+            f"{jenny.arrived - jenny.first_call}") in section and jenny.wait == 26
 
 
 def test_no_line_runs_across_a_diagram_or_chart_on_the_slides():
@@ -305,7 +403,7 @@ def test_the_dial_slide_sums_caras_example_at_weights_0_1_and_2():
 
 
 def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
-    # Fred, 15 Dec (#182): the dial over whole days and Pia in part 3, her fix in part 4, the sky lobby in part 5.
+    # Fred, 15 Dec (#182): the dial over whole days and Jenny in part 3, her fix in part 4, the sky lobby in part 5.
     weights = readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
     heavy, usual = (float(f) for f in re.search(r"At weight 8, the morning average total time is ([\d.]+) time steps, against ([\d.]+) "
                                                  r"at weight 1", weights).groups())
@@ -328,10 +426,10 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
         ("band", None, None, "0.25", "2"), ("point", "Morning", "8", None, None), ("band", None, None, "0.25", "2")]  # README 4.3: morning
     assert notes["p95"] == ["lowest from 0.25 to 2"]
     assert re.findall(r'<figcaption><span class="muted">(\w+)</span> ([^<]+)</figcaption>', html()) == [
-        ("Efficiency", "Average total time"), ("Fairness", "Slowest 1 in 20's wait")]  # README 4.3's two sides
+        ("Efficiency", "Average total time"), ("Fairness", "95th percentile wait")]  # README 4.3's two sides
     assert "the same 10 random runs for each pattern" in readme_part("## 4. Results")
     assert "10 rushes each · weights evenly spaced, not to scale · time steps" in plain(html())
-    shown = slide("A middle weight is best for both: the average and the slowest 1 in 20")
+    shown = slide("A middle weight is best for both: the average and the 95th percentile")
     # Fred, 16 Dec: "Don't these graphs show that efficiency and fairness are basically ensured by the same weight of 1. There is
     # not really a trade off is there?" He chose to retitle the slide; the intro is checked against the charts' figures below.
     assert "Weight 0 makes both worse in the evening and at lunchtime, and weight 4 or more in every rush; from 0.25 to 2, both stay near their lowest." in shown
@@ -340,7 +438,7 @@ def test_parts_3_to_5_state_the_figures_of_the_readme_and_the_rules_file():
     assert shown.index("Added Time = New Passenger's Time + Weight × Others' Delay") < shown.index("Weight 0 makes both worse")
     # Then: "Change the conclusion of the slide so that we speak about the slowest in 20 instead of worst wait": he chose
     # "Equal weight, close to best". Checked on the charts' figures: at weight 1, each rush within 2 steps of its lowest on both.
-    assert ("Weight 1 stays my choice: everyone's time counts the same, and in every rush the slowest 1 in 20 and the average total "
+    assert ("Weight 1 stays my choice: everyone's time counts the same, and in every rush the 95th percentile wait and the average total "
             "time both stay within about 2 steps of their lowest.") in shown
     for measure in ("average total", "p95"):
         for pattern, figures in drawn[measure][0].items():
@@ -382,7 +480,7 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
     # choice with it. In order, her call at step 4 is assigned, then both elevators move, then their floors are recorded.
     rules = re.findall(r'<span data-scheduler="([^"]+)">([^<]+)</span>', section)
     assert rules == [(name, name) for name in ("Lowest Added Time", "Nearest Car", "Round Robin")]
-    assert "By one of three rules, seeing only the calls made so far:" in shown and "seeing only the calls made so far" in readme
+    assert "by one of three rules, seeing only the calls made so far:" in shown and "seeing only the calls made so far" in readme
     assert ".picks span { background: var(--scheduler);" in html()
     calls, picked = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)], {}
     for name, _ in rules:
@@ -407,6 +505,14 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
     parts = re.findall(r'<b class="n">\d</b><a [^>]*><code>([^<]+)</code></a></div>.*?<code class="small">([^<]+)</code>', section, re.S)
     assert parts == [("schedulers.py", "assign(call, elevators, now)"), ("sweep.py", "step(elevator, t, …)"), ("simulation.py", "positions.append(…)")]
     assert "simulate(rows, config, scheduler) in simulation.py runs the loop:" in shown
+    # Fred, 20 Dec: "what is the assign function taking as parameters? This is not clear": what goes in and comes out,
+    # each part what model.py gives a scheduler (Call; ElevatorView: floor, direction, onboard destinations, waiting calls).
+    # He chose the details for a backup slide; here a short line, joined to the one on the three rules for room.
+    assert ("assign(call, elevators, now) In: the new call, what each elevator is doing, the time. Out: the elevator chosen, by one of "
+            "three rules, seeing only the calls made so far:") in shown
+    model = (ROOT / "elevator" / "model.py").read_text(encoding="utf-8")
+    assert all(f"    {field}:" in model for field in ("passenger", "origin", "destination", "floor", "direction", "onboard_destinations", "waiting_calls"))
+    assert "def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:" in (ROOT / "elevator" / "schedulers.py").read_text(encoding="utf-8")
     code = {file: (ROOT / "elevator" / file).read_text(encoding="utf-8") for file in engine}
     for file, function in [("simulation.py", "simulate(rows, config, scheduler)"), *parts[:2]]:
         name, given = re.fullmatch(r"(\w+)\((.*?)(?:, …)?\)", function).groups()
@@ -464,20 +570,20 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     # The brief's three goals and its rules are on the slide, a line each, in README 8's words "asked for" -> the slide's; the six
     # others are left to README 8 (Fred, 18 Dec: "remove from the slide. As long as I can go back to the README.md i am good"). Fred, 17 Dec (#233): "The goals need to
     # be expressed simpler and in the terms of the brief and the README.md."
-    goals = {"Every passenger is served eventually": ("~", "Serve everyone eventually", "always, once calls stop; if they never stop,<br>"
-                                                      "in every test with 2+ elevators, not proven"),
-             "Total time per passenger": ("✓", "Keep wait + travel time low", "lowest average in all 150 rushes (slide 6)"),
-             "Each elevator's capacity and direction respected": ("✓", "Respect capacity and direction", "no elevator too full, no ride the wrong way")}
-    rules = {"Destination dispatch": ("✓", "Assign an elevator at once", "in the same time step as the call"),
-             "No looking ahead": ("✓", "Never look ahead", "the scheduler sees only calls already made"),
-             "Time in steps": ("✓", "Go one time step at a time", "an elevator moves one floor at most"),
-             "Summary statistics": ("✓", "Report min, max and average", "of the wait and total (wait + travel) times")}
+    goals = {"Every passenger is served eventually": ("~", "Serve everyone eventually", "Once calls stop: always.<br>While calls keep coming: "
+                                                      "yes in every test with 2+ elevators, but not proven for every building."),
+             "Total time per passenger": ("✓", "Keep wait + travel time low", "Lowest average in all 150 rushes (slide 6)"),
+             "Each elevator's capacity and direction respected": ("✓", "Respect capacity and direction", "No elevator too full, no ride the wrong way")}
+    rules = {"Destination dispatch": ("✓", "Assign an elevator at once", "In the same time step as the call"),
+             "No looking ahead": ("✓", "Never look ahead", "The scheduler sees only calls already made"),
+             "Time in steps": ("✓", "Go one time step at a time", "An elevator moves one floor at most"),
+             "Summary statistics": ("✓", "Report min, max and average", "Of the wait and total (wait + travel) times")}
     also = ("A scheduler of my choice", "A function that takes a list of requests",
             "The number of elevators, the number of floors and the capacity can be set", "A log file of every elevator's position",
             "A public GitHub repository", "A README with how to run it")
     places = [*goals, *rules, *also]
     assert len(places) == len(must) and all(sum(point.startswith(place) for _, point in must) == 1 for place in places)
-    card = re.search(r"<h3>Must have.*?</table>", html(), re.S).group(0)
+    card = re.search(r"<h3>Must have.*?<p><b>How it's checked", html(), re.S).group(0)
     assert re.findall(r'<tr class="part"><td colspan="3">(.*?)</td></tr>', card) == [
         "The brief's three goals, with Lowest Added Time", "The brief's rules for the simulation"]
     assert re.findall(r"<tr><td[^>]*>(.*?)</td><th>(.*?)</th><td>(.*?)</td></tr>", card) == [*goals.values(), *rules.values()]
@@ -511,17 +617,13 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     assert "Every random run: everyone arrives." in next(cells[0] for name, cells in criteria.items() if "Every passenger is served" in name)
     assert "GitHub runs every test on every push" in readme_part("## 5. How the results are checked")
 
-    # The nice-to-haves built, with the slides that show them; the one not built is an idea to try on slide 15, not here.
-    built = re.search(r"<h3>Nice to have, and built</h3>(.*?)</div>", html(), re.S).group(1)
-    assert [plain(item).strip() for item in re.findall(r"<li>(.*?)</li>", built)] == [
-        "Two simpler schedulers: Nearest Car and Round Robin (slide 5)", "Express elevators (slide 14)", "Fairness against efficiency (slides 7 and 8)",
-        "Live animations and charts"]
+    # Nice to have: off the slide since 19 Dec (Fred: "Remove the section \"Nice to have and built\" so that we get more space").
     assert [point for mark, point in optional if mark == "✅"] == [
         "Bonus: a Round Robin scheduler", "Bonus: a Nearest Car scheduler", "Bonus: express elevators that skip floors",
         "Bonus: fairness versus efficiency", "Optional: visualizations or statistics for the presentation"]
-    assert [point for mark, point in optional if mark == "❌"] == ["Bonus: a zone-based scheduler"] and "zone" not in shown
+    assert [point for mark, point in optional if mark == "❌"] == ["Bonus: a zone-based scheduler"] and "zone" not in shown and "Nice to have" not in shown
     assert [STORY.index(title) + 1 for title in ("Two simpler rules, then all three on the same morning", TRADE_OFF,
-            "A middle weight is best for both: the average and the slowest 1 in 20", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 14]
+            "A middle weight is best for both: the average and the 95th percentile", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 15]
 
     # A test seen to fail: docs/checks.md 5.3's last criterion, on the capacity line, broken and seen red for #182 and #222.
     assert "was checked by breaking the code on purpose" in readme_part("## 5.3 My own criteria", page="docs/checks.md")
@@ -587,17 +689,21 @@ def test_the_next_steps_slide_lists_the_readmes_limits_and_changes():
     blocks = {title: [plain(item).strip() for item in re.findall(r"<li>(.*?)</li>", items, re.S)]
               for title, items in re.findall(r"<h3>(.*?)</h3>(.*?)</ul>", section, re.S)}
     left_out = readme_part("### 2.1 Simplifications: what the model leaves out")
-    assert blocks["What the model leaves out"] == ["Elevators speeding up and slowing down", "People who give up or take the stairs", "Breakdowns",
+    assert blocks["What the model leaves out"] == ["Elevators speeding up and slowing down", "Boarding time: ten people get on as fast as one", "Breakdowns",
                                                    "Sudden groups: a train arrives and 40 people call at once (our rushes spread the calls out)",
                                                    "Real traffic: every person in the runs is made up by the program"]
     steps = readme_part("## 7. Next steps")
     assert blocks["Changes to try, so elevators come back sooner"] == [
         "Keep them spread out: elevators bunch up like buses on a route, leaving long gaps.",
         "Bands of floors: each elevator serves one band and floor 1. It's the brief's zone-based idea.",
-        "Rush mode: in a rush, empty elevators go straight back to floor 1."]
+        "Rush mode: in a rush, empty elevators go straight back to floor 1.",
+        "Call history: send empty elevators to the floors most likely to call next, judged from the last few minutes' calls. A trial cut the average total time by about 5 steps."]
+    # Fred, 19 Dec: call history "to improve the average time and send the elevator where its most likely to be called"; README 7's line.
+    assert ("remember where people called from in the last few minutes, send idle elevators toward those floors" in steps
+            and "A trial version shortened Lowest Added Time's average total by about 5 time steps." in steps)
     assert "Each is kept only if it beats Lowest Added Time on runs it has never seen." in plain(section)
     for source, words in (
-            (left_out, "A real elevator speeds up and slows down"), (left_out, "never gives up or takes the stairs"),
+            (left_out, "A real elevator speeds up and slows down"), (left_out, "boarding ten people takes longer than boarding one"),
             (left_out, "elevators never break down"), (readme_part("### 4.1 The three schedulers compared"), "No. The traffic is generated"), (left_out, "calls are spread at random over the period, not in bursts when a train arrives or a meeting ends"),
             (steps, "elevators bunch up like buses on a route, leaving long gaps"),
             (steps, "**A zone-based scheduler**: split the building into bands of floors, each elevator serving one band and floor 1"),
