@@ -1,10 +1,10 @@
 """The interview slides (site/slides/index.html, published at /slides/, E11 and E14): the deck tells the story Fred settled
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about": the
 results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars 4.5's graphs (the median
-wait) and README 4.1 (the average and worst waits), slide 8's two charts draw the figures of README 4.3's chart with notes
+and 95th percentile waits) and README 4.1 (the average wait), slide 8's two charts draw the figures of README 4.3's chart with notes
 resting on its sentences, slide 9's bars and chart README 4.5's two graphs and its breaking point rule, slide 10's lines README
 1.3, slide 11's time step README 1 and the simulation itself, the files and functions it names the code (README 3.5), slide
-12's must-haves and nice-to-haves README 8, its goals README 1.3 and 4.1 and how they are checked README 5 and docs/checks.md
+12's must-haves README 8, its goals README 1.3 and 4.1 and how they are checked README 5 and docs/checks.md
 5.1, slide 13's rules and their examples the rules file, the sky lobby line 4.4, slide 15 README
 2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 10 and 14 show
 the room version (E16) of pages the site publishes (the morning
@@ -123,13 +123,15 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
     assert "Morning: about 80% start at floor 1, going up." in shown
 
 
-def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_for_each_rule():
+def test_the_trade_off_slide_shows_the_readmes_morning_median_and_95th_percentile_wait_for_each_rule():
     # Fred, 16 Dec (#214): "Or even illustrate it with some data? It would be useful as it is explicitly mentioned in the
     # brief". He chose a slide of its own after the results, two measures per rule, and "A: bars, morning", as #182's "One
     # rush, clear number". #221: "this conlcusion doesnt tie to the numbers in the bar chart above. Also the bar chart
     # doesn't really show much difference in efficiency" between the two simpler rules: the median and the worst wait.
     table, median = section_4_1_table(), wait_by_load("Morning", "P50")
-    stated = {"median": lambda name: median[name], "worst wait": lambda name: table["Morning", name]["Worst wait"]}
+    # Fred, 20 Dec: "use 95th percentile on slide 7 too", as slide 8 does; README 4.5's graph, like the median.
+    p95 = wait_by_load("Morning", "P95")
+    stated = {"median": lambda name: median[name], "p95 wait": lambda name: p95[name]}
     # Each bar and its name in the scheduler's colour (E16), the one map the results slide uses too.
     bars = re.findall(r'<span data-scheduler="([\w ]+)">\1</span><div class="tbar" data-measure="([^"]+)" data-scheduler="\1">'
                       r'<span style="--v: ([\d.]+)"></span><b>(\d+)</b>( <em>shorter</em>)?</div>', html())
@@ -140,10 +142,10 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_f
     for name, measure, value, rounded, shorter in bars:
         assert value == stated[measure](name) and int(rounded) == round(float(value)), (measure, name)
         assert float(value) < int(scale.group(1)), (measure, name)  # every bar inside its panel
-    # "shorter" marks the simpler rule that wins each measure: Nearest Car the median, Round Robin the longest wait.
-    assert [(measure, name) for name, measure, *_, shorter in bars if shorter] == [("median", "Nearest Car"), ("worst wait", "Round Robin")]
+    # "shorter" marks the simpler rule that wins each measure: Nearest Car the median, Round Robin the 95th percentile wait.
+    assert [(measure, name) for name, measure, *_, shorter in bars if shorter] == [("median", "Nearest Car"), ("p95 wait", "Round Robin")]
     shown = slide(TRADE_OFF)
-    assert "Efficiency Median wait, morning" in shown and "Fairness Longest wait, morning" in shown
+    assert "Efficiency Median wait, morning" in shown and "Fairness 95th percentile wait, morning" in shown
     results, section = readme_part("## 4. Results"), readme_part("### 4.3 Fairness vs efficiency: the fairness weight")
     assert "The worst wait is each run's longest wait" in results and "the median wait is the wait of the passenger in the middle: half wait less, half more" in results
     # The brief's two words, as README 4.3 puts them.
@@ -159,8 +161,15 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_longest_wait_f
             f"{average} against {bar['median', 'Nearest Car']} under Nearest Car. "
             f"Evening and lunchtime split the same way. Same building and same 10 mornings as slide 6, in time steps. "
             f"Under Nearest Car, the median wait is {bar['median', 'Nearest Car']} time steps, against "
-            f"{bar['median', 'Round Robin']} under Round Robin; but its longest wait averages {bar['worst wait', 'Nearest Car']}, against "
-            f"{bar['worst wait', 'Round Robin']}. Lowest Added Time is shorter on both.")
+            f"{bar['median', 'Round Robin']} under Round Robin; but its 95th percentile wait is {bar['p95 wait', 'Nearest Car']}, against "
+            f"{bar['p95 wait', 'Round Robin']}. Lowest Added Time is shorter on both.")
+    # "Evening and lunchtime split the same way": in every rush, Nearest Car the shorter median, Round Robin the shorter 95th
+    # percentile, Lowest Added Time the shortest of all on both.
+    for pattern in ("Morning", "Evening", "Lunchtime"):
+        for measure in ("P50", "P95"):
+            waits = {name: float(wait) for name, wait in wait_by_load(pattern, measure).items()}
+            assert min(waits, key=waits.get) == "Lowest Added Time", (pattern, measure)
+            assert (waits["Nearest Car"] < waits["Round Robin"]) == (measure == "P50"), (pattern, measure)
     # Checked in every pattern by test_readme's test of this sentence.
     assert "In every pattern, Nearest Car has the shorter median wait and Round Robin the shorter worst wait" in section
 
