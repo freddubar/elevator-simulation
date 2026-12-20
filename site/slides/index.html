@@ -312,22 +312,12 @@
 
 <section>
   <h2>How many elevators do you need?</h2>
-  <div class="halves trade fill">
-    <div class="card">
-      <h3><span class="muted">Fewer or more elevators,</span> the same 300 people</h3>
-      <p class="muted">Average total time, morning</p>
-      <div class="tbars" style="--max: 90">
-        <span data-scheduler="Lowest Added Time">Lowest Added Time, 3 elevators</span><div class="tbar" data-elevators="3" data-scheduler="Lowest Added Time"><span style="--v: 58.69"></span><b>59</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car, 6 elevators</span><div class="tbar" data-elevators="6" data-scheduler="Nearest Car"><span style="--v: 60.56"></span><b>61</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car, 5 elevators</span><div class="tbar" data-elevators="5" data-scheduler="Nearest Car"><span style="--v: 66.11"></span><b>66</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car, 4 elevators</span><div class="tbar" data-elevators="4" data-scheduler="Nearest Car"><span style="--v: 73.76"></span><b>74</b></div>
-        <span data-scheduler="Nearest Car">Nearest Car, 3 elevators</span><div class="tbar" data-elevators="3" data-scheduler="Nearest Car"><span style="--v: 82.02"></span><b>82</b></div>
-      </div>
-    </div>
-    <figure class="line-chart"><figcaption><span class="muted">More people,</span> the same 3 elevators</figcaption><p class="muted">95th percentile wait, morning, with 100 to 600 people</p><svg data-measure="p95" data-x="100,200,300,400,500,600" data-x-label="{x} people" data-series='{"Lowest Added Time": [52.4, 53.6, 58.2, 75.7, 92.8, 230.3], "Nearest Car": [87.2, 112.2, 118.7, 163.1, 330.2, 655.7], "Round Robin": [86.7, 104.4, 111.3, 116.1, 131.2, 278.5]}' data-notes='[{"kind": "point", "series": "Nearest Car", "x": "500", "text": "Nearest Car breaks at 500"}]' viewBox="0 0 600 440" role="img" aria-label="95th percentile wait with 100 to 600 people, one line per scheduler"></svg>
-      <p class="panel-key small"><span data-scheduler="Lowest Added Time">Lowest Added Time</span> <span data-scheduler="Nearest Car">Nearest Car</span> <span data-scheduler="Round Robin">Round Robin</span></p></figure>
+  <p class="big">Left: the same 300 people with 2 to 6 elevators. Right: the same 3 elevators with 100 to 600 people. Results are averages for 10 morning runs for each algo.</p>
+  <div class="line-charts">
+    <figure class="line-chart"><figcaption>Average total time, by number of elevators</figcaption><svg data-measure="average total" data-x="2,3,4,5,6" data-x-label="{x} elevators" data-series='{"Lowest Added Time": [78.52, 58.69, 54.6, 53.4, 52.6], "Nearest Car": [107.03, 82.02, 73.76, 66.11, 60.56], "Round Robin": [97.71, 86.48, 82.86, 78.85, 75.22]}' data-notes='[{"kind": "point", "series": "Lowest Added Time", "x": "3", "text": "3 elevators: 59"}, {"kind": "point", "series": "Nearest Car", "x": "6", "text": "6 elevators: 61"}]' viewBox="0 0 600 440" role="img" aria-label="Average total time with 2 to 6 elevators, one line per scheduler"></svg></figure>
+    <figure class="line-chart"><figcaption>95th percentile wait, by number of people</figcaption><svg data-measure="p95" data-x="100,200,300,400,500,600" data-x-label="{x} people" data-series='{"Lowest Added Time": [52.4, 53.6, 58.2, 75.7, 92.8, 230.3], "Nearest Car": [87.2, 112.2, 118.7, 163.1, 330.2, 655.7], "Round Robin": [86.7, 104.4, 111.3, 116.1, 131.2, 278.5]}' data-notes='[{"kind": "point", "series": "Nearest Car", "x": "500", "text": "Nearest Car breaks at 500"}]' viewBox="0 0 600 440" role="img" aria-label="95th percentile wait with 100 to 600 people, one line per scheduler"></svg></figure>
   </div>
-  <p>Results are averages for 10 morning runs for each algo</p>
+  <p class="panel-key small"><span data-scheduler="Lowest Added Time">Lowest Added Time</span> <span data-scheduler="Nearest Car">Nearest Car</span> <span data-scheduler="Round Robin">Round Robin</span></p>
   <p class="callout">In the morning, 3 elevators with Lowest Added Time beat 6 with Nearest Car on the average total time: <b>59 against 61.</b></p>
 </section>
 

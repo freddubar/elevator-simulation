@@ -2,7 +2,7 @@
 part by part (#182), and every figure on it follows the README or the rules file, rounded where the slide says "about": the
 results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's trade-off bars 4.5's graphs (the median
 and 95th percentile waits) and README 4.1 (the average wait), slide 8's two charts draw the figures of README 4.3's chart with notes
-resting on its sentences, slide 9's bars and chart README 4.5's two graphs and its breaking point rule, slide 10's lines README
+resting on its sentences, slide 9's two charts README 4.5's two graphs and its breaking point rule, slide 10's lines README
 1.3, slide 11's time step README 1 and the simulation itself, the files and functions it names the code (README 3.5), slide
 12's must-haves README 8, its goals README 1.3 and 4.1 and how they are checked README 5 and docs/checks.md
 5.1, slide 13's rules and their examples the rules file, the sky lobby line 4.4, slide 15 README
@@ -178,13 +178,20 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
     section = readme_part("### 4.5 Elevators needed and the breaking point")
     needed = (ROOT / "docs" / "figures" / "elevators-needed.svg").read_text(encoding="utf-8")
     load = (ROOT / "docs" / "figures" / "breaking-point.svg").read_text(encoding="utf-8")
-    # Left: the average total time of 3 elevators under Lowest Added Time against 6 to 3 under Nearest Car, from README 4.5's graph.
-    bars = re.findall(r'<span data-scheduler="([\w ]+)">\1, (\d) elevators</span><div class="tbar" data-elevators="\2" data-scheduler="\1">'
-                      r'<span style="--v: ([\d.]+)"></span><b>(\d+)</b></div>', html())
-    assert [(name, n) for name, n, *_ in bars] == [("Lowest Added Time", "3")] + [("Nearest Car", n) for n in "6543"]
-    for name, n, value, rounded in bars:
-        assert f"<title>{name}, {n} elevators: average total {value}</title>" in needed and int(rounded) == round(float(value)), (name, n)
-        assert float(value) < 90 and '<div class="tbars" style="--max: 90">' in html()  # every bar inside its panel
+    # Left: the average total time with 2 to 6 elevators, a line per scheduler, from README 4.5's graph (Fred, 20 Dec: "Wouldnt it be
+    # better to have a graph for the average total time too (instead of bars)? It would keep things consistent"). 1 elevator is left
+    # out: Lowest Added Time's 584 would flatten every other line.
+    counts, totals, marked = re.search(r'<svg data-measure="average total" data-x="([\d,]+)" data-x-label="\{x\} elevators" '
+                                       r'data-series=\'([^\']+)\' data-notes=\'([^\']+)\'', html()).groups()
+    counts, totals, marked = counts.split(","), json.loads(totals), json.loads(marked)
+    assert counts == ["2", "3", "4", "5", "6"] and list(totals) == ["Lowest Added Time", "Nearest Car", "Round Robin"]
+    for name, figures in totals.items():
+        assert [f"{v:.2f}" for v in figures] == [re.search(rf"<title>{name}, {n} elevators: average total ([\d.]+)</title>", needed).group(1)
+                                                for n in counts], name
+    assert float(re.search(r"<title>Lowest Added Time, 1 elevator: average total ([\d.]+)</title>", needed).group(1)) > 500
+    # The two points the last line compares, circled.
+    assert marked == [{"kind": "point", "series": "Lowest Added Time", "x": "3", "text": f"3 elevators: {round(totals['Lowest Added Time'][1])}"},
+                      {"kind": "point", "series": "Nearest Car", "x": "6", "text": f"6 elevators: {round(totals['Nearest Car'][4])}"}]
     # Right: the 95th percentile wait with 3 elevators as people grow, each line from README 4.5's breaking point graph.
     loads, series, notes = re.search(r'<svg data-measure="p95" data-x="([\d,]+)" data-x-label="\{x\} people" data-series=\'([^\']+)\' '
                                      r'data-notes=\'([^\']+)\'', html()).groups()
@@ -204,10 +211,12 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
     assert ".tbars > span, .panel-key [data-scheduler] { color: var(--scheduler); }" in html()
     assert notes == [{"kind": "point", "series": "Nearest Car", "x": breaks["Nearest Car"], "text": f"Nearest Car breaks at {breaks['Nearest Car']}"}]
     shown = slide(ELEVATORS)
-    assert shown.strip().startswith("Fewer or more elevators, the same 300 people Average total time, morning")  # README 4.5's two sides
+    # Fred, 20 Dec: "one sentence at the top trying to explain what the graphs show", and headings that say what each measures.
+    assert shown.strip().startswith(
+        "Left: the same 300 people with 2 to 6 elevators. Right: the same 3 elevators with 100 to 600 people. Results are averages for "
+        "10 morning runs for each algo. Average total time, by number of elevators")  # README 4.5's two sides
     assert "**Fewer or more elevators, the same 300 passengers.**" in section and "**More passengers, the same 3 elevators: the breaking point.**" in section
-    assert "More people, the same 3 elevators 95th percentile wait, morning, with 100 to 600 people" in shown
-    assert "Results are averages for 10 morning runs for each algo" in shown
+    assert "95th percentile wait, by number of people" in shown
     # The last line: README 4.5's first sentence, rounded as the bars are; only the average, the one figure both bars show (Fred,
     # 18 Dec: "Shorter: only 59 against 61 (Recommended)").
     mine, nearest = (float(f) for f in re.search(
