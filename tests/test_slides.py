@@ -583,7 +583,11 @@ def test_the_next_steps_slide_lists_the_readmes_limits_and_changes():
     assert blocks["Changes to try, so elevators come back sooner"] == [
         "Keep them spread out: elevators bunch up like buses on a route, leaving long gaps.",
         "Bands of floors: each elevator serves one band and floor 1. It's the brief's zone-based idea.",
-        "Rush mode: in a rush, empty elevators go straight back to floor 1."]
+        "Rush mode: in a rush, empty elevators go straight back to floor 1.",
+        "Call history: send empty elevators to the floors most likely to call next, judged from the last few minutes' calls. A trial cut the average total time by about 5 steps."]
+    # Fred, 19 Dec: call history "to improve the average time and send the elevator where its most likely to be called"; README 7's line.
+    assert ("remember where people called from in the last few minutes, send idle elevators toward those floors" in steps
+            and "A trial version shortened Lowest Added Time's average total by about 5 time steps." in steps)
     assert "Each is kept only if it beats Lowest Added Time on runs it has never seen." in plain(section)
     for source, words in (
             (left_out, "A real elevator speeds up and slows down"), (left_out, "boarding ten people takes longer than boarding one"),
