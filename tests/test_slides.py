@@ -154,11 +154,10 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_95th_percentil
     # The conclusion quotes the bars themselves, and nothing else (#221): the whole last line. Above it, why slide 6's waits are
     # longer (#232, Fred: "I would imagine efficiency in the second slide would be the same numbers as in the first slide").
     bar = {(measure, name): rounded for name, measure, _, rounded, _ in bars}
-    average = round(float(table["Morning", "Nearest Car"]["Avg wait"]))
-    assert "Nearest Car's slowest passengers pull its average up" in section and "the same 10 random runs for each pattern" in results
+    # Fred, 20 Dec: the line on why the median is below slide 6's average left the slide.
+    assert "the same 10 random runs for each pattern" in results
     assert shown.strip().endswith(
-            f"Median: half the people wait less, half more. A few very long waits pull an average up, not a median: that's why "
-            f"Nearest Car's is {bar['median', 'Nearest Car']} here and {average} on slide 6. "
+            f"Median: half the people wait less, half more. "
             f"Evening and lunchtime split the same way. Same building and same 10 mornings as slide 6, in time steps. "
             f"Under Nearest Car, the median wait is {bar['median', 'Nearest Car']} time steps, against "
             f"{bar['median', 'Round Robin']} under Round Robin; but its 95th percentile wait is {bar['p95 wait', 'Nearest Car']}, against "
