@@ -157,8 +157,8 @@ def test_the_trade_off_slide_shows_the_readmes_morning_median_and_95th_percentil
     average = round(float(table["Morning", "Nearest Car"]["Avg wait"]))
     assert "Nearest Car's slowest passengers pull its average up" in section and "the same 10 random runs for each pattern" in results
     assert shown.strip().endswith(
-            f"Median: half the people wait less, half more. Long waits push the average (slide 6) above it: "
-            f"{average} against {bar['median', 'Nearest Car']} under Nearest Car. "
+            f"Median: half the people wait less, half more. A few very long waits pull an average up, not a median: that's why "
+            f"Nearest Car's is {bar['median', 'Nearest Car']} here and {average} on slide 6. "
             f"Evening and lunchtime split the same way. Same building and same 10 mornings as slide 6, in time steps. "
             f"Under Nearest Car, the median wait is {bar['median', 'Nearest Car']} time steps, against "
             f"{bar['median', 'Round Robin']} under Round Robin; but its 95th percentile wait is {bar['p95 wait', 'Nearest Car']}, against "
