@@ -524,6 +524,38 @@ def test_each_live_animation_on_a_slide_gives_its_buildings_room_at_the_rooms_si
         heights = [int(h) for h in re.search(r'data-heights="([^"]*)"', dom).group(1).split()]
         assert len(heights) == len(re.findall(r"<h2[^>]*>", dom)) and min(heights) >= 200, (slide, heights)
 
+def test_only_the_jenny_slide_plays_its_buildings_one_at_a_time_and_the_sky_lobby_slide_shows_both_and_its_chart(tmp_path):
+    # Fred, 20 Dec: slide 15 showed the building without a sky lobby only, never the one with it. Slide 10's one-at-a-time code
+    # hid the second building and the chart on every slide with a live animation. It reaches into the page only when both come
+    # from one site (GitHub Pages), so the slides and the page are served here from one folder, as the site publishes them.
+    import http.server, threading
+    site = tmp_path / "site"
+    shutil.copytree(ROOT / "site" / "slides", site / "slides")
+    built = tmp_path / "built"
+    subprocess.run([sys.executable, "-m", "elevator", "compare", "--pattern", "morning", "--sky-lobby", "30", "--out-dir", str(built)],
+                   cwd=ROOT, capture_output=True, text=True, check=True)
+    (site / "sky-lobby-3").mkdir()
+    (site / "sky-lobby-3" / "index.html").write_text((built / "sky-lobby.html").read_text(encoding="utf-8"), encoding="utf-8")
+    slides = site / "slides" / "index.html"
+    slides.write_text(slides.read_text(encoding="utf-8").replace("</body>", "<script>setTimeout(() => { "
+                      "const page = document.querySelector('.shown iframe').contentDocument; "
+                      "document.body.dataset.seen = [...page.querySelectorAll('.building h2, #room-chart')].filter(e => "
+                      "getComputedStyle(e).visibility !== 'hidden').map(e => e.textContent || e.id).join('|'); }, 2500);</script></body>"),
+                      encoding="utf-8")
+    handler = lambda *a: http.server.SimpleHTTPRequestHandler(*a, directory=str(site))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server.RequestHandlerClass.log_message = lambda *a: None
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        done = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--window-size=1440,900",
+                               "--virtual-time-budget=4000", "--dump-dom", f"http://127.0.0.1:{server.server_address[1]}/slides/#15"],
+                              capture_output=True, text=True, timeout=60)
+    finally:
+        server.shutdown()
+    seen = re.search(r'data-seen="([^"]*)"', done.stdout).group(1).split("|")
+    assert seen == ["Every elevator stops at every floor", "Sky lobby at floor 30", "room-chart"], seen
+
+
 def test_the_watch_it_slide_loads_the_room_page_frozen_and_only_when_shown_and_takes_its_keys(tmp_path):
     # Fred, 15 Dec: the two simpler rules on Cara's example, one at a time, then the live morning on the third right arrow.
     for step, shown in ((0, []), (1, ["1"]), (2, ["1", "2"]), (3, ["1", "2", "3"])):

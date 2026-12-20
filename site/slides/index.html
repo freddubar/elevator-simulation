@@ -713,7 +713,7 @@ let watch;
 function runLive(slide) {
   clearInterval(watch);
   const iframe = slide.querySelector(".live-side iframe[src]");
-  if (!iframe) return;
+  if (!iframe || !slide.querySelector(".run")) return;  // only slide 10 plays its buildings one at a time; slide 15 plays both
   const run = slide.querySelector(".run.on");
   slide.querySelectorAll(".run").forEach(r => { r.started = false; });  // each visit to a step plays its run from the start
   watch = setInterval(() => {
