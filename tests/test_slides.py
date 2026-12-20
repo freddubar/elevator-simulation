@@ -12,6 +12,7 @@ comparison at /room/, Jenny's case at /passed-over/, the same morning without an
 runs across a diagram or chart (#201)."""
 
 import ast
+import csv
 import json
 import re
 from collections import Counter
@@ -225,7 +226,7 @@ def test_the_elevators_slide_shows_both_sides_of_readme_4_5_from_its_two_graphs(
                                   f"{round(mine)} against {round(nearest)}.")
 
 
-def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
+def test_the_jenny_slide_plays_her_case_live_from_the_page_the_site_publishes():
     # Fred, 15 Dec (#191): "Live, like slide 5": README 1.3's case, Round Robin and Lowest Added Time, Jenny followed.
     assert not re.findall(r"<img ", html())  # no pictures: the slides' animations are pages the site publishes
     frames = re.findall(r'<iframe data-src="([^"]+)"', html())
@@ -257,6 +258,38 @@ def test_the_pia_slide_plays_her_case_live_from_the_page_the_site_publishes():
     rules = (ROOT / "docs" / "assumptions.md").read_text(encoding="utf-8")
     assert "it does not assign a call to an elevator if the replay (C9) shows that someone assigned to that elevator before the call would be left behind" in rules and "If every elevator would" in rules
     assert "No overbooking: nobody is sent to an elevator to take a seat someone was given earlier, unless every elevator would." in shown
+
+
+def test_the_jenny_slide_plays_one_building_at_a_time_with_each_comment_at_its_step():
+    # Fred, 20 Dec: "first introduce the notion of overbooking right after" the crowd line; "have the simulations not work at the
+    # same time. First run the left one, then the right one ... with some comments printing out as the simulation runs".
+    shown = slide("A rule from the brief: nobody waits forever")
+    assert shown.index("2 elevators of 4 people.") < shown.index("Overbooking: an elevator is promised to more people than it can hold")
+    section = re.search(r"<h2>A rule from the brief: nobody waits forever</h2>(.*?)</section>", html(), re.S).group(1)
+    runs = re.findall(r'<div class="run" data-step="(\d)" data-to="\1" data-building="(\d)" data-until="(\d+)">(.*?)</div>', section, re.S)
+    assert [(step, building) for step, building, *_ in runs] == [("1", "0"), ("2", "1")]  # left, then right
+    assert '<div class="conclusion" data-step="3">' in section
+    with open(ROOT / "examples" / "jenny-passed-over.csv", encoding="utf-8") as f:
+        rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(f)]
+    building = Config(elevators=2, floors=10, capacity=4)
+    left, right = (simulate(rows, building, scheduler) for scheduler in (LowestAddedTime(allow_overbooking=True), "lowest-added-time"))
+    comments = [dict((int(at), plain(text).strip()) for at, text in re.findall(r'<p data-at="(\d+)">(.*?)</p>', body)) for *_, body in runs]
+    for (_, _, until, _), said in zip(runs, comments):
+        assert all(f"Step {at}:" in text for at, text in said.items()) and max(said) < int(until)  # each shown before the pause
+
+    def jenny(result, kind):
+        return [e.time for e in result.events if e.passenger == "Jenny" and e.kind == kind]
+
+    # Left: given E1 at 1, left behind at 7, 27, 47 and on every 20 steps, 1,015 steps in all.
+    assert [(e.time, e.elevator) for e in left.events if e.passenger == "Jenny" and e.kind == "assigned"][0] == (1, "E1")
+    assert jenny(left, "left_behind")[:3] == [7, 27, 47] == sorted(at for at in comments[0] if at > 1)
+    assert left.passengers["Jenny"].wait == 1015 and "she waits 1,015 steps." in comments[0][47]
+    # Right: left behind once at 7; at 12 E1 takes 3 of the new crowd; she boards at 27, after 26 steps.
+    assert jenny(right, "left_behind") == [7] and jenny(right, "boarded") == [27] and right.passengers["Jenny"].wait == 26
+    assert sorted(e.elevator for e in right.events if e.kind == "assigned" and e.time == 12) == ["E1"] * 3 + ["E2"] * 5
+    assert "E1 takes only 3 of them" in comments[1][12] and "Step 27: Jenny boards E1, after 26 steps." == comments[1][27]
+    # The overbooking line's example: with overbooking, the crowd at 12 is given E1 too (4 places), and fills it before floor 6.
+    assert sorted(e.elevator for e in left.events if e.kind == "assigned" and e.time == 12) == ["E1"] * 4 + ["E2"] * 4
 
 
 def test_no_line_runs_across_a_diagram_or_chart_on_the_slides():
@@ -394,7 +427,7 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
     # choice with it. In order, her call at step 4 is assigned, then both elevators move, then their floors are recorded.
     rules = re.findall(r'<span data-scheduler="([^"]+)">([^<]+)</span>', section)
     assert rules == [(name, name) for name in ("Lowest Added Time", "Nearest Car", "Round Robin")]
-    assert "By one of three rules, seeing only the calls made so far:" in shown and "seeing only the calls made so far" in readme
+    assert "by one of three rules, seeing only the calls made so far:" in shown and "seeing only the calls made so far" in readme
     assert ".picks span { background: var(--scheduler);" in html()
     calls, picked = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)], {}
     for name, _ in rules:
@@ -419,6 +452,14 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
     parts = re.findall(r'<b class="n">\d</b><a [^>]*><code>([^<]+)</code></a></div>.*?<code class="small">([^<]+)</code>', section, re.S)
     assert parts == [("schedulers.py", "assign(call, elevators, now)"), ("sweep.py", "step(elevator, t, …)"), ("simulation.py", "positions.append(…)")]
     assert "simulate(rows, config, scheduler) in simulation.py runs the loop:" in shown
+    # Fred, 20 Dec: "what is the assign function taking as parameters? This is not clear": what goes in and comes out,
+    # each part what model.py gives a scheduler (Call; ElevatorView: floor, direction, onboard destinations, waiting calls).
+    # He chose the details for a backup slide; here a short line, joined to the one on the three rules for room.
+    assert ("assign(call, elevators, now) In: the new call, what each elevator is doing, the time. Out: the elevator chosen, by one of "
+            "three rules, seeing only the calls made so far:") in shown
+    model = (ROOT / "elevator" / "model.py").read_text(encoding="utf-8")
+    assert all(f"    {field}:" in model for field in ("passenger", "origin", "destination", "floor", "direction", "onboard_destinations", "waiting_calls"))
+    assert "def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:" in (ROOT / "elevator" / "schedulers.py").read_text(encoding="utf-8")
     code = {file: (ROOT / "elevator" / file).read_text(encoding="utf-8") for file in engine}
     for file, function in [("simulation.py", "simulate(rows, config, scheduler)"), *parts[:2]]:
         name, given = re.fullmatch(r"(\w+)\((.*?)(?:, …)?\)", function).groups()
