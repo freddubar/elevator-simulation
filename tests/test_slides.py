@@ -4,9 +4,9 @@ results bars follow README 4.1, the dial sums Cara's example from 4.3, slide 7's
 and 95th percentile waits) and README 4.1 (the average wait), slide 8's two charts draw the figures of README 4.3's chart with notes
 resting on its sentences, slide 9's two charts README 4.5's two graphs and its breaking point rule, slide 10's lines README
 1.3, slide 11's time step README 1 and the simulation itself, the files and functions it names the code (README 3.5), slide
-12's must-haves README 8, its goals README 1.3 and 4.1 and how they are checked README 5 and docs/checks.md
-5.1, slide 13's rules and their examples the rules file, the sky lobby line 4.4, slide 15 README
-2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 10 and 14 show
+12's records the code and Jenny's run, slide 13's must-haves README 8, its goals README 1.3 and 4.1 and how they are checked README 5 and docs/checks.md
+5.1, slide 14's rules and their examples the rules file, the sky lobby line 4.4, slide 16 README
+2.1 and 7, the backup slide (E17) the example of docs/optimizer.md, run again here. No picture files: slides 5, 10 and 15 show
 the room version (E16) of pages the site publishes (the morning
 comparison at /room/, Jenny's case at /passed-over/, the same morning without and with a sky lobby at /sky-lobby-3/). No line
 runs across a diagram or chart (#201)."""
@@ -28,6 +28,7 @@ SLIDES = ROOT / "site" / "slides" / "index.html"
 WEIGHTS = ("0", "0.25", "0.5", "1", "2", "4", "8")  # the fairness weight experiment (README 4.3)
 
 HOW = "How the simulation works: one step at a time"
+MODEL = "The object model: what the engine passes around"
 CHECKED = "Making sure I solved the brief's problem"
 RULES = "50 written rules: what the brief requires, and what it leaves open"
 RESULTS = "In the morning rush, the average wait is about half as long as with the 2 simpler algorithms"
@@ -53,6 +54,7 @@ STORY = [
     "A rule from the brief: nobody waits forever",
     # 4. How I went about it
     HOW,  # #225: the README explained it and no slide did
+    MODEL,  # Fred, 20 Dec: "a slide where we explain the object model", then "should probably be added to the presentation"
     CHECKED, RULES,  # #222: the checks first ("maybe with 11 coming first"), and no workflow slide
     # 5. Limits and next steps
     "A bonus, tried in one layout: the sky lobby", "What I'd try next", "Questions?",
@@ -292,6 +294,57 @@ def test_the_jenny_slide_plays_one_building_at_a_time_with_each_comment_at_its_s
     assert sorted(e.elevator for e in left.events if e.kind == "assigned" and e.time == 12) == ["E1"] * 4 + ["E2"] * 4
 
 
+def test_the_object_model_slide_names_the_codes_records_with_jennys_values():
+    # Fred, 20 Dec: "Improve that so that in a second people can understand the different objects with their most important
+    # attributes and how they interact together"; "Where is the step happening?" Each box: a class in the file it names, the
+    # fields it shows among that class's own, and Jenny's values at step 1 of her run with no overbooking.
+    section = re.search(rf"<h2>{re.escape(MODEL)}</h2>(.*?)</section>", html(), re.S).group(1)
+    boxes = re.findall(r'<div class="obj[^"]*" style="grid-area: \w+"><h3><code>(\w+)</code><span class="file">([\w.]+)</span></h3>'
+                       r'<p class="role">[^<]+</p>(.*?)</div>', section, re.S)
+    assert [name for name, *_ in boxes] == ["Request", "Call", "Scheduler", "ElevatorView", "ElevatorState", "Event", "PassengerRecord", "Summary"]
+    for name, file, body in boxes:
+        tree = ast.parse((ROOT / "elevator" / file).read_text(encoding="utf-8"))
+        cls = next(node for node in ast.walk(tree) if isinstance(node, ast.ClassDef) and node.name == name)
+        fields = {node.target.id for node in cls.body if isinstance(node, ast.AnnAssign)}
+        methods = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+        shown = re.findall(r"<dt>(\w+)</dt>", body)
+        if name == "Summary":  # min, max and average of each, as wait_min, total_average and so on
+            assert all(f"{measure}_{kind}" in fields for measure in shown for kind in ("min", "max", "average")), name
+        else:
+            assert set(shown) <= fields, (name, set(shown) - fields)
+        for method in re.findall(r"<code>(\w+)\(", body):
+            assert method in methods, (name, method)
+    values = {name: dict(re.findall(r"<dt>(\w+)</dt><dd>([^<]*)</dd>", body)) for name, _, body in boxes}
+    with open(ROOT / "examples" / "jenny-passed-over.csv", encoding="utf-8") as f:
+        rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(f)]
+    seen = []
+
+    class Watching(LowestAddedTime):  # what the rule is given for Jenny's first call
+        def assign(self, call, elevators, now):
+            chosen = super().assign(call, elevators, now)
+            seen.append((call, elevators, now, chosen))
+            return chosen
+
+    result = simulate(rows, Config(elevators=2, floors=10, capacity=4), Watching())
+    call, elevators, now, chosen = next(entry for entry in seen if entry[0].passenger == "Jenny")
+    assert values["Request"] == values["Call"] | {"time": "1"} == {"time": str(call.time), "passenger": call.passenger,
+                                                                   "origin": str(call.origin), "destination": str(call.destination)} | {"time": "1"}
+    assert values["Call"]["time"] == f"{call.time}, first call" and now == 1
+    assert f"→ <b>{elevators[chosen].name}</b>" in section and elevators[0] == elevators[1].__class__(**{**vars(elevators[1]), "name": "E1"})  # E2: the same
+    view = elevators[chosen]
+    assert values["ElevatorView"] == {"floor": str(view.floor), "direction": view.direction.name.lower(),
+                                      "onboard_destinations": ", ".join(map(str, view.onboard_destinations)), "waiting_calls": "none"} and not view.waiting_calls
+    assert values["ElevatorState"] == {"floor": str(view.floor), "direction": view.direction.name.lower(),
+                                       "onboard": f"{len(view.onboard_destinations)} people, to {set(view.onboard_destinations).pop()}", "waiting": "Jenny"}
+    jenny = result.passengers["Jenny"]
+    boarded = next(e for e in result.events if e.passenger == "Jenny" and e.kind == "boarded")
+    assert values["Event"] == {"time": str(boarded.time), "passenger": "Jenny", "kind": "boarded", "elevator": boarded.elevator}
+    assert values["PassengerRecord"] == {"first_call": str(jenny.first_call), "boarded": str(jenny.boarded), "arrived": str(jenny.arrived),
+                                         "times_left_behind": str(jenny.times_left_behind)}
+    assert (f"wait {jenny.boarded} − {jenny.first_call} = {jenny.wait}<br>total {jenny.arrived} − {jenny.first_call} = "
+            f"{jenny.arrived - jenny.first_call}") in section and jenny.wait == 26
+
+
 def test_no_line_runs_across_a_diagram_or_chart_on_the_slides():
     # Fred, #201: "remove the horizontal line everywhere": the diagrams' floors and slide 8's values keep their numbers,
     # with no line across. A line whose two ends are at one height, written out or drawn by the slide's code, is one.
@@ -517,8 +570,8 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
     # The brief's three goals and its rules are on the slide, a line each, in README 8's words "asked for" -> the slide's; the six
     # others are left to README 8 (Fred, 18 Dec: "remove from the slide. As long as I can go back to the README.md i am good"). Fred, 17 Dec (#233): "The goals need to
     # be expressed simpler and in the terms of the brief and the README.md."
-    goals = {"Every passenger is served eventually": ("~", "Serve everyone eventually", "Always, once calls stop; if they never stop,<br>"
-                                                      "in every test with 2+ elevators, not proven"),
+    goals = {"Every passenger is served eventually": ("~", "Serve everyone eventually", "Once calls stop: always.<br>While calls keep coming: "
+                                                      "yes in every test with 2+ elevators, but not proven for every building."),
              "Total time per passenger": ("✓", "Keep wait + travel time low", "Lowest average in all 150 rushes (slide 6)"),
              "Each elevator's capacity and direction respected": ("✓", "Respect capacity and direction", "No elevator too full, no ride the wrong way")}
     rules = {"Destination dispatch": ("✓", "Assign an elevator at once", "In the same time step as the call"),
@@ -570,7 +623,7 @@ def test_the_checking_slide_tells_the_briefs_must_haves_from_the_nice_to_haves()
         "Bonus: fairness versus efficiency", "Optional: visualizations or statistics for the presentation"]
     assert [point for mark, point in optional if mark == "❌"] == ["Bonus: a zone-based scheduler"] and "zone" not in shown and "Nice to have" not in shown
     assert [STORY.index(title) + 1 for title in ("Two simpler rules, then all three on the same morning", TRADE_OFF,
-            "A middle weight is best for both: the average and the 95th percentile", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 14]
+            "A middle weight is best for both: the average and the 95th percentile", "A bonus, tried in one layout: the sky lobby")] == [5, 7, 8, 15]
 
     # A test seen to fail: docs/checks.md 5.3's last criterion, on the capacity line, broken and seen red for #182 and #222.
     assert "was checked by breaking the code on purpose" in readme_part("## 5.3 My own criteria", page="docs/checks.md")

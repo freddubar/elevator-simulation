@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The interview slides, published at /slides/ (display rules E11, E14): the story settled part by part in #182. Every figure
-     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5, 10 and 14 show
+     follows the README or the rules file, rounded where a slide says "about" (tests/test_slides.py). Slides 5, 10 and 15 show
      the room version (E16) of pages the site publishes beside them: the morning comparison at /room/, Jenny's case at /passed-over/,
      the same morning without and with a sky lobby at /sky-lobby-3/ (.github/workflows/pages.yml); slides 8 and 9 draw the weight
      experiment's charts and README 4.5's here. The backup slides come last, in a deck of their own at /slides/?backup (E17). No picture files.
@@ -34,7 +34,7 @@
   .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
   button { font: inherit; color: inherit; background: #1d2433; border: 1px solid #ffffff22; border-radius: 6px; padding: 0.2em 0.8em; cursor: pointer; }
   .frame { flex: 1; position: relative; overflow: hidden; border-radius: 10px; }
-  /* Slides 10 and 14: the animation on the left at full height, so every floor shows; its lines in a column on the right (#211). */
+  /* Slides 10 and 15: the animation on the left at full height, so every floor shows; its lines in a column on the right (#211). */
   .live-side { display: grid; grid-template-columns: 2.4fr 1fr; gap: 2vw; flex: 1; min-height: 0; }
   .live-notes { display: grid; align-content: start; gap: 2vh; } .live-notes .small { display: grid; gap: 0.6vh; }
   /* Slide 10: one building plays at a time; each comment shows once the animation reaches its step (data-at). */
@@ -130,6 +130,22 @@
   .trade h3 { color: #fff; } .trade h3 .muted { font-weight: 400; margin-right: 0.3em; }
   /* The backup slide on the optimizer (#228): a row per plan, those no longer possible greyed, the one taken in teal. */
   .diagram.plans { height: 54vh; max-width: 34vw; } .diagram.plans + .side { font-size: min(1em, 2.5vh); gap: 1.6vh; }
+  /* Slide 12, the object model: each record with its main fields and its file, along the arrows a run follows (Fred, 20 Dec). */
+  .om { display: grid; flex: 1; min-height: 0; align-content: center; gap: 0.3vh 0.4vw; font-size: 0.95em;
+        grid-template-columns: 1fr auto 1fr auto 1.1fr auto 1.3fr;
+        grid-template-areas: "req a1 call a2 rule a3 view" ". . . . a4 a7 ." "sum a6 rec a5 state a8 event"; }
+  .om .obj { background: #171d29; border-radius: 10px; padding: 0.55em 0.9em 0.65em; align-self: stretch; }
+  .om .obj.rule, .om .obj.state { border: 2px solid #4fd1c5; }
+  .om h3 { margin: 0; font-size: 1.05em; display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; }
+  .om h3 code { color: #fff; background: none; padding: 0; } .om .file { font-size: 0.62em; font-weight: 400; color: #9aa6b8; }
+  .om .role { margin: 0 0 0.45em; color: #9aa6b8; font-size: 0.8em; }
+  .om dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15em 0.8em; margin: 0; font-size: 0.78em; }
+  .om dt { font-family: ui-monospace, Menlo, monospace; color: #4fd1c5; } .om dd { margin: 0; color: #dde3ee; white-space: nowrap; }
+  .om .method { margin: 0.35em 0 0; font-size: 0.78em; color: #dde3ee; } .om .returns { margin: 0.3em 0 0; font-size: 1.1em; color: #4fd1c5; }
+  .om .derived { margin: 0.45em 0 0; font-size: 0.78em; color: #dde3ee; }
+  .om .arrow { margin: 0; display: grid; justify-items: center; align-self: center; color: #4fd1c5; font-size: 1.7em; line-height: 1; }
+  .om .arrow span { font-size: 0.38em; color: #9aa6b8; max-width: 5.5em; text-align: center; line-height: 1.25; }
+  .om .arrow.down, .om .arrow.up { grid-auto-flow: column; gap: 0.4em; align-items: center; justify-content: center; }
   .plans-table { border-collapse: collapse; font-size: 1.35em; font-variant-numeric: tabular-nums; }
   .plans-table th, .plans-table td { text-align: left; padding: 0.6vh 1.2em 0.6vh 0; white-space: nowrap; } .plans-table th { color: #9aa6b8; font-weight: 400; }
   .plans-table .gone { color: #9aa6b8; } .plans-table .taken { color: #4fd1c5; font-weight: 700; } .plans-table td:last-child { font-size: 0.75em; }
@@ -393,6 +409,39 @@
   </div>
   <p class="callout"><b>The scheduler, the rule that picks the elevator, is a separate piece:</b> swap it, and the rest stays the same.</p>
 </section>
+
+<section>
+  <h2>The object model: what the engine passes around</h2>
+  <p class="callout">A call comes in, the rule picks an elevator, each time step moves it, and what happens adds up to the results.<br><span class="muted small"><code>simulate()</code> in simulation.py runs this loop. The values are Jenny's.</span></p>
+  <div class="om">
+    <div class="obj" style="grid-area: req"><h3><code>Request</code><span class="file">model.py</span></h3><p class="role">one row of input</p>
+      <dl><dt>time</dt><dd>1</dd><dt>passenger</dt><dd>Jenny</dd><dt>origin</dt><dd>6</dd><dt>destination</dt><dd>10</dd></dl></div>
+    <p class="arrow" style="grid-area: a1">→<span>becomes</span></p>
+    <div class="obj" style="grid-area: call"><h3><code>Call</code><span class="file">model.py</span></h3><p class="role">someone waiting</p>
+      <dl><dt>passenger</dt><dd>Jenny</dd><dt>origin</dt><dd>6</dd><dt>destination</dt><dd>10</dd><dt>time</dt><dd>1, first call</dd></dl></div>
+    <p class="arrow" style="grid-area: a2">→<span>given to</span></p>
+    <div class="obj rule" style="grid-area: rule"><h3><code>Scheduler</code><span class="file">schedulers.py</span></h3><p class="role">the rule that picks</p>
+      <p class="method"><code>assign(call, elevators, now)</code></p><p class="returns">→ <b>E1</b></p></div>
+    <p class="arrow" style="grid-area: a3">←<span>given to</span></p>
+    <div class="obj" style="grid-area: view"><h3><code>ElevatorView</code><span class="file">model.py</span></h3><p class="role">an elevator, as the rule may see it</p>
+      <dl><dt>floor</dt><dd>1</dd><dt>direction</dt><dd>up</dd><dt>onboard_destinations</dt><dd>10, 10, 10, 10</dd><dt>waiting_calls</dt><dd>none</dd></dl></div>
+    <p class="arrow down" style="grid-area: a4">↓<span>Jenny joins E1's waiting</span></p>
+    <p class="arrow up" style="grid-area: a7">↗<span>copied, read-only</span></p>
+    <div class="obj state" style="grid-area: state"><h3><code>ElevatorState</code><span class="file">sweep.py</span></h3><p class="role">the elevator itself</p>
+      <dl><dt>floor</dt><dd>1</dd><dt>direction</dt><dd>up</dd><dt>onboard</dt><dd>4 people, to 10</dd><dt>waiting</dt><dd>Jenny</dd></dl>
+      <p class="method"><code>step()</code> each time step: one floor, a stop, or stay</p></div>
+    <p class="arrow" style="grid-area: a8">→<span>logs</span></p>
+    <div class="obj" style="grid-area: event"><h3><code>Event</code><span class="file">model.py</span></h3><p class="role">one thing that happened</p>
+      <dl><dt>time</dt><dd>27</dd><dt>passenger</dt><dd>Jenny</dd><dt>kind</dt><dd>boarded</dd><dt>elevator</dt><dd>E1</dd></dl></div>
+    <p class="arrow" style="grid-area: a5">←<span>fills in</span></p>
+    <div class="obj" style="grid-area: rec"><h3><code>PassengerRecord</code><span class="file">model.py</span></h3><p class="role">one person's trip</p>
+      <dl><dt>first_call</dt><dd>1</dd><dt>boarded</dt><dd>27</dd><dt>arrived</dt><dd>32</dd><dt>times_left_behind</dt><dd>1</dd></dl>
+      <p class="derived">wait 27 − 1 = 26<br>total 32 − 1 = 31</p></div>
+    <p class="arrow" style="grid-area: a6">←<span>averaged into</span></p>
+    <div class="obj" style="grid-area: sum"><h3><code>Summary</code><span class="file">model.py</span></h3><p class="role">the results, for everyone</p>
+      <dl><dt>wait</dt><dd>min, max, average</dd><dt>total</dt><dd>min, max, average</dd></dl></div>
+  </div>
+</section>
 <section>
   <h2>Making sure I solved the brief's problem</h2>
   <div class="card">
@@ -400,7 +449,7 @@
     <div class="goals">
       <table class="checks">
         <tr class="part"><td colspan="3">The brief's three goals, with Lowest Added Time</td></tr>
-        <tr><td class="lobby">~</td><th>Serve everyone eventually</th><td>Always, once calls stop; if they never stop,<br>in every test with 2+ elevators, not proven</td></tr>
+        <tr><td class="lobby">~</td><th>Serve everyone eventually</th><td>Once calls stop: always.<br>While calls keep coming: yes in every test with 2+ elevators, but not proven for every building.</td></tr>
         <tr><td>✓</td><th>Keep wait + travel time low</th><td>Lowest average in all 150 rushes (slide 6)</td></tr>
         <tr><td>✓</td><th>Respect capacity and direction</th><td>No elevator too full, no ride the wrong way</td></tr>
       </table>
