@@ -99,12 +99,14 @@ def test_the_results_slide_rounds_the_readmes_morning_and_its_150_runs():
             "be like a coin landing heads 150 times in a row") in readme_part("### 4.1 The three schedulers compared")
     # #225: why it wins, between the gain and the 150 runs: README 4.1's reason, and rule C1's. The reason first written was the
     # stops an elevator still has to make; runs showed the floors it still has to travel explain more of the lead.
-    why = ("Why: Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. "
+    # Fred, 20 Dec: Round Robin's reason first, from README 4.1 ("Round Robin ignores where the elevators are").
+    why = ("Why: Round Robin ignores where the elevators are. Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. "
            "Lowest Added Time plays the whole route first.")
     assert shown.index("the whole gain is in the wait.") < shown.index(why) < shown.index("Same people under all three rules")
     reasons = readme_part("### 4.1 The three schedulers compared")
     assert "Nearest Car looks only at how close an elevator is, not at how far it still has to travel before it can pick the passenger up" in reasons
     assert "**Most of the lead comes from the replay.**" in reasons
+    assert "Round Robin ignores where the elevators are" in reasons
     # For example: E2 is at floor 6 on its way up to 50, E1 at floor 20 coming down to 1, and you call at floor 1.
     calls, waits = [(0, "down", 40, 1), (54, "up", 1, 50), (60, "you", 1, 30)], {}
     for scheduler in ("nearest-car", "lowest-added-time"):

@@ -264,7 +264,7 @@
     <div class="bar" data-pattern="Morning" data-scheduler="Round Robin"><span class="ride" style="--v: 31.29"></span><span class="wait" style="--v: 55.19">about 55</span></div>
   </div>
   <p class="callout">The time in the elevator is the same: <b>the whole gain is in the wait.</b></p>
-  <p class="callout"><b>Why:</b> Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. Lowest Added Time plays the whole route first.</p>
+  <p class="callout"><b>Why:</b> Round Robin ignores where the elevators are. Nearest Car looks at how close an elevator is now, not at how far it still has to travel before it picks you up. Lowest Added Time plays the whole route first.</p>
   <p class="callout">Same people under all three rules, 150 random rush periods (50 mornings, 50 evenings, 50 lunchtimes): <b>Lowest Added Time was best in all 150</b>.</p>
   <div class="card rush small">
     <p>One rush: 300 people calling at random over 1,800 time steps, in a 60-floor building with 3 elevators of 10.</p>
