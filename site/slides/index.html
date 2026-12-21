@@ -100,7 +100,7 @@
   /* The how-it-works slide (#225): a card per part of a time step, and the way back to the first for the next step; on each, the
      file and the function it is in, inside a frame for the loop's own (#234); under the frame, the files around it. */
   .engine { border: 2px solid #ffffff2e; border-radius: 14px; padding: 1.2vh 1.2vw 1.4vh; display: grid; gap: 1.2vh; }
-  .loop { display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1.3fr) auto minmax(0, 0.8fr); gap: 1vh 0.8vw; }
+  .loop { display: grid; grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.55fr) auto minmax(0, 0.75fr); gap: 1vh 0.8vw; }
   .loop .card { padding: 0.7em 1.1em 0.6em; gap: 0.5vh; justify-items: start; } .loop .big { font-size: 1.2em; line-height: 1.3; }
   .engine .top { display: flex; justify-content: space-between; align-items: center; width: 100%; } .engine > .top { white-space: nowrap; } .loop .n { color: #4fd1c5; font-size: 1.9em; line-height: 1; }
   .loop .then { align-self: center; font-size: 2em; color: #4fd1c5; }
@@ -109,7 +109,7 @@
   .loop .same { justify-self: start; margin-left: 4%; padding: 0.5vh 1em; font-size: 0.72em; color: #dde3ee; border-style: dashed; border-color: #9aa6b8; }
   a:has(> code) { text-decoration: none; }  /* a file, which opens on GitHub */
   .around { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; } .around p { display: grid; gap: 0.4vh; justify-items: start; }
-  .io { display: grid; grid-template-columns: auto 1fr; gap: 0.45em 0.7em; margin: 0; color: #dde3ee; line-height: 1.35; font-size: 0.95em; }
+  .io { display: grid; grid-template-columns: auto 1fr; gap: 0.25em 0.7em; margin: 0; color: #dde3ee; line-height: 1.35; font-size: 0.95em; }
   .io dt { color: #4fd1c5; font-weight: 700; } .io dd { margin: 0; } .io dd code { color: #fff; margin-right: 0.3em; }
   .picks { display: flex; flex-wrap: wrap; gap: 0.4vh 0.4em; } .picks span { background: var(--scheduler); color: #10141c; font-weight: 600; border-radius: 6px; padding: 0 0.6em; }
   .picks.one-row { font-size: 0.85em; white-space: nowrap; }
@@ -393,7 +393,9 @@
         <div class="top"><b class="n">2</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/sweep.py" target="_blank"><code>sweep.py</code></a></div><p class="big">Each elevator moves one floor, stops at one, or waits.</p>
         <code class="small">step(elevator, t, …)</code>
         <dl class="io">
-          <dt>Does</dt><dd>one floor on, while it has stops ahead; or a stop: off first, then on, earliest call first</dd>
+          <dt>Stops</dt><dd>if someone gets off or gets onboard</dd>
+          <dt>Moves</dt><dd>otherwise, one floor towards its next stop</dd>
+          <dt>Stays</dt><dd>if no one is on board or waiting for it</dd>
           <dt>Out</dt><dd>anyone who must call again: left behind, or changing at the sky lobby</dd>
         </dl>
       </div>
@@ -409,7 +411,7 @@
       </div>
     </div>
   </div>
-  <div class="around">
+  <div class="around small">
     <p><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/traffic.py" target="_blank"><code>traffic.py</code></a> makes random people</p>
     <p><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/inputs.py" target="_blank"><code>inputs.py</code></a> checks every row, skips a bad one</p>
     <p><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/model.py" target="_blank"><code>model.py</code></a> the records they pass around</p>

@@ -534,9 +534,8 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
 
     # What the second and third cards say, on one elevator with room for one: at floor 3 Anna gets off and Ben gets on; Cara doesn't
     # fit and calls again; Dan called before Ben, but is going the other way. (Earliest call first: B9, in tests/test_simulation.py.)
-    assert ("step(elevator, t, …) Does one floor on, while it has "
-            "stops ahead; or a stop: off first, then on, earliest call first Out anyone who must call again: left behind, or changing "
-            "at the sky lobby") in shown
+    assert ("step(elevator, t, …) Stops if someone gets off or gets onboard Moves otherwise, one floor towards its next stop "
+            "Stays if no one is on board or waiting for it Out anyone who must call again: left behind, or changing at the sky lobby") in shown
     assert "return left_behind + changing" in code["sweep.py"]  # what step() gives back: the Out line
     run = simulate([(0, "Anna", 1, 3), (1, "Dan", 3, 1), (1, "Ben", 3, 5), (2, "Cara", 3, 5)], Config(elevators=1, floors=5, capacity=1))
     assert [(e.passenger, e.kind) for e in run.events if e.time == 4] == [
