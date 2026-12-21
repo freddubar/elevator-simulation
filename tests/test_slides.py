@@ -488,7 +488,7 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
     # choice with it. In order, her call at step 4 is assigned, then both elevators move, then their floors are recorded.
     rules = re.findall(r'<span data-scheduler="([^"]+)">([^<]+)</span>', section)
     assert rules == [(name, name) for name in ("Lowest Added Time", "Nearest Car", "Round Robin")]
-    assert "by one of three rules, seeing only the calls made so far:" in shown and "seeing only the calls made so far" in readme
+    assert "now the time step (no later calls) Out the elevator chosen, by one of three rules:" in shown and "seeing only the calls made so far" in readme
     assert ".picks span { background: var(--scheduler);" in html()
     calls, picked = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)], {}
     for name, _ in rules:
@@ -516,8 +516,9 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
     # Fred, 20 Dec: "what is the assign function taking as parameters? This is not clear": what goes in and comes out,
     # each part what model.py gives a scheduler (Call; ElevatorView: floor, direction, onboard destinations, waiting calls).
     # He chose the details for a backup slide; here a short line, joined to the one on the three rules for room.
-    assert ("assign(call, elevators, now) In: the new call, what each elevator is doing, the time. Out: the elevator chosen, by one of "
-            "three rules, seeing only the calls made so far:") in shown
+    # Fred, 21 Dec: each box lists what goes in and what comes out, a line each, to read out as it stands.
+    assert ("assign(call, elevators, now) In call who, from which floor, to which elevators where each is, who it carries, who it will "
+            "pick up now the time step (no later calls) Out the elevator chosen, by one of three rules:") in shown
     model = (ROOT / "elevator" / "model.py").read_text(encoding="utf-8")
     assert all(f"    {field}:" in model for field in ("passenger", "origin", "destination", "floor", "direction", "onboard_destinations", "waiting_calls"))
     assert "def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:" in (ROOT / "elevator" / "schedulers.py").read_text(encoding="utf-8")
@@ -531,8 +532,10 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
 
     # What the second and third cards say, on one elevator with room for one: at floor 3 Anna gets off and Ben gets on; Cara doesn't
     # fit and calls again; Dan called before Ben, but is going the other way. (Earliest call first: B9, in tests/test_simulation.py.)
-    assert ("It keeps going one way while it has stops ahead. At a stop, people get off, then those going its way get on, "
-            "earliest call first. Whoever doesn't fit calls again.") in shown
+    assert ("step(elevator, t, …) In elevator where it is, who is on board and waiting t the time step Does one floor on, while it has "
+            "stops ahead; or a stop: off first, then on, earliest call first Out anyone who must call again: left behind, or changing "
+            "at the sky lobby") in shown
+    assert "return left_behind + changing" in code["sweep.py"]  # what step() gives back: the Out line
     run = simulate([(0, "Anna", 1, 3), (1, "Dan", 3, 1), (1, "Ben", 3, 5), (2, "Cara", 3, 5)], Config(elevators=1, floors=5, capacity=1))
     assert [(e.passenger, e.kind) for e in run.events if e.time == 4] == [
         ("Anna", "arrived"), ("Ben", "boarded"), ("Cara", "left_behind"), ("Cara", "assigned")]
