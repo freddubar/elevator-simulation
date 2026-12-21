@@ -343,6 +343,12 @@ def test_the_object_model_slide_names_the_codes_records_with_jennys_values():
                                          "times_left_behind": str(jenny.times_left_behind)}
     assert (f"wait {jenny.boarded} − {jenny.first_call} = {jenny.wait}<br>total {jenny.arrived} − {jenny.first_call} = "
             f"{jenny.arrived - jenny.first_call}") in section and jenny.wait == 26
+    # Fred, 21 Dec: the go-between shown. simulate() copies each elevator for the rule and puts the caller in the one it names.
+    loop = (ROOT / "elevator" / "simulation.py").read_text(encoding="utf-8")
+    assert "_view(elevators[i], config)" in loop and "chosen.waiting.append(request)" in loop
+    for label in ("passes everything between them: the rule never touches an elevator", "<code>simulate()</code> adds Jenny to E1's waiting",
+                  "<code>simulate()</code> copies it, read-only"):
+        assert label in section, label
 
 
 def test_no_line_runs_across_a_diagram_or_chart_on_the_slides():

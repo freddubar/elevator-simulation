@@ -412,7 +412,7 @@
 
 <section>
   <h2>The object model: what the engine passes around</h2>
-  <p class="callout">A call comes in, the rule picks an elevator, each time step moves it, and what happens adds up to the results.<br><span class="muted small"><code>simulate()</code> in simulation.py runs this loop. The values are Jenny's.</span></p>
+  <p class="callout">A call comes in, the rule picks an elevator, each time step moves it, and what happens adds up to the results.<br><span class="muted small"><code>simulate()</code> in simulation.py passes everything between them: the rule never touches an elevator. The values are Jenny's.</span></p>
   <div class="om">
     <div class="obj" style="grid-area: req"><h3><code>Request</code><span class="file">model.py</span></h3><p class="role">one row of input</p>
       <dl><dt>time</dt><dd>1</dd><dt>passenger</dt><dd>Jenny</dd><dt>origin</dt><dd>6</dd><dt>destination</dt><dd>10</dd></dl></div>
@@ -425,8 +425,8 @@
     <p class="arrow" style="grid-area: a3">←<span>given to</span></p>
     <div class="obj" style="grid-area: view"><h3><code>ElevatorView</code><span class="file">model.py</span></h3><p class="role">an elevator, as the rule may see it</p>
       <dl><dt>floor</dt><dd>1</dd><dt>direction</dt><dd>up</dd><dt>onboard_destinations</dt><dd>10, 10, 10, 10</dd><dt>waiting_calls</dt><dd>none</dd></dl></div>
-    <p class="arrow down" style="grid-area: a4">↓<span>Jenny joins E1's waiting</span></p>
-    <p class="arrow up" style="grid-area: a7">↗<span>copied, read-only</span></p>
+    <p class="arrow down" style="grid-area: a4">↓<span><code>simulate()</code> adds Jenny to E1's waiting</span></p>
+    <p class="arrow up" style="grid-area: a7">↗<span><code>simulate()</code> copies it, read-only</span></p>
     <div class="obj state" style="grid-area: state"><h3><code>ElevatorState</code><span class="file">sweep.py</span></h3><p class="role">the elevator itself</p>
       <dl><dt>floor</dt><dd>1</dd><dt>direction</dt><dd>up</dd><dt>onboard</dt><dd>4 people, to 10</dd><dt>waiting</dt><dd>Jenny</dd></dl>
       <p class="method"><code>step()</code> each time step: one floor, a stop, or stay</p></div>
