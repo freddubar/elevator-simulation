@@ -347,7 +347,7 @@ def test_the_object_model_slide_names_the_codes_records_with_jennys_values():
     loop = (ROOT / "elevator" / "simulation.py").read_text(encoding="utf-8")
     assert "_view(elevators[i], config)" in loop and "chosen.waiting.append(request)" in loop
     for label in ("passes everything between them: the rule never touches an elevator", "<code>simulate()</code> adds Jenny to E1's waiting",
-                  "<code>simulate()</code> copies it, read-only"):
+                  "<code>simulate()</code> copies it, read-only", "<code>step()</code> logs", "<code>step()</code> fills in"):
         assert label in section, label
 
 

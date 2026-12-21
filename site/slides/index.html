@@ -430,10 +430,10 @@
     <div class="obj state" style="grid-area: state"><h3><code>ElevatorState</code><span class="file">sweep.py</span></h3><p class="role">the elevator itself</p>
       <dl><dt>floor</dt><dd>1</dd><dt>direction</dt><dd>up</dd><dt>onboard</dt><dd>4 people, to 10</dd><dt>waiting</dt><dd>Jenny</dd></dl>
       <p class="method"><code>step()</code> each time step: one floor, a stop, or stay</p></div>
-    <p class="arrow" style="grid-area: a8">→<span>logs</span></p>
+    <p class="arrow" style="grid-area: a8">→<span><code>step()</code> logs</span></p>
     <div class="obj" style="grid-area: event"><h3><code>Event</code><span class="file">model.py</span></h3><p class="role">one thing that happened</p>
       <dl><dt>time</dt><dd>27</dd><dt>passenger</dt><dd>Jenny</dd><dt>kind</dt><dd>boarded</dd><dt>elevator</dt><dd>E1</dd></dl></div>
-    <p class="arrow" style="grid-area: a5">←<span>fills in</span></p>
+    <p class="arrow" style="grid-area: a5">←<span><code>step()</code> fills in</span></p>
     <div class="obj" style="grid-area: rec"><h3><code>PassengerRecord</code><span class="file">model.py</span></h3><p class="role">one person's trip</p>
       <dl><dt>first_call</dt><dd>1</dd><dt>boarded</dt><dd>27</dd><dt>arrived</dt><dd>32</dd><dt>times_left_behind</dt><dd>1</dd></dl>
       <p class="derived">wait 27 − 1 = 26<br>total 32 − 1 = 31</p></div>
