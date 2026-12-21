@@ -478,7 +478,7 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
         ("3", "Every elevator's floor is recorded.")]
     shown = slide(HOW)
     assert "Next time step, until everyone has arrived" in shown
-    assert "The scheduler, the rule that picks the elevator, is a separate piece: swap it, and the rest stays the same." in shown
+    assert "is a separate piece" not in shown  # Fred, 21 Dec: removed, with the engine's size, for readability
     readme = readme_as_read()
     for words in ("Each call made at this time step goes to one elevator straight away", "it moves one floor, or stops at a floor",
                   "or stays where it is when idle", "one row per time step from 0, with every elevator's floor",
@@ -507,7 +507,7 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
     links = re.findall(r'<a href="https://github\.com/freddubar/elevator-simulation/(blob/main/elevator/|tree/main/)([^"]+)" target="_blank"><code[^>]*>([^<]+)</code></a>', section)
     assert len(links) == section.count("<a ") and all(name == (file if "blob" in folder else f"{file}/") for folder, file, name in links)
     engine = {path.name for path in (ROOT / "elevator").glob("[!_]*.py")}
-    assert {name for _, _, name in links} == engine | {"elevator/", "elevator_tools/"}  # every file of the rules engine, and the two folders
+    assert {name for _, _, name in links} == engine | {"elevator_tools/"}  # every file of the rules engine, and the tools folder
 
     # The loop, then its three parts: the file beside each function holds it, taking what the slide shows, in that order.
     parts = re.findall(r'<b class="n">\d</b><a [^>]*><code>([^<]+)</code></a></div>.*?<code class="small">([^<]+)</code>', section, re.S)
@@ -562,8 +562,7 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
     for words in ("traffic.py makes random people from a seed", "inputs.py checks every row and skips a bad one", "model.py holds the records they pass around",
                   "`elevator_tools/` holds everything that uses the engine without changing its rules: the command line"):
         assert words in readme, words
-    lines = re.search(r"`elevator/` is the rules engine: (\d+) lines of Python in all", readme).group(1)
-    assert f"The rules engine, elevator/: {lines} lines of Python, nothing else to install" in shown
+    assert "lines of Python" not in shown
     assert "the simulation uses the standard library only" in readme
 
 

@@ -109,10 +109,10 @@
   .loop .same { justify-self: start; margin-left: 4%; padding: 0.5vh 1em; font-size: 0.72em; color: #dde3ee; border-style: dashed; border-color: #9aa6b8; }
   a:has(> code) { text-decoration: none; }  /* a file, which opens on GitHub */
   .around { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; } .around p { display: grid; gap: 0.4vh; justify-items: start; }
-  .io { display: grid; grid-template-columns: auto 1fr; gap: 0.1em 0.7em; margin: 0; color: #dde3ee; line-height: 1.3; }
+  .io { display: grid; grid-template-columns: auto 1fr; gap: 0.45em 0.7em; margin: 0; color: #dde3ee; line-height: 1.35; font-size: 0.95em; }
   .io dt { color: #4fd1c5; font-weight: 700; } .io dd { margin: 0; } .io dd code { color: #fff; margin-right: 0.3em; }
   .picks { display: flex; flex-wrap: wrap; gap: 0.4vh 0.4em; } .picks span { background: var(--scheduler); color: #10141c; font-weight: 600; border-radius: 6px; padding: 0 0.6em; }
-  .picks.one-row { flex-wrap: nowrap; font-size: 0.78em; white-space: nowrap; }
+  .picks.one-row { font-size: 0.85em; white-space: nowrap; }
   /* The checking slide (#224): a line per must-have, with its mark and what shows it; the brief's three goals boxed apart from its rules. */
   .checks { border-collapse: collapse; font-size: 1.06em; } .checks td, .checks th { padding: 0.35vh 0.8em 0.5vh 0; text-align: left; vertical-align: top; white-space: nowrap; }
   .checks td:first-child { color: #4fd1c5; font-weight: 700; } .checks td.lobby:first-child { color: #e5c07b; } .checks th { color: #fff; }
@@ -377,23 +377,22 @@
 <section>
   <h2>How the simulation works: one step at a time</h2>
   <div class="engine">
-    <div class="top"><p><code class="small">simulate(rows, config, scheduler)</code> in <a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/simulation.py" target="_blank"><code class="small">simulation.py</code></a> runs the loop:</p>
-      <p class="muted small">The rules engine, <a href="https://github.com/freddubar/elevator-simulation/tree/main/elevator" target="_blank"><code>elevator/</code></a>: 776 lines of Python, nothing else to install</p></div>
+    <div class="top"><p><code class="small">simulate(rows, config, scheduler)</code> in <a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/simulation.py" target="_blank"><code class="small">simulation.py</code></a> runs the loop:</p></div>
     <div class="loop">
       <div class="card">
         <div class="top"><b class="n">1</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/schedulers.py" target="_blank"><code>schedulers.py</code></a></div><p class="big">Each new call is given an elevator at once.</p>
         <code class="small">assign(call, elevators, now)</code>
-        <dl class="io small">
+        <dl class="io">
           <dt>Out</dt><dd>the chosen elevator's number, by one of three rules:</dd>
         </dl>
         <div class="picks small one-row"><span data-scheduler="Lowest Added Time">Lowest Added Time</span><span data-scheduler="Nearest Car">Nearest Car</span><span data-scheduler="Round Robin">Round Robin</span></div>
-        <dl class="io small"><dt>Then</dt><dd><code>simulate()</code> adds the call to that elevator's waiting list</dd></dl>
+        <dl class="io"><dt>Then</dt><dd><code>simulate()</code> adds the call to that elevator's waiting list</dd></dl>
       </div>
       <span class="then" aria-hidden="true">→</span>
       <div class="card">
         <div class="top"><b class="n">2</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/sweep.py" target="_blank"><code>sweep.py</code></a></div><p class="big">Each elevator moves one floor, stops at one, or waits.</p>
         <code class="small">step(elevator, t, …)</code>
-        <dl class="io small">
+        <dl class="io">
           <dt>Does</dt><dd>one floor on, while it has stops ahead; or a stop: off first, then on, earliest call first</dd>
           <dt>Out</dt><dd>anyone who must call again: left behind, or changing at the sky lobby</dd>
         </dl>
@@ -402,7 +401,7 @@
       <div class="card">
         <div class="top"><b class="n">3</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/simulation.py" target="_blank"><code>simulation.py</code></a></div><p class="big">Every elevator's floor is recorded.</p>
         <code class="small">positions.append(…)</code>
-        <p class="muted small">One row per time step: the log the brief asks for. At the end, the min, max and average times are worked out here too.</p>
+        <p class="io">One row per time step: the log the brief asks for. At the end, the min, max and average times are worked out here too.</p>
       </div>
       <div class="again">
         <p class="same small">Lowest Added Time plays each route forward with this same <a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/sweep.py" target="_blank"><code>sweep.py</code></a>, on a copy</p>
@@ -410,13 +409,12 @@
       </div>
     </div>
   </div>
-  <div class="around small">
+  <div class="around">
     <p><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/traffic.py" target="_blank"><code>traffic.py</code></a> makes random people</p>
     <p><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/inputs.py" target="_blank"><code>inputs.py</code></a> checks every row, skips a bad one</p>
     <p><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/model.py" target="_blank"><code>model.py</code></a> the records they pass around</p>
     <p><a href="https://github.com/freddubar/elevator-simulation/tree/main/elevator_tools" target="_blank"><code>elevator_tools/</code></a> outside the engine: command line, charts, animations</p>
   </div>
-  <p class="callout"><b>The scheduler, the rule that picks the elevator, is a separate piece:</b> swap it, and the rest stays the same.</p>
 </section>
 
 <section>
