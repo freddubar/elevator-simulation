@@ -478,7 +478,7 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
         ("3", "Every elevator's floor is recorded.")]
     shown = slide(HOW)
     assert "Next time step, until everyone has arrived" in shown
-    assert "The scheduler, the rule that picks the elevator, is a separate piece: swap it, and the rest stays the same." in shown
+    assert "is a separate piece" not in shown  # Fred, 21 Dec: removed, with the engine's size, for readability
     readme = readme_as_read()
     for words in ("Each call made at this time step goes to one elevator straight away", "it moves one floor, or stops at a floor",
                   "or stays where it is when idle", "one row per time step from 0, with every elevator's floor",
@@ -488,7 +488,7 @@ def test_the_how_it_works_slide_gives_the_time_step_and_the_three_rules_that_can
     # choice with it. In order, her call at step 4 is assigned, then both elevators move, then their floors are recorded.
     rules = re.findall(r'<span data-scheduler="([^"]+)">([^<]+)</span>', section)
     assert rules == [(name, name) for name in ("Lowest Added Time", "Nearest Car", "Round Robin")]
-    assert "by one of three rules, seeing only the calls made so far:" in shown and "seeing only the calls made so far" in readme
+    assert "Out the chosen elevator's number, by one of three rules:" in shown
     assert ".picks span { background: var(--scheduler);" in html()
     calls, picked = [(1, "Anna", 1, 13), (1, "Ben", 1, 13), (4, "Cara", 6, 9)], {}
     for name, _ in rules:
@@ -507,7 +507,7 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
     links = re.findall(r'<a href="https://github\.com/freddubar/elevator-simulation/(blob/main/elevator/|tree/main/)([^"]+)" target="_blank"><code[^>]*>([^<]+)</code></a>', section)
     assert len(links) == section.count("<a ") and all(name == (file if "blob" in folder else f"{file}/") for folder, file, name in links)
     engine = {path.name for path in (ROOT / "elevator").glob("[!_]*.py")}
-    assert {name for _, _, name in links} == engine | {"elevator/", "elevator_tools/"}  # every file of the rules engine, and the two folders
+    assert {name for _, _, name in links} == engine | {"elevator_tools/"}  # every file of the rules engine, and the tools folder
 
     # The loop, then its three parts: the file beside each function holds it, taking what the slide shows, in that order.
     parts = re.findall(r'<b class="n">\d</b><a [^>]*><code>([^<]+)</code></a></div>.*?<code class="small">([^<]+)</code>', section, re.S)
@@ -516,8 +516,11 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
     # Fred, 20 Dec: "what is the assign function taking as parameters? This is not clear": what goes in and comes out,
     # each part what model.py gives a scheduler (Call; ElevatorView: floor, direction, onboard destinations, waiting calls).
     # He chose the details for a backup slide; here a short line, joined to the one on the three rules for room.
-    assert ("assign(call, elevators, now) In: the new call, what each elevator is doing, the time. Out: the elevator chosen, by one of "
-            "three rules, seeing only the calls made so far:") in shown
+    # Fred, 21 Dec: what comes out, to read out as it stands: a number, which simulate() turns into a place in that elevator's waiting list.
+    assert ("assign(call, elevators, now) Out the chosen elevator's number, by one of three rules: Lowest Added Time Nearest Car Round Robin "
+            "Then simulate() adds the call to that elevator's waiting list") in shown
+    assert "chosen = elevators[offered[scheduler.assign(" in (ROOT / "elevator" / "simulation.py").read_text(encoding="utf-8")
+    assert "chosen.waiting.append(request)" in (ROOT / "elevator" / "simulation.py").read_text(encoding="utf-8")
     model = (ROOT / "elevator" / "model.py").read_text(encoding="utf-8")
     assert all(f"    {field}:" in model for field in ("passenger", "origin", "destination", "floor", "direction", "onboard_destinations", "waiting_calls"))
     assert "def assign(self, call: Call, elevators: Sequence[ElevatorView], now: int) -> int:" in (ROOT / "elevator" / "schedulers.py").read_text(encoding="utf-8")
@@ -531,8 +534,9 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
 
     # What the second and third cards say, on one elevator with room for one: at floor 3 Anna gets off and Ben gets on; Cara doesn't
     # fit and calls again; Dan called before Ben, but is going the other way. (Earliest call first: B9, in tests/test_simulation.py.)
-    assert ("It keeps going one way while it has stops ahead. At a stop, people get off, then those going its way get on, "
-            "earliest call first. Whoever doesn't fit calls again.") in shown
+    assert ("step(elevator, t, …) Stops if someone gets off or gets onboard Moves otherwise, one floor towards its next stop "
+            "Stays if no one is on board or waiting for it Out anyone who must call again: left behind, or changing at the sky lobby") in shown
+    assert "return left_behind + changing" in code["sweep.py"]  # what step() gives back: the Out line
     run = simulate([(0, "Anna", 1, 3), (1, "Dan", 3, 1), (1, "Ben", 3, 5), (2, "Cara", 3, 5)], Config(elevators=1, floors=5, capacity=1))
     assert [(e.passenger, e.kind) for e in run.events if e.time == 4] == [
         ("Anna", "arrived"), ("Ben", "boarded"), ("Cara", "left_behind"), ("Cara", "assigned")]
@@ -557,8 +561,7 @@ def test_the_how_it_works_slide_names_the_file_and_the_function_behind_each_part
     for words in ("traffic.py makes random people from a seed", "inputs.py checks every row and skips a bad one", "model.py holds the records they pass around",
                   "`elevator_tools/` holds everything that uses the engine without changing its rules: the command line"):
         assert words in readme, words
-    lines = re.search(r"`elevator/` is the rules engine: (\d+) lines of Python in all", readme).group(1)
-    assert f"The rules engine, elevator/: {lines} lines of Python, nothing else to install" in shown
+    assert "lines of Python" not in shown
     assert "the simulation uses the standard library only" in readme
 
 
