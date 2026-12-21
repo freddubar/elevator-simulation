@@ -312,8 +312,9 @@ def test_the_object_model_slide_names_the_codes_records_with_jennys_values():
             assert all(f"{measure}_{kind}" in fields for measure in shown for kind in ("min", "max", "average")), name
         else:
             assert set(shown) <= fields, (name, set(shown) - fields)
-        for method in re.findall(r"<code>(\w+)\(", body):
-            assert method in methods, (name, method)
+        for method in re.findall(r"<code>(\w+)\(", body):  # simulate() runs step() on the elevator: it is the loop's, in simulation.py
+            assert method in (methods if method != "simulate" else {"simulate"} & set(re.findall(r"^def (\w+)", (ROOT / "elevator" / "simulation.py")
+                                                                                                     .read_text(encoding="utf-8"), re.M))), (name, method)
     values = {name: dict(re.findall(r"<dt>(\w+)</dt><dd>([^<]*)</dd>", body)) for name, _, body in boxes}
     with open(ROOT / "examples" / "jenny-passed-over.csv", encoding="utf-8") as f:
         rows = [(int(r["time"]), r["id"], int(r["source"]), int(r["dest"])) for r in csv.DictReader(f)]
@@ -343,6 +344,13 @@ def test_the_object_model_slide_names_the_codes_records_with_jennys_values():
                                          "times_left_behind": str(jenny.times_left_behind)}
     assert (f"wait {jenny.boarded} − {jenny.first_call} = {jenny.wait}<br>total {jenny.arrived} − {jenny.first_call} = "
             f"{jenny.arrived - jenny.first_call}") in section and jenny.wait == 26
+    # Fred, 21 Dec: the go-between shown. simulate() copies each elevator for the rule and puts the caller in the one it names.
+    loop = (ROOT / "elevator" / "simulation.py").read_text(encoding="utf-8")
+    assert "_view(elevators[i], config)" in loop and "chosen.waiting.append(request)" in loop
+    for label in ("passes everything between them: the rule never touches an elevator", "<code>simulate()</code> adds Jenny to E1's waiting",
+                  "<code>simulate()</code> copies it, read-only", "<code>step()</code> logs", "<code>step()</code> fills in",
+                  "Each time step, <code>simulate()</code> runs <code>step(elevator)</code> on it"):
+        assert label in section, label
 
 
 def test_no_line_runs_across_a_diagram_or_chart_on_the_slides():
