@@ -384,20 +384,16 @@
         <div class="top"><b class="n">1</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/schedulers.py" target="_blank"><code>schedulers.py</code></a></div><p class="big">Each new call is given an elevator at once.</p>
         <code class="small">assign(call, elevators, now)</code>
         <dl class="io small">
-          <dt>In</dt><dd><code>call</code> who, from which floor, to which</dd>
-          <dt></dt><dd><code>elevators</code> where each is, who it carries, who it will pick up</dd>
-          <dt></dt><dd><code>now</code> the time step (no later calls)</dd>
-          <dt>Out</dt><dd>the elevator chosen, by one of three rules:</dd>
+          <dt>Out</dt><dd>the chosen elevator's number, by one of three rules:</dd>
         </dl>
         <div class="picks small one-row"><span data-scheduler="Lowest Added Time">Lowest Added Time</span><span data-scheduler="Nearest Car">Nearest Car</span><span data-scheduler="Round Robin">Round Robin</span></div>
+        <dl class="io small"><dt>Then</dt><dd><code>simulate()</code> adds the call to that elevator's waiting list</dd></dl>
       </div>
       <span class="then" aria-hidden="true">→</span>
       <div class="card">
         <div class="top"><b class="n">2</b><a href="https://github.com/freddubar/elevator-simulation/blob/main/elevator/sweep.py" target="_blank"><code>sweep.py</code></a></div><p class="big">Each elevator moves one floor, stops at one, or waits.</p>
         <code class="small">step(elevator, t, …)</code>
         <dl class="io small">
-          <dt>In</dt><dd><code>elevator</code> where it is, who is on board and waiting</dd>
-          <dt></dt><dd><code>t</code> the time step</dd>
           <dt>Does</dt><dd>one floor on, while it has stops ahead; or a stop: off first, then on, earliest call first</dd>
           <dt>Out</dt><dd>anyone who must call again: left behind, or changing at the sky lobby</dd>
         </dl>
